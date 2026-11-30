@@ -3,6 +3,7 @@
 #include "spectrum/SpectrumEngine.h"
 #include "spectrum/SpectrumStateSync.h"
 #include "state/AppState.h"
+#include "state/AudioAnalysisSession.h"
 #include "state/ManualNoteOutput.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -72,6 +73,9 @@ public:
     */
     juce::Value& getSoundChoice() noexcept { return soundChoice; }
 
+    /** Recording and transcription of the "Analyse audio" widget (kept while the window is closed). Message thread only. */
+    mbox::AudioAnalysisSession& getAudioAnalysis() noexcept { return audioAnalysis; }
+
     /** Applies a state restored off the message thread, if any. Message thread only. */
     void applyPendingState();
 
@@ -92,6 +96,7 @@ private:
     std::array<std::int16_t, 512> uiNotes {}; // note number for note-on, -(note + 1) for note-off
     mbox::ManualNoteOutput manualNoteOutput { appState, [this] (int note, bool on) { queueUiNote (note, on); } };
     juce::Value soundChoice { juce::var (1) };
+    mbox::AudioAnalysisSession audioAnalysis;
     juce::SpinLock pendingStateLock;
     juce::ValueTree pendingState;
 

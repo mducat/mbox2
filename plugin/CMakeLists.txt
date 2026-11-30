@@ -46,6 +46,7 @@ juce_add_binary_data(MusicBox2Data SOURCES Resources/fonts/Bravura.otf)
 target_compile_definitions(MusicBox2 PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
+    JUCE_USE_MP3AUDIOFORMAT=1
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0)
 

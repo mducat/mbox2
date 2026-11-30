@@ -7,6 +7,7 @@ add_library(mbox_theory STATIC
     src/analysis/Harmonics.cpp
     src/analysis/Waveform.cpp
     src/analysis/Interference.cpp
+    src/analysis/Transcription.cpp
     src/Harmony.cpp
     src/Progressions.cpp
     src/Spelling.cpp
