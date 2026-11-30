@@ -99,12 +99,22 @@ namespace
         return c + d * juce::jmin (sx, sy, 1.0f);
     }
 
+    /** Point where the segment from the circle's centre towards `towards` leaves the circle inscribed in r. */
+    juce::Point<float> circleEdgePoint (juce::Rectangle<float> r, juce::Point<float> towards)
+    {
+        const auto c = r.getCentre();
+        const auto d = towards - c;
+        const float l = d.getDistanceFromOrigin();
+        return l < 1.0e-3f ? c : c + d * (r.getWidth() * 0.5f / l);
+    }
+
     /** Curved arrow from a to b (bowing to the left of the direction), with an arrowhead. */
     void drawCurvedArrow (juce::Graphics& g, juce::Rectangle<float> from, juce::Rectangle<float> to,
-                          juce::Colour colour, float thickness, bool dashed, float bend = 0.22f)
+                          juce::Colour colour, float thickness, bool dashed, float bend = 0.22f, bool round = false)
     {
-        const auto start = edgePoint (from.expanded (3.0f), to.getCentre());
-        const auto end   = edgePoint (to.expanded (4.0f), from.getCentre());
+        const auto edge = round ? circleEdgePoint : edgePoint;
+        const auto start = edge (from.expanded (3.0f), to.getCentre());
+        const auto end   = edge (to.expanded (4.0f), from.getCentre());
         const auto delta = end - start;
         const float length = delta.getDistanceFromOrigin();
         if (length < 4.0f)
@@ -157,6 +167,64 @@ namespace
     constexpr int kGap           = 6;
     constexpr int kColumnPadding = 10;
     constexpr int kNoPatternId   = 1000;
+
+    // Target layout: sectors in degrees (0 = east, clockwise, y pointing down).
+    struct Sector { theory::HarmonicFunction function; float from, to; };
+    constexpr Sector kSectors[] {
+        { theory::HarmonicFunction::Tonic,       -150.0f, -30.0f },
+        { theory::HarmonicFunction::Dominant,     -30.0f,  90.0f },
+        { theory::HarmonicFunction::Subdominant,   90.0f, 210.0f },
+    };
+    constexpr float kSectorSpan = 120.0f;
+    constexpr float kTopMargin = 54.0f, kBottomMargin = 30.0f, kSideLabelWidth = 200.0f;
+
+    const Sector& sectorOf (theory::HarmonicFunction f)
+    {
+        for (const auto& s : kSectors)
+            if (s.function == f)
+                return s;
+        return kSectors[0];
+    }
+
+    juce::Point<float> polar (juce::Point<float> c, float radius, float degrees)
+    {
+        const float a = juce::degreesToRadians (degrees);
+        return { c.x + radius * std::cos (a), c.y + radius * std::sin (a) };
+    }
+
+    /** JUCE arcs measure angles clockwise from 12 o'clock. */
+    float arcAngle (float degrees) { return juce::degreesToRadians (degrees + 90.0f); }
+
+    /** 0 = the key's own chords, 1 = borrowed / cadential, 2 = applied / chromatic. */
+    int ringOf (const theory::RomanChord& c)
+    {
+        switch (c.origin)
+        {
+            case theory::ChordOrigin::Diatonic:  return 0;
+            case theory::ChordOrigin::Borrowed:
+            case theory::ChordOrigin::Cadential: return 1;
+            case theory::ChordOrigin::Secondary:
+            case theory::ChordOrigin::Chromatic: return 2;
+        }
+        return 2;
+    }
+
+    const char* ringLabel (int ring)
+    {
+        switch (ring)
+        {
+            case 0:  return "diatoniques";
+            case 1:  return "emprunts, cadence";
+            default: return "secondaires, chromatiques";
+        }
+    }
+
+    /** The I / i triad: the centre of the target. */
+    bool isHubChord (const theory::RomanChord& c)
+    {
+        return c.function == theory::HarmonicFunction::Tonic && c.origin == theory::ChordOrigin::Diatonic
+            && c.degree == 0 && c.alteration == 0 && c.size() == 3;
+    }
 } // namespace
 
 juce::Colour functionColour (theory::HarmonicFunction f)
@@ -203,8 +271,25 @@ public:
     bool isHero() const noexcept { return hero; }
     void setHero (bool h) { hero = h; }
 
+    bool isRound() const noexcept { return round; }
+    void setRound (bool r) { round = r; }
+
+    bool hitTest (int x, int y) override
+    {
+        if (! round)
+            return true;
+        const auto c = getLocalBounds().toFloat().getCentre();
+        return juce::Point<float> ((float) x, (float) y).getDistanceFrom (c) <= (float) getWidth() * 0.5f;
+    }
+
     void paint (juce::Graphics& g) override
     {
+        if (round)
+        {
+            paintRound (g);
+            return;
+        }
+
         const auto colour = functionColour (chord.function);
         const auto r = getLocalBounds().toFloat().reduced (1.0f);
         const bool hover = isMouseOver();
@@ -290,6 +375,56 @@ public:
     }
 
 private:
+    void paintRound (juce::Graphics& g)
+    {
+        const auto colour = functionColour (chord.function);
+        const auto r = getLocalBounds().toFloat().reduced (1.5f);
+        const bool hover = isMouseOver();
+        const bool diatonic = chord.origin == theory::ChordOrigin::Diatonic;
+        const float d = r.getWidth();
+
+        if (highlighted)
+        {
+            g.setGradientFill (juce::ColourGradient (colour.brighter (0.2f), r.getCentreX(), r.getY(),
+                                                     colour.darker (0.3f), r.getCentreX(), r.getBottom(), false));
+            g.fillEllipse (r);
+        }
+        else
+        {
+            const auto top = hover ? colours::panel.interpolatedWith (colour, 0.30f)
+                                   : colours::panel.interpolatedWith (colour, diatonic ? 0.10f : 0.04f).brighter (0.05f);
+            const auto bottom = hover ? colours::panel.interpolatedWith (colour, 0.12f) : colours::panel.darker (0.15f);
+            g.setGradientFill (juce::ColourGradient (top, r.getCentreX(), r.getY(), bottom, r.getCentreX(), r.getBottom(), false));
+            g.fillEllipse (r);
+
+            g.setColour (colour.withAlpha (hover ? 0.95f : (diatonic ? 0.75f : 0.40f)));
+            if (diatonic || hover)
+            {
+                g.drawEllipse (r, hero ? 2.4f : (diatonic ? 1.7f : 1.2f));
+            }
+            else
+            {
+                juce::Path outline, dashed;
+                outline.addEllipse (r);
+                const float dashes[] { 4.0f, 3.0f };
+                juce::PathStrokeType (1.1f).createDashedStroke (dashed, outline, dashes, 2);
+                g.fillPath (dashed);
+            }
+        }
+
+        // Text inside the circle: the numeral on the widest part, the chord name below.
+        auto text = r.reduced (d * 0.07f, d * 0.16f);
+        g.setColour (highlighted ? colours::background : colours::text);
+        g.setFont (juce::FontOptions (d * (hero ? 0.26f : 0.29f), juce::Font::bold));
+        g.drawFittedText (juce::String (chord.numeral()), text.removeFromTop (text.getHeight() * 0.58f).toNearestInt(),
+                          juce::Justification::centredBottom, 1, 0.55f);
+
+        g.setColour (highlighted ? colours::background.withAlpha (0.75f) : colours::textDim);
+        g.setFont (juce::FontOptions (juce::jmax (9.5f, d * (hero ? 0.15f : 0.20f))));
+        g.drawFittedText (juce::String (chord.symbol()), text.reduced (d * 0.06f, 0.0f).toNearestInt(),
+                          juce::Justification::centredTop, 1, 0.6f);
+    }
+
     void setInversion (int inversion)
     {
         chord = chord.withInversion (inversion);
@@ -335,6 +470,7 @@ private:
     theory::RomanChord chord;
     bool highlighted = false;
     bool hero = false;
+    bool round = false;
 };
 
 // ---------------------------------------------------------------------------
@@ -375,7 +511,7 @@ TonalMapComponent::TonalMapComponent()
 
     canvas->addAndMakeVisible (*overlay);
     viewport.setViewedComponent (canvas.get(), false);
-    viewport.setScrollBarsShown (true, false);
+    viewport.setScrollBarsShown (true, true);
     viewport.setScrollBarThickness (8);
     addAndMakeVisible (viewport);
 
@@ -417,6 +553,26 @@ TonalMapComponent::TonalMapComponent()
     motionsToggle.setColour (juce::TextButton::buttonOnColourId, kStrong.withAlpha (0.30f));
     motionsToggle.setToggleState (true, juce::dontSendNotification);
     motionsToggle.onClick = [this] { updateFocus(); };
+
+    for (auto* b : { &radialButton, &columnsButton })
+    {
+        b->setClickingTogglesState (true);
+        b->setRadioGroupId (0x7a11);
+        b->setColour (juce::TextButton::buttonColourId, colours::panel);
+        b->setColour (juce::TextButton::buttonOnColourId, colours::dim);
+        b->setColour (juce::TextButton::textColourOffId, colours::textDim);
+        b->setColour (juce::TextButton::textColourOnId, colours::text);
+        addAndMakeVisible (b);
+    }
+    radialButton.setButtonText ("Cible");
+    columnsButton.setButtonText ("Colonnes");
+    radialButton.setConnectedEdges (juce::Button::ConnectedOnRight);
+    columnsButton.setConnectedEdges (juce::Button::ConnectedOnLeft);
+    radialButton.setTooltip (juce::String::fromUTF8 ("Disposition en cible : la tonique au centre, trois secteurs T / SD / D"));
+    columnsButton.setTooltip (juce::String::fromUTF8 ("Disposition en trois colonnes T / SD / D"));
+    radialButton.setToggleState (true, juce::dontSendNotification);
+    radialButton.onClick  = [this] { if (radialButton.getToggleState())  setLayout (Layout::Radial); };
+    columnsButton.onClick = [this] { if (columnsButton.getToggleState()) setLayout (Layout::Columns); };
 
     patternBox.setTextWhenNothingSelected (juce::String::fromUTF8 ("Enchaînement..."));
     patternBox.setTooltip (juce::String::fromUTF8 ("Afficher un enchaînement courant sur la carte (numéroté), à écouter ou ajouter à la progression"));
@@ -473,6 +629,16 @@ void TonalMapComponent::setHoveredCell (ChordCell* cell)
         hoveredCell = cell;
         updateFocus();
     }
+}
+
+void TonalMapComponent::setLayout (Layout newLayout)
+{
+    if (layout == newLayout)
+        return;
+    layout = newLayout;
+    viewport.setViewPosition (0, 0);
+    resized();
+    updateFocus();
 }
 
 void TonalMapComponent::rebuild()
@@ -609,7 +775,10 @@ void TonalMapComponent::resized()
     {
         auto row = area.removeFromTop (kToolbarRowHeight);
         row.removeFromRight (kToolbarReserve);
-        keyLabel.setBounds (row.removeFromLeft (150));
+        keyLabel.setBounds (row.removeFromLeft (140));
+        radialButton.setBounds (row.removeFromLeft (72).reduced (0, 3).withTrimmedLeft (2));
+        columnsButton.setBounds (row.removeFromLeft (80).reduced (0, 3).withTrimmedRight (2));
+        row.removeFromLeft (14);
         for (auto* t : { &seventhsToggle, &secondaryToggle, &borrowedToggle, &chromaticToggle })
         {
             t->setBounds (row.removeFromLeft (104).reduced (2, 3));
@@ -631,6 +800,20 @@ void TonalMapComponent::resized()
 
     viewport.setBounds (area);
 
+    for (auto& cell : cells)
+        cell->setRound (layout == Layout::Radial);
+
+    if (layout == Layout::Radial)
+        layoutRadial (area);
+    else
+        layoutColumns (area);
+
+    overlay->setBounds (canvas->getLocalBounds());
+    canvas->repaint();
+}
+
+void TonalMapComponent::layoutColumns (juce::Rectangle<int> area)
+{
     const int width = area.getWidth() - viewport.getScrollBarThickness() - 2;
     bannerArea = { 0, 0, width, kBannerHeight };
 
@@ -650,7 +833,172 @@ void TonalMapComponent::resized()
         column.bounds.setBottom (height - 1);
 
     canvas->setSize (width, height);
-    overlay->setBounds (canvas->getLocalBounds());
+}
+
+void TonalMapComponent::layoutRadial (juce::Rectangle<int> area)
+{
+    // Slots per [ring][sector], in generation order; the I / i triad goes to the centre.
+    // In the two inner rings a slot holds a triad and, just outside it, its seventh.
+    using Slot = std::array<ChordCell*, 2>; // { triad, seventh }
+    ChordCell* hub = nullptr;
+    for (auto& cell : cells)
+    {
+        cell->setHero (false);
+        if (hub == nullptr && isHubChord (cell->getChord()))
+            hub = cell.get();
+    }
+
+    std::array<std::array<std::vector<Slot>, 3>, 3> slots;
+    for (auto& cell : cells)
+    {
+        if (cell.get() == hub)
+            continue;
+        const auto& c = cell->getChord();
+        const auto& sector = sectorOf (c.function);
+        const auto ring = (std::size_t) ringOf (c);
+        auto& bucket = slots[ring][(std::size_t) std::distance (std::begin (kSectors), &sector)];
+
+        if (ring < 2 && c.size() == 4)
+        {
+            const auto triad = std::find_if (bucket.begin(), bucket.end(), [&] (const Slot& slot)
+                { return slot[0] != nullptr && slot[1] == nullptr && sameFamily (slot[0]->getChord(), c); });
+            if (triad != bucket.end())
+            {
+                (*triad)[1] = cell.get();
+                continue;
+            }
+            if (hub != nullptr && sameFamily (hub->getChord(), c))
+            {
+                bucket.push_back ({ nullptr, cell.get() }); // IM7 / i7: outside the centre
+                continue;
+            }
+        }
+        bucket.push_back ({ cell.get(), nullptr });
+    }
+
+    // Lays the rings out for a cell diameter d; returns the outer radius. Cells are
+    // placed (relative to the centre) only when `place` is true.
+    const auto plan = [&] (float d, bool place) -> float
+    {
+        const float gap = juce::jmax (3.0f, d * 0.09f);
+        const float hubRadius = hub != nullptr ? d * 0.78f : d * 0.35f;
+        const float span = juce::degreesToRadians (kSectorSpan);
+        // The first ring starts far enough out to hold three chords per sector.
+        float start = juce::jmax (hubRadius + gap * 1.6f, d * 1.12f);
+        float outer = hubRadius;
+
+        if (place)
+        {
+            radial.hubRadius = hubRadius;
+            radial.gap = gap;
+            if (hub != nullptr)
+                hub->setBounds (juce::Rectangle<float> (hubRadius * 2.0f, hubRadius * 2.0f)
+                                    .withCentre (radial.centre).toNearestInt());
+        }
+
+        // Rows (sub-rings) a ring needs when it starts at `from`; places its cells if asked.
+        const auto layoutRing = [&] (std::size_t ring, float from, bool placeCells)
+        {
+            int rows = 0;
+            for (std::size_t s = 0; s < 3; ++s)
+            {
+                const auto& bucket = slots[ring][s];
+                const bool paired = std::any_of (bucket.begin(), bucket.end(), [] (const Slot& x) { return x[1] != nullptr; });
+                int placed = 0, row = 0;
+                while (placed < (int) bucket.size())
+                {
+                    const float rr = from + d * 0.5f + (float) row * (d + gap);
+                    const float arc = rr * span - gap;
+                    const int capacity = juce::jmax (1, (int) std::floor ((arc - d) / (d + gap)) + 1);
+                    const int k = juce::jmin (capacity, (int) bucket.size() - placed);
+
+                    if (placeCells)
+                    {
+                        const auto& sector = kSectors[s];
+                        const float mid = (sector.from + sector.to) * 0.5f;
+                        const float step = juce::radiansToDegrees ((d + gap) / rr);
+                        // First chords nearest the tonic: clockwise in D, anticlockwise in SD.
+                        const float dir = sector.function == theory::HarmonicFunction::Subdominant ? -1.0f : 1.0f;
+                        for (int j = 0; j < k; ++j)
+                        {
+                            const float angle = mid + dir * ((float) j - (float) (k - 1) * 0.5f) * step;
+                            const auto& slot = bucket[(std::size_t) (placed + j)];
+                            for (std::size_t layer = 0; layer < 2; ++layer)
+                                if (auto* cell = slot[layer])
+                                    cell->setBounds (juce::Rectangle<float> (d, d)
+                                                         .withCentre (polar (radial.centre, rr + (float) layer * (d + gap), angle))
+                                                         .toNearestInt());
+                        }
+                    }
+                    placed += k;
+                    row += paired ? 2 : 1;
+                }
+                rows = juce::jmax (rows, row);
+            }
+            return rows;
+        };
+
+        for (std::size_t ring = 0; ring < 3; ++ring)
+        {
+            int rows = layoutRing (ring, start, false);
+
+            // Pushing the ring outwards so the fullest sector fits on one line is often
+            // more compact than wrapping it (and keeps triads and sevenths together).
+            std::size_t most = 0;
+            for (std::size_t s = 0; s < 3; ++s)
+                most = juce::jmax (most, slots[ring][s].size());
+            if (most > 1)
+            {
+                const float rr = ((float) (most - 1) * (d + gap) + d + gap) / span + 0.5f;
+                const float wider = juce::jmax (start, rr - d * 0.5f);
+                const int widerRows = layoutRing (ring, wider, false);
+                if (wider + (float) widerRows * (d + gap) < start + (float) rows * (d + gap))
+                {
+                    start = wider;
+                    rows = widerRows;
+                }
+            }
+
+            if (place)
+                layoutRing (ring, start, true);
+
+            if (rows == 0)
+            {
+                if (place)
+                    radial.rings[ring] = {};
+                continue;
+            }
+
+            const float band = (float) rows * (d + gap) - gap;
+            if (place)
+                radial.rings[ring] = { start, start + band };
+            outer = start + band;
+            start += band + gap * 1.8f;
+        }
+        return outer;
+    };
+
+    const float viewW = (float) (area.getWidth() - viewport.getScrollBarThickness() - 2);
+    const float viewH = (float) (area.getHeight() - 2);
+    const auto neededWidth  = [] (float r) { return 2.0f * juce::jmax (r + 24.0f, r * 0.866f + 14.0f + kSideLabelWidth); };
+    const auto neededHeight = [] (float r) { return 2.0f * r + kTopMargin + kBottomMargin; };
+
+    float d = 64.0f, outer = plan (d, false);
+    while (d > 36.0f && (neededWidth (outer) > viewW || neededHeight (outer) > viewH))
+    {
+        d -= 2.0f;
+        outer = plan (d, false);
+    }
+
+    const float width  = juce::jmax (viewW, neededWidth (outer));
+    const float height = juce::jmax (viewH, neededHeight (outer));
+    radial.outerRadius = outer;
+    radial.centre = { width * 0.5f, kTopMargin + outer + (height - neededHeight (outer)) * 0.5f };
+    plan (d, true);
+    if (hub != nullptr)
+        hub->setHero (true);
+
+    canvas->setSize ((int) width, (int) height);
 }
 
 int TonalMapComponent::layoutColumn (Column& column)
@@ -760,6 +1108,164 @@ void TonalMapComponent::paintCanvas (juce::Graphics& g)
 {
     g.fillAll (colours::background);
 
+    if (layout == Layout::Radial)
+        paintRadial (g);
+    else
+        paintColumns (g);
+
+    // Glow under the chords of the progression.
+    for (const auto& cell : cells)
+        if (cell->isHighlighted() && cell->isVisible())
+        {
+            juce::Path p;
+            if (cell->isRound())
+                p.addEllipse (cell->getBounds().toFloat().reduced (1.5f));
+            else
+                p.addRoundedRectangle (cell->getBounds().toFloat(), 8.0f);
+            juce::DropShadow (functionColour (cell->getChord().function).withAlpha (0.55f), 14, {}).drawForPath (g, p);
+        }
+}
+
+void TonalMapComponent::paintRadial (juce::Graphics& g)
+{
+    const auto c = radial.centre;
+    const float outer = radial.outerRadius;
+    const float pad = radial.gap * 0.7f;
+    static constexpr float ringAlpha[] { 0.16f, 0.10f, 0.06f };
+
+    // Halo around the tonic at the centre.
+    {
+        const auto tc = functionColour (theory::HarmonicFunction::Tonic);
+        const float r = radial.hubRadius * 1.9f;
+        g.setGradientFill (juce::ColourGradient (tc.withAlpha (0.22f), c.x, c.y, tc.withAlpha (0.0f), c.x + r, c.y, true));
+        g.fillEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c));
+    }
+
+    for (const auto& sector : kSectors)
+    {
+        const auto colour = functionColour (sector.function);
+        const float a0 = arcAngle (sector.from + 0.9f), a1 = arcAngle (sector.to - 0.9f);
+
+        // Ring bands, fading outwards.
+        for (std::size_t ring = 0; ring < 3; ++ring)
+        {
+            const auto band = radial.rings[ring];
+            if (band.isEmpty())
+                continue;
+            const float ro = band.getEnd() + pad, ri = band.getStart() - pad;
+            juce::Path p;
+            p.addPieSegment (c.x - ro, c.y - ro, ro * 2.0f, ro * 2.0f, a0, a1, ri / ro);
+            g.setColour (colours::panel.interpolatedWith (colour, ringAlpha[ring]));
+            g.fillPath (p);
+            g.setColour (colour.withAlpha (0.22f));
+            g.strokePath (p, juce::PathStrokeType (1.0f));
+        }
+
+        // Label outside the sector: badge, name, role.
+        const float mid = (sector.from + sector.to) * 0.5f;
+        juce::Rectangle<float> box;
+        juce::Justification just = juce::Justification::centredLeft;
+        if (sector.function == theory::HarmonicFunction::Tonic)
+        {
+            box = { c.x - 120.0f, c.y - outer - pad - 46.0f, 240.0f, 40.0f };
+        }
+        else
+        {
+            const auto p = polar (c, outer + pad + 14.0f, mid);
+            box = sector.function == theory::HarmonicFunction::Dominant
+                      ? juce::Rectangle<float> (p.x, p.y - 4.0f, kSideLabelWidth, 40.0f)
+                      : juce::Rectangle<float> (p.x - kSideLabelWidth, p.y - 4.0f, kSideLabelWidth, 40.0f);
+            just = sector.function == theory::HarmonicFunction::Dominant ? juce::Justification::centredLeft
+                                                                         : juce::Justification::centredRight;
+        }
+
+        const auto nameFont = juce::FontOptions (17.0f, juce::Font::bold);
+        const auto roleFont = juce::FontOptions (11.5f);
+        const auto name = functionLabel (sector.function), role = functionRole (sector.function);
+        const float textWidth = (float) juce::jmax (juce::GlyphArrangement::getStringWidthInt (juce::Font (nameFont), name),
+                                                    juce::GlyphArrangement::getStringWidthInt (juce::Font (roleFont), role)) + 4.0f;
+        const float blockWidth = 34.0f + 8.0f + textWidth;
+        float x = box.getX();
+        if (just == juce::Justification::centredRight)  x = box.getRight() - blockWidth;
+        if (sector.function == theory::HarmonicFunction::Tonic) x = box.getCentreX() - blockWidth * 0.5f;
+
+        const auto badge = juce::Rectangle<float> (x, box.getCentreY() - 17.0f, 34.0f, 34.0f);
+        g.setColour (colour);
+        g.fillEllipse (badge);
+        g.setColour (colours::background);
+        g.setFont (juce::FontOptions (sector.function == theory::HarmonicFunction::Subdominant ? 13.0f : 16.0f, juce::Font::bold));
+        g.drawText (theory::functionName (sector.function, true), badge, juce::Justification::centred);
+
+        const auto text = juce::Rectangle<float> (badge.getRight() + 8.0f, box.getY(), textWidth, box.getHeight());
+        g.setColour (colour);
+        g.setFont (nameFont);
+        g.drawText (name, text.withTrimmedBottom (text.getHeight() * 0.5f - 2.0f), juce::Justification::bottomLeft);
+        g.setColour (colours::textDim);
+        g.setFont (roleFont);
+        g.drawText (role, text.withTrimmedTop (text.getHeight() * 0.5f + 2.0f), juce::Justification::topLeft);
+    }
+
+    // The functional cycle around the target: T -> SD -> D -> T, at the sector boundaries.
+    {
+        const float r = outer + pad + 9.0f;
+        struct Hop { float boundary; theory::HarmonicFunction to; };
+        const Hop hops[] { { 210.0f, theory::HarmonicFunction::Subdominant },
+                           {  90.0f, theory::HarmonicFunction::Dominant },
+                           { -30.0f, theory::HarmonicFunction::Tonic } };
+        for (const auto& hop : hops)
+        {
+            // Anticlockwise on screen: from boundary + 11 to boundary - 11 degrees.
+            const float from = hop.boundary + 11.0f, to = hop.boundary - 11.0f;
+            juce::Path arc;
+            arc.addCentredArc (c.x, c.y, r, r, 0.0f, arcAngle (from), arcAngle (to), true);
+            const auto colour = functionColour (hop.to).withAlpha (0.75f);
+            g.setColour (colour);
+            g.strokePath (arc, juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+            const auto end = polar (c, r, to);
+            const float t = juce::degreesToRadians (to);
+            const juce::Point<float> u (std::sin (t), -std::cos (t)); // direction of decreasing angle
+            const juce::Point<float> n (-u.y, u.x);
+            juce::Path head;
+            head.addTriangle (end + u * 3.0f, end - u * 7.0f + n * 4.5f, end - u * 7.0f - n * 4.5f);
+            g.fillPath (head);
+        }
+
+        g.setColour (colours::textDim);
+        g.setFont (juce::FontOptions (11.0f).withStyle ("Italic"));
+        const auto p = polar (c, r + 10.0f, -30.0f);
+        g.drawText (juce::String::fromUTF8 ("résolution"), juce::Rectangle<float> (p.x + 4.0f, p.y - 16.0f, 90.0f, 14.0f),
+                    juce::Justification::centredLeft);
+    }
+
+    // Ring legend, top left.
+    {
+        auto r = juce::Rectangle<float> (8.0f, 8.0f, 230.0f, 14.0f);
+        g.setFont (juce::FontOptions (9.5f, juce::Font::bold).withKerningFactor (0.08f));
+        g.setColour (colours::textDim);
+        g.drawText (juce::String::fromUTF8 ("ANNEAUX, DU CENTRE VERS L'EXTÉRIEUR"), r, juce::Justification::centredLeft);
+        g.setFont (juce::FontOptions (11.5f));
+        int n = 1;
+        for (std::size_t ring = 0; ring < 3; ++ring)
+        {
+            if (radial.rings[ring].isEmpty())
+                continue;
+            r.translate (0.0f, 17.0f);
+            const auto dot = juce::Rectangle<float> (r.getX(), r.getY() + 1.0f, 12.0f, 12.0f);
+            g.setColour (colours::panel.interpolatedWith (colours::text, ringAlpha[ring] * 1.6f));
+            g.fillEllipse (dot);
+            g.setColour (colours::text);
+            g.setFont (juce::FontOptions (8.5f, juce::Font::bold));
+            g.drawText (juce::String (n++), dot, juce::Justification::centred);
+            g.setColour (colours::textDim);
+            g.setFont (juce::FontOptions (11.5f));
+            g.drawText (juce::String::fromUTF8 (ringLabel ((int) ring)), r.withTrimmedLeft (18.0f), juce::Justification::centredLeft);
+        }
+    }
+}
+
+void TonalMapComponent::paintColumns (juce::Graphics& g)
+{
     // Banner: T -> SD -> D, and back to T (resolution).
     {
         const auto mid = [&] (int i) { return static_cast<float> (columns[(std::size_t) i].bounds.getCentreX()); };
@@ -849,20 +1355,12 @@ void TonalMapComponent::paintCanvas (juce::Graphics& g)
                                   static_cast<float> (labelArea.getRight()));
         }
     }
-
-    // Glow under the chords of the progression.
-    for (const auto& cell : cells)
-        if (cell->isHighlighted() && cell->isVisible())
-        {
-            juce::Path p;
-            p.addRoundedRectangle (cell->getBounds().toFloat(), 8.0f);
-            juce::DropShadow (functionColour (cell->getChord().function).withAlpha (0.55f), 14, {}).drawForPath (g, p);
-        }
 }
 
 void TonalMapComponent::paintOverlay (juce::Graphics& g)
 {
-    auto boundsOf = [this] (const ChordCell* c) { return c->getBounds().toFloat(); };
+    auto boundsOf = [] (const ChordCell* c) { return c->getBounds().toFloat(); };
+    const bool round = layout == Layout::Radial;
 
     // A chosen progression: numbered path.
     if (const auto path = currentPattern(); ! path.empty())
@@ -873,7 +1371,7 @@ void TonalMapComponent::paintOverlay (juce::Graphics& g)
 
         for (std::size_t i = 1; i < pathCells.size(); ++i)
             if (pathCells[i - 1] != nullptr && pathCells[i] != nullptr && pathCells[i - 1] != pathCells[i])
-                drawCurvedArrow (g, boundsOf (pathCells[i - 1]), boundsOf (pathCells[i]), kPath, 3.0f, false, 0.18f);
+                drawCurvedArrow (g, boundsOf (pathCells[i - 1]), boundsOf (pathCells[i]), kPath, 3.0f, false, 0.18f, round);
 
         // Numbers (a chord used twice gets both, side by side).
         std::map<ChordCell*, int> usedOnCell;
@@ -885,8 +1383,10 @@ void TonalMapComponent::paintOverlay (juce::Graphics& g)
                 continue;
             const int k = usedOnCell[cell]++;
             const auto r = boundsOf (cell);
+            const auto anchor = round ? polar (r.getCentre(), r.getWidth() * 0.5f, -135.0f)
+                                      : juce::Point<float> (r.getX() + 4.0f, r.getY() + 3.0f);
             const auto badge = juce::Rectangle<float> (19.0f, 19.0f)
-                                   .withCentre ({ r.getX() + 4.0f + 21.0f * static_cast<float> (k), r.getY() + 3.0f });
+                                   .withCentre (anchor.translated (21.0f * static_cast<float> (k), 0.0f));
             g.setColour (colours::background);
             g.fillEllipse (badge.expanded (2.0f));
             g.setColour (kPath);
@@ -920,11 +1420,14 @@ void TonalMapComponent::paintOverlay (juce::Graphics& g)
     for (const auto& [cell, strength] : motions)
         drawCurvedArrow (g, boundsOf (source), boundsOf (cell), strengthColour (strength).withMultipliedAlpha (alpha),
                          strength == theory::MotionStrength::Strong ? 2.6f : 1.8f,
-                         strength == theory::MotionStrength::Deceptive);
+                         strength == theory::MotionStrength::Deceptive, 0.22f, round);
 
     // Outline the source.
     g.setColour (juce::Colours::white.withAlpha (0.8f * alpha));
-    g.drawRoundedRectangle (boundsOf (source).expanded (2.0f), 9.0f, 1.5f);
+    if (round)
+        g.drawEllipse (boundsOf (source).expanded (2.0f), 1.5f);
+    else
+        g.drawRoundedRectangle (boundsOf (source).expanded (2.0f), 9.0f, 1.5f);
 }
 
 } // namespace mbox
