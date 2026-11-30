@@ -17,6 +17,7 @@ add_executable(mbox_theory_tests
     HarmonicsTests.cpp
     WaveformTests.cpp
     InterferenceTests.cpp
+    TranscriptionTests.cpp
     HarmonyTests.cpp
     ProgressionTests.cpp
     SpellingTests.cpp

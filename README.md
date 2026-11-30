@@ -19,7 +19,8 @@ mbox2/
 │   │   ├── Scale.h       # gammes et modes, degrés, quantification
 │   │   └── Chord.h       # qualités d'accords, reconnaissance d'accords
 │   ├── include/mbox/analysis/
-│   │   └── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
+│   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
+│   │   └── Transcription.h # analyse d'un enregistrement : tempo, accords, mélodie, basse, tonalité
 │   ├── include/mbox/instrument/
 │   │   ├── Keyboard.h    # disposition d'un clavier pour n'importe quel N-TET
 │   │   ├── Fretboard.h   # manche (accordages de cordes, frettes en N-TET)
@@ -107,6 +108,52 @@ et un clic sur un point joue cet accord. Navigation : glisser pour tourner,
 Maj/clic droit pour déplacer, molette pour zoomer, double-clic pour recentrer.
 Toute la géométrie (`mbox::geometry`) est dans `core/` et testée ; elle accepte
 des hauteurs fractionnaires, donc n'importe quel tempérament.
+
+### Analyse audio (onglet « Analyse audio »)
+
+Charge un enregistrement (bouton « Ouvrir un fichier… » ou glisser-déposer ;
+WAV, AIFF, FLAC, OGG, MP3, 30 minutes au plus) et retrouve, en tâche de fond :
+
+- le **tempo** et les **temps** (flux spectral, autocorrélation, suivi des
+  temps par programmation dynamique), et le premier temps des mesures (là où
+  les accords changent le plus souvent) ;
+- le **diapason** de l'enregistrement (A4 = 442 Hz...), compensé ensuite ;
+- la **progression d'accords** : à chaque temps, les notes présentes sont
+  estimées par moindres carrés non négatifs (chaque note du tempérament est
+  modélisée avec ses harmoniques, pour ne pas prendre la quinte et la tierce
+  harmoniques d'une fondamentale pour des notes jouées), comparées à un
+  dictionnaire d'accords (majeur, mineur, dim, aug, sus2, sus4 et, case
+  « Septièmes », 7, maj7, m7, m7b5, dim7) puis lissées (Viterbi) pour que la
+  grille ne scintille pas. Le renversement vient de la basse détectée ;
+- la **basse** et la **mélodie** : saillance des fondamentales par sommation
+  d'harmoniques, suivie dans le temps (Viterbi : les grands sauts coûtent, un
+  état « silence »), puis découpée en notes du tempérament (avec l'écart en
+  cents) ;
+- la **tonalité** (profils de Krumhansl-Kessler).
+
+Le résultat s'affiche sur une frise : mesures, accords avec leur chiffrage
+romain, chroma (énergie de chaque note du tempérament à chaque temps), et un
+piano roll mélodie (bleu) / basse (orange). Molette = zoom, glisser = défiler,
+clic = déplacer la tête de lecture, clic sur un accord = l'entendre.
+
+- **Play** joue l'enregistrement sur la sortie du plugin (il passe aussi dans
+  le spectrogramme) ; « Accords », « Mélodie », « Basse » rejouent la
+  transcription avec le son piano / guitare, pour comparer à l'oreille.
+- **Importer dans la composition** remplace la progression (ou s'y ajoute) :
+  chaque accord avec sa durée en temps et un voicing sur la basse détectée,
+  enchaîné au plus près du précédent ; la tonalité détectée peut être
+  appliquée en même temps (bouton « Tonalité » pour le faire seul).
+- **Exporter MIDI** écrit un fichier à 3 pistes (accords, mélodie, basse) calé
+  sur les mesures détectées, au tempo détecté, prêt pour le piano roll de FL
+  Studio (les notes N-TET sont arrondies en 12-TET).
+
+Tout est calculé dans le tempérament courant : en 19 ou 31-TET les accords et
+les notes sont des pas de ce tempérament (changer de tempérament relance
+l'analyse). C'est une transcription « au mieux » : un mixage dense, des
+guitares saturées ou beaucoup de batterie produiront des erreurs, et la
+mélodie est la ligne prédominante (voix ou instrument soliste). L'analyse est
+dans `core/` (`mbox::analysis::analyseRecording`) et testée sur des
+enregistrements synthétiques (12-TET, 19-TET, diapason décalé).
 
 ### Ajouter un widget
 

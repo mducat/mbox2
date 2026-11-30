@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AdditiveSynth.h"
+#include "../sound/AudioFilePlayer.h"
 #include "../sound/InstrumentPlayer.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
@@ -66,12 +67,16 @@ public:
     /** Piano / guitar notes played from the widgets (audible unless switched off there). */
     sound::InstrumentPlayer& getInstruments() noexcept { return instruments; }
 
+    /** Recording loaded in the "Analyse audio" widget (audible, analysed like the previews). */
+    sound::AudioFilePlayer& getFilePlayer() noexcept { return filePlayer; }
+
     std::atomic<Source> source { Source::internalSynth };
     std::atomic<bool> synthAudible { false }; // muted by default: the plugin stays a silent MIDI tool
 
 private:
     AdditiveSynth synth;
     sound::InstrumentPlayer instruments;
+    sound::AudioFilePlayer filePlayer;
     juce::AudioBuffer<float> synthBuffer, instrumentBuffer, analysisBuffer;
     std::atomic<double> sampleRate { 44100.0 };
 
