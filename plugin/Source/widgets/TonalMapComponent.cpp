@@ -369,14 +369,15 @@ public:
         if (diatonic && ! highlighted)
             text.removeFromLeft (2);
 
+        const auto [numeral, symbol] = owner.labelsFor (chord);
         g.setColour (highlighted ? colours::background : colours::text);
         g.setFont (juce::FontOptions (hero ? 22.0f : 16.0f, juce::Font::bold));
-        g.drawFittedText (juce::String (chord.numeral()), text.removeFromTop (text.getHeight() * 3 / 5),
+        g.drawFittedText (numeral, text.removeFromTop (text.getHeight() * 3 / 5),
                           juce::Justification::centredBottom, 1, 0.6f);
 
         g.setColour (highlighted ? colours::background.withAlpha (0.75f) : colours::textDim);
         g.setFont (juce::FontOptions (hero ? 13.0f : 11.5f));
-        g.drawFittedText (juce::String (chord.symbol()), text, juce::Justification::centredTop, 1, 0.6f);
+        g.drawFittedText (symbol, text, juce::Justification::centredTop, 1, 0.6f);
     }
 
     void mouseEnter (const juce::MouseEvent&) override { owner.setHoveredCell (this); repaint(); }
@@ -446,14 +447,15 @@ private:
 
         // Text inside the circle: the numeral on the widest part, the chord name below.
         auto text = r.reduced (d * 0.07f, d * 0.16f);
+        const auto [numeral, symbol] = owner.labelsFor (chord);
         g.setColour (highlighted ? colours::background : colours::text);
         g.setFont (juce::FontOptions (d * (hero ? 0.26f : 0.29f), juce::Font::bold));
-        g.drawFittedText (juce::String (chord.numeral()), text.removeFromTop (text.getHeight() * 0.58f).toNearestInt(),
+        g.drawFittedText (numeral, text.removeFromTop (text.getHeight() * 0.58f).toNearestInt(),
                           juce::Justification::centredBottom, 1, 0.55f);
 
         g.setColour (highlighted ? colours::background.withAlpha (0.75f) : colours::textDim);
         g.setFont (juce::FontOptions (juce::jmax (9.5f, d * (hero ? 0.15f : 0.20f))));
-        g.drawFittedText (juce::String (chord.symbol()), text.reduced (d * 0.06f, 0.0f).toNearestInt(),
+        g.drawFittedText (symbol, text.reduced (d * 0.06f, 0.0f).toNearestInt(),
                           juce::Justification::centredTop, 1, 0.6f);
     }
 
@@ -489,7 +491,8 @@ private:
 
     void updateTooltip()
     {
-        juce::String tip = juce::String (chord.numeral()) + " - " + juce::String (chord.symbol());
+        const auto [numeral, symbol] = owner.labelsFor (chord);
+        juce::String tip = numeral + " - " + symbol;
         tip << "\n" << functionLabel (chord.function);
         if (chord.alternateFunction)
             tip << juce::String::fromUTF8 (" (aussi ") << functionLabel (*chord.alternateFunction).toLowerCase() << ")";
@@ -659,6 +662,22 @@ TonalMapComponent::TonalMapComponent()
     radialButton.onClick  = [this] { if (radialButton.getToggleState())  setLayout (Layout::Radial); };
     columnsButton.onClick = [this] { if (columnsButton.getToggleState()) setLayout (Layout::Columns); };
 
+    extensionBox.addItem (juce::String::fromUTF8 ("Accords tels quels"), 1);
+    extensionBox.addItem (juce::String::fromUTF8 ("Avec 7e"), 2);
+    extensionBox.addItem (juce::String::fromUTF8 ("Avec 7e et 9e"), 3);
+    extensionBox.addItem (juce::String::fromUTF8 ("Avec 7e, 9e et 11e"), 4);
+    extensionBox.setSelectedId (1, juce::dontSendNotification);
+    extensionBox.setTooltip (juce::String::fromUTF8 ("Enrichir automatiquement les accords de la carte (notes de leur gamme) : "
+                                                     "étiquettes, son et accords ajoutés à la progression"));
+    extensionBox.onChange = [this]
+    {
+        static constexpr theory::Extension values[] { theory::Extension::None, theory::Extension::Seventh,
+                                                      theory::Extension::Ninth, theory::Extension::Eleventh };
+        extension = values[juce::jlimit (0, 3, extensionBox.getSelectedId() - 1)];
+        rebuild();
+    };
+    addAndMakeVisible (extensionBox);
+
     patternBox.setTextWhenNothingSelected (juce::String::fromUTF8 ("Enchaînement..."));
     patternBox.setTooltip (juce::String::fromUTF8 ("Afficher un enchaînement courant sur la carte (numéroté), à écouter ou ajouter à la progression"));
     patternBox.onChange = [this] { patternChanged(); };
@@ -738,6 +757,13 @@ void TonalMapComponent::setLayout (Layout newLayout)
     updateFocus();
 }
 
+std::pair<juce::String, juce::String> TonalMapComponent::labelsFor (const theory::RomanChord& chord) const
+{
+    if (const auto x = theory::extendChord (chord, extension))
+        return { juce::String::fromUTF8 (x->numeral.c_str()), juce::String::fromUTF8 (x->symbol.c_str()) };
+    return { juce::String::fromUTF8 (chord.numeral().c_str()), juce::String::fromUTF8 (chord.symbol().c_str()) };
+}
+
 void TonalMapComponent::rebuild()
 {
     hoveredCell = nullptr;
@@ -745,7 +771,22 @@ void TonalMapComponent::rebuild()
         column.cells.clear();
     cells.clear();
 
-    for (auto& chord : theory::chordsInKey (key, options))
+    // With extensions every triad gets its seventh: a seventh cell would repeat its triad's
+    // (sevenths with no triad of their own, vii°7/x or Ger+6, stay).
+    auto chords = theory::chordsInKey (key, options);
+    if (extension != theory::Extension::None)
+    {
+        const auto all = chords;
+        std::erase_if (chords, [&] (const theory::RomanChord& c)
+        {
+            return c.size() == 4 && theory::extendChord (c, extension).has_value()
+                && std::any_of (all.begin(), all.end(), [&] (const theory::RomanChord& t)
+                                { return t.size() == 3 && sameFamily (t, c); });
+        });
+    }
+    seventhsToggle.setEnabled (extension == theory::Extension::None);
+
+    for (auto& chord : chords)
     {
         auto cell = std::make_unique<ChordCell> (*this, chord);
         canvas->addAndMakeVisible (*cell);
@@ -881,8 +922,9 @@ void TonalMapComponent::updateHighlights()
     for (auto& cell : cells)
     {
         const auto& c = cell->getChord();
-        cell->setHighlighted (std::any_of (selection.begin(), selection.end(),
-                                           [&] (const theory::RomanChord& s) { return sameChord (s, c); }));
+        const bool extended = extension != theory::Extension::None;
+        cell->setHighlighted (std::any_of (selection.begin(), selection.end(), [&] (const theory::RomanChord& s)
+                                           { return sameChord (s, c) || (extended && sameFamily (s, c)); }));
     }
     canvas->repaint();
 }
@@ -966,6 +1008,8 @@ void TonalMapComponent::resized()
             t->setBounds (row.removeFromLeft (104).reduced (2, 3));
             row.removeFromLeft (2);
         }
+        row.removeFromLeft (10);
+        extensionBox.setBounds (row.removeFromLeft (juce::jmin (180, row.getWidth())).reduced (2, 3));
     }
     area.removeFromTop (4);
     {

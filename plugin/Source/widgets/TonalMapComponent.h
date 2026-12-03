@@ -5,6 +5,7 @@
 #include <mbox/theory/Harmony.h>
 #include <mbox/theory/Progressions.h>
 #include <mbox/theory/Modulation.h>
+#include <mbox/theory/Extensions.h>
 
 #include <array>
 #include <functional>
@@ -63,6 +64,9 @@ public:
     /** Chords to highlight (e.g. the current progression). Inversion is ignored for matching. */
     void setSelection (const std::vector<theory::RomanChord>& chords);
 
+    /** Extensions added to the chords of the map (shown on the cells, used by the host when a chord is chosen). */
+    theory::Extension getExtension() const noexcept { return extension; }
+
     /** Width kept free at the right of the first toolbar row (for a host control). */
     static constexpr int kToolbarReserve = 140;
     static constexpr int kToolbarRowHeight = 32;
@@ -85,6 +89,10 @@ private:
     };
 
     void rebuild();
+
+    /** Numeral and symbol shown on a cell (with the extensions). */
+    std::pair<juce::String, juce::String> labelsFor (const theory::RomanChord&) const;
+
     void setLayout (Layout);
     void layoutColumns (juce::Rectangle<int> area);
     void layoutRadial (juce::Rectangle<int> area);
@@ -120,6 +128,9 @@ private:
     ChordCell* hoveredCell = nullptr;
 
     Layout layout = Layout::Radial;
+
+    theory::Extension extension = theory::Extension::None;
+    juce::ComboBox extensionBox;
 
     juce::Label keyLabel;
     juce::TextButton radialButton, columnsButton;
