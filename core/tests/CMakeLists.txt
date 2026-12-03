@@ -20,6 +20,7 @@ add_executable(mbox_theory_tests
     TranscriptionTests.cpp
     HarmonyTests.cpp
     ProgressionTests.cpp
+    ModulationTests.cpp
     SpellingTests.cpp
     VoicingTests.cpp
     InstrumentTests.cpp

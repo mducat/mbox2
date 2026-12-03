@@ -29,6 +29,14 @@ TonalMapWidget::TonalMapWidget (AppState& s) : Widget (s), strip (s)
                        step * static_cast<double> (i), step * 0.95);
     };
 
+    map.onKeyRequested = [this] (const theory::Key& k) { requestKey (k); };
+
+    strip.onZoneClicked = [this] (int zone)
+    {
+        if (zone >= 0 && zone < static_cast<int> (zoneKeys.size()))
+            requestKey (zoneKeys[static_cast<std::size_t> (zone)]);
+    };
+
     strip.chipColour = [this] (const ProgressionChord& c)
     {
         const auto rc = findInKey (c);
@@ -40,6 +48,18 @@ TonalMapWidget::TonalMapWidget (AppState& s) : Widget (s), strip (s)
     addAndMakeVisible (soundBox); // over the right end of the map's toolbar
 
     syncKey();
+}
+
+void TonalMapWidget::requestKey (const theory::Key& k)
+{
+    // Keep the kind of minor scale already chosen (harmonic, melodic...) when staying in minor.
+    const auto& current = state.getKey().type();
+    const bool currentMinor = keyFromScale (state.getKey()).mode == theory::Mode::Minor;
+    const auto& type = k.mode == theory::Mode::Major ? theory::scales::major
+                     : (currentMinor ? current : theory::scales::harmonicMinor);
+    keepHome = true;
+    state.setKey (k.tonic.convertedTo (state.getDivisions()), type);
+    keepHome = false;
 }
 
 ProgressionChord TonalMapWidget::toProgressionChord (const theory::RomanChord& rc) const
@@ -72,6 +92,8 @@ void TonalMapWidget::syncKey()
 {
     const auto key = keyFromScale (state.getKey());
     map.setKey (key);
+    if (! keepHome || state.getProgression().empty())
+        analysisHome = key;
 
     // Chords as generated first (so "i6/4" is the cadential 6/4), then every other inversion.
     allChords = theory::chordsInKey (key);
@@ -95,19 +117,85 @@ std::optional<theory::RomanChord> TonalMapWidget::findInKey (const ProgressionCh
 
 void TonalMapWidget::syncSelection()
 {
-    std::vector<theory::RomanChord> selection;
-    for (const auto& c : state.getProgression())
-        if (auto rc = findInKey (c))
-            selection.push_back (*rc);
+    const auto& progression = state.getProgression();
+    const auto mapKey = map.getKey();
+    if (progression.empty())
+        analysisHome = mapKey;
 
+    std::vector<theory::Chord> chords;
+    for (const auto& c : progression)
+        chords.emplace_back (c.chord.root().convertedTo (theory::kDefaultDivisions), c.chord.quality());
+
+    // Map highlights: the chord as labelled, else as the map's key hears it.
+    std::vector<theory::RomanChord> selection;
+    for (std::size_t i = 0; i < progression.size(); ++i)
+    {
+        if (auto rc = findInKey (progression[i]))
+            selection.push_back (*rc);
+        else if (auto heard = theory::spellInKey (mapKey, chords[i]))
+            selection.push_back (*heard);
+    }
     map.setSelection (selection);
+
+    // Keys of the progression: bands, pivots and numerals in each chord's own key.
+    std::vector<ProgressionStrip::KeyZone> zones;
+    std::vector<ProgressionStrip::ChipStyle> styles;
+    zoneKeys.clear();
+
+    const auto analysis = theory::analyseKeys (chords, analysisHome);
+    if (analysis.regions.size() >= 2)
+    {
+        for (const auto& region : analysis.regions)
+        {
+            const auto colour = region.key == mapKey ? functionColour (theory::HarmonicFunction::Tonic)
+                                                     : juce::Colour (0xffffb74d);
+            zones.push_back ({ region.first, region.last, keyDisplayName (region.key), colour });
+            zoneKeys.push_back (region.key);
+        }
+
+        for (std::size_t r = 0; r < analysis.regions.size(); ++r)
+        {
+            const auto& region = analysis.regions[r];
+            for (int i = region.first; i <= region.last; ++i)
+            {
+                const auto idx = static_cast<std::size_t> (i);
+                const auto& reading = analysis.chords[idx];
+                ProgressionStrip::ChipStyle style;
+                style.colour = reading ? functionColour (reading->function) : colours::textDim;
+
+                // The stored label when it is right in this key (it keeps the inversion), else the analysis'.
+                const auto stored = theory::findChord (region.key, progression[idx].degree);
+                if (stored && stored->chord == chords[idx])
+                    style.label = juce::String::fromUTF8 (progression[idx].degree.c_str());
+                else if (reading)
+                    style.label = juce::String::fromUTF8 (reading->numeral().c_str());
+                styles.push_back (style);
+            }
+        }
+
+        // Pivots: "vi -> ii".
+        for (std::size_t r = 1; r < analysis.regions.size(); ++r)
+        {
+            const auto& region = analysis.regions[r];
+            if (! region.pivot)
+                continue;
+            const auto idx = static_cast<std::size_t> (*region.pivot);
+            const auto before = theory::spellInKey (analysis.regions[r - 1].key, chords[idx]);
+            const auto after  = theory::spellInKey (region.key, chords[idx]);
+            if (before && after)
+                styles[idx].label = juce::String::fromUTF8 ((before->numeral() + " \xE2\x86\x92 " + after->numeral()).c_str());
+            styles[idx].pivot = true;
+        }
+    }
+
+    strip.setAnalysis (std::move (zones), std::move (styles));
     strip.refresh();
 }
 
 void TonalMapWidget::resized()
 {
     auto area = getLocalBounds();
-    strip.setBounds (area.removeFromBottom (64));
+    strip.setBounds (area.removeFromBottom (84));
     map.setBounds (area);
     soundBox.setBounds (area.reduced (10, 8).removeFromTop (TonalMapComponent::kToolbarRowHeight)
                             .removeFromRight (TonalMapComponent::kToolbarReserve - 10).reduced (0, 3));
