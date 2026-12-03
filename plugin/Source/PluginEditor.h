@@ -19,8 +19,21 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+    void parentHierarchyChanged() override;
 
 private:
+    /** In the standalone app: F11 toggles full screen, Escape leaves it. */
+    struct FullScreenKeys final : public juce::KeyListener
+    {
+        explicit FullScreenKeys (MusicBox2Editor& e) : editor (e) {}
+        bool keyPressed (const juce::KeyPress&, juce::Component*) override;
+        MusicBox2Editor& editor;
+    };
+
+    void attachToStandaloneWindow();
+    void setFullScreen (bool shouldBeFullScreen);
+    bool isFullScreen() const;
+
     void timerCallback() override;
     void appStateChanged (mbox::AppState&, int changes) override;
 
@@ -35,6 +48,9 @@ private:
     juce::Label chordLabel;
     juce::TabbedComponent tabs { juce::TabbedButtonBar::TabsAtTop };
     std::vector<mbox::theory::Tuning> tuningPresets;
+
+    FullScreenKeys fullScreenKeys { *this };
+    juce::Component::SafePointer<juce::DocumentWindow> hostWindow;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MusicBox2Editor)
 };

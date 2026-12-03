@@ -75,7 +75,8 @@ MusicBox2Editor::MusicBox2Editor (MusicBox2Processor& p)
     refreshHeader();
 
     setResizable (true, true);
-    setResizeLimits (760, 480, 2400, 1600);
+    // No real upper bound, so that the standalone window can be maximised or go full screen.
+    setResizeLimits (760, 480, 16384, 16384);
     setSize (processor.lastEditorWidth, processor.lastEditorHeight);
     startTimerHz (30);
 }
@@ -83,9 +84,80 @@ MusicBox2Editor::MusicBox2Editor (MusicBox2Processor& p)
 MusicBox2Editor::~MusicBox2Editor()
 {
     processor.lastTabIndex = tabs.getCurrentTabIndex();
-    processor.lastEditorWidth = getWidth();
-    processor.lastEditorHeight = getHeight();
+    // Remember the windowed size, not the size of the whole screen.
+    const bool fillsScreen = isFullScreen() || (hostWindow != nullptr && hostWindow->isFullScreen());
+    if (! fillsScreen)
+    {
+        processor.lastEditorWidth = getWidth();
+        processor.lastEditorHeight = getHeight();
+    }
+    if (hostWindow != nullptr)
+    {
+        if (isFullScreen())
+            juce::Desktop::getInstance().setKioskModeComponent (nullptr);
+        hostWindow->removeKeyListener (&fullScreenKeys);
+    }
     state.removeListener (this);
+}
+
+// ---------------------------------------------------------------------------
+// Full screen (standalone app only)
+
+void MusicBox2Editor::parentHierarchyChanged()
+{
+    AudioProcessorEditor::parentHierarchyChanged();
+    attachToStandaloneWindow();
+}
+
+void MusicBox2Editor::attachToStandaloneWindow()
+{
+    if (processor.wrapperType != juce::AudioProcessor::wrapperType_Standalone)
+        return;
+
+    auto* window = dynamic_cast<juce::DocumentWindow*> (getTopLevelComponent());
+    if (window == hostWindow.getComponent())
+        return;
+
+    if (hostWindow != nullptr)
+        hostWindow->removeKeyListener (&fullScreenKeys);
+    hostWindow = window;
+    if (window == nullptr)
+        return;
+
+    // JUCE's standalone window only has "minimise" and "close": add "maximise"
+    // (double-clicking the title bar maximises too).
+    window->setTitleBarButtonsRequired (juce::DocumentWindow::allButtons, false);
+    window->addKeyListener (&fullScreenKeys);
+}
+
+bool MusicBox2Editor::isFullScreen() const
+{
+    return hostWindow != nullptr
+        && juce::Desktop::getInstance().getKioskModeComponent() == hostWindow.getComponent();
+}
+
+void MusicBox2Editor::setFullScreen (bool shouldBeFullScreen)
+{
+    if (hostWindow == nullptr || shouldBeFullScreen == isFullScreen())
+        return;
+
+    // Kiosk mode: the window covers the whole screen, without title bar or task bar.
+    juce::Desktop::getInstance().setKioskModeComponent (shouldBeFullScreen ? hostWindow.getComponent() : nullptr, false);
+}
+
+bool MusicBox2Editor::FullScreenKeys::keyPressed (const juce::KeyPress& key, juce::Component*)
+{
+    if (key == juce::KeyPress (juce::KeyPress::F11Key))
+    {
+        editor.setFullScreen (! editor.isFullScreen());
+        return true;
+    }
+    if (key == juce::KeyPress (juce::KeyPress::escapeKey) && editor.isFullScreen())
+    {
+        editor.setFullScreen (false);
+        return true;
+    }
+    return false;
 }
 
 void MusicBox2Editor::timerCallback()
