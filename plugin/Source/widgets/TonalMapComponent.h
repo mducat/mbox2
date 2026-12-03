@@ -4,6 +4,7 @@
 
 #include <mbox/theory/Harmony.h>
 #include <mbox/theory/Progressions.h>
+#include <mbox/theory/Modulation.h>
 
 #include <array>
 #include <functional>
@@ -28,6 +29,9 @@
       (theory::motionStrength).
     - "Enchaînement": a common progression (ii-V-I, cadences...) drawn as a
       numbered path over the map, that can be played or added at once.
+    - "Moduler vers": one of the closely related keys (also a crown of pills
+      around the target): pivot chords are circled with their degree in the new
+      key, and the modulation (pivot -> V7 -> new tonic) is drawn as a path.
 */
 namespace mbox
 {
@@ -47,8 +51,11 @@ public:
     /** Called when the user picks a chord (with the inversion shown on its cell). */
     std::function<void (const theory::RomanChord&)> onChordChosen;
 
-    /** "Ajouter" / "Écouter" of the progression picker. */
+    /** "Ajouter" / "Écouter" of the progression picker (and of a modulation). */
     std::function<void (const std::vector<theory::RomanChord>&)> onPatternAdd, onPatternPlay;
+
+    /** "Recentrer" after a modulation: the host should switch to this key (then call setKey). */
+    std::function<void (const theory::Key&)> onKeyRequested;
 
     void setKey (const theory::Key& key);
     const theory::Key& getKey() const noexcept { return key; }
@@ -67,6 +74,7 @@ private:
     class ChordCell;
     class Canvas;
     class Overlay;
+    class KeyPill;
     enum class Layout { Radial, Columns };
 
     struct Column
@@ -90,6 +98,12 @@ private:
     void chooseChord (const theory::RomanChord&);
     void setHoveredCell (ChordCell*);
     void patternChanged();
+    void modulationChanged();
+    void setModulationTarget (std::optional<theory::Key>);
+    void layoutKeyPills();
+
+    /** Cells of the path shown (pattern or modulation), nullptr where a chord is not on the map. */
+    std::vector<ChordCell*> pathCells() const;
 
     /** Cell showing a chord (any inversion; falls back to the triad when sevenths are hidden). */
     ChordCell* findCell (const theory::RomanChord&) const;
@@ -110,8 +124,11 @@ private:
     juce::Label keyLabel;
     juce::TextButton radialButton, columnsButton;
     juce::TextButton seventhsToggle, secondaryToggle, borrowedToggle, chromaticToggle, motionsToggle;
-    juce::ComboBox patternBox;
-    juce::TextButton playPatternButton, addPatternButton;
+    juce::ComboBox patternBox, modulationBox;
+    juce::TextButton playPatternButton, addPatternButton, recentreButton;
+    std::vector<theory::RelatedKey> related;          // modulationBox ids 2.. and the pills, same order
+    std::optional<theory::Modulation> modulation;     // set while a modulation is shown
+    std::vector<std::unique_ptr<KeyPill>> keyPills;   // crown around the target (radial layout)
     juce::Rectangle<int> legendArea;
 
     // Columns live on a canvas inside a viewport, so long keys (many borrowed /

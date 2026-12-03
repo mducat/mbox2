@@ -19,7 +19,11 @@ namespace mbox
     - Chords already in the progression are highlighted on the map.
     - A chosen chord is also played (piano or guitar, "Son" selector).
     - Progressions picked on the map ("Enchaînement") can be played or
-      appended to the progression in one click.
+      appended to the progression in one click; so can a modulation to a
+      related key, and "Recentrer" switches the app to the new key.
+    - The progression is analysed into keys (theory::analyseKeys): when it
+      modulates, the strip shows the key regions, the pivot chords, and each
+      chord's numeral in its own key; clicking a region recentres on its key.
 */
 class TonalMapWidget final : public Widget
 {
@@ -38,6 +42,9 @@ private:
     ProgressionChord toProgressionChord (const theory::RomanChord&) const;
     void syncSelection();
 
+    /** Switches the app key (from the map or the strip) without changing the analysis' home key. */
+    void requestKey (const theory::Key&);
+
     /** Map chord matching a progression chord (same chord and numeral in the current key), if any. */
     std::optional<theory::RomanChord> findInKey (const ProgressionChord&) const;
 
@@ -45,6 +52,11 @@ private:
     ProgressionStrip strip;
     SoundSelector soundBox;
     std::vector<theory::RomanChord> allChords; // every chord of the key, all inversions, for lookups
+
+    // Key the progression starts in (for the analysis); kept when we recentre on a region.
+    theory::Key analysisHome { theory::PitchClass (0), theory::Mode::Major };
+    bool keepHome = false;
+    std::vector<theory::Key> zoneKeys;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TonalMapWidget)
 };
