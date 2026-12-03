@@ -356,6 +356,9 @@ void CompositionWidget::timerCallback()
 
 void CompositionWidget::refreshScore()
 {
+    // Rebuilding resizes the score (and briefly shrinks it in updateScoreSize), which
+    // would pull the horizontal scroll bar back, e.g. when changing a voicing: keep it.
+    const auto viewPosition = viewport.getViewPosition();
     const int n = state.getDivisions();
 
     composition::ScoreInput in;
@@ -390,6 +393,7 @@ void CompositionWidget::refreshScore()
     score.setInput (in);
     score.setSelectedIndex (state.getSelectedChordIndex());
     updateScoreSize();
+    viewport.setViewPosition (viewPosition);
     repaint();
 }
 
@@ -445,12 +449,15 @@ void CompositionWidget::updateScoreSize()
 {
     viewport.setVisible (! state.getProgression().empty());
 
+    const auto viewPosition = viewport.getViewPosition();
+
     // Fit the system to the available height (minus the horizontal scroll bar).
     const float available = static_cast<float> (viewport.getHeight() - viewport.getScrollBarThickness());
     score.setStaffSpace (9.0f);
     const float neededAt9 = static_cast<float> (score.preferredHeight());
     if (available > 0.0f && neededAt9 > 0.0f)
         score.setStaffSpace (9.0f * available / neededAt9);
+    viewport.setViewPosition (viewPosition);
 }
 
 } // namespace mbox
