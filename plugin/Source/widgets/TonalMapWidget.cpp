@@ -39,7 +39,10 @@ TonalMapWidget::TonalMapWidget (AppState& s) : Widget (s), strip (s)
 
     strip.chipColour = [this] (const ProgressionChord& c)
     {
-        const auto rc = findInKey (c);
+        auto rc = findInKey (c);
+        if (! rc)
+            rc = theory::spellInKey (map.getKey(), theory::Chord (c.chord.root().convertedTo (theory::kDefaultDivisions),
+                                                                  c.chord.quality()));
         return rc ? functionColour (rc->function) : colours::textDim;
     };
 
@@ -65,6 +68,12 @@ void TonalMapWidget::requestKey (const theory::Key& k)
 ProgressionChord TonalMapWidget::toProgressionChord (const theory::RomanChord& rc) const
 {
     const int n = state.getDivisions();
+    if (const auto x = theory::extendChord (rc, map.getExtension()))
+        return { theory::Chord (x->base.root().convertedTo (n), x->base.quality()),
+                 theory::extendedVoicing (rc, map.getExtension(), n, 48),
+                 x->numeral,
+                 x->symbol };
+
     return { theory::Chord (rc.chord.root().convertedTo (n), rc.chord.quality()),
              rc.voicingIn (n, 48),
              rc.numeral(),
