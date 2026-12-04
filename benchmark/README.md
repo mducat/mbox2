@@ -6,14 +6,14 @@ grille, plutôt que sur des sons synthétiques seulement.
 
 ## Jeu de test
 
-Deux jeux de données publics, **CC BY 4.0** (réutilisation libre, citation
-obligatoire). L'audio n'est pas dans le dépôt (taille) : le script le
+Trois jeux de données publics (réutilisation libre, citation obligatoire). L'audio n'est pas dans le dépôt (taille) : le script le
 télécharge dans `benchmark/data/` (ignoré par git).
 
 | Jeu | Contenu | Accords de référence | Par défaut |
 |-----|---------|----------------------|------------|
 | **AAM** — Artificial Audio Multitracks ([zenodo 5794629](https://zenodo.org/records/5794629)) | morceaux originaux de 2 à 3 min, joués avec des échantillons de vrais instruments (cordes frottées, cuivres, flûtes, guitares, sitar, claviers, saxophones, basse, batterie), mélodie + accords plaqués ou arpégés + basse | grille générée avec le morceau (exacte), triades majeures / mineures, changements de tempo et de tonalité entre sections | pistes 0001 à 0040 |
 | **GuitarSet** ([zenodo 3371780](https://zenodo.org/records/3371780)) | vraie guitare acoustique, accompagnement (comping) de 6 guitaristes en 5 styles (bossa, funk, jazz, rock, singer-songwriter) | grille donnée au guitariste (lead sheet) : maj, min, 7, hdim7 | 20 pistes `_comp` (180 en tout) |
+| **Schubert Winterreise** ([zenodo 10839767](https://zenodo.org/records/10839767)) | le cycle de 24 lieder, voix + piano, 2 interprétations : HU33 (domaine public) et SC06 (licence CC BY-NC-ND 3.0 : ne jamais la redistribuer ni la modifier) | analyse harmonique alignée sur l'audio : 7, 7(b9), dim7, hdim7, m7, aug, accords renversés | option `--winterreise` (48 pistes) |
 
 Citations :
 
@@ -22,12 +22,16 @@ Citations :
   on Audio, Speech, and Music Processing, 2023.
 - Q. Xi, R. Bittner, J. Pauwels, X. Ye, J. P. Bello, *GuitarSet: A Dataset for
   Guitar Transcription*, ISMIR 2018.
+- C. Weiß, F. Zalkow, V. Arifi-Müller, M. Müller, H. V. Koops, A. Volk,
+  H. Grohganz, *Schubert Winterreise Dataset: A Multimodal Scenario for Music
+  Analysis*, ACM Journal on Computing and Cultural Heritage, 2021.
 
 ### Télécharger
 
 ```powershell
 python benchmark/download_dataset.py                 # 40 AAM + 20 GuitarSet (~650 Mo)
 python benchmark/download_dataset.py --aam 200 --guitarset 180   # grand jeu (~3 Go)
+python benchmark/download_dataset.py --aam 0 --guitarset 0 --winterreise   # Schubert (~360 Mo)
 ```
 
 Python 3.8+, bibliothèque standard seulement. Seules les pistes demandées sont
@@ -135,6 +139,28 @@ d'une même grille restent dans le même pli), moyenne des 3 plis :
   vocabulaire réduit, qui ne convient pas à un outil de composition. Même
   mélangé en petite dose aux scores actuels, il fait perdre maj7 et m7.
 
-Pistes pour la suite : un corpus annoté avec des septièmes et des extensions
-(jazz, pop) pour entraîner des gabarits sans réduire le vocabulaire ; suivi
-des temps à tempo variable.
+### Schubert Winterreise : septièmes et accords altérés
+
+Voix + piano, 48 pistes (2 h 15), une harmonie de musique savante bien plus
+riche (dominantes avec neuvième mineure, septièmes diminuées, sixtes
+augmentées, renversements) : c'est le jeu le plus dur.
+
+| WCSR (moyenne des 3 plis, découpés par lied) | `root` | `majmin` | `thirds` | `7ths` |
+|-----------------------------------------------|--------|----------|----------|--------|
+| Réglages actuels                              | 67,7 % | 68,8 %   | 63,2 %   | 58,8 % |
+| Gabarits appris (AAM + GuitarSet + HU33)      | 72,0 % | 72,5 %   | 66,9 %   | 61,6 % |
+
+Les gabarits appris, entraînés avec les lieder de HU33 en plus (SC06 sert
+seulement au test, à cause de sa licence), gagnent sur les trois jeux (AAM
+88,2 %, GuitarSet 74,5 % en `majmin`). Mais ils prennent toujours do maj7 et
+do m7 pour do majeur sur les accords de synthèse : même avec Schubert, maj7
+ne compte que 0,02 % de la durée annotée et m7 0,2 %, contre 50 % pour les
+accords majeurs. En relevant les biais de ces accords jusqu'à ce que chaque
+accord propre soit reconnu, on perd plus que le gain sur tous les jeux (AAM
+84,4 %, GuitarSet 68,4 %, Schubert 62,5 %). Les réglages actuels restent le
+meilleur compromis : ils reconnaissent les accords de synthèse, pour 1 à 4 points de
+moins sur les enregistrements.
+
+Pistes pour la suite : un corpus libre où maj7, m7 et sus sont fréquents (jazz,
+pop) ; suivi des temps à tempo variable (plusieurs lieder ont un tempo estimé
+double, 190 à 210 bpm).

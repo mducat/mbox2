@@ -11,12 +11,17 @@ Sources (both CC BY 4.0, see benchmark/README.md):
   * GuitarSet (Xi, Bittner, Pauwels, Ye, Bello 2018),
            zenodo.org/records/3371780: real acoustic guitar recordings
            (comping), with performed chord annotations.
+  * Schubert Winterreise Dataset (Weiss et al. 2021, CC BY 3.0),
+           zenodo.org/records/10839767: two voice + piano performances
+           (HU33 public domain; SC06 CC BY-NC-ND 3.0), chord annotations
+           with sevenths, ninths, diminished and augmented chords.
 
 The audio archives are big (AAM mixes: 14.7 GB per 1000 tracks), so only the
 requested tracks are extracted, through HTTP range requests on the remote zip.
 
     python benchmark/download_dataset.py              # 40 AAM + 20 GuitarSet tracks
     python benchmark/download_dataset.py --aam 100 --guitarset 0
+    python benchmark/download_dataset.py --aam 0 --guitarset 0 --winterreise
 """
 import argparse
 import io
@@ -34,6 +39,7 @@ DATA = os.path.join(HERE, "data")
 
 AAM_RECORD = "https://zenodo.org/records/5794629/files/"
 GUITARSET_RECORD = "https://zenodo.org/records/3371780/files/"
+WINTERREISE_ZIP = "https://zenodo.org/records/10839767/files/Schubert_Winterreise_Dataset_v2-1.zip?download=1"
 USER_AGENT = "mbox2-benchmark/1.0 (python urllib)"
 
 
@@ -303,16 +309,57 @@ def fetch_guitarset(count):
         write(os.path.join(out_dir, "gs-" + base + ".lab"), jams_chord_lab(ann_zip.read(n).decode()).encode())
 
 
+# -- Schubert Winterreise ----------------------------------------------------------------
+
+def winterreise_lab(csv_text):
+    import csv
+    out = []
+    for row in csv.DictReader(io.StringIO(csv_text), delimiter=";"):
+        label = row["shorthand"].strip()
+        root, _, bass = label.partition("/")
+        if ":" not in root:  # Harte: a bare root is a major triad
+            root += ":maj"
+        out.append(lab_line(float(row["start"]), float(row["end"]), root + ("/" + bass if bass else "")))
+    return "".join(out)
+
+
+def fetch_winterreise():
+    # 24 songs x 2 performances with audio: HU33 (public domain) and SC06
+    # (licence file: CC BY-NC-ND 3.0, never redistribute or modify it).
+    out_dir = os.path.join(DATA, "winterreise")
+    os.makedirs(out_dir, exist_ok=True)
+    z = RemoteZip(RemoteFile(WINTERREISE_ZIP))
+    names = z.names()
+    for n in sorted(names):
+        m = re.search(r"01_RawData/audio_wav/Schubert_D911-(\d\d)_(\w+)\.wav$", n)
+        if not m:
+            continue
+        song, perf = m.groups()
+        chords = [c for c in names if c.endswith("02_Annotations/ann_audio_chord/Schubert_D911-%s_%s.csv" % (song, perf))]
+        if not chords:
+            print("Winterreise %s %s: chords not found" % (song, perf))
+            continue
+        base = os.path.join(out_dir, "wr-%s_%s" % (song, perf))
+        if not os.path.exists(base + ".wav"):
+            print("Winterreise %s %s" % (song, perf))
+            write(base + ".wav", z.read(n))
+        write(base + ".lab", winterreise_lab(z.read(chords[0]).decode("utf-8")).encode())
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--aam", type=int, default=40, help="number of AAM tracks (default 40)")
     ap.add_argument("--aam-first", type=int, default=1, help="first AAM track number (1..3000)")
     ap.add_argument("--guitarset", type=int, default=20, help="number of GuitarSet comping tracks (default 20)")
+    ap.add_argument("--winterreise", action="store_true",
+                    help="Schubert Winterreise: 48 voice + piano recordings with sevenths (~360 MB)")
     args = ap.parse_args()
     if args.aam > 0:
         fetch_aam(args.aam, args.aam_first)
     if args.guitarset > 0:
         fetch_guitarset(args.guitarset)
+    if args.winterreise:
+        fetch_winterreise()
     print("done ->", DATA)
 
 
