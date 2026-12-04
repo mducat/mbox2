@@ -173,7 +173,7 @@ AudioAnalysisWidget::AudioAnalysisWidget (AppState& appState) : Widget (appState
     chordsToggle.setTooltip (juce::String::fromUTF8 ("Rejouer les accords détectés avec le son choisi"));
     melodyToggle.setTooltip (juce::String::fromUTF8 ("Rejouer la mélodie détectée"));
     bassToggle.setTooltip (juce::String::fromUTF8 ("Rejouer la basse détectée"));
-    for (auto* t : { &originalToggle, &chordsToggle, &melodyToggle, &bassToggle, &seventhsToggle, &chromaToggle })
+    for (auto* t : { &originalToggle, &chordsToggle, &melodyToggle, &bassToggle, &seventhsToggle, &noteModelToggle, &chromaToggle })
     {
         t->setColour (juce::ToggleButton::textColourId, colours::text);
         addAndMakeVisible (t);
@@ -203,6 +203,18 @@ AudioAnalysisWidget::AudioAnalysisWidget (AppState& appState) : Widget (appState
         if (auto* s = session())
         {
             s->options.sevenths = seventhsToggle.getToggleState();
+            if (s->samples != nullptr && ! loading)
+                startAnalysis();
+        }
+    };
+
+    noteModelToggle.setToggleState (true, juce::dontSendNotification);
+    noteModelToggle.setTooltip (juce::String::fromUTF8 ("Accords : notes trouvées aussi par un petit réseau de neurones (Basic Pitch), plus juste sur les mixages denses mais analyse plus lente. 12-TET seulement."));
+    noteModelToggle.onClick = [this]
+    {
+        if (auto* s = session())
+        {
+            s->options.noteModel = noteModelToggle.getToggleState();
             if (s->samples != nullptr && ! loading)
                 startAnalysis();
         }
@@ -390,7 +402,8 @@ void AudioAnalysisWidget::analysisFinished (analysis::Transcription result, int 
     auto* s = session();
     if (s == nullptr)
         return;
-    const bool outdated = result.divisions != state.getDivisions() || jobOptions.sevenths != s->options.sevenths;
+    const bool outdated = result.divisions != state.getDivisions() || jobOptions.sevenths != s->options.sevenths
+                       || jobOptions.noteModel != s->options.noteModel;
     s->transcription = std::move (result);
     refreshFromSession();
     if (outdated)
@@ -413,6 +426,8 @@ void AudioAnalysisWidget::refreshFromSession()
         return;
 
     seventhsToggle.setToggleState (s->options.sevenths, juce::dontSendNotification);
+    noteModelToggle.setToggleState (s->options.noteModel, juce::dontSendNotification);
+    noteModelToggle.setEnabled (state.getDivisions() == 12);
     if (s->file != juce::File())
         fileLabel.setText (s->file.getFileName(), juce::dontSendNotification);
 
@@ -916,6 +931,7 @@ void AudioAnalysisWidget::resized()
     exportButton.setBounds (row3.removeFromLeft (120).reduced (0, 1));
     chromaToggle.setBounds (row3.removeFromRight (80));
     seventhsToggle.setBounds (row3.removeFromRight (100));
+    noteModelToggle.setBounds (row3.removeFromRight (140));
 
     area.removeFromTop (6);
     timeline.setBounds (area);

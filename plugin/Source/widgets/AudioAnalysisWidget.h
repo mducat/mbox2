@@ -103,6 +103,7 @@ private:
     juce::TextButton keyButton;
     juce::TextButton exportButton { juce::String::fromUTF8 ("Exporter MIDI…") };
     juce::ToggleButton seventhsToggle { juce::String::fromUTF8 ("Septièmes") };
+    juce::ToggleButton noteModelToggle { juce::String::fromUTF8 ("Réseau de notes") };
     juce::ToggleButton chromaToggle { "Chroma" };
 
     audio::AnalysisTimeline timeline;
