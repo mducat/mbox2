@@ -25,6 +25,7 @@ import os
 import re
 import struct
 import sys
+import time
 import urllib.request
 import zlib
 
@@ -66,10 +67,12 @@ class RemoteFile:
                     data = r.read()
                 if len(data) == length:
                     return data
-            except Exception as e:  # network hiccup: retry
+            except Exception as e:  # network hiccup or rate limit: retry
                 if attempt == 4:
                     raise
-                print("  retry (%s)" % e, file=sys.stderr)
+                wait = 60 * (attempt + 1) if getattr(e, "code", None) == 429 else 2
+                print("  retry in %d s (%s)" % (wait, e), file=sys.stderr)
+                time.sleep(wait)
         raise RuntimeError("short read")
 
 
