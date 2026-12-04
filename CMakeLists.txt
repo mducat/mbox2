@@ -11,6 +11,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(MBOX_BUILD_PLUGIN "Build the JUCE plugin (VST3 + Standalone)" ON)
 option(MBOX_BUILD_TESTS  "Build the music theory unit tests" ON)
+option(MBOX_BUILD_BENCHMARK "Build the chord recognition benchmark tool" ON)
 option(MBOX_BUILD_CLAP   "Also build a CLAP version (clap-juce-extensions)" OFF)
 
 # Static MSVC runtime so the VST3 does not depend on the VC++ redistributable.
@@ -20,6 +21,10 @@ endif()
 
 # Pure C++ music theory library: no JUCE, no UI.
 add_subdirectory(core)
+
+if(MBOX_BUILD_BENCHMARK)
+    add_subdirectory(benchmark)
+endif()
 
 if(MBOX_BUILD_TESTS)
     enable_testing()
