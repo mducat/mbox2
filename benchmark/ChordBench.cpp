@@ -20,6 +20,7 @@
         --csv FILE      per-track scores as CSV
         --labs DIR      write the estimated chords of every track as .lab
         --no-sevenths   analyse with triads only
+        --no-note-model chords from the least-squares notes only (no neural note model)
         --stability X   chordStability option of the analysis
         --quiet         totals only
 */
@@ -482,6 +483,8 @@ int main (int argc, char** argv)
             csvPath = argv[++i];
         else if (a == "--labs" && i + 1 < argc)
             labDir = argv[++i];
+        else if (a == "--no-note-model")
+            options.noteModel = false;
         else if (a == "--no-sevenths")
             options.sevenths = false;
         else if (a == "--stability" && i + 1 < argc)
@@ -490,7 +493,7 @@ int main (int argc, char** argv)
             quiet = true;
         else if (a == "-h" || a == "--help")
         {
-            std::cout << "usage: mbox_chord_bench [--csv FILE] [--labs DIR] [--no-sevenths] [--stability X] [--quiet] <dir|file.wav>...\n";
+            std::cout << "usage: mbox_chord_bench [--csv FILE] [--labs DIR] [--no-sevenths] [--no-note-model] [--stability X] [--quiet] <dir|file.wav>...\n";
             return 0;
         }
         else

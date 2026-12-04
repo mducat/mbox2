@@ -8,6 +8,7 @@ add_library(mbox_theory STATIC
     src/analysis/Waveform.cpp
     src/analysis/Interference.cpp
     src/analysis/Transcription.cpp
+    src/analysis/NoteModel.cpp
     src/Harmony.cpp
     src/Progressions.cpp
     src/Modulation.cpp
@@ -24,6 +25,10 @@ add_library(mbox::theory ALIAS mbox_theory)
 
 target_include_directories(mbox_theory PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(mbox_theory PUBLIC cxx_std_20)
+
+# The note model runs its windows on every core (std::async).
+find_package(Threads REQUIRED)
+target_link_libraries(mbox_theory PUBLIC Threads::Threads)
 
 if(MSVC)
     target_compile_options(mbox_theory PRIVATE /W4 /permissive-)

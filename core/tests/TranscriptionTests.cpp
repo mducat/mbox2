@@ -306,3 +306,36 @@ TEST_CASE ("Recognises a seventh chord", "[transcription]")
         if (c.chord)
             CHECK (c.chord->quality().intervals.size() == 3);
 }
+
+#include "../src/analysis/NoteModel.h"
+
+TEST_CASE ("Note model hears the notes of a chord", "[transcription]")
+{
+    // C major triad (C4 E4 G4), harmonic tones, 3 s at 22050 Hz.
+    const double rate = analysis::detail::NotePosteriorgram::sampleRate;
+    std::vector<float> audio (static_cast<std::size_t> (rate * 3), 0.0f);
+    for (const int midi : { 60, 64, 67 })
+    {
+        const double f0 = 440.0 * std::pow (2.0, (midi - 69) / 12.0);
+        for (std::size_t i = 0; i < audio.size(); ++i)
+            for (int h = 1; h <= 6; ++h)
+                audio[i] += static_cast<float> (0.1 / h * std::sin (2.0 * kPi * f0 * h * static_cast<double> (i) / rate));
+    }
+    const auto notes = analysis::detail::transcribeNotes (audio);
+    REQUIRE (notes.frames.size() > 200);
+    CHECK_THAT (notes.times[86], WithinAbs (86 * 256 / rate, 0.02));
+
+    std::array<double, 88> mean {};
+    for (std::size_t t = 20; t + 20 < notes.frames.size(); ++t)
+        for (std::size_t k = 0; k < 88; ++k)
+            mean[k] += notes.frames[t][k];
+    std::vector<int> top;
+    for (int pass = 0; pass < 3; ++pass)
+    {
+        const auto it = std::max_element (mean.begin(), mean.end());
+        top.push_back (static_cast<int> (it - mean.begin()) + 21);
+        *it = -1.0;
+    }
+    std::sort (top.begin(), top.end());
+    CHECK (top == std::vector<int> { 60, 64, 67 });
+}

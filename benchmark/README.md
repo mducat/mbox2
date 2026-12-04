@@ -161,6 +161,36 @@ accord propre soit reconnu, on perd plus que le gain sur tous les jeux (AAM
 meilleur compromis : ils reconnaissent les accords de synthèse, pour 1 à 4 points de
 moins sur les enregistrements.
 
+### Modèle de notes neuronal (Basic Pitch) : retenu
+
+Plutôt que d'apprendre les accords, on améliore les notes : [Basic
+Pitch](https://github.com/spotify/basic-pitch) (Spotify, ICASSP 2022,
+Apache 2.0) est un petit réseau (36 000 poids) qui donne, toutes les 11,6 ms,
+la probabilité que chacune des 88 touches du piano sonne, quel que soit
+l'instrument. Il a été porté en C++ pur (`core/src/analysis/NoteModel.cpp`,
+poids exportés par `tools/export_basic_pitch.py`, résultats identiques au
+modèle d'origine à 2·10⁻⁵ près) : pas de dépendance nouvelle. En 12-TET, ses
+probabilités (moyennées sur le quart de temps, au cube pour ne garder que les
+notes sûres) sont mélangées à 70 % aux notes des moindres carrés ; la suite
+(gabarits, basse, tonalité, Viterbi) ne change pas. Le vocabulaire non plus :
+les accords de synthèse (7, maj7, m7, sus, dim, aug) sont reconnus comme
+avant.
+
+| WCSR, toutes les pistes | AAM `majmin` | GuitarSet `majmin` | Schubert `majmin` | AAM `7ths` | GuitarSet `7ths` | Schubert `7ths` |
+|-------------------------|--------------|--------------------|-------------------|------------|------------------|-----------------|
+| Sans le modèle de notes | 86,9 %       | 72,8 %             | 68,9 %            | 83,9 %     | 59,1 %           | 58,8 %          |
+| **Avec**                | **89,2 %**   | **76,6 %**         | **69,1 %**        | **87,0 %** | **62,7 %**       | 58,5 %          |
+
+Deux réglages seulement (part du mélange 0,3 / 0,5 / 0,7 / 1, puissance 1 à
+4), choisis sur l'ensemble des trois jeux. Le modèle seul (sans les moindres
+carrés) ou sans la puissance fait moins bien que l'analyse actuelle. Coût :
+l'analyse est environ 2,5 fois plus lente sur un cœur (≈ 1 s de calcul pour
+13 s d'audio), répartie sur tous les cœurs. `--no-note-model` dans
+`mbox_chord_bench` (option `noteModel` de l'analyse) le désactive.
+
+Séparation de sources (Demucs, pour retirer voix et batterie) : pas essayée,
+le modèle (≈ 80 Mo, lent sur CPU) est trop lourd pour le plugin.
+
 Pistes pour la suite : un corpus libre où maj7, m7 et sus sont fréquents (jazz,
 pop) ; suivi des temps à tempo variable (plusieurs lieder ont un tempo estimé
 double, 190 à 210 bpm).

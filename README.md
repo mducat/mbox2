@@ -121,7 +121,11 @@ WAV, AIFF, FLAC, OGG, MP3, 30 minutes au plus) et retrouve, en tâche de fond :
 - la **progression d'accords** : à chaque quart de temps, les notes présentes sont
   estimées par moindres carrés non négatifs (chaque note du tempérament est
   modélisée avec ses harmoniques, pour ne pas prendre la quinte et la tierce
-  harmoniques d'une fondamentale pour des notes jouées), comparées à un
+  harmoniques d'une fondamentale pour des notes jouées) et, en 12-TET, par
+  un petit réseau de neurones de transcription de notes (portage C++ de
+  [Basic Pitch](https://github.com/spotify/basic-pitch), Spotify, Apache 2.0,
+  voir `THIRD_PARTY_NOTICES.md`), qui démêle bien mieux les mixages denses ;
+  elles sont comparées à un
   dictionnaire d'accords (majeur, mineur, dim, aug, sus2, sus4 et, case
   « Septièmes », 7, maj7, m7, m7b5, dim7), avec un bonus quand la basse joue
   la fondamentale et quand l'accord appartient à la tonalité locale (dominantes
@@ -160,8 +164,8 @@ dans `core/` (`mbox::analysis::analyseRecording`) et testée sur des
 enregistrements synthétiques (12-TET, 19-TET, diapason décalé).
 
 La reconnaissance d'accords est mesurée sur un jeu de vrais morceaux libres de
-droit dont les accords sont connus (mixages multi-instruments AAM et guitare
-GuitarSet, CC BY 4.0) : voir [`benchmark/README.md`](benchmark/README.md)
+droit dont les accords sont connus (mixages multi-instruments AAM, guitare
+GuitarSet, voix et piano du Winterreise de Schubert) : voir [`benchmark/README.md`](benchmark/README.md)
 pour le télécharger et lancer `mbox_chord_bench`.
 
 ### Ajouter un widget

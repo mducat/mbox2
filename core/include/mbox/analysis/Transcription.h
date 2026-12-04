@@ -34,7 +34,10 @@
          matched against every chord of the dictionary (triads, sus, sevenths
          realised in N steps), with a bonus when the bass (notes below
          200 Hz) is on the root and when the chord belongs to the local key
-         (40 s window; secondary dominants included). The melody note is
+         (40 s window; secondary dominants included). In 12-TET the notes
+         also come from a small neural note transcriber (port of Basic Pitch,
+         Spotify, Apache 2.0), mixed 70/30 with the least-squares notes: it
+         separates the notes of dense mixes much better. The melody note is
          mostly taken out of the chroma first (a passing tone for the chord).
          The result is smoothed with a Viterbi pass (changing chord costs something, so the
          progression does not flicker). A "no chord" state covers silence.
@@ -84,6 +87,9 @@ struct TranscriptionOptions
 
     /** Add seventh chords (7, maj7, m7, m7b5, dim7) to the dictionary. */
     bool sevenths = true;
+
+    /** 12-TET: help the chord notes with the neural note model (better chords, analysis ~2.5x slower on one core). */
+    bool noteModel = true;
 
     /** Cost of changing chord, per beat (0 = no smoothing, ~1 = very stable). */
     double chordStability = 0.2;

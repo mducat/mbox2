@@ -1,5 +1,7 @@
 #include "mbox/analysis/Transcription.h"
 
+#include "NoteModel.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -31,6 +33,8 @@ namespace
     constexpr double kLocalKeySeconds = 20.0;   // the local key is the key of the chroma within +-20 s
     constexpr double kMelodyRemoval = 0.7;      // share of the melody note taken out of the chord chroma
     constexpr double kNoChordScore = 0.35;
+    constexpr double kNoteModelMix = 0.7;       // share of the neural note model in the chord notes (12-TET)
+    constexpr double kNoteModelPower = 3.0;     // its probabilities cubed: only confident notes count
 
     // Pitch salience grid: 10 cents per bin from A0.
     constexpr double kGridLowHz = 27.5;
@@ -1063,6 +1067,25 @@ Transcription analyseRecording (std::span<const float> input, double inputRate,
     // Chroma of the low notes only: the bass usually plays the root.
     std::vector<std::vector<float>> bassChroma (numBeats, std::vector<float> (static_cast<std::size_t> (n), 0.0f));
 
+    // Neural note model (12-TET): probability of each piano key every 11.6 ms.
+    detail::NotePosteriorgram noteModel;
+    if (options.noteModel && n == 12)
+    {
+        const auto audio = std::abs (rate - detail::NotePosteriorgram::sampleRate) < 1.0
+                         ? signal : resample (input, inputRate, detail::NotePosteriorgram::sampleRate);
+        noteModel = detail::transcribeNotes (audio, [&] (double p) { return report (0.88 + 0.06 * p); });
+        if (result.cancelled)
+            return result;
+    }
+    // MIDI note of each note of the tuning (the model knows A0..C8).
+    std::vector<int> keyOfNote (numNotes, -1);
+    for (std::size_t j = 0; j < numNotes && ! noteModel.frames.empty(); ++j)
+    {
+        const int midi = static_cast<int> (std::lround (69.0 + 12.0 * std::log2 (tuning.frequencyOf (lowNote + static_cast<int> (j)) / 440.0)));
+        if (midi >= detail::NotePosteriorgram::lowestMidiNote && midi < detail::NotePosteriorgram::lowestMidiNote + 88)
+            keyOfNote[j] = midi - detail::NotePosteriorgram::lowestMidiNote;
+    }
+
     // Non-negative least squares (multiplicative updates): which notes explain the
     // spectrum. Unlike folding the raw spectrum, the 3rd and 5th harmonics of a
     // root are not mistaken for a fifth and a major third.
@@ -1092,6 +1115,35 @@ Transcription analyseRecording (std::span<const float> input, double inputRate,
                         denom += h.weight * model[h.bin];
                     activation[j] *= numerator[j] / denom;
                 }
+            }
+
+            // Mix in the note model: mean key probability over the slot, cubed,
+            // scaled like the least-squares activations.
+            if (! noteModel.frames.empty())
+            {
+                const double s0 = grid[b], s1 = b + 1 < numBeats ? grid[b + 1] : result.duration;
+                const auto& times = noteModel.times;
+                auto lo = static_cast<std::size_t> (std::lower_bound (times.begin(), times.end(), s0) - times.begin());
+                auto hi = static_cast<std::size_t> (std::lower_bound (times.begin(), times.end(), s1) - times.begin());
+                if (hi <= lo)
+                    hi = std::min (lo + 1, times.size());
+                lo = std::min (lo, hi);
+                double nnlsMax = 1.0e-12, modelMax = 1.0e-12;
+                std::vector<double> modelActivation (numNotes, 0.0);
+                for (std::size_t j = 0; j < numNotes; ++j)
+                {
+                    nnlsMax = std::max (nnlsMax, activation[j]);
+                    if (keyOfNote[j] < 0 || hi == lo)
+                        continue;
+                    double sum = 0.0;
+                    for (std::size_t t = lo; t < hi; ++t)
+                        sum += noteModel.frames[t][static_cast<std::size_t> (keyOfNote[j])];
+                    modelActivation[j] = std::pow (sum / static_cast<double> (hi - lo), kNoteModelPower);
+                    modelMax = std::max (modelMax, modelActivation[j]);
+                }
+                if (nnlsMax > 1.0e-12) // silence stays silent
+                    for (std::size_t j = 0; j < numNotes; ++j)
+                        activation[j] = nnlsMax * ((1.0 - kNoteModelMix) * activation[j] / nnlsMax + kNoteModelMix * modelActivation[j] / modelMax);
             }
 
             // The melody note is mostly a passing tone for the chord: take it out.
@@ -1124,7 +1176,7 @@ Transcription analyseRecording (std::span<const float> input, double inputRate,
                 for (std::size_t k = 0; k < chroma[b].size(); ++k)
                     globalChroma[k] += chroma[b][k] / sum;
 
-            if ((b & 63) == 0 && ! report (0.88 + 0.1 * static_cast<double> (b) / static_cast<double> (numBeats)))
+            if ((b & 63) == 0 && ! report (0.94 + 0.04 * static_cast<double> (b) / static_cast<double> (numBeats)))
                 return result;
         }
     }
