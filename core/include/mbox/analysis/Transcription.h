@@ -33,8 +33,10 @@
          on a dictionary of harmonic notes), averaged over quarter beats,
          matched against every chord of the dictionary (triads, sus, sevenths
          realised in N steps), with a bonus when the bass (notes below
-         200 Hz) is on the root and when the chord belongs to the key, then
-         smoothed with a Viterbi pass (changing chord costs something, so the
+         200 Hz) is on the root and when the chord belongs to the local key
+         (40 s window; secondary dominants included). The melody note is
+         mostly taken out of the chroma first (a passing tone for the chord).
+         The result is smoothed with a Viterbi pass (changing chord costs something, so the
          progression does not flicker). A "no chord" state covers silence.
          The weights are tuned on the test set of benchmark/ (README there).
       5. Pitch salience by harmonic summation (each peak votes for the

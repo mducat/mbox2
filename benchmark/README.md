@@ -69,8 +69,9 @@ GuitarSet (12 min).
 
 | WCSR `majmin` | AAM (mixages) | GuitarSet (guitare) | `root` AAM | `7ths` GuitarSet |
 |---------------|---------------|---------------------|------------|------------------|
-| Avant         | 63,2 %        | 71,7 %              | 65,8 %     | 43,1 %           |
-| Après         | **86,4 %**    | **74,1 %**          | 88,8 %     | 56,8 %           |
+| Départ        | 63,2 %        | 71,7 %              | 65,8 %     | 43,1 %           |
+| 1re passe     | 86,4 %        | 74,1 %              | 88,8 %     | 56,8 %           |
+| 2e passe      | **86,6 %**    | **75,2 %**          | 89,4 %     | 58,2 %           |
 
 Ce qui a compté, dans l'ordre :
 
@@ -87,11 +88,30 @@ Ce qui a compté, dans l'ordre :
    petit bonus pour les **accords de la tonalité**, harmoniques du
    dictionnaire de notes moins fortes (0,6 → 0,5 par rang).
 
+2e passe :
+
+5. **Tonalité locale** (fenêtre de ±20 s, suit les modulations) avec un bonus
+   plus fort, et les **dominantes secondaires** (ré7 en do majeur) comptées
+   dans la tonalité.
+6. **Mélodie retirée** en grande partie du chroma : la note tenue par la
+   mélodie est souvent une note de passage pour l'accord.
+
 Essayé sans gain : blanchiment spectral, pénalité des notes hors accord,
 ignorer les trames qui chevauchent le temps suivant, durée minimale de deux
-temps par accord.
+temps par accord, préférence de tempo appuyée sur les multiples de la
+période (contre les erreurs 3:2), poids différents pour la quinte ou la
+septième dans les gabarits.
 
-Pistes pour la suite : suivi des temps à tempo variable (les morceaux AAM
-les plus mal reconnus sont ceux où le tempo estimé est faux), tonalité locale
-plutôt que globale (modulations), septièmes et extensions en jazz (GuitarSet
-`7ths` reste à 57 %).
+Gabarits appris : un classifieur linéaire (chroma et basse tournés sur la
+fondamentale, régression logistique) entraîné sur la moitié des pistes gagne
+environ 3 points sur l'autre moitié d'AAM, avant lissage, mais en perd 4 sur
+GuitarSet. Il apprend surtout les habitudes d'AAM (triades seulement, mêmes
+instruments). Non retenu : il faudrait un corpus annoté plus varié.
+
+Un bonus de tonalité plus fort (0,1) monte GuitarSet à ~79 % mais fait perdre
+AAM, et il pénaliserait la musique chromatique : on reste à 0,06.
+
+Pistes pour la suite : un corpus annoté plus varié (plus de pistes GuitarSet,
+d'autres jeux libres) pour entraîner des gabarits sans sur-apprendre ;
+septièmes et extensions en jazz (GuitarSet `7ths` à 58 %) ; suivi des temps à
+tempo variable.

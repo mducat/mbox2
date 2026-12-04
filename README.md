@@ -124,7 +124,9 @@ WAV, AIFF, FLAC, OGG, MP3, 30 minutes au plus) et retrouve, en tâche de fond :
   harmoniques d'une fondamentale pour des notes jouées), comparées à un
   dictionnaire d'accords (majeur, mineur, dim, aug, sus2, sus4 et, case
   « Septièmes », 7, maj7, m7, m7b5, dim7), avec un bonus quand la basse joue
-  la fondamentale et quand l'accord appartient à la tonalité, puis lissées
+  la fondamentale et quand l'accord appartient à la tonalité locale (dominantes
+  secondaires comprises), la note de mélodie étant en grande partie retirée,
+  puis lissées
   (Viterbi) pour que la grille ne scintille pas. Le renversement vient de la
   basse détectée ;
 - la **basse** et la **mélodie** : saillance des fondamentales par sommation
