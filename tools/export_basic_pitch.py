@@ -34,9 +34,14 @@ contour1, contour2, note1, note2 = convs[27], convs[28], convs[29], convs[30]
 assert contour1[0].shape == (8, 8, 3, 39) and contour2[0].shape == (1, 8, 5, 5)
 assert note1[0].shape == (32, 1, 7, 7) and note2[0].shape == (1, 32, 7, 3)
 
+def lit(v):
+    t = "%.9g" % v
+    return (t if any(c in t for c in ".en") else t + ".0") + "f"
+
+
 def arr(name, a):
     a = np.asarray(a, dtype=np.float32).ravel()
-    body = ",".join("%.9g" % v + ("\n" if i % 8 == 7 else "") for i, v in enumerate(a))
+    body = ",".join(lit(v) + ("\n" if i % 8 == 7 else "") for i, v in enumerate(a))
     return "inline constexpr float %s[%d] = {\n%s};\n" % (name, a.size, body)
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "core", "src", "analysis", "BasicPitchWeights.inc")
