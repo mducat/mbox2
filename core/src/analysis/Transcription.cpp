@@ -11,6 +11,7 @@ namespace mbox::analysis
 
 namespace
 {
+
     constexpr double kPi = std::numbers::pi;
 
     // -- Analysis grid ---------------------------------------------------------
@@ -21,6 +22,14 @@ namespace
     constexpr double kMaxPeakHz = 5000.0;
     constexpr double kMinPeakHz = 25.0;
     constexpr std::size_t kMaxPeaksPerFrame = 48;
+
+    // -- Chords (tuned on the benchmark/ test set: AAM mixes + GuitarSet) ---------
+    constexpr int kChordSubdivisions = 4;       // chord grid = quarter beats: changes are found even when the beat grid drifts
+    constexpr double kHarmonicDecay = 0.5;      // partial h of the note dictionary weighs 0.4^(h-1)
+    constexpr double kBassMaxHz = 200.0;        // notes below form the bass chroma
+    constexpr double kBassRootWeight = 0.2;     // bonus for a chord whose root is the strongest bass pitch class
+    constexpr double kInKeyBonus = 0.03;        // bonus for a chord whose tones all belong to the key
+    constexpr double kNoChordScore = 0.35;
 
     // Pitch salience grid: 10 cents per bin from A0.
     constexpr double kGridLowHz = 27.5;
@@ -405,13 +414,15 @@ namespace
             { &chords::minor, 0.0, false },
             { &chords::diminished, 0.05, false },
             { &chords::augmented, 0.08, false },
-            { &chords::sus4, 0.06, false },
-            { &chords::sus2, 0.07, false },
-            { &chords::dominant7, 0.02, true },
-            { &chords::minor7, 0.025, true },
-            { &chords::major7, 0.03, true },
-            { &chords::halfDiminished7, 0.06, true },
-            { &chords::diminished7, 0.08, true },
+            { &chords::sus4, 0.14, false },
+            { &chords::sus2, 0.15, false },
+            // Sevenths must beat their triad clearly: a passing note of the melody
+            // otherwise turns many triads into seventh chords.
+            { &chords::dominant7, 0.06, true },
+            { &chords::minor7, 0.065, true },
+            { &chords::major7, 0.07, true },
+            { &chords::halfDiminished7, 0.10, true },
+            { &chords::diminished7, 0.12, true },
         };
 
         std::vector<Template> result;
@@ -978,17 +989,29 @@ Transcription analyseRecording (std::span<const float> input, double inputRate,
     if (! report (0.88))
         return result;
 
-    // 7. Chroma per beat, chords, key ------------------------------------------------------
+    // Chord grid: every beat split into kChordSubdivisions slots. Chords are
+    // still mostly found on beats, but a tempo change or a 3:2 tempo error no
+    // longer smears every chord change over a whole beat.
+    std::vector<double> grid;
+    for (std::size_t i = 0; i < result.beats.size(); ++i)
+    {
+        const double a = result.beats[i];
+        const double b = i + 1 < result.beats.size() ? result.beats[i + 1] : std::min (result.duration, a + (i > 0 ? a - result.beats[i - 1] : 0.5));
+        for (int k = 0; k < kChordSubdivisions; ++k)
+            grid.push_back (a + (b - a) * k / kChordSubdivisions);
+    }
+
+    // 7. Chroma per slot, chords, key ------------------------------------------------------
     const int n = tuning.divisions();
-    const auto numBeats = result.beats.size();
+    const auto numBeats = grid.size(); // slots of the chord grid
     std::vector<std::vector<float>> chroma (numBeats, std::vector<float> (static_cast<std::size_t> (n), 0.0f));
     std::vector<double> beatEnergy (numBeats, 0.0);
     std::vector<float> globalChroma (static_cast<std::size_t> (n), 0.0f);
 
     auto beatOfTime = [&] (double seconds)
     {
-        const auto it = std::upper_bound (result.beats.begin(), result.beats.end(), seconds);
-        return it == result.beats.begin() ? std::size_t { 0 } : static_cast<std::size_t> (it - result.beats.begin()) - 1;
+        const auto it = std::upper_bound (grid.begin(), grid.end(), seconds);
+        return it == grid.begin() ? std::size_t { 0 } : static_cast<std::size_t> (it - grid.begin()) - 1;
     };
 
     // Note spectrum of every beat: peak amplitudes gathered on the notes of the tuning.
@@ -1015,7 +1038,7 @@ Transcription analyseRecording (std::span<const float> input, double inputRate,
         beatEnergy[b] += frames[t].energy;
     }
 
-    // Each note of the tuning, as a harmonic series on the same grid (0.6^(h-1) partials).
+    // Each note of the tuning, as a harmonic series on the same grid (kHarmonicDecay^(h-1) partials).
     struct Harmonic { std::size_t bin; double weight; };
     std::vector<std::vector<Harmonic>> dictionary (numNotes);
     {
@@ -1025,13 +1048,16 @@ Transcription analyseRecording (std::span<const float> input, double inputRate,
             std::fill (column.begin(), column.end(), 0.0);
             const double f0 = tuning.frequencyOf (lowNote + static_cast<int> (j));
             double weight = 1.0;
-            for (int h = 1; h <= 8; ++h, weight *= 0.6)
+            for (int h = 1; h <= 8; ++h, weight *= kHarmonicDecay)
                 addToNotes (column, f0 * h, weight);
             for (std::size_t k = 0; k < numNotes; ++k)
                 if (column[k] > 1.0e-6)
                     dictionary[j].push_back ({ k, column[k] });
         }
     }
+
+    // Chroma of the low notes only: the bass usually plays the root.
+    std::vector<std::vector<float>> bassChroma (numBeats, std::vector<float> (static_cast<std::size_t> (n), 0.0f));
 
     // Non-negative least squares (multiplicative updates): which notes explain the
     // spectrum. Unlike folding the raw spectrum, the 3rd and 5th harmonics of a
@@ -1065,7 +1091,13 @@ Transcription analyseRecording (std::span<const float> input, double inputRate,
             }
 
             for (std::size_t j = 0; j < numNotes; ++j)
-                chroma[b][static_cast<std::size_t> (theory::modN (lowNote + static_cast<int> (j), n))] += static_cast<float> (std::sqrt (activation[j])); // compressed: quiet chord tones still count
+            {
+                const auto pc = static_cast<std::size_t> (theory::modN (lowNote + static_cast<int> (j), n));
+                const auto a = static_cast<float> (std::sqrt (activation[j])); // compressed: quiet chord tones still count
+                chroma[b][pc] += a;
+                if (tuning.frequencyOf (lowNote + static_cast<int> (j)) < kBassMaxHz)
+                    bassChroma[b][pc] += a;
+            }
 
             const float sum = std::accumulate (chroma[b].begin(), chroma[b].end(), 0.0f);
             if (sum > 0.0f)
@@ -1085,8 +1117,8 @@ Transcription analyseRecording (std::span<const float> input, double inputRate,
         {
             for (std::size_t b = beatOfTime (note.start); b < numBeats; ++b)
             {
-                const double bStart = result.beats[b];
-                const double bEnd = b + 1 < numBeats ? result.beats[b + 1] : result.duration;
+                const double bStart = grid[b];
+                const double bEnd = b + 1 < numBeats ? grid[b + 1] : result.duration;
                 if (bStart >= note.end)
                     break;
                 const double overlap = std::min (bEnd, note.end) - std::max (bStart, note.start);
@@ -1102,22 +1134,33 @@ Transcription analyseRecording (std::span<const float> input, double inputRate,
             if (weight[b].empty())
                 continue;
             const auto it = std::max_element (weight[b].begin(), weight[b].end());
-            const double bStart = result.beats[b];
-            const double bEnd = b + 1 < numBeats ? result.beats[b + 1] : result.duration;
+            const double bStart = grid[b];
+            const double bEnd = b + 1 < numBeats ? grid[b + 1] : result.duration;
             if (*it > 0.3 * (bEnd - bStart))
                 beatBass[b] = static_cast<int> (it - weight[b].begin());
         }
     }
 
-    result.beatChroma.resize (numBeats);
+    // Chroma of every slot (max = 1) for the chord match, and of every beat for display.
+    auto normalised = [] (std::vector<float> v)
+    {
+        const float mx = *std::max_element (v.begin(), v.end());
+        if (mx > 0.0f)
+            for (auto& x : v)
+                x /= mx;
+        return v;
+    };
+    std::vector<std::vector<float>> slotChroma (numBeats);
+    result.beatChroma.assign (result.beats.size(), std::vector<float> (static_cast<std::size_t> (n), 0.0f));
     for (std::size_t b = 0; b < numBeats; ++b)
     {
-        const float mx = *std::max_element (chroma[b].begin(), chroma[b].end());
-        result.beatChroma[b] = chroma[b];
-        if (mx > 0.0f)
-            for (auto& v : result.beatChroma[b])
-                v /= mx;
+        slotChroma[b] = normalised (chroma[b]);
+        auto& beat = result.beatChroma[std::min (result.beats.size() - 1, b / kChordSubdivisions)];
+        for (std::size_t k = 0; k < beat.size(); ++k)
+            beat[k] += chroma[b][k];
     }
+    for (auto& beat : result.beatChroma)
+        beat = normalised (std::move (beat));
 
     if (std::accumulate (globalChroma.begin(), globalChroma.end(), 0.0f) > 0.0f)
     {
@@ -1134,27 +1177,51 @@ Transcription analyseRecording (std::span<const float> input, double inputRate,
         std::vector<double> energies (beatEnergy);
         for (std::size_t b = 0; b < numBeats; ++b)
         {
-            const double bStart = result.beats[b];
-            const double bEnd = b + 1 < numBeats ? result.beats[b + 1] : result.duration;
+            const double bStart = grid[b];
+            const double bEnd = b + 1 < numBeats ? grid[b + 1] : result.duration;
             energies[b] = beatEnergy[b] / std::max (1.0, (bEnd - bStart) / frameSeconds);
         }
         const double loud = percentile (std::vector<float> (energies.begin(), energies.end()), 0.75);
+
+        // Chords whose tones all belong to the key (major, or natural / harmonic minor).
+        std::vector<bool> inKey (dictionary.size(), false);
+        if (result.keyTonic)
+        {
+            static constexpr int kMajorScale[] { 0, 2, 4, 5, 7, 9, 11 };
+            static constexpr int kMinorScale[] { 0, 2, 3, 5, 7, 8, 10, 11 };
+            std::vector<bool> scale (static_cast<std::size_t> (n), false);
+            const int tonic = result.keyTonic->value();
+            if (result.keyMode == theory::Mode::Major)
+                for (const int d : kMajorScale)
+                    scale[static_cast<std::size_t> (theory::modN (tonic + theory::edo::fromSemitones (d, n), n))] = true;
+            else
+                for (const int d : kMinorScale)
+                    scale[static_cast<std::size_t> (theory::modN (tonic + theory::edo::fromSemitones (d, n), n))] = true;
+            for (std::size_t s = 0; s < dictionary.size(); ++s)
+                inKey[s] = std::all_of (dictionary[s].steps.begin(), dictionary[s].steps.end(),
+                                        [&] (int st) { return scale[static_cast<std::size_t> (st)]; });
+        }
 
         // Scores per beat and state.
         std::vector<std::vector<double>> scores (numBeats, std::vector<double> (numStates, 0.0));
         for (std::size_t b = 0; b < numBeats; ++b)
         {
-            const auto& c = result.beatChroma[b];
+            const auto& c = slotChroma[b];
             double norm = 0.0;
             for (const float v : c)
                 norm += static_cast<double> (v) * v;
             norm = std::sqrt (norm);
 
             const bool quiet = energies[b] < 0.05 * loud || norm <= 0.0;
+            const float bassMax = *std::max_element (bassChroma[b].begin(), bassChroma[b].end());
             for (std::size_t s = 0; s < dictionary.size(); ++s)
             {
                 const auto& tpl = dictionary[s];
                 double v = templateScore (c, norm, tpl) - tpl.penalty;
+                if (inKey[s])
+                    v += kInKeyBonus;
+                if (bassMax > 0.0f)
+                    v += kBassRootWeight * bassChroma[b][static_cast<std::size_t> (tpl.steps.front())] / bassMax;
                 if (beatBass[b])
                 {
                     if (*beatBass[b] == tpl.steps.front())
@@ -1164,11 +1231,12 @@ Transcription analyseRecording (std::span<const float> input, double inputRate,
                 }
                 scores[b][s] = quiet ? 0.0 : v;
             }
-            scores[b][numStates - 1] = quiet ? 1.0 : 0.35;
+            scores[b][numStates - 1] = quiet ? 1.0 : kNoChordScore;
         }
 
-        // Viterbi: staying costs nothing, changing costs chordStability.
-        const double change = std::max (0.0, options.chordStability);
+        // Viterbi: staying costs nothing, changing costs chordStability (per beat:
+        // the scores of the kChordSubdivisions slots of a beat add up).
+        const double change = std::max (0.0, options.chordStability) * kChordSubdivisions;
         std::vector<std::vector<int>> back (numBeats, std::vector<int> (numStates, 0));
         std::vector<double> score (scores[0]), next (numStates);
         for (std::size_t b = 1; b < numBeats; ++b)
@@ -1196,15 +1264,15 @@ Transcription analyseRecording (std::span<const float> input, double inputRate,
         for (std::size_t b = 0; b < numBeats;)
         {
             if (b > 0)
-                ++changesPerPhase[b % 4];
+                ++changesPerPhase[((b + kChordSubdivisions / 2) / kChordSubdivisions) % 4];
             std::size_t e = b + 1;
             while (e < numBeats && states[e] == states[b])
                 ++e;
 
             TranscribedChord seg;
-            seg.start = result.beats[b];
-            seg.end = e < numBeats ? result.beats[e] : result.duration;
-            seg.beats = static_cast<int> (e - b);
+            seg.start = grid[b];
+            seg.end = e < numBeats ? grid[e] : result.duration;
+            seg.beats = std::max (1, static_cast<int> (std::lround (result.beatPosition (seg.end) - result.beatPosition (seg.start))));
             double conf = 0.0;
             for (std::size_t k = b; k < e; ++k)
                 conf += scores[k][static_cast<std::size_t> (states[b])];

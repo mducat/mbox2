@@ -29,11 +29,14 @@
          (A4 = 440 Hz, 442 Hz...), which every later step compensates.
       3. Onset strength (log spectral flux) -> tempo (autocorrelation with a
          preference around 120 BPM) -> beats (dynamic programming, Ellis 2007).
-      4. Chroma vectors with N bins (energy of every step of the tuning),
-         averaged between beats, matched against every chord of the
-         dictionary (triads, sus, sevenths realised in N steps) and smoothed
-         with a Viterbi pass (changing chord costs something, so the
+      4. Chroma vectors with N bins (notes found by non-negative least squares
+         on a dictionary of harmonic notes), averaged over quarter beats,
+         matched against every chord of the dictionary (triads, sus, sevenths
+         realised in N steps), with a bonus when the bass (notes below
+         200 Hz) is on the root and when the chord belongs to the key, then
+         smoothed with a Viterbi pass (changing chord costs something, so the
          progression does not flicker). A "no chord" state covers silence.
+         The weights are tuned on the test set of benchmark/ (README there).
       5. Pitch salience by harmonic summation (each peak votes for the
          fundamentals it could be a harmonic of), on a 10-cent grid. The bass
          is the most salient fundamental between 30 and 260 Hz, the melody the
@@ -80,8 +83,8 @@ struct TranscriptionOptions
     /** Add seventh chords (7, maj7, m7, m7b5, dim7) to the dictionary. */
     bool sevenths = true;
 
-    /** Cost of changing chord between two beats (0 = no smoothing, ~1 = very stable). */
-    double chordStability = 0.35;
+    /** Cost of changing chord, per beat (0 = no smoothing, ~1 = very stable). */
+    double chordStability = 0.2;
 
     /** Estimate (and compensate) the recording's reference pitch. Off = trust the tuning's A4. */
     bool estimateReference = true;

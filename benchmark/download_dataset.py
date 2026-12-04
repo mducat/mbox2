@@ -257,13 +257,16 @@ def fetch_aam(count, first):
 # -- GuitarSet ---------------------------------------------------------------------------
 
 def jams_chord_lab(jams_text):
-    """Performed chords of a GuitarSet JAMS file -> .lab."""
+    """Lead-sheet chords of a GuitarSet JAMS file -> .lab."""
     doc = json.loads(jams_text)
     chords = [a for a in doc["annotations"] if a["namespace"] == "chord"]
     if not chords:
         return ""
-    # GuitarSet has two chord annotations: [0] instructed (lead sheet), [1] performed.
-    ann = chords[1] if len(chords) > 1 else chords[0]
+    # GuitarSet has two chord annotations: [0] the lead sheet the player was
+    # given (C:min, F:7, A:hdim7...), [1] a semi-automatic transcription of what
+    # was actually played, full of extensions and omissions ("D:(5,6,7,b2)/6").
+    # The lead sheet is the harmonic structure we want to recover.
+    ann = chords[0]
     lines = []
     for o in ann["data"]:
         lines.append(lab_line(o["time"], o["time"] + o["duration"], o["value"]))

@@ -534,7 +534,7 @@ int main (int argc, char** argv)
     double audioSeconds = 0.0, analysisSeconds = 0.0;
 
     if (! quiet)
-        std::printf ("%-36s %7s %7s %7s %7s\n", "track", "root", "majmin", "thirds", "7ths");
+        std::printf ("%-36s %7s %7s %7s %7s %6s\n", "track", "root", "majmin", "thirds", "7ths", "bpm");
 
     for (const auto& path : tracks)
     {
@@ -572,8 +572,8 @@ int main (int argc, char** argv)
         perGroup[name.substr (0, name.find ('-'))].add (score);
 
         if (! quiet)
-            std::printf ("%-36s %6.1f%% %6.1f%% %6.1f%% %6.1f%%\n", name.substr (0, 36).c_str(),
-                         100 * score.ratio (kRoot), 100 * score.ratio (kMajMin), 100 * score.ratio (kThirds), 100 * score.ratio (kSevenths));
+            std::printf ("%-36s %6.1f%% %6.1f%% %6.1f%% %6.1f%% %6.1f\n", name.substr (0, 36).c_str(),
+                         100 * score.ratio (kRoot), 100 * score.ratio (kMajMin), 100 * score.ratio (kThirds), 100 * score.ratio (kSevenths), result.tempoBpm);
         if (csv)
         {
             csv << name << "," << result.duration;

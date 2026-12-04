@@ -118,13 +118,15 @@ WAV, AIFF, FLAC, OGG, MP3, 30 minutes au plus) et retrouve, en tâche de fond :
   temps par programmation dynamique), et le premier temps des mesures (là où
   les accords changent le plus souvent) ;
 - le **diapason** de l'enregistrement (A4 = 442 Hz...), compensé ensuite ;
-- la **progression d'accords** : à chaque temps, les notes présentes sont
+- la **progression d'accords** : à chaque quart de temps, les notes présentes sont
   estimées par moindres carrés non négatifs (chaque note du tempérament est
   modélisée avec ses harmoniques, pour ne pas prendre la quinte et la tierce
   harmoniques d'une fondamentale pour des notes jouées), comparées à un
   dictionnaire d'accords (majeur, mineur, dim, aug, sus2, sus4 et, case
-  « Septièmes », 7, maj7, m7, m7b5, dim7) puis lissées (Viterbi) pour que la
-  grille ne scintille pas. Le renversement vient de la basse détectée ;
+  « Septièmes », 7, maj7, m7, m7b5, dim7), avec un bonus quand la basse joue
+  la fondamentale et quand l'accord appartient à la tonalité, puis lissées
+  (Viterbi) pour que la grille ne scintille pas. Le renversement vient de la
+  basse détectée ;
 - la **basse** et la **mélodie** : saillance des fondamentales par sommation
   d'harmoniques, suivie dans le temps (Viterbi : les grands sauts coûtent, un
   état « silence »), puis découpée en notes du tempérament (avec l'écart en
@@ -154,6 +156,11 @@ guitares saturées ou beaucoup de batterie produiront des erreurs, et la
 mélodie est la ligne prédominante (voix ou instrument soliste). L'analyse est
 dans `core/` (`mbox::analysis::analyseRecording`) et testée sur des
 enregistrements synthétiques (12-TET, 19-TET, diapason décalé).
+
+La reconnaissance d'accords est mesurée sur un jeu de vrais morceaux libres de
+droit dont les accords sont connus (mixages multi-instruments AAM et guitare
+GuitarSet, CC BY 4.0) : voir [`benchmark/README.md`](benchmark/README.md)
+pour le télécharger et lancer `mbox_chord_bench`.
 
 ### Ajouter un widget
 
@@ -221,6 +228,7 @@ ctest --test-dir build-core -C Release
 |---------------------|--------|-------------------------------------------------------|
 | `MBOX_BUILD_PLUGIN` | `ON`   | Plugin JUCE (VST3 + Standalone)                       |
 | `MBOX_BUILD_TESTS`  | `ON`   | Tests unitaires de `core/`                            |
+| `MBOX_BUILD_BENCHMARK` | `ON` | Outil `mbox_chord_bench` (mesure des accords, `benchmark/`) |
 | `MBOX_BUILD_CLAP`   | `OFF`  | Version CLAP en plus, via `clap-juce-extensions`      |
 
 Pour utiliser une copie locale de JUCE au lieu du téléchargement :

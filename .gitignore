@@ -17,3 +17,4 @@ Thumbs.db
 
 # Benchmark audio (downloaded by benchmark/download_dataset.py)
 benchmark/data/
+__pycache__/
