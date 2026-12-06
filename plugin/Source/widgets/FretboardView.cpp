@@ -164,6 +164,16 @@ void FretboardView::paint (juce::Graphics& g)
                 drawDot (x, y, dotSize * 0.62f, activeColour (snapshot, pitch).withAlpha (0.85f), snapshot.isRoot (pitch), {});
             else if (snapshot.isChordClass (pitch) && ! (f == 0 && anyStringChosen && chosen < 0))
                 drawDot (x, y, dotSize * 0.38f, (snapshot.isRoot (pitch) ? root : accent).withAlpha (0.35f), false, {});
+            else if (snapshot.isScaleClass (pitch))
+            {
+                // Notes of the key / mode: small rings, the tonic filled.
+                const auto r = juce::Rectangle<float> (dotSize * 0.34f, dotSize * 0.34f).withCentre ({ x, y });
+                g.setColour (scale.withAlpha (0.8f));
+                if (snapshot.isScaleTonic (pitch))
+                    g.fillEllipse (r.expanded (1.5f));
+                else
+                    g.drawEllipse (r, 1.5f);
+            }
         }
 
         const int openPitch = board.pitchAt (s, 0);

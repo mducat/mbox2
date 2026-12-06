@@ -2,6 +2,7 @@ add_library(mbox_theory STATIC
     src/NoteNaming.cpp
     src/PitchClass.cpp
     src/Scale.cpp
+    src/Modes.cpp
     src/Chord.cpp
     src/Tuning.cpp
     src/analysis/Harmonics.cpp

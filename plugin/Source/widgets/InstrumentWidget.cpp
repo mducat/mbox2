@@ -65,6 +65,12 @@ InstrumentWidget::InstrumentWidget (AppState& s) : Widget (s)
     addAndMakeVisible (midiOutButton);
     addAndMakeVisible (soundBox);
 
+    scaleButton.setToggleState (true, juce::dontSendNotification);
+    scaleButton.setTooltip (juce::String::fromUTF8 ("Montre les notes de la tonalité / du mode choisi (en vert, la tonique cerclée)"));
+    scaleButton.setColour (juce::ToggleButton::textColourId, text);
+    scaleButton.onClick = [this] { refresh(); };
+    addAndMakeVisible (scaleButton);
+
     piano.onKeyClicked = [this] (int note) { togglePitch (note); };
     fretboard.onPositionClicked = [this] (inst::FretPosition pos) { togglePosition (pos); };
     addAndMakeVisible (piano);
@@ -252,6 +258,14 @@ void InstrumentWidget::refresh()
     snap.stringFrets = stringFrets;
     snap.nameOf = [this] (int n) { return nameOf (n); };
 
+    if (scaleButton.getToggleState())
+    {
+        const auto& key = state.getKey();
+        for (const auto& pc : key.pitchClasses().toVector())
+            snap.scaleClasses.insert (pc.value());
+        snap.scaleTonic = key.tonic().value();
+    }
+
     chordName = "-";
     chordDetails = {};
 
@@ -323,7 +337,7 @@ void InstrumentWidget::paint (juce::Graphics& g)
 
     auto area = headerArea;
 
-    auto legend = area.removeFromRight (270).withSizeKeepingCentre (270, 20);
+    auto legend = area.removeFromRight (340).withSizeKeepingCentre (340, 20);
     auto drawLegend = [&] (juce::Colour c, const juce::String& label, int width)
     {
         auto row = legend.removeFromLeft (width);
@@ -335,7 +349,9 @@ void InstrumentWidget::paint (juce::Graphics& g)
     };
     drawLegend (accent, "clic", 60);
     drawLegend (instrument_ui::held, "MIDI in", 76);
-    drawLegend (root, "fondamentale", 120);
+    drawLegend (root, "fondamentale", 110);
+    if (scaleButton.getToggleState())
+        drawLegend (instrument_ui::scale, "gamme", 70);
 
     g.setColour (juce::Colours::white);
     g.setFont (juce::FontOptions (30.0f, juce::Font::bold));
@@ -367,6 +383,8 @@ void InstrumentWidget::resized()
     prevVoicing.setBounds (toolbar.removeFromLeft (28));
     voicingLabel.setBounds (toolbar.removeFromLeft (110));
     nextVoicing.setBounds (toolbar.removeFromLeft (28));
+    toolbar.removeFromLeft (10);
+    scaleButton.setBounds (toolbar.removeFromLeft (80));
     midiOutButton.setBounds (toolbar.removeFromRight (110));
     toolbar.removeFromRight (6);
     clearButton.setBounds (toolbar.removeFromRight (70));

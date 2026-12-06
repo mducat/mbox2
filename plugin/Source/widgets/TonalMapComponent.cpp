@@ -14,6 +14,7 @@ namespace
     const juce::Colour kCommon    { 0xffb0bec5 };
     const juce::Colour kDeceptive { 0xfff06292 };
     const juce::Colour kPath      { 0xffffd54f };
+    const juce::Colour kModeDot   { 0xff81c784 }; // chords of the chosen mode (same green as the instruments)
     const juce::Colour kParallel  { 0xffb39ddb };
 
     juce::String originLabel (theory::ChordOrigin o)
@@ -378,6 +379,9 @@ public:
         g.setColour (highlighted ? colours::background.withAlpha (0.75f) : colours::textDim);
         g.setFont (juce::FontOptions (hero ? 13.0f : 11.5f));
         g.drawFittedText (symbol, text, juce::Justification::centredTop, 1, 0.6f);
+
+        if (owner.isInMode (chord))
+            paintModeDot (g, { r.getRight() - 9.0f, r.getY() + 9.0f });
     }
 
     void mouseEnter (const juce::MouseEvent&) override { owner.setHoveredCell (this); repaint(); }
@@ -408,6 +412,15 @@ public:
     }
 
 private:
+    static void paintModeDot (juce::Graphics& g, juce::Point<float> centre)
+    {
+        const auto dot = juce::Rectangle<float> (8.0f, 8.0f).withCentre (centre);
+        g.setColour (colours::background);
+        g.fillEllipse (dot.expanded (1.5f));
+        g.setColour (kModeDot);
+        g.fillEllipse (dot);
+    }
+
     void paintRound (juce::Graphics& g)
     {
         const auto colour = functionColour (chord.function);
@@ -457,6 +470,9 @@ private:
         g.setFont (juce::FontOptions (juce::jmax (9.5f, d * (hero ? 0.15f : 0.20f))));
         g.drawFittedText (symbol, text.reduced (d * 0.06f, 0.0f).toNearestInt(),
                           juce::Justification::centredTop, 1, 0.6f);
+
+        if (owner.isInMode (chord))
+            paintModeDot (g, { r.getCentreX() + d * 0.33f, r.getCentreY() - d * 0.33f });
     }
 
     void setInversion (int inversion)
@@ -721,6 +737,27 @@ void TonalMapComponent::setKey (const theory::Key& newKey)
     modulation.reset();
     keyLabel.setText (keyDisplayName (key), juce::dontSendNotification);
     rebuild();
+}
+
+void TonalMapComponent::setModeNotes (std::optional<theory::PitchClassSet> notes, const juce::String& name)
+{
+    if (notes == modeNotes && name == modeName)
+        return;
+    modeNotes = notes;
+    modeName = name;
+    repaint();
+    for (auto& c : cells)
+        c->repaint();
+}
+
+bool TonalMapComponent::isInMode (const theory::RomanChord& rc) const
+{
+    if (! modeNotes)
+        return false;
+    for (const auto& pc : rc.chord.pitchClasses().toVector())
+        if (! modeNotes->contains (pc))
+            return false;
+    return true;
 }
 
 void TonalMapComponent::setSelection (const std::vector<theory::RomanChord>& chords)
@@ -1363,6 +1400,20 @@ void TonalMapComponent::paint (juce::Graphics& g)
             g.setColour (colours::textDim);
             g.drawText (strengthLabel (s), item.withTrimmedLeft (4), juce::Justification::centredLeft);
         }
+    }
+
+    // Chords of the chosen mode, at the right end of the legend row.
+    if (modeNotes && ! legendArea.isEmpty())
+    {
+        const auto text = juce::String::fromUTF8 ("accords du mode ") + modeName;
+        const auto f = juce::FontOptions (12.0f);
+        const int w = juce::roundToInt (juce::GlyphArrangement::getStringWidth (juce::Font (f), text)) + 22;
+        auto r = legendArea.withTrimmedLeft (legendArea.getWidth() - w).withSizeKeepingCentre (w, 18);
+        g.setColour (kModeDot);
+        g.fillEllipse (r.removeFromLeft (16).withSizeKeepingCentre (8, 8).toFloat());
+        g.setColour (colours::textDim);
+        g.setFont (f);
+        g.drawText (text, r, juce::Justification::centredLeft);
     }
 }
 

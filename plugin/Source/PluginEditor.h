@@ -39,12 +39,14 @@ private:
 
     void refreshHeader();
     void populateTonics();
+    void populateScales();
 
     MusicBox2Processor& processor;
     mbox::AppState& state;
     std::array<std::uint64_t, 2> lastHeld {};
 
     juce::ComboBox tuningBox, tonicBox, scaleBox, namingBox;
+    int scaleDivisions = 0; // tuning the scale list was built for
     juce::Label chordLabel;
     juce::TabbedComponent tabs { juce::TabbedButtonBar::TabsAtTop };
     std::vector<mbox::theory::Tuning> tuningPresets;

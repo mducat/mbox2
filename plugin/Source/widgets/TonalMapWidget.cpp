@@ -101,6 +101,26 @@ void TonalMapWidget::syncKey()
 {
     const auto key = keyFromScale (state.getKey());
     map.setKey (key);
+
+    // A mode (Dorian, Lydian, Phrygian dominant...) is shown on the map of its major / minor key,
+    // with its own chords marked. Plain major / minor scales and microtonal scales mark nothing.
+    const auto& scale = state.getKey();
+    const auto& type = scale.type();
+    const bool plain = &type == &theory::scales::major || &type == &theory::scales::naturalMinor
+                    || &type == &theory::scales::harmonicMinor || &type == &theory::scales::melodicMinor;
+    if (! plain && type.divisions == theory::kDefaultDivisions)
+    {
+        auto notes = theory::PitchClassSet::withDivisions (theory::kDefaultDivisions);
+        for (const auto& pc : scale.pitchClasses().toVector())
+            notes.insert (pc.convertedTo (theory::kDefaultDivisions));
+        const theory::Scale scale12 (scale.tonic().convertedTo (theory::kDefaultDivisions), type);
+        map.setModeNotes (notes, juce::String::fromUTF8 ((theory::modes::noteNames (scale12).front() + " ").c_str())
+                                     + juce::String::fromUTF8 (std::string (type.displayName()).c_str()).toLowerCase());
+    }
+    else
+    {
+        map.setModeNotes (std::nullopt, {});
+    }
     if (! keepHome || state.getProgression().empty())
         analysisHome = key;
 

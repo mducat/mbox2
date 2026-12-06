@@ -5,6 +5,7 @@
 #include "mbox/theory/PitchClass.h"
 #include "mbox/theory/Tuning.h"
 #include "mbox/theory/Scale.h"
+#include "mbox/theory/Modes.h"
 #include "mbox/theory/Chord.h"
 #include "mbox/theory/Harmony.h"
 #include "mbox/theory/Progressions.h"

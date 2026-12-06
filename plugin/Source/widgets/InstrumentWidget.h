@@ -75,6 +75,7 @@ private:
     juce::TextButton prevVoicing { "<" }, nextVoicing { ">" }, clearButton { juce::String::fromUTF8 ("Effacer") };
     juce::Label voicingLabel;
     juce::ToggleButton midiOutButton { "MIDI out" };
+    juce::ToggleButton scaleButton { "Gamme" };
     SoundSelector soundBox;
     PianoView piano;
     FretboardView fretboard;
