@@ -9,6 +9,7 @@
 #include "mbox/theory/Harmony.h"
 #include "mbox/theory/Progressions.h"
 #include "mbox/theory/Modulation.h"
+#include "mbox/theory/FunctionalAnalysis.h"
 #include "mbox/theory/NextChord.h"
 #include "mbox/theory/Extensions.h"
 #include "mbox/theory/Spelling.h"

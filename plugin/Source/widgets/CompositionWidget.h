@@ -23,6 +23,14 @@ namespace mbox
     voicings over the same bass (close, drop 2, drop 3, in several registers),
     write it back to the progression and play it.
 
+    "Analyse" (on by default) replaces the numerals with the functional
+    analysis of the whole progression (theory::analyseFunctions): every chord
+    in its local key, with its inversion, coloured by function like the tonal
+    map (tonic blue, subdominant green, dominant orange; grey when no key
+    explains it), the key changes and pivots, the cadences, and ii-V-I
+    brackets (also the ii-V of another degree: "ii-V -> vi"). Off: the
+    numerals the chords were added with.
+
     "Prochain accord" (bottom) suggests the chord to insert after the selected
     one, ranked (cadences, secondary dominants, tritone substitutions, pivot
     chords): a click plays it after the current chord, "+" inserts it.
@@ -56,6 +64,7 @@ public:
 private:
     void appStateChanged (AppState&, int changes) override;
     void refreshScore();
+    void applyAnalysis (composition::ScoreInput&) const;
     void updateScoreSize();
 
     void cycleVoicing (int delta);
@@ -82,6 +91,8 @@ private:
     juce::Label title, notice;
     juce::ToggleButton voiceLeadingToggle { juce::String::fromUTF8 ("Conduite des voix") };
     juce::ToggleButton tabToggle { "Tablature" };
+    juce::ToggleButton analysisToggle { "Analyse" };
+
     juce::ToggleButton checkToggle { "Fautes" };
     juce::ComboBox tuningBox;
 

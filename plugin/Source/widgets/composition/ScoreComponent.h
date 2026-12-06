@@ -16,7 +16,8 @@ namespace mbox::composition
 /**
     Engraves a chord sequence: grand staff (one chord per slot, written with
     the note value of its duration, chord symbols above and roman numerals
-    below) and an optional guitar tablature underneath. Bar lines fall every
+    below, optionally with the functional analysis under them: key changes,
+    cadences and ii-V-I brackets) and an optional guitar tablature underneath. Bar lines fall every
     4 beats (4/4). The component sizes its own width to the content.
 
     Generated lines get staves of their own, in colour: the counter-melody a
@@ -96,6 +97,8 @@ private:
         std::optional<instrument::GuitarVoicing> fingering;
         juce::String symbol;
         juce::String roman;
+        juce::Colour romanColour;  // transparent: default
+        juce::String analysisNote;
         std::vector<EngravedLineNote> counterNotes, bassLineNotes;
         int beats = 4;
         float x = 0.0f, width = 0.0f; // slot, in staff spaces from the first bar
@@ -104,7 +107,7 @@ private:
 
     struct Metrics
     {
-        float sp, systemTop, counterTop, trebleTop, bassTop, bassLineTop, systemBottom, romanBaseline, tabTop, tabLineGap, height;
+        float sp, systemTop, counterTop, trebleTop, bassTop, bassLineTop, systemBottom, romanBaseline, noteBaseline, bracketTop, bracketRowHeight, tabTop, tabLineGap, height;
         bool hasCounter, hasBassLine;
         float staffLeft, clefX, keySigX, firstBarX, right;
 
@@ -123,6 +126,7 @@ private:
     void drawLine (juce::Graphics&, const Metrics&, const EngravedChord&, bool counter) const;
     void rebuildFretboard();
     void drawTablature (juce::Graphics&, const Metrics&) const;
+    void drawBrackets (juce::Graphics&, const Metrics&) const;
     std::optional<juce::Point<float>> noteCentre (const Metrics&, int chord, int voice) const;
     void drawIssueMarks (juce::Graphics&, const Metrics&) const;
 
@@ -130,6 +134,8 @@ private:
     const instrument::TuningPreset* tuningPreset = nullptr;
     bool voiceLeading = false;
     std::vector<EngravedChord> engraved;
+    std::vector<int> bracketRows; // row of each input.brackets entry (overlapping brackets stack)
+    int numBracketRows = 0;
     std::vector<IssueMark> issueMarks;
     float contentWidth = 0.0f; // sum of the slot widths, in staff spaces
     instrument::Fretboard fretboard;

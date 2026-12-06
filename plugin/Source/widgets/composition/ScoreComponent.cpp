@@ -235,11 +235,29 @@ void ScoreComponent::rebuild()
 
         e.symbol = item.symbol.empty() ? chordSymbol (e.tones, item.chord, item.inversion) : juce::String::fromUTF8 (item.symbol.c_str());
         e.roman = juce::String::fromUTF8 (item.roman.c_str());
+        e.romanColour = juce::Colour (item.romanColour);
+        e.analysisNote = juce::String::fromUTF8 (item.analysisNote.c_str());
         engraved.push_back (std::move (e));
     }
     if (! engraved.empty())
         engraved.back().barLineAfter = true;
 
+    // Brackets: first row where they do not overlap an earlier one.
+    bracketRows.clear();
+    numBracketRows = 0;
+    std::vector<int> rowEnds; // last chord index taken in each row
+    for (const auto& b : input.brackets)
+    {
+        std::size_t row = 0;
+        while (row < rowEnds.size() && rowEnds[row] >= b.first)
+            ++row;
+        if (row == rowEnds.size())
+            rowEnds.push_back (b.last);
+        else
+            rowEnds[row] = b.last;
+        bracketRows.push_back (static_cast<int> (row));
+    }
+    numBracketRows = static_cast<int> (rowEnds.size());
     // A non-chord tone a semitone from the next note takes the neighbouring letter:
     // C# up to D, Eb down to D (not Db, D#).
     for (const bool counter : { true, false })
@@ -279,12 +297,17 @@ ScoreComponent::Metrics ScoreComponent::metrics() const
     m.bassLineTop = m.bassTop + 10.0f * m.sp;
     m.systemBottom = (m.hasBassLine ? m.bassLineTop : m.bassTop) + 4.0f * m.sp;
     m.romanBaseline = m.systemBottom + (m.hasBassLine ? 4.5f : 3.0f) * m.sp;
+    m.noteBaseline = m.romanBaseline + 1.7f * m.sp;
+    m.bracketTop = m.noteBaseline + 0.9f * m.sp;
+    m.bracketRowHeight = 2.3f * m.sp;
+    const float analysisBottom = input.analysis ? m.bracketTop + static_cast<float> (numBracketRows) * m.bracketRowHeight
+                                                : m.romanBaseline;
     m.tabLineGap = 1.5f * m.sp;
-    m.tabTop = m.romanBaseline + 2.5f * m.sp;
+    m.tabTop = analysisBottom + 2.5f * m.sp;
 
     const int numStrings = fretboard.numStrings();
     m.height = showTab ? m.tabTop + static_cast<float> (numStrings - 1) * m.tabLineGap + 2.5f * m.sp
-                       : m.romanBaseline + 2.0f * m.sp;
+                       : analysisBottom + 2.0f * m.sp;
 
     m.staffLeft = 2.2f * m.sp;
     m.clefX = m.staffLeft + 0.8f * m.sp;
@@ -592,6 +615,35 @@ void ScoreComponent::drawTablature (juce::Graphics& g, const Metrics& m) const
     }
 }
 
+void ScoreComponent::drawBrackets (juce::Graphics& g, const Metrics& m) const
+{
+    const float thin = juce::jmax (1.0f, 0.12f * m.sp);
+    for (std::size_t i = 0; i < input.brackets.size(); ++i)
+    {
+        const auto& b = input.brackets[i];
+        if (b.first < 0 || b.last < b.first || b.last >= static_cast<int> (engraved.size()))
+            continue;
+
+        const auto& first = engraved[static_cast<std::size_t> (b.first)];
+        const auto& last = engraved[static_cast<std::size_t> (b.last)];
+        const float x1 = m.slotX (first) + 1.2f * m.sp;
+        const float x2 = m.slotX (last) + m.slotWidth (last) - 1.2f * m.sp;
+        const float y = m.bracketTop + static_cast<float> (bracketRows[i]) * m.bracketRowHeight + 0.5f * m.sp;
+
+        // ⌴-shaped: ticks up towards the numerals, label underneath.
+        g.setColour (colours::secondary.withAlpha (0.8f));
+        g.fillRect (juce::Rectangle<float> (x1, y, x2 - x1, thin));
+        g.fillRect (juce::Rectangle<float> (x1, y - 0.5f * m.sp, thin, 0.5f * m.sp + thin));
+        g.fillRect (juce::Rectangle<float> (x2 - thin, y - 0.5f * m.sp, thin, 0.5f * m.sp + thin));
+
+        g.setColour (colours::ink.withAlpha (0.85f));
+        g.setFont (juce::FontOptions (1.15f * m.sp));
+        g.drawFittedText (juce::String::fromUTF8 (b.label.c_str()),
+                          juce::Rectangle<float> (x1, y + 0.2f * m.sp, x2 - x1, 1.4f * m.sp).toNearestInt(),
+                          juce::Justification::centred, 1, 0.6f);
+    }
+}
+
 void ScoreComponent::drawLine (juce::Graphics& g, const Metrics& m, const EngravedChord& e, bool counter) const
 {
     const auto& notes = counter ? e.counterNotes : e.bassLineNotes;
@@ -750,11 +802,22 @@ void ScoreComponent::paint (juce::Graphics& g)
         g.setFont (juce::FontOptions (1.7f * m.sp, juce::Font::bold));
         g.drawText (e.symbol, labelBox (m.systemTop - 3.2f * m.sp, 1.7f * m.sp), juce::Justification::centred, false);
 
-        g.setColour (colours::secondary);
+        g.setColour (e.romanColour.isTransparent() ? colours::secondary : e.romanColour);
         g.setFont (juce::FontOptions (1.6f * m.sp, juce::Font::italic));
-        g.drawText (e.roman, labelBox (m.romanBaseline, 1.6f * m.sp), juce::Justification::centred, false);
+        g.drawFittedText (e.roman, labelBox (m.romanBaseline, 1.6f * m.sp).reduced (0.3f * m.sp, 0.0f).toNearestInt(),
+                          juce::Justification::centred, 1, 0.6f);
+
+        if (input.analysis && e.analysisNote.isNotEmpty())
+        {
+            g.setColour (colours::secondary);
+            g.setFont (juce::FontOptions (1.1f * m.sp));
+            g.drawFittedText (e.analysisNote, labelBox (m.noteBaseline, 1.1f * m.sp).reduced (0.2f * m.sp, 0.0f).toNearestInt(),
+                              juce::Justification::centred, 1, 0.6f);
+        }
     }
 
+    if (input.analysis)
+        drawBrackets (g, m);
     drawIssueMarks (g, m);
 
     if (showTab)
