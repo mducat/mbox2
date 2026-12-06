@@ -205,6 +205,9 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     viewport.setScrollBarsShown (false, true);
     addAndMakeVisible (viewport);
 
+    suggestions.onWillPlay = [this] { stopPlayback(); };
+    addAndMakeVisible (suggestions);
+
     refreshScore();
     updateVoicingControls();
     updateEditControls();
@@ -227,6 +230,9 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
         score.setSelectedIndex (state.getSelectedChordIndex());
         updateIssueMarks();
     }
+    if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
+                    | AppState::keyChanged | AppState::notationChanged)) != 0)
+        suggestions.refresh();
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged)) != 0)
     {
         updateVoicingControls();
@@ -625,6 +631,9 @@ void CompositionWidget::resized()
     transport.removeFromRight (8);
     durationBox.setBounds (transport.removeFromRight (110).reduced (0, 2));
     durationLabel.setBounds (transport.removeFromRight (50));
+
+    suggestions.setBounds (area.removeFromBottom (96));
+    area.removeFromBottom (6);
 
     area.removeFromTop (4);
     auto lines = area.removeFromTop (26);

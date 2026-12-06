@@ -2,6 +2,7 @@
 
 #include "SoundSupport.h"
 #include "Widget.h"
+#include "composition/NextChordPanel.h"
 #include "composition/ScoreComponent.h"
 #include "composition/VoiceLeadingPanel.h"
 
@@ -21,6 +22,10 @@ namespace mbox
     The arrows next to "Voicing" cycle the selected chord through alternative
     voicings over the same bass (close, drop 2, drop 3, in several registers),
     write it back to the progression and play it.
+
+    "Prochain accord" (bottom) suggests the chord to insert after the selected
+    one, ranked (cadences, secondary dominants, tritone substitutions, pivot
+    chords): a click plays it after the current chord, "+" inserts it.
 
     "Fautes" checks the voice leading of what is written (theory::checkVoiceLeading):
     parallel fifths / octaves, hidden fifths / octaves, overlaps, unresolved
@@ -101,6 +106,8 @@ private:
     int playStartIndex = 0, playingIndex = -1;
     juce::Viewport viewport;
     composition::ScoreComponent score;
+    composition::NextChordPanel suggestions { state };
+
     composition::VoiceLeadingPanel voiceLeadingPanel;
     std::vector<theory::VoiceLeadingIssue> voiceLeadingIssues;
     int highlightedIssue = -1; // clicked in the panel; -1 = emphasise the issues of the selected chord
