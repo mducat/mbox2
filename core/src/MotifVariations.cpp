@@ -240,9 +240,10 @@ std::vector<MotifVariation> motifVariations (const Motif& input, const Scale& ke
     add (MotifVariationKind::retrogradeInversion, true, "R\xc3\xa9trograde du renversement",
          "Le renversement tonal lu \xc3\xa0 l'envers (les deux transformations du contrepoint sur la m\xc3\xaame figure).",
          motif::retrograde (motif::invertedDiatonic (motif, key)));
-    add (MotifVariationKind::augmentation, true, "Augmentation",
+    if (auto doubled = motif::rhythmScaled (motif, 2, 1)) // nullopt only for a note of length <= 0
+        add (MotifVariationKind::augmentation, true, "Augmentation",
          "Toutes les valeurs doubl\xc3\xa9" "es (noire \xe2\x86\x92 blanche) : le motif s'\xc3\xa9largit, souvent pour une fin de phrase ou un sujet en valeurs longues.",
-         *motif::rhythmScaled (motif, 2, 1));
+         std::move (*doubled));
     if (auto halved = motif::rhythmScaled (motif, 1, 2))
         add (MotifVariationKind::diminution, true, "Diminution",
              "Toutes les valeurs divis\xc3\xa9" "es par deux (noire \xe2\x86\x92 croche) : le motif s'acc\xc3\xa9l\xc3\xa8re.",
