@@ -109,6 +109,7 @@ compensé, pas de quintes ni d'octaves parallèles avec les voix extrêmes (le
 contrechant est écrit contre la basse générée), mouvement contraire préféré,
 septième qui descend, sensible qui monte à la tonique, fin sur la fondamentale.
 Fonctionne dans tout N-TET.
+
 ### Fautes de conduite des voix (onglet « Composition »)
 
 La case « Fautes » vérifie la conduite des voix de la progression, telle
