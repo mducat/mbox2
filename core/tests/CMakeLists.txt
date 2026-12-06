@@ -25,6 +25,7 @@ add_executable(mbox_theory_tests
     SpellingTests.cpp
     VoicingTests.cpp
     LineWriterTests.cpp
+    VoiceLeadingCheckTests.cpp
     InstrumentTests.cpp
     TrichordSpaceTests.cpp
     SoundTests.cpp

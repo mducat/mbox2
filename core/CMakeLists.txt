@@ -16,6 +16,7 @@ add_library(mbox_theory STATIC
     src/Spelling.cpp
     src/Voicing.cpp
     src/LineWriter.cpp
+    src/VoiceLeadingCheck.cpp
     src/instrument/Keyboard.cpp
     src/instrument/Fretboard.cpp
     src/instrument/GuitarVoicing.cpp

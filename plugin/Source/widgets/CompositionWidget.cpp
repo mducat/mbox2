@@ -57,8 +57,35 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     {
         score.setVoiceLeading (voiceLeadingToggle.getToggleState());
         updateVoicingControls();
+        updateVoiceLeadingCheck(); // the written notes changed
     };
     addAndMakeVisible (voiceLeadingToggle);
+
+    checkToggle.setToggleState (true, juce::dontSendNotification);
+    checkToggle.setTooltip (juce::String::fromUTF8 ("Signale les fautes de conduite des voix (quintes et octaves parallèles, sensible non résolue...) et les explique"));
+    checkToggle.setColour (juce::ToggleButton::textColourId, colours::text);
+    checkToggle.onClick = [this]
+    {
+        updateVoiceLeadingCheck();
+        resized();
+    };
+    addAndMakeVisible (checkToggle);
+
+    voiceLeadingPanel.onIssueClicked = [this] (int index)
+    {
+        if (! juce::isPositiveAndBelow (index, static_cast<int> (voiceLeadingIssues.size())))
+            return;
+        const auto& issue = voiceLeadingIssues[static_cast<std::size_t> (index)];
+        highlightedIssue = index;
+        state.setSelectedChordIndex (issue.chord);
+        updateIssueMarks();
+
+        // Bring the chord into view.
+        const auto chordX = score.getWidth() * issue.chord / juce::jmax (1, static_cast<int> (state.getProgression().size()));
+        if (chordX < viewport.getViewPositionX() || chordX > viewport.getViewPositionX() + viewport.getViewWidth() - 100)
+            viewport.setViewPosition (juce::jmax (0, chordX - 60), viewport.getViewPositionY());
+    };
+    addChildComponent (voiceLeadingPanel);
 
     tabToggle.setToggleState (true, juce::dontSendNotification);
     tabToggle.setColour (juce::ToggleButton::textColourId, colours::text);
@@ -165,6 +192,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
 
     score.onChordClicked = [this] (int index)
     {
+        highlightedIssue = -1;
         state.setSelectedChordIndex (index);
         // Hear the chord clicked on the staff (not while the progression plays).
         if (! playing && juce::isPositiveAndBelow (index, static_cast<int> (state.getProgression().size())))
@@ -195,7 +223,10 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
         refreshScore();
     }
     if ((changes & AppState::selectionChanged) != 0)
+    {
         score.setSelectedIndex (state.getSelectedChordIndex());
+        updateIssueMarks();
+    }
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged)) != 0)
     {
         updateVoicingControls();
@@ -495,9 +526,60 @@ void CompositionWidget::refreshScore()
 
     score.setInput (in);
     score.setSelectedIndex (state.getSelectedChordIndex());
+    updateVoiceLeadingCheck();
+    if (voiceLeadingPanel.isVisible() != (checkToggle.getToggleState() && ! state.getProgression().empty()))
+        resized(); // the panel appears / disappears
     updateScoreSize();
     viewport.setViewPosition (viewPosition);
     repaint();
+}
+
+void CompositionWidget::updateVoiceLeadingCheck()
+{
+    voiceLeadingIssues.clear();
+    highlightedIssue = -1;
+    const auto& progression = state.getProgression();
+
+    if (checkToggle.getToggleState() && ! progression.empty())
+    {
+        std::vector<theory::VoicedChord> chords;
+        int divisions = state.getDivisions();
+        if (voiceLeadingToggle.getToggleState())
+        {
+            // Check what the staff shows: the voicer's notes, in 12-TET.
+            divisions = theory::kDefaultDivisions;
+            const auto written = score.writtenNotes();
+            for (std::size_t i = 0; i < written.size() && i < progression.size(); ++i)
+                chords.push_back ({ written[i], theory::Chord (progression[i].chord.root().convertedTo (divisions), progression[i].chord.quality()) });
+        }
+        else
+        {
+            // The progression's own voicings, in the real tuning (a 19-TET fifth is 11 steps).
+            for (const auto& pc : progression)
+                chords.push_back ({ pc.notes, pc.chord });
+        }
+        voiceLeadingIssues = theory::checkVoiceLeading (chords, divisions, state.getKey());
+    }
+
+    voiceLeadingPanel.setIssues (voiceLeadingIssues, static_cast<int> (progression.size()));
+    updateIssueMarks();
+}
+
+void CompositionWidget::updateIssueMarks()
+{
+    const int selected = state.getSelectedChordIndex();
+    std::vector<composition::ScoreComponent::IssueMark> marks;
+    for (std::size_t i = 0; i < voiceLeadingIssues.size(); ++i)
+    {
+        const auto& issue = voiceLeadingIssues[i];
+        const bool emphasised = highlightedIssue >= 0
+                                    ? static_cast<int> (i) == highlightedIssue
+                                    : (issue.chord == selected || (issue.transition && issue.chord + 1 == selected));
+        marks.push_back ({ issue.chord, issue.transition, issue.voices,
+                           composition::voiceLeadingColours::of (issue.severity), emphasised });
+    }
+    score.setIssueMarks (std::move (marks));
+    voiceLeadingPanel.setHighlightedIssue (highlightedIssue);
 }
 
 void CompositionWidget::paint (juce::Graphics& g)
@@ -522,6 +604,7 @@ void CompositionWidget::resized()
     header.removeFromRight (8);
     tabToggle.setBounds (header.removeFromRight (100));
     voiceLeadingToggle.setBounds (header.removeFromRight (160));
+    checkToggle.setBounds (header.removeFromRight (80));
     notice.setBounds (header);
 
     area.removeFromTop (4);
@@ -556,6 +639,13 @@ void CompositionWidget::resized()
     counterAgain.setBounds (lines.removeFromLeft (28).reduced (0, 1));
 
     area.removeFromTop (4);
+    const bool showPanel = checkToggle.getToggleState() && ! state.getProgression().empty();
+    voiceLeadingPanel.setVisible (showPanel);
+    if (showPanel)
+    {
+        voiceLeadingPanel.setBounds (area.removeFromBottom (juce::jlimit (70, 220, area.getHeight() / 3)));
+        area.removeFromBottom (4);
+    }
     viewport.setBounds (area);
     updateScoreSize();
 }
