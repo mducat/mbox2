@@ -38,12 +38,20 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
-    void mouseUp (const juce::MouseEvent&) override;
-    void mouseMove (const juce::MouseEvent&) override;
-    void mouseExit (const juce::MouseEvent&) override;
-
 private:
     class ScaleList;
+    class Content;
+
+    void paintContent (juce::Graphics&);
+    void contentMouseUp (const juce::MouseEvent&);
+    void contentMouseMove (const juce::MouseEvent&);
+    void contentMouseExit();
+
+    /**
+        Lays out the right-hand side in `area` (content coordinates). With
+        measureOnly, sets nothing and returns the height it needs at that width.
+    */
+    int layoutRight (juce::Rectangle<int> area, bool measureOnly);
 
     struct Hit
     {
@@ -59,7 +67,11 @@ private:
     void click (const Hit&);
     const Hit* hitAt (juce::Point<float>) const;
 
-    int noteNumber (int degree) const; // middle octave note of a degree
+    int noteNumber (int degree) const;
+
+    /** Mode chips (index in rotations, bounds) flowing in `bounds`, and the rows they need at a width. */
+    std::vector<std::pair<int, juce::Rectangle<float>>> modeChips (juce::Rectangle<int> bounds) const;
+    int modeRows (int width) const; // middle octave note of a degree
 
     // Analysis of the current key (rebuilt on key / tuning / naming changes)
     std::vector<theory::modes::Degree> degrees;
@@ -69,13 +81,16 @@ private:
     std::vector<theory::modes::DegreeChord> chords;
     juce::String title, subtitle, description, relative;
 
-    // Layout (widget coordinates)
+    // Layout (coordinates of the scrolling content)
     juce::Rectangle<int> headerArea, descriptionArea, circleArea, infoArea, modesArea, chordsArea;
     std::vector<Hit> hits;
     int hovered = -1; // index in hits
+    int titleReserve = 450; // header width kept for the buttons right of the title
 
     std::unique_ptr<ScaleList> list;
     juce::Viewport listViewport;
+    std::unique_ptr<Content> content;   // declared before the controls it holds
+    juce::Viewport contentViewport;
     juce::TextButton playButton, triadsButton, seventhsButton;
     SoundSelector soundBox;
     int chordSize = 3;

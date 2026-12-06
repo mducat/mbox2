@@ -39,6 +39,8 @@ namespace
 
     constexpr int kListWidth = 250;
     constexpr int kChipHeight = 30;
+    constexpr int kChipGap = 6;
+    constexpr int kCaptionHeight = 22;
 } // namespace
 
 //==============================================================================
@@ -168,8 +170,30 @@ private:
 };
 
 //==============================================================================
-ScaleExplorerWidget::ScaleExplorerWidget (AppState& s) : Widget (s), list (std::make_unique<ScaleList> (s))
+/** Everything right of the list, in a viewport so that a small window scrolls instead of overlapping. */
+class ScaleExplorerWidget::Content final : public juce::Component
 {
+public:
+    explicit Content (ScaleExplorerWidget& o) : owner (o) {}
+
+    void paint (juce::Graphics& g) override                { owner.paintContent (g); }
+    void mouseUp (const juce::MouseEvent& e) override      { owner.contentMouseUp (e); }
+    void mouseMove (const juce::MouseEvent& e) override    { owner.contentMouseMove (e); }
+    void mouseExit (const juce::MouseEvent&) override      { owner.contentMouseExit(); }
+
+private:
+    ScaleExplorerWidget& owner;
+};
+
+//==============================================================================
+ScaleExplorerWidget::ScaleExplorerWidget (AppState& s)
+    : Widget (s), list (std::make_unique<ScaleList> (s)), content (std::make_unique<Content> (*this))
+{
+    contentViewport.setViewedComponent (content.get(), false);
+    contentViewport.setScrollBarsShown (true, false);
+    contentViewport.setScrollBarThickness (8);
+    addAndMakeVisible (contentViewport);
+
     listViewport.setViewedComponent (list.get(), false);
     listViewport.setScrollBarsShown (true, false);
     listViewport.setScrollBarThickness (8);
@@ -178,7 +202,7 @@ ScaleExplorerWidget::ScaleExplorerWidget (AppState& s) : Widget (s), list (std::
     playButton.setButtonText (juce::String::fromUTF8 ("\xe2\x96\xb6 Écouter la gamme"));
     playButton.setTooltip (juce::String::fromUTF8 ("Joue la gamme en montant, de la tonique à son octave"));
     playButton.onClick = [this] { playScale(); };
-    addAndMakeVisible (playButton);
+    content->addAndMakeVisible (playButton);
 
     triadsButton.setButtonText ("Triades");
     seventhsButton.setButtonText (juce::String::fromUTF8 ("Septièmes"));
@@ -187,7 +211,7 @@ ScaleExplorerWidget::ScaleExplorerWidget (AppState& s) : Widget (s), list (std::
         b->setClickingTogglesState (true);
         b->setRadioGroupId (0x5ca1e);
         b->setColour (juce::TextButton::buttonOnColourId, colours::accent.withAlpha (0.45f));
-        addAndMakeVisible (b);
+        content->addAndMakeVisible (b);
     }
     triadsButton.setConnectedEdges (juce::Button::ConnectedOnRight);
     seventhsButton.setConnectedEdges (juce::Button::ConnectedOnLeft);
@@ -195,7 +219,7 @@ ScaleExplorerWidget::ScaleExplorerWidget (AppState& s) : Widget (s), list (std::
     triadsButton.onClick = [this] { if (triadsButton.getToggleState()) { chordSize = 3; rebuild(); } };
     seventhsButton.onClick = [this] { if (seventhsButton.getToggleState()) { chordSize = 4; rebuild(); } };
 
-    addAndMakeVisible (soundBox);
+    content->addAndMakeVisible (soundBox);
 
     list->rebuild();
     rebuild();
@@ -261,8 +285,8 @@ void ScaleExplorerWidget::rebuild()
                 break;
             }
 
-    layoutContent();
-    repaint();
+    resized(); // the number of mode rows depends on the scale
+    content->repaint();
 }
 
 int ScaleExplorerWidget::noteNumber (int degree) const
@@ -329,16 +353,46 @@ void ScaleExplorerWidget::resized()
 {
     auto area = getLocalBounds().reduced (10);
 
-    auto left = area.removeFromLeft (kListWidth);
+    auto left = area.removeFromLeft (juce::jlimit (170, 250, getWidth() * 22 / 100));
     listViewport.setBounds (left);
     list->setSize (listViewport.getMaximumVisibleWidth(), list->getHeight());
     if (const int y = list->selectedRowY(); y >= 0 && (y < listViewport.getViewPositionY() || y > listViewport.getViewPositionY() + left.getHeight() - 30))
         listViewport.setViewPosition (0, juce::jmax (0, y - left.getHeight() / 3));
 
-    area.removeFromLeft (16);
+    area.removeFromLeft (12);
+    contentViewport.setBounds (area);
 
-    headerArea = area.removeFromTop (58);
-    auto buttons = headerArea.withTrimmedTop (4).removeFromRight (440).removeFromTop (28);
+    // Content height: what the window gives, but never less than the fixed rows plus a readable circle.
+    const int needed = layoutRight ({ 0, 0, area.getWidth(), 100000 }, true);
+    const bool scrolls = needed > area.getHeight();
+    const int width = area.getWidth() - (scrolls ? contentViewport.getScrollBarThickness() + 4 : 0);
+    content->setSize (width, juce::jmax (area.getHeight(), layoutRight ({ 0, 0, width, 100000 }, true)));
+    layoutRight (content->getLocalBounds(), false);
+    layoutContent();
+}
+
+int ScaleExplorerWidget::layoutRight (juce::Rectangle<int> area, bool measureOnly)
+{
+    constexpr int kMinMiddle = 240; // circle + info table
+    const int top = area.getY();
+
+    // Buttons right of the title, or on their own row when the space is narrow.
+    const bool narrowHeader = area.getWidth() < 900;
+    const auto header = area.removeFromTop (narrowHeader ? 92 : 58);
+    const bool compact = getHeight() < 600;
+    const auto description = area.removeFromTop (compact ? 22 : 44);
+    area.removeFromTop (6);
+    const int chordsHeight = chords.empty() ? 24 : (compact ? 72 : 92);
+    const int modesHeight = kCaptionHeight + modeRows (area.getWidth()) * (kChipHeight + kChipGap);
+    const int fixed = (header.getHeight() + description.getHeight() + 6) + chordsHeight + 6 + modesHeight + 6;
+    if (measureOnly)
+        return fixed + kMinMiddle;
+
+    headerArea = header;
+    descriptionArea = description;
+    titleReserve = narrowHeader ? 0 : 450;
+    auto buttons = narrowHeader ? headerArea.withTrimmedTop (60).removeFromTop (28).removeFromLeft (440)
+                                : headerArea.withTrimmedTop (4).removeFromRight (440).removeFromTop (28);
     soundBox.setBounds (buttons.removeFromRight (120));
     buttons.removeFromRight (8);
     seventhsButton.setBounds (buttons.removeFromRight (86));
@@ -346,20 +400,17 @@ void ScaleExplorerWidget::resized()
     buttons.removeFromRight (8);
     playButton.setBounds (buttons.removeFromRight (150));
 
-    descriptionArea = area.removeFromTop (44);
-    area.removeFromTop (6);
-
-    chordsArea = area.removeFromBottom (92);
+    chordsArea = area.removeFromBottom (chordsHeight);
     area.removeFromBottom (6);
-    modesArea = area.removeFromBottom (juce::jmax (84, juce::jmin (130, area.getHeight() / 4)));
+    // As many rows as the mode chips need at this width, so they never run into the chords below.
+    modesArea = area.removeFromBottom (modesHeight);
     area.removeFromBottom (6);
 
-    const int side = juce::jmin (area.getHeight(), area.getWidth() / 2);
+    const int side = juce::jmin (area.getHeight(), area.getWidth() * 42 / 100);
     circleArea = area.removeFromLeft (side);
     area.removeFromLeft (20);
     infoArea = area;
-
-    layoutContent();
+    return area.getBottom() - top;
 }
 
 namespace
@@ -383,11 +434,37 @@ namespace
     }
 } // namespace
 
+std::vector<std::pair<int, juce::Rectangle<float>>> ScaleExplorerWidget::modeChips (juce::Rectangle<int> bounds) const
+{
+    std::vector<std::pair<int, juce::Rectangle<float>>> out;
+    const auto area = bounds.toFloat();
+    const auto f = font (14.0f, true);
+    float x = area.getX(), y = area.getY();
+    for (std::size_t i = 0; i < rotations.size(); ++i)
+    {
+        const float w = juce::jmin (area.getWidth(), textWidth (f, chipName (*rotations[i].type)) + 24.0f);
+        if (x + w > area.getRight() && x > area.getX())
+        {
+            x = area.getX();
+            y += kChipHeight + kChipGap;
+        }
+        out.emplace_back (static_cast<int> (i), juce::Rectangle<float> (x, y, w, static_cast<float> (kChipHeight)));
+        x += w + kChipGap;
+    }
+    return out;
+}
+
+int ScaleExplorerWidget::modeRows (int width) const
+{
+    const auto chips = modeChips ({ 0, 0, juce::jmax (1, width), 10000 });
+    return chips.empty() ? 1 : juce::roundToInt (chips.back().second.getY() / (kChipHeight + kChipGap)) + 1;
+}
+
 void ScaleExplorerWidget::layoutContent()
 {
     hits.clear();
     hovered = -1;
-    if (getWidth() <= 0)
+    if (content->getWidth() <= 0)
         return;
 
     // Notes on the circle
@@ -400,27 +477,13 @@ void ScaleExplorerWidget::layoutContent()
     }
 
     // Mode chips, flowing on rows under a caption
-    {
-        auto area = modesArea.withTrimmedTop (22).toFloat();
-        const auto f = font (14.0f, true);
-        float x = area.getX(), y = area.getY();
-        for (std::size_t i = 0; i < rotations.size(); ++i)
-        {
-            const float w = textWidth (f, chipName (*rotations[i].type)) + 24.0f;
-            if (x + w > area.getRight() && x > area.getX())
-            {
-                x = area.getX();
-                y += kChipHeight + 6.0f;
-            }
-            hits.push_back ({ Hit::mode, { x, y, w, static_cast<float> (kChipHeight) }, static_cast<int> (i) });
-            x += w + 6.0f;
-        }
-    }
+    for (const auto& chip : modeChips (modesArea.withTrimmedTop (kCaptionHeight)))
+        hits.push_back ({ Hit::mode, chip.second, chip.first });
 
     // Chord chips: one column per degree
     if (! chords.empty())
     {
-        auto area = chordsArea.withTrimmedTop (22).toFloat();
+        auto area = chordsArea.withTrimmedTop (kCaptionHeight).toFloat();
         const float w = juce::jmin (120.0f, (area.getWidth() - 6.0f * (chords.size() - 1)) / static_cast<float> (chords.size()));
         for (std::size_t i = 0; i < chords.size(); ++i)
             hits.push_back ({ Hit::chord, { area.getX() + i * (w + 6.0f), area.getY(), w, juce::jmin (60.0f, area.getHeight()) },
@@ -436,30 +499,30 @@ const ScaleExplorerWidget::Hit* ScaleExplorerWidget::hitAt (juce::Point<float> p
     return nullptr;
 }
 
-void ScaleExplorerWidget::mouseUp (const juce::MouseEvent& e)
+void ScaleExplorerWidget::contentMouseUp (const juce::MouseEvent& e)
 {
     if (const auto* h = hitAt (e.position))
         click (*h);
 }
 
-void ScaleExplorerWidget::mouseMove (const juce::MouseEvent& e)
+void ScaleExplorerWidget::contentMouseMove (const juce::MouseEvent& e)
 {
     const auto* h = hitAt (e.position);
     const int index = h != nullptr ? static_cast<int> (h - hits.data()) : -1;
     if (index != hovered)
     {
         hovered = index;
-        setMouseCursor (h != nullptr ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
-        repaint();
+        content->setMouseCursor (h != nullptr ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+        content->repaint();
     }
 }
 
-void ScaleExplorerWidget::mouseExit (const juce::MouseEvent&)
+void ScaleExplorerWidget::contentMouseExit()
 {
     if (hovered >= 0)
     {
         hovered = -1;
-        repaint();
+        content->repaint();
     }
 }
 
@@ -468,21 +531,27 @@ void ScaleExplorerWidget::paint (juce::Graphics& g)
 {
     g.fillAll (colours::background);
 
+    // List background
+    g.setColour (colours::panel);
+    g.fillRoundedRectangle (listViewport.getBounds().toFloat().expanded (2.0f), 6.0f);
+}
+
+void ScaleExplorerWidget::paintContent (juce::Graphics& g)
+{
+    g.fillAll (colours::background);
+
     const auto& key = state.getKey();
     const int n = key.divisions();
     const double stepCents = 1200.0 / n;
     auto isCharacteristic = [this] (int d) { return std::find (characteristic.begin(), characteristic.end(), d) != characteristic.end(); };
-
-    // List background
-    g.setColour (colours::panel);
-    g.fillRoundedRectangle (listViewport.getBounds().toFloat().expanded (2.0f), 6.0f);
 
     // Header
     {
         auto h = headerArea;
         g.setColour (colours::text);
         g.setFont (font (26.0f, true));
-        g.drawText (title, h.removeFromTop (32).withTrimmedRight (450), juce::Justification::centredLeft, true);
+        g.drawText (title, h.removeFromTop (32).withTrimmedRight (titleReserve), juce::Justification::centredLeft, true);
+        h = h.removeFromTop (22);
         g.setColour (colours::textDim);
         g.setFont (font (13.0f));
         g.drawText (subtitle, h, juce::Justification::centredLeft, true);
@@ -490,7 +559,7 @@ void ScaleExplorerWidget::paint (juce::Graphics& g)
 
     g.setColour (colours::text.withAlpha (0.85f));
     g.setFont (font (14.0f));
-    g.drawFittedText (description, descriptionArea, juce::Justification::topLeft, 2, 1.0f);
+    g.drawFittedText (description, descriptionArea, juce::Justification::topLeft, descriptionArea.getHeight() > 30 ? 2 : 1, 1.0f);
 
     // Circle: the N steps of the octave, 12-TET positions marked, the scale as a polygon.
     const auto geo = circleGeometry (circleArea);
@@ -566,7 +635,7 @@ void ScaleExplorerWidget::paint (juce::Graphics& g)
     // Info table
     {
         auto area = infoArea;
-        const int labelWidth = 120;
+        const int labelWidth = infoArea.getWidth() < 420 ? 92 : 120;
         auto row = [&] (const juce::String& label, auto drawValue, int height = 26)
         {
             auto r = area.removeFromTop (height);
@@ -598,14 +667,20 @@ void ScaleExplorerWidget::paint (juce::Graphics& g)
                                [&] (int i) { return i == 0 ? tonicColour : (isCharacteristic (i) ? characteristicColour : colours::text); }, 15.0f, true));
         row (juce::String::fromUTF8 ("Degrés"), cellRow ([this] (int i) { return utf8 (degrees[static_cast<std::size_t> (i)].label); },
                                [&] (int i) { return isCharacteristic (i) ? characteristicColour : colours::text; }, 14.0f, false));
-        row (juce::String::fromUTF8 ("Cents"), cellRow ([this] (int i) { return formatCents (degrees[static_cast<std::size_t> (i)].cents); },
-                               [] (int) { return colours::textDim; }, 12.0f, false));
+        if (cellW >= 44.0f) // cents only when they fit (hidden in a narrow window with 10+ notes)
+            row (juce::String::fromUTF8 ("Cents"), cellRow ([this] (int i) { return formatCents (degrees[static_cast<std::size_t> (i)].cents); },
+                                   [] (int) { return colours::textDim; }, 12.0f, false));
 
         area.removeFromTop (4);
-        auto textRow = [&] (const juce::String& label, const juce::String& value, juce::Colour colour, int lines = 2)
+        auto textRow = [&] (const juce::String& label, const juce::String& value, juce::Colour colour, int lines = -1)
         {
             if (value.isEmpty())
                 return;
+            if (lines < 0) // as many lines as the text needs at this width (up to 3)
+            {
+                const float w = juce::jmax (40.0f, static_cast<float> (infoArea.getWidth() - labelWidth));
+                lines = juce::jlimit (1, 3, static_cast<int> (std::ceil (textWidth (font (14.0f), value) / w)));
+            }
             row (label, [&] (juce::Rectangle<int> r)
             {
                 g.setColour (colour);
