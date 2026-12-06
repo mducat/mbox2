@@ -3,6 +3,7 @@
 #include "SoundSupport.h"
 #include "Widget.h"
 #include "composition/ScoreComponent.h"
+#include "composition/VoiceLeadingPanel.h"
 
 namespace mbox
 {
@@ -28,6 +29,12 @@ namespace mbox
     explains it), the key changes and pivots, the cadences, and ii-V-I
     brackets (also the ii-V of another degree: "ii-V -> vi"). Off: the
     numerals the chords were added with.
+
+    "Fautes" checks the voice leading of what is written (theory::checkVoiceLeading):
+    parallel fifths / octaves, hidden fifths / octaves, overlaps, unresolved
+    leading tone or seventh, doubled leading tone, spacing, large leaps. The
+    involved notes are circled on the staff (red: fault, orange: warning) and
+    a panel under the score explains each issue; clicking one selects its chord.
 
     "Play" plays the progression (each chord for its duration at the chosen
     tempo) with the piano or guitar of the "Son" selector, in the real tuning
@@ -56,6 +63,9 @@ private:
     void showChordMenu (int index);
     void updateEditControls();
 
+    void updateVoiceLeadingCheck();
+    void updateIssueMarks();
+
     void startPlayback();
     void stopPlayback();
     void timerCallback() override;
@@ -65,6 +75,8 @@ private:
     juce::ToggleButton voiceLeadingToggle { juce::String::fromUTF8 ("Conduite des voix") };
     juce::ToggleButton tabToggle { "Tablature" };
     juce::ToggleButton analysisToggle { "Analyse" };
+
+    juce::ToggleButton checkToggle { "Fautes" };
     juce::ComboBox tuningBox;
 
     juce::TextButton playButton { "Play" };
@@ -83,6 +95,9 @@ private:
     int playStartIndex = 0, playingIndex = -1;
     juce::Viewport viewport;
     composition::ScoreComponent score;
+    composition::VoiceLeadingPanel voiceLeadingPanel;
+    std::vector<theory::VoiceLeadingIssue> voiceLeadingIssues;
+    int highlightedIssue = -1; // clicked in the panel; -1 = emphasise the issues of the selected chord
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CompositionWidget)
 };
