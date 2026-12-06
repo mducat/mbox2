@@ -19,6 +19,10 @@ namespace mbox::composition
     below, optionally with the functional analysis under them: key changes,
     cadences and ii-V-I brackets) and an optional guitar tablature underneath. Bar lines fall every
     4 beats (4/4). The component sizes its own width to the content.
+
+    Generated lines get staves of their own, in colour: the counter-melody a
+    treble staff above the grand staff, the bass line a bass staff under it.
+    A slot widens when a line has several notes in it.
 */
 class ScoreComponent final : public juce::Component
 {
@@ -79,6 +83,13 @@ public:
     bool keyPressed (const juce::KeyPress&) override;
 
 private:
+    struct EngravedLineNote
+    {
+        theory::SpelledNote note;
+        int beat = 0, beats = 4;
+        bool chordTone = true;
+    };
+
     struct EngravedChord
     {
         std::vector<theory::SpelledPitchClass> tones;
@@ -88,6 +99,7 @@ private:
         juce::String roman;
         juce::Colour romanColour;  // transparent: default
         juce::String analysisNote;
+        std::vector<EngravedLineNote> counterNotes, bassLineNotes;
         int beats = 4;
         float x = 0.0f, width = 0.0f; // slot, in staff spaces from the first bar
         bool barLineAfter = false;    // a bar line closes this slot (every 4 beats, and at the end)
@@ -95,7 +107,8 @@ private:
 
     struct Metrics
     {
-        float sp, trebleTop, bassTop, romanBaseline, noteBaseline, bracketTop, bracketRowHeight, tabTop, tabLineGap, height;
+        float sp, systemTop, counterTop, trebleTop, bassTop, bassLineTop, systemBottom, romanBaseline, noteBaseline, bracketTop, bracketRowHeight, tabTop, tabLineGap, height;
+        bool hasCounter, hasBassLine;
         float staffLeft, clefX, keySigX, firstBarX, right;
 
         float slotX (const EngravedChord& e) const noexcept     { return firstBarX + e.x * sp; }
@@ -109,7 +122,8 @@ private:
     void drawStaffLines (juce::Graphics&, const Metrics&, float top, int numLines, float gap) const;
     void drawKeySignature (juce::Graphics&, const Metrics&, float staffBottom, int stepOffset) const;
     void drawNotes (juce::Graphics&, const Metrics&, float x, float staffBottom, int bottomLineIndex,
-                    const std::vector<theory::SpelledNote>& notes, int beats) const;
+                    const std::vector<theory::SpelledNote>& notes, int beats, juce::Colour ink) const;
+    void drawLine (juce::Graphics&, const Metrics&, const EngravedChord&, bool counter) const;
     void rebuildFretboard();
     void drawTablature (juce::Graphics&, const Metrics&) const;
     void drawBrackets (juce::Graphics&, const Metrics&) const;

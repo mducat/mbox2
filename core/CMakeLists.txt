@@ -13,9 +13,11 @@ add_library(mbox_theory STATIC
     src/Progressions.cpp
     src/Modulation.cpp
     src/FunctionalAnalysis.cpp
+    src/NextChord.cpp
     src/Extensions.cpp
     src/Spelling.cpp
     src/Voicing.cpp
+    src/LineWriter.cpp
     src/VoiceLeadingCheck.cpp
     src/instrument/Keyboard.cpp
     src/instrument/Fretboard.cpp

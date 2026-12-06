@@ -37,6 +37,16 @@ struct ScoreBracket
     std::string label;
 };
 
+/** One note of a generated line (bass line or counter-melody), written on its own staff. */
+struct ScoreLineNote
+{
+    int midi = 60;       // 12-TET MIDI note (rounded like the chords in other tunings)
+    int chordIndex = 0;  // chord slot it belongs to
+    int beat = 0;        // start, in beats from the start of that chord
+    int beats = 4;       // duration (same note values as the chords)
+    bool chordTone = true; // false: passing / neighbour / chromatic note, spelled towards the next note
+};
+
 struct ScoreInput
 {
     theory::SpelledKey key = theory::SpelledKey::fromPitchClass (theory::PitchClass (0), false);
@@ -45,6 +55,10 @@ struct ScoreInput
     bool approximated = false; // notation rounded to 12-TET
     bool analysis = false;     // reserve the rows of the functional analysis (notes and brackets)
     std::vector<ScoreBracket> brackets;
+
+    // Generated lines: the counter-melody gets a treble staff above the grand
+    // staff, the bass line a bass staff under it (no staff when empty).
+    std::vector<ScoreLineNote> counterLine, bassLine;
 };
 
 } // namespace mbox::composition

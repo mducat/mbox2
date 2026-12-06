@@ -2,6 +2,7 @@
 
 #include "SoundSupport.h"
 #include "Widget.h"
+#include "composition/NextChordPanel.h"
 #include "composition/ScoreComponent.h"
 #include "composition/VoiceLeadingPanel.h"
 
@@ -30,6 +31,10 @@ namespace mbox
     brackets (also the ii-V of another degree: "ii-V -> vi"). Off: the
     numerals the chords were added with.
 
+    "Prochain accord" (bottom) suggests the chord to insert after the selected
+    one, ranked (cadences, secondary dominants, tritone substitutions, pivot
+    chords): a click plays it after the current chord, "+" inserts it.
+
     "Fautes" checks the voice leading of what is written (theory::checkVoiceLeading):
     parallel fifths / octaves, hidden fifths / octaves, overlaps, unresolved
     leading tone or seventh, doubled leading tone, spacing, large leaps. The
@@ -39,6 +44,13 @@ namespace mbox
     "Play" plays the progression (each chord for its duration at the chosen
     tempo) with the piano or guitar of the "Son" selector, in the real tuning
     (N-TET included), following along by selecting the chord being played.
+
+    "Basse" and "Contrechant" write a bass line and / or a counter-melody over
+    the progression (theory::writeLine: chord tones on the beat, passing and
+    neighbour notes, no parallel fifths or octaves...), one note per chord, in
+    half notes or in quarter notes. Each gets its own staff, in colour, and is
+    played with the chords; the line is rewritten whenever the chords change.
+    "↻" asks for another version of the line.
 */
 class CompositionWidget final : public Widget,
                                 private juce::Timer
@@ -56,6 +68,11 @@ private:
     void updateScoreSize();
 
     void cycleVoicing (int delta);
+
+    void writeLines();
+    void updateLineControls();
+    void setLineFromBox (bool counter);
+    void nextLineVariant (bool counter);
     void updateVoicingControls();
 
     void setChordBeats (int index, int beats);
@@ -88,6 +105,11 @@ private:
     juce::Label durationLabel;
     juce::ComboBox durationBox;
     juce::TextButton deleteButton { "Supprimer" };
+    juce::Label bassLabel, counterLabel;
+    juce::ComboBox bassBox, counterBox;
+    juce::TextButton bassAgain { juce::String::fromUTF8 ("\xe2\x86\xbb") }, counterAgain { juce::String::fromUTF8 ("\xe2\x86\xbb") };
+    std::vector<theory::LineNote> bassLine, counterLine; // written from the progression (current tuning)
+
     juce::TextButton previousVoicing { juce::String::fromUTF8 ("\xe2\x80\xb9") }, nextVoicing { juce::String::fromUTF8 ("\xe2\x80\xba") };
     bool playing = false;
     double playStartMs = 0.0;
@@ -95,6 +117,8 @@ private:
     int playStartIndex = 0, playingIndex = -1;
     juce::Viewport viewport;
     composition::ScoreComponent score;
+    composition::NextChordPanel suggestions { state };
+
     composition::VoiceLeadingPanel voiceLeadingPanel;
     std::vector<theory::VoiceLeadingIssue> voiceLeadingIssues;
     int highlightedIssue = -1; // clicked in the panel; -1 = emphasise the issues of the selected chord
