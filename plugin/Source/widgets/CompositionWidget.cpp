@@ -1837,6 +1837,7 @@ void CompositionWidget::resized()
     // While a motif is selected, its variations take the place of the chord panels.
     const bool motifShown = motifPanel.isVisible();
     const bool reharmShown = reharmTab.getToggleState();
+    const bool reharmWasVisible = reharmPanel.isVisible();
     suggestions.setVisible (! motifShown && ! reharmShown);
     reharmPanel.setVisible (! motifShown && reharmShown);
     nextChordTab.setVisible (! motifShown);
@@ -1854,6 +1855,8 @@ void CompositionWidget::resized()
         bottom.removeFromLeft (8);
         suggestions.setBounds (bottom);
         reharmPanel.setBounds (bottom);
+        if (reharmShown && ! reharmWasVisible)
+            reharmPanel.refresh(); // not kept up to date while hidden (e.g. behind the motif panel)
     }
     area.removeFromBottom (6);
 
