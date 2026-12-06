@@ -73,6 +73,42 @@ public:
 
     void setIssueMarks (std::vector<IssueMark> marks);
 
+    /**
+        A Schenkerian reduction drawn over the score (theory::analyseSchenker):
+        the Urlinie's notes get stems up joined by a beam, with their degree
+        (^3, ^2, ^1) above; the Bassbrechung's notes stems down joined by a
+        beam, with I, V, I under it; linear progressions and the initial
+        ascent are slurs under the melody; ornaments are labelled under their
+        note ("np", "br"...). Notes of a level above `shownLevel` are faded,
+        so the reduction can be read layer by layer. Room is made above and
+        under the system for the beams.
+    */
+    struct Reduction
+    {
+        struct Note
+        {
+            NoteRef note;
+            int level = 2;      // 0 = background (Ursatz), 1 = middleground, 2 = foreground
+            juce::String label; // ornament ("np", "br"...), written under the note
+        };
+        struct Arc
+        {
+            NoteRef from, to;
+            juce::String label;
+        };
+
+        std::vector<Note> notes;
+        std::vector<NoteRef> upperBeam;           // Urlinie, from the head tone down
+        std::vector<juce::String> upperLabels;    // degree of each ("3", "2", "1"), a caret is drawn over it
+        bool interrupted = false;                 // the line stops on ^2: "||" after it
+        std::vector<NoteRef> lowerBeam;           // Bassbrechung
+        std::vector<juce::String> lowerLabels;    // "I", "V", "I"
+        std::vector<Arc> arcs;                    // linear progressions, initial ascent
+        int shownLevel = 2;                       // notes of a higher level are faded
+    };
+
+    void setReduction (std::optional<Reduction> reduction);
+
     /** The notes written for each chord as MIDI notes, ascending (with voice leading on, the voicer's). */
     std::vector<std::vector<int>> writtenNotes() const;
 
@@ -194,6 +230,8 @@ private:
     void drawBrackets (juce::Graphics&, const Metrics&) const;
     std::optional<juce::Point<float>> noteCentre (const Metrics&, const NoteRef&) const;
     void drawIssueMarks (juce::Graphics&, const Metrics&) const;
+    void drawReduction (juce::Graphics&, const Metrics&) const;
+    float reductionAlpha (const NoteRef&) const;
 
     ScoreInput input;
     const instrument::TuningPreset* tuningPreset = nullptr;
@@ -202,6 +240,7 @@ private:
     std::vector<int> bracketRows; // row of each input.brackets entry (overlapping brackets stack)
     int numBracketRows = 0;
     std::vector<IssueMark> issueMarks;
+    std::optional<Reduction> reduction;
     float contentWidth = 0.0f; // sum of the slot widths, in staff spaces
     instrument::Fretboard fretboard;
     bool showTab = true;
