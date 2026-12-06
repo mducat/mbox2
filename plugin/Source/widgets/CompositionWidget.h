@@ -4,6 +4,7 @@
 #include "Widget.h"
 #include "composition/MotifVariationsPanel.h"
 #include "composition/NextChordPanel.h"
+#include "composition/SchenkerPanel.h"
 #include "composition/ScoreComponent.h"
 #include "composition/TensionPanel.h"
 #include "composition/VoiceLeadingPanel.h"
@@ -76,6 +77,14 @@ namespace mbox
     du motif" (composition::MotifVariationsPanel, in place of "Prochain
     accord") offers its inversion, retrograde, augmentation, sequences...
     to hear and to write in place of the motif or after it.
+
+    "Schenker" shows a simplified Schenkerian reduction of the melody (or,
+    without one, of the top voice of the chords), theory::analyseSchenker:
+    the Urlinie beamed above the staff with its degrees (^3 ^2 ^1), the
+    Bassbrechung (I - V - I) beamed under the bass, linear progressions and
+    the initial ascent as slurs, ornaments labelled ("np", "br"...). The
+    level chosen in the box (premier plan, plan moyen, arrière-plan) fades
+    the notes of the levels below it; a panel explains the reduction.
 */
 class CompositionWidget final : public Widget,
                                 private juce::Timer
@@ -139,6 +148,9 @@ private:
     void updateVoiceLeadingCheck();
     void updateIssueMarks();
 
+    void updateReduction();
+    bool showsReduction() const;
+
     void startPlayback();
     void stopPlayback();
     void timerCallback() override;
@@ -181,6 +193,10 @@ private:
     composition::NextChordPanel suggestions { state };
     composition::TensionPanel tensionPanel { state };
     composition::MotifVariationsPanel motifPanel { state };
+
+    juce::Label reductionLabel;
+    juce::ComboBox reductionBox;
+    composition::SchenkerPanel schenkerPanel;
 
     composition::VoiceLeadingPanel voiceLeadingPanel;
     std::vector<theory::VoiceLeadingIssue> voiceLeadingIssues;

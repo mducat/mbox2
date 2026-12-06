@@ -4,6 +4,7 @@
 #include "TonalMapWidget.h"
 
 #include <algorithm>
+#include <map>
 
 namespace mbox
 {
@@ -76,6 +77,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
         score.setVoiceLeading (voiceLeadingToggle.getToggleState());
         updateVoicingControls();
         updateVoiceLeadingCheck(); // the written notes changed
+        updateReduction();
     };
     addAndMakeVisible (voiceLeadingToggle);
 
@@ -117,6 +119,29 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
             viewport.setViewPosition (juce::jmax (0, chordX - 60), viewport.getViewPositionY());
     };
     addChildComponent (voiceLeadingPanel);
+
+    reductionLabel.setText ("Schenker", juce::dontSendNotification);
+    reductionLabel.setFont (juce::FontOptions (13.0f));
+    reductionLabel.setColour (juce::Label::textColourId, colours::text);
+    reductionLabel.setJustificationType (juce::Justification::centredRight);
+    addAndMakeVisible (reductionLabel);
+    reductionBox.addItem ("Non", 1);
+    reductionBox.addItem ("Premier plan", 2);
+    reductionBox.addItem ("Plan moyen", 3);
+    reductionBox.addItem (juce::String::fromUTF8 ("Arri\xc3\xa8re-plan"), 4);
+    reductionBox.setSelectedId (1, juce::dontSendNotification);
+    reductionBox.setTooltip (juce::String::fromUTF8 ("Analyse schenk\xc3\xa9rienne simplifi\xc3\xa9" "e de la m\xc3\xa9lodie : ligne fondamentale (Urlinie), "
+                                                     "arp\xc3\xa8gement de la basse I-V-I, notes structurelles et ornements, "
+                                                     "lus au premier plan, au plan moyen ou \xc3\xa0 l'arri\xc3\xa8re-plan"));
+    reductionBox.onChange = [this]
+    {
+        updateReduction();
+        resized(); // the panel appears / disappears
+    };
+    addAndMakeVisible (reductionBox);
+
+    schenkerPanel.onChordClicked = [this] (int chord) { state.setSelectedChordIndex (chord); };
+    addChildComponent (schenkerPanel);
 
     tabToggle.setToggleState (true, juce::dontSendNotification);
     tabToggle.setColour (juce::ToggleButton::textColourId, colours::text);
@@ -1262,8 +1287,10 @@ void CompositionWidget::refreshScore()
     const auto [rangeFirst, rangeLast] = selectedLineRange();
     score.setSelectedLineRange (selectedLineBass, selectedLineIndex, rangeFirst, rangeLast);
     updateVoiceLeadingCheck();
-    if (voiceLeadingPanel.isVisible() != (checkToggle.getToggleState() && ! state.getProgression().empty()))
-        resized(); // the panel appears / disappears
+    updateReduction();
+    if (voiceLeadingPanel.isVisible() != (checkToggle.getToggleState() && ! state.getProgression().empty())
+        || schenkerPanel.isVisible() != showsReduction())
+        resized(); // a panel appears / disappears
     updateScoreSize();
     viewport.setViewPosition (viewPosition);
     repaint();
@@ -1500,6 +1527,262 @@ void CompositionWidget::updateIssueMarks()
     voiceLeadingPanel.setHighlightedIssue (highlightedIssue);
 }
 
+// ---------------------------------------------------------------------------
+// Schenkerian reduction
+
+bool CompositionWidget::showsReduction() const
+{
+    return reductionBox.getSelectedId() > 1 && ! state.getProgression().empty();
+}
+
+void CompositionWidget::updateReduction()
+{
+    using NoteRef = composition::ScoreComponent::NoteRef;
+    using Entry = composition::SchenkerPanel::Entry;
+
+    if (! showsReduction())
+    {
+        score.setReduction (std::nullopt);
+        return;
+    }
+
+    const auto& progression = state.getProgression();
+    const int n = state.getDivisions();
+
+    // Without a melody, the top voice of the chords as written on the staff (the voicer's
+    // notes, in 12-TET, with "Conduite des voix"; else the progression's, in the real tuning).
+    const bool melody = ! counterLine.empty();
+    const bool voiced = ! melody && voiceLeadingToggle.getToggleState();
+    const int divisions = voiced ? theory::kDefaultDivisions : n;
+    const auto& key = state.getKey();
+    const theory::Scale scale (key.tonic().convertedTo (divisions), key.type());
+
+    std::vector<theory::ReductionChord> chords;
+    std::vector<double> chordStart;
+    double t = 0.0;
+    for (const auto& pc : progression)
+    {
+        const theory::Chord chord (pc.chord.root().convertedTo (divisions), pc.chord.quality());
+        std::optional<int> bass;
+        if (! pc.notes.empty())
+            bass = voiced ? noteTo12 (pc.notes.front(), n) : pc.notes.front();
+        chords.push_back ({ chord, bass, t, static_cast<double> (pc.beats) });
+        chordStart.push_back (t);
+        t += pc.beats;
+    }
+
+    constexpr double tpb = WrittenNote::kTicksPerBeat;
+    std::vector<theory::ReductionNote> notes;
+    std::vector<NoteRef> refs;
+    if (melody)
+    {
+        std::vector<std::size_t> order (counterLine.size());
+        for (std::size_t k = 0; k < order.size(); ++k)
+            order[k] = k;
+        const auto startOf = [&] (std::size_t k)
+        {
+            const auto& w = counterLine[k].note;
+            return chordStart[static_cast<std::size_t> (w.chordIndex)] + w.start / tpb;
+        };
+        std::stable_sort (order.begin(), order.end(), [&] (auto a, auto b) { return startOf (a) < startOf (b); });
+        for (const auto k : order)
+        {
+            const auto& w = counterLine[k].note;
+            notes.push_back ({ w.note, startOf (k), w.length / tpb, w.chordIndex });
+            refs.push_back ({ NoteRef::Part::melody, w.chordIndex, static_cast<int> (k) });
+        }
+    }
+    else
+    {
+        const auto written = voiced ? score.writtenNotes() : std::vector<std::vector<int>> {};
+        for (std::size_t i = 0; i < progression.size(); ++i)
+        {
+            const auto& voicing = voiced ? (i < written.size() ? written[i] : std::vector<int> {}) : progression[i].notes;
+            if (voicing.empty())
+                continue;
+            const int top = *std::max_element (voicing.begin(), voicing.end());
+            notes.push_back ({ top, chordStart[i], static_cast<double> (progression[i].beats), static_cast<int> (i) });
+            refs.push_back ({ NoteRef::Part::chord, static_cast<int> (i), static_cast<int> (voicing.size()) - 1 });
+        }
+    }
+
+    std::vector<theory::ReductionNote> bass;
+    for (const auto& b : bassLine)
+        bass.push_back ({ b.note.note, chordStart[static_cast<std::size_t> (b.note.chordIndex)] + b.note.start / tpb, b.note.length / tpb, b.note.chordIndex });
+
+    const auto analysis = theory::analyseSchenker (notes, chords, scale, bass);
+
+    // -- On the score ---------------------------------------------------------
+    composition::ScoreComponent::Reduction r;
+    r.shownLevel = 4 - reductionBox.getSelectedId(); // premier plan 2, plan moyen 1, arrière-plan 0
+    for (std::size_t i = 0; i < analysis.notes.size(); ++i)
+    {
+        const auto& a = analysis.notes[i];
+        r.notes.push_back ({ refs[i], static_cast<int> (a.level),
+                             a.level == theory::ReductionLevel::foreground ? juce::String::fromUTF8 (theory::noteRoleAbbreviation (a.role)) : juce::String() });
+    }
+    if (analysis.urlinie)
+    {
+        for (const int i : analysis.urlinie->notes)
+        {
+            r.upperBeam.push_back (refs[static_cast<std::size_t> (i)]);
+            r.upperLabels.push_back (juce::String (analysis.notes[static_cast<std::size_t> (i)].urlinieDegree));
+        }
+        r.interrupted = analysis.urlinie->interrupted;
+    }
+    const auto& b = analysis.bass;
+    const int bassChords[] { b.openingTonic, b.dominant, b.closingTonic };
+    const char* bassNames[] { "I", "V", "I" };
+    for (std::size_t k = 0; k < 3; ++k)
+    {
+        const int c = bassChords[k];
+        if (c < 0)
+            continue;
+        const int lineNote = k < analysis.bassNotes.size() ? analysis.bassNotes[k] : -1;
+        r.lowerBeam.push_back (lineNote >= 0 ? NoteRef { NoteRef::Part::bassLine, c, lineNote } : NoteRef { NoteRef::Part::chord, c, 0 });
+        r.lowerLabels.push_back (bassNames[k]);
+    }
+    // The bass line: the Bassbrechung in the background, the other chord tones in the middleground.
+    for (std::size_t k = 0; k < bassLine.size(); ++k)
+    {
+        const bool ursatz = std::find (analysis.bassNotes.begin(), analysis.bassNotes.end(), static_cast<int> (k)) != analysis.bassNotes.end();
+        r.notes.push_back ({ { NoteRef::Part::bassLine, bassLine[k].note.chordIndex, static_cast<int> (k) },
+                             ursatz ? 0 : bassLine[k].chordTone ? 1 : 2, {} });
+    }
+    for (const auto& p : analysis.progressions)
+        if (r.shownLevel >= 1)
+            r.arcs.push_back ({ refs[static_cast<std::size_t> (p.notes.front())], refs[static_cast<std::size_t> (p.notes.back())],
+                                juce::String (theory::linearProgressionName (p.span)) });
+    if (! analysis.ascent.empty() && analysis.urlinie && r.shownLevel >= 1)
+        r.arcs.push_back ({ refs[static_cast<std::size_t> (analysis.ascent.front())], refs[static_cast<std::size_t> (analysis.urlinie->notes.front())], "Anstieg" });
+    score.setReduction (std::move (r));
+
+    // -- In the panel ---------------------------------------------------------
+    const auto spelled = theory::SpelledKey::fromScale (state.getKey());
+    const auto nameOf = [&] (int i)
+    {
+        const int note = notes[static_cast<std::size_t> (i)].note;
+        const int midi = divisions == theory::kDefaultDivisions ? note : noteTo12 (note, divisions);
+        return juce::String::fromUTF8 (spelled.spellDegree (theory::PitchClass::fromMidi (midi)).name().c_str());
+    };
+    const auto whereIs = [&] (int i)
+    {
+        const auto& note = notes[static_cast<std::size_t> (i)];
+        const double inChord = note.start - chordStart[static_cast<std::size_t> (note.chord)];
+        auto s = juce::String::fromUTF8 ("accord ") + juce::String (note.chord + 1);
+        if (inChord > 0.0)
+            s << ", " << beatName (juce::roundToInt (inChord * tpb));
+        return s;
+    };
+    const auto degreeName = [] (int d) { return "^" + juce::String (d); };
+    const auto arrow = juce::String::fromUTF8 (" \xe2\x86\x92 ");
+    const juce::Colour ursatzColour { 0xffce93d8 }, zugColour { 0xff80cbc4 }, good { 0xff81c784 };
+
+    std::vector<Entry> entries;
+    juce::String summary;
+    juce::Colour summaryColour = colours::secondary;
+    if (analysis.ursatzComplete)
+    {
+        summary = juce::String::fromUTF8 ("structure fondamentale compl\xc3\xa8te");
+        summaryColour = good;
+    }
+    else if (analysis.urlinie && analysis.urlinie->interrupted)
+        summary = juce::String::fromUTF8 ("ligne interrompue sur ^2 (Unterbrechung)");
+    else if (analysis.urlinie)
+        summary = juce::String::fromUTF8 ("ligne fondamentale trouv\xc3\xa9" "e, basse incompl\xc3\xa8te");
+    else
+        summary = juce::String::fromUTF8 ("pas de ligne fondamentale");
+    summary << juce::String::fromUTF8 (melody ? "  \xc2\xb7  m\xc3\xa9lodie" : "  \xc2\xb7  voix sup\xc3\xa9rieure des accords");
+
+    if (analysis.urlinie)
+    {
+        juce::String line;
+        for (const int i : analysis.urlinie->notes)
+            line << (line.isEmpty() ? juce::String() : arrow) << degreeName (analysis.notes[static_cast<std::size_t> (i)].urlinieDegree)
+                 << " " << nameOf (i) << " (" << whereIs (i) << ")";
+        const int head = analysis.urlinie->notes.front();
+        entries.push_back ({ "Ligne fondamentale (Urlinie)", line,
+                             juce::String::fromUTF8 ("Descente par degr\xc3\xa9s conjoints de la note de t\xc3\xaate (Kopfton ") + degreeName (analysis.urlinie->head)
+                                 + juce::String::fromUTF8 (") vers la tonique : l'arri\xc3\xa8re-plan de la m\xc3\xa9lodie. Toutes les autres notes la prolongent."),
+                             ursatzColour, analysis.notes[static_cast<std::size_t> (head)].chord });
+    }
+
+    if (b.openingTonic >= 0 || b.dominant >= 0 || b.closingTonic >= 0)
+    {
+        juce::String line;
+        const auto add = [&] (int c, const char* name, const char* role)
+        {
+            if (c < 0)
+                return;
+            line << (line.isEmpty() ? juce::String() : arrow) << name << " (accord " << juce::String (c + 1) << juce::String::fromUTF8 (role) << ")";
+        };
+        add (b.openingTonic, "I", "");
+        add (b.predominant, progression[static_cast<std::size_t> (juce::jmax (0, b.predominant))].degree.empty() ? "pr\xc3\xa9" "dominante"
+                                                                                                                  : progression[static_cast<std::size_t> (juce::jmax (0, b.predominant))].degree.c_str(),
+             ", plan moyen");
+        add (b.dominant, "V", "");
+        add (b.closingTonic, "I", "");
+        entries.push_back ({ juce::String::fromUTF8 ("Arp\xc3\xa8gement de la basse (Bassbrechung)"), line,
+                             juce::String::fromUTF8 ("La basse va de la tonique \xc3\xa0 la dominante et revient : la quinte de l'accord de tonique "
+                                                     "d\xc3\xa9ploy\xc3\xa9" "e dans le temps, sous la ligne fondamentale."),
+                             ursatzColour, b.dominant >= 0 ? b.dominant : juce::jmax (b.openingTonic, b.closingTonic) });
+    }
+
+    if (! analysis.ascent.empty() && analysis.urlinie)
+    {
+        juce::String line;
+        for (const int i : analysis.ascent)
+            line << nameOf (i) << arrow;
+        line << nameOf (analysis.urlinie->notes.front());
+        entries.push_back ({ juce::String::fromUTF8 ("Mont\xc3\xa9" "e initiale (Anstieg)"), line,
+                             juce::String::fromUTF8 ("La m\xc3\xa9lodie monte par degr\xc3\xa9s jusqu'\xc3\xa0 la note de t\xc3\xaate avant de commencer sa descente."),
+                             zugColour, notes[static_cast<std::size_t> (analysis.ascent.front())].chord });
+    }
+
+    for (const auto& p : analysis.progressions)
+    {
+        juce::String line;
+        for (const int i : p.notes)
+            line << (line.isEmpty() ? juce::String() : juce::String ("-")) << nameOf (i);
+        static const char* const intervals[] { "", "", "", "tierce", "quarte", "quinte", "sixte", "septi\xc3\xa8me", "octave" };
+        const auto interval = juce::String::fromUTF8 (p.span >= 3 && p.span <= 8 ? intervals[p.span] : "intervalle");
+        entries.push_back ({ juce::String (theory::linearProgressionName (p.span)) + (p.descending ? juce::String::fromUTF8 (" \xe2\x86\x98") : juce::String::fromUTF8 (" \xe2\x86\x97")),
+                             line + " (" + whereIs (p.notes.front()) + ")",
+                             juce::String::fromUTF8 ("Progression lin\xc3\xa9" "aire : une ") + interval
+                                 + juce::String::fromUTF8 (" remplie par degr\xc3\xa9s conjoints entre deux notes structurelles."),
+                             zugColour, notes[static_cast<std::size_t> (p.notes.front())].chord });
+    }
+
+    // Ornaments, by kind.
+    {
+        std::map<theory::NoteRole, int> counts;
+        int structural = 0;
+        for (const auto& a : analysis.notes)
+            a.level == theory::ReductionLevel::foreground ? ++counts[a.role] : ++structural;
+        juce::String line;
+        for (const auto& [role, count] : counts)
+        {
+            // "2 notes de passage", "3 broderies".
+            auto name = juce::String::fromUTF8 (theory::noteRoleName (role));
+            if (count > 1)
+                name = name.startsWith ("note ") ? "notes " + name.substring (5) : name + "s";
+            line << (line.isEmpty() ? juce::String() : juce::String (", ")) << juce::String (count) << " "
+                 << name << " (" << juce::String::fromUTF8 (theory::noteRoleAbbreviation (role)) << ")";
+        }
+        entries.push_back ({ "Premier plan", juce::String (structural) + juce::String::fromUTF8 (" notes structurelles sur ") + juce::String (static_cast<int> (analysis.notes.size()))
+                                                 + (line.isEmpty() ? juce::String() : " ; " + line),
+                             juce::String::fromUTF8 ("Les ornements (fondus au plan moyen) prolongent la note structurelle la plus proche : "
+                                                     "np note de passage, br broderie, app appoggiature, ret retard, ant anticipation, "
+                                                     "\xc3\xa9" "ch \xc3\xa9" "chapp\xc3\xa9" "e, arp arp\xc3\xa8gement, r\xc3\xa9p r\xc3\xa9p\xc3\xa9tition."),
+                             colours::textDim, -1 });
+    }
+
+    for (std::size_t k = analysis.ursatzComplete ? 1 : 0; k < analysis.remarks.size(); ++k)
+        entries.push_back ({ "Remarque", juce::String::fromUTF8 (analysis.remarks[k].c_str()), {}, colours::secondary, -1 });
+
+    schenkerPanel.setContent (summary, summaryColour, std::move (entries));
+}
+
 void CompositionWidget::paint (juce::Graphics& g)
 {
     g.fillAll (colours::background);
@@ -1564,7 +1847,7 @@ void CompositionWidget::resized()
     auto lines = area.removeFromTop (26);
     // Basse [box ↻]  Mélodie [box ↻]  Valeur [box]  [Harmoniser…]: the boxes share what the fixed parts leave.
     const bool roomForValueLabel = lines.getWidth() >= 820;
-    const int fixed = 46 + 4 + 26 + 10 + 58 + 4 + 26 + 10 + (roomForValueLabel ? 50 : 0) + 8 + 104;
+    const int fixed = 46 + 4 + 26 + 10 + 58 + 4 + 26 + 10 + (roomForValueLabel ? 50 : 0) + 8 + 104 + 8 + 66 + 124;
     const int boxWidth = juce::jlimit (110, 190, (lines.getWidth() - fixed) * 10 / 33);
     const int valueWidth = juce::jlimit (90, 130, (lines.getWidth() - fixed - 2 * boxWidth));
     bassLabel.setBounds (lines.removeFromLeft (46));
@@ -1583,17 +1866,34 @@ void CompositionWidget::resized()
     valueBox.setBounds (lines.removeFromLeft (valueWidth).reduced (0, 2));
     lines.removeFromLeft (8);
     harmonizeButton.setBounds (lines.removeFromLeft (juce::jmin (104, lines.getWidth())).reduced (0, 1));
+    lines.removeFromLeft (8);
+    reductionLabel.setBounds (lines.removeFromLeft (66));
+    reductionBox.setBounds (lines.removeFromLeft (juce::jmin (124, lines.getWidth())).reduced (0, 2));
 
     area.removeFromTop (4);
     const bool showPanel = checkToggle.getToggleState() && ! state.getProgression().empty();
+    const bool showReduction = showsReduction();
     voiceLeadingPanel.setVisible (showPanel);
-    if (showPanel)
+    schenkerPanel.setVisible (showReduction);
+    if (showPanel || showReduction)
     {
         // Smaller while a line is written by hand: the staves need the room.
         const bool writing = (state.getBassLine().enabled && state.getBassLine().written)
                           || (state.getCounterLine().enabled && state.getCounterLine().written);
-        voiceLeadingPanel.setBounds (area.removeFromBottom (juce::jlimit (writing ? 60 : 70, 220, area.getHeight() / (writing ? 4 : 3))));
+        auto panels = area.removeFromBottom (juce::jlimit (writing ? 60 : 70, 220, area.getHeight() / (writing ? 4 : 3)));
         area.removeFromBottom (4);
+        // Both: side by side, the reduction on the right.
+        if (showPanel && showReduction)
+        {
+            schenkerPanel.setBounds (panels.removeFromRight ((panels.getWidth() - 6) / 2));
+            panels.removeFromRight (6);
+        }
+        else if (showReduction)
+        {
+            schenkerPanel.setBounds (panels);
+        }
+        if (showPanel)
+            voiceLeadingPanel.setBounds (panels);
     }
     viewport.setBounds (area);
     updateScoreSize();
