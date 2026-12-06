@@ -76,6 +76,7 @@ public:
         activeNotesChanged = 1 << 4,  // held or manual notes
         notationChanged    = 1 << 5,  // note naming (C D E / Do Re Mi): every label must be rebuilt
         linesChanged       = 1 << 6,  // generated bass line / counter-melody settings
+        melodyChanged      = 1 << 7,  // melody of the harmonisation tab
         allChanged         = 0xff
     };
 
@@ -126,6 +127,11 @@ public:
     void setSelectedChordIndex (int index);
     const ProgressionChord* getSelectedChord() const noexcept;
 
+    // -- Melody ----------------------------------------------------------------
+
+    /** Melody to harmonise (harmonisation tab): notes of the current tuning, sorted by start. */
+    const std::vector<theory::MelodyNote>& getMelody() const noexcept { return melody; }
+    void setMelody (std::vector<theory::MelodyNote> notes);
     // -- Generated lines -------------------------------------------------------
 
     const GeneratedLineSettings& getBassLine() const noexcept    { return bassLine; }
@@ -180,6 +186,7 @@ private:
     int selectedIndex = -1;
     GeneratedLineSettings bassLine, counterLine;
     std::vector<int> heldNotes, manualNotes;
+    std::vector<theory::MelodyNote> melody;
 
     juce::ListenerList<Listener> listeners;
 

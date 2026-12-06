@@ -24,6 +24,7 @@ add_executable(mbox_theory_tests
     FunctionalAnalysisTests.cpp
     NextChordTests.cpp
     ExtensionTests.cpp
+    ReharmonizationTests.cpp
     SpellingTests.cpp
     VoicingTests.cpp
     LineWriterTests.cpp

@@ -18,6 +18,7 @@ mbox2/
 │   │   ├── Tuning.h      # tempéraments : N-TET, tables de cents, fréquences, noms de notes
 │   │   ├── Scale.h       # gammes et modes, degrés, quantification
 │   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
+│   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   └── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
 │   ├── include/mbox/analysis/
@@ -113,6 +114,42 @@ Ces notes passent par la même voie audio que le synthé du spectrogramme : elle
 sortent sur la sortie audio du plugin (indépendamment de la case « Audible »)
 et apparaissent dans le spectrogramme quand sa source est le synthé interne.
 
+### Harmonisation d'une mélodie (onglet « Harmonisation »)
+
+On écrit une mélodie et l'onglet propose plusieurs harmonisations dans la
+tonalité courante :
+
+- **Saisie** : clic dans la grille pour poser une note (durée choisie dans
+  « Note »), glisser une note pour la déplacer, clic sur une note pour
+  l'effacer, clic droit pour changer sa durée ; clic sur le clavier à gauche
+  ou note jouée sur l'entrée MIDI (« Saisie MIDI ») pour l'ajouter à la fin ;
+  `⌫` retire la dernière note. La mélodie détectée par l'**analyse audio**
+  peut aussi être envoyée ici (menu « Importer dans la composition »).
+  « Détecter » devine la tonalité de la mélodie (profils de Krumhansl-Kessler).
+- **Rythme harmonique** : un accord par temps, deux par mesure, un par mesure
+  ou toutes les deux mesures.
+- **Propositions**, une par style puis des variantes : *Classique* (I, IV, V),
+  *Fonctionnelle* (septièmes, ii - V - I), *Dominantes secondaires* (qui
+  résolvent sur leur cible), *Emprunts modaux* (iv, bVI, bVII...), *Jazz*
+  (septièmes, la mélodie peut être une 9e / 11e / 13e : Cmaj9, Dm11...). Chaque
+  accord est noté selon les notes de la mélodie qu'il porte (notes de l'accord
+  sur les temps forts, notes étrangères tenues pénalisées, notes de passage
+  tolérées) et chaque enchaînement selon sa force fonctionnelle ; un Viterbi
+  à k meilleurs chemins trouve les progressions, qui finissent sur la tonique.
+- **Écouter** (Play, ou double-clic sur une proposition) : mélodie et accords,
+  chacun activable. Dans la grille, les notes de la mélodie sont bleues quand
+  elles appartiennent à l'accord, rouges sinon, et les notes de chaque accord
+  sont teintées en fond.
+- **Modifier un accord** : clic sur un accord de la bande « Accords » pour
+  l'accord possible suivant, clic droit pour la liste classée.
+- **Insérer dans la progression** (remplacer ou ajouter) : les accords
+  arrivent dans l'onglet Composition avec leur durée et un voicing sous la
+  mélodie, enchaîné au plus près.
+
+La mélodie est sauvegardée avec le projet. Le moteur est dans `core/`
+(`mbox::theory::harmonizeMelody`, `Reharmonization.h`) et testé ; il marche
+dans tous les tempéraments (la mélodie est lue au plus proche en 12-TET pour
+l'harmonie fonctionnelle, les accords sont réalisés en N-TET).
 ### Basse et contrechant générés (onglet « Composition »)
 
 Les menus « Basse » et « Contrechant » écrivent une ligne de basse et/ou un
