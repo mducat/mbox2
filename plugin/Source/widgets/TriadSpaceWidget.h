@@ -1,5 +1,6 @@
 #pragma once
 
+#include "NeoRiemannianSupport.h"
 #include "Widget.h"
 
 #include <juce_opengl/juce_opengl.h>
@@ -29,7 +30,11 @@ namespace mbox
         every 3-note chord they contain (a seventh chord shows its four triads);
       - the progression's three-note chords are drawn as a path, the selected
         one emphasised;
-      - clicking a point plays that chord as manual notes (click again to clear).
+      - clicking a point plays that chord as manual notes (click again to clear);
+      - neo-Riemannian transformations: the P, L and R moves between major and
+        minor triads are drawn as coloured lines (a ring of triads around the
+        central axis), and the current triad (sounding, else the selected
+        progression chord) shows its three neighbours with their names.
 
     Rendering uses OpenGL on its own thread; the geometry itself comes from
     mbox::geometry (core), so the same view works for any equal division.
@@ -65,6 +70,7 @@ private:
     void appStateChanged (AppState&, int changes) override;
     void syncFromState (int changes);
     void setShowEdges (bool shouldShow);
+    void setShowPlr (bool shouldShow);
 
     struct Camera
     {
@@ -95,11 +101,23 @@ private:
     std::vector<juce::Vector3D<float>> positions;
     std::vector<juce::Colour> colours;
     std::vector<geometry::LatticeEdge> edges;
+
+    /** A straight line in world space (paths through the glued faces are cut in pieces). */
+    struct Line
+    {
+        juce::Vector3D<float> a, b;
+        juce::Colour colour;
+    };
+    std::vector<Line> plrLines;      // every P/L/R move between the division's triads
+    std::vector<Line> pathLines;     // progression, following the voice leadings
+    std::vector<Line> neighbourLines;// P/L/R of the current triad
+    int currentTriad = -1;
+    std::array<int, 3> neighbours { -1, -1, -1 }; // chord indices of P, L, R of the current triad
     std::vector<int> highlighted; // indices into chords: active notes
     std::vector<int> path;        // progression chords, in order (-1 = not a 3-note chord)
     int pathSelected = -1;        // index into chords of the selected progression chord
     int hovered = -1, clickedChord = -1;
-    bool showEdges = true;
+    bool showEdges = true, showPlr = true;
     bool geometryDirty = true, highlightDirty = true;
     Camera camera;
 
@@ -109,6 +127,7 @@ private:
 
     // --- Message-thread interaction state ---
     juce::ToggleButton edgesToggle { "Voice-leading lattice" };
+    juce::ToggleButton plrToggle { "Transformations P/L/R" };
     Camera dragStartCamera;
     bool dragMoved = false;
 

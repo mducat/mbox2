@@ -200,6 +200,60 @@ Vec3 OrbifoldEmbedding::position (const Trichord& chord) noexcept
     return p;
 }
 
+std::vector<OrbifoldEmbedding::Segment> OrbifoldEmbedding::voiceLeadingPath (const Trichord& from, const VoiceLeading& vl)
+{
+    const auto n = static_cast<double> (from.divisions());
+    const double h = height();
+
+    // The representative lift, with each voice's displacement carried along
+    // through the same rotations as in representative().
+    auto y = from.pitches();
+    auto d = vl.displacement;
+    for (int i = 0; i < 2 && y[0] + y[1] + y[2] >= n - 1e-9; ++i)
+    {
+        y = { y[2] - n, y[0], y[1] };
+        d = { d[2], d[0], d[1] };
+    }
+
+    auto at = [&] (const std::array<double, 3>& lift) { return project ({ lift[0] / n, lift[1] / n, lift[2] / n }); };
+    auto moved = [&] (double t) { return std::array<double, 3> { y[0] + d[0] * t, y[1] + d[1] * t, y[2] + d[2] * t }; };
+
+    // A large voice leading can change the sum by up to 1.5 octaves, hence a loop.
+    std::vector<Segment> out;
+    double t = 0.0;
+    for (int piece = 0; piece < 4; ++piece)
+    {
+        const Vec3 start = at (moved (t)), end = at (moved (1.0));
+        if ((end.z >= -1e-9 && end.z < h - 1e-9) || piece == 3) // a sum of exactly one octave is drawn at the bottom
+        {
+            out.push_back ({ start, end });
+            break;
+        }
+
+        // Leaves through the top (sum reaches an octave) or the bottom face.
+        const bool up = end.z > h * 0.5;
+        const double face = up ? h : 0.0;
+        const double tFace = t + (1.0 - t) * std::clamp ((face - start.z) / (end.z - start.z), 0.0, 1.0);
+        out.push_back ({ start, at (moved (tFace)) });
+
+        // Same chord, other side of the glued face: one rotation of the lift
+        // (top voice an octave lower, or bottom voice an octave higher),
+        // applied to the displacements as well.
+        if (up)
+        {
+            y = { y[2] - n, y[0], y[1] };
+            d = { d[2], d[0], d[1] };
+        }
+        else
+        {
+            y = { y[1], y[2], y[0] + n };
+            d = { d[1], d[2], d[0] };
+        }
+        t = tFace;
+    }
+    return out;
+}
+
 // ---------------------------------------------------------------------------
 
 std::vector<Trichord> enumerateTrichords (int divisions, bool includeDoublings)

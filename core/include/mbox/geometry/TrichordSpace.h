@@ -123,6 +123,21 @@ public:
         embedding places in the prism.
     */
     static std::array<double, 3> representative (const Trichord& chord) noexcept;
+
+    /** A straight piece of a path through the prism. */
+    struct Segment
+    {
+        Vec3 from, to;
+    };
+
+    /**
+        The straight line a voice leading follows through the prism, from
+        position (from) to position (target). Where it leaves through the top
+        (or bottom) face it re-enters through the glued opposite face, so it is
+        returned as two segments; otherwise as one. `vl` must start at `from`
+        (minimalVoiceLeading (from, target)).
+    */
+    static std::vector<Segment> voiceLeadingPath (const Trichord& from, const VoiceLeading& vl);
 };
 
 /** All 3-note multisets of pitch classes of an N-TET (C(N+2, 3) chords; 364 for 12-TET). */

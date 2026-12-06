@@ -6,6 +6,7 @@
 #include "HarmonicSpectrumWidget.h"
 #include "InstrumentWidget.h"
 #include "TonalMapWidget.h"
+#include "TonnetzWidget.h"
 #include "TriadSpaceWidget.h"
 // One #include per widget, keep alphabetical to ease merges.
 
@@ -29,6 +30,7 @@ const std::vector<WidgetInfo>& allWidgets()
         make<TonalMapWidget>       ("tonal-map",        "Carte tonale"),
         make<CompositionWidget>    ("composition", "Composition"),
         make<InstrumentWidget> ("instruments", "Piano / guitare"),
+        make<TonnetzWidget>        ("tonnetz",          "Tonnetz"),
         make<TriadSpaceWidget>     ("triad-space",      "Espace des accords 3D"),
         make<HarmonicSpectrumWidget> ("harmonic-spectrum", "Spectre harmonique"),
         make<AudioAnalysisWidget>  ("audio-analysis",   "Analyse audio"),

@@ -18,6 +18,7 @@ add_library(mbox_theory STATIC
     src/instrument/Keyboard.cpp
     src/instrument/Fretboard.cpp
     src/instrument/GuitarVoicing.cpp
+    src/NeoRiemannian.cpp
     src/TrichordSpace.cpp
     src/sound/Instruments.cpp
 )

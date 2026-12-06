@@ -170,3 +170,37 @@ TEST_CASE ("Voice-leading lattice")
     for (const auto& e : voiceLeadingEdges (chords19))
         CHECK (voiceLeadingDistance (chords19[e.a], chords19[e.b]) == Approx (1));
 }
+
+TEST_CASE ("Voice-leading paths end on the target, wrapping through the glued faces")
+{
+    const double h = OrbifoldEmbedding::height();
+    int wrapped = 0;
+    for (const int n : { 12, 19, 31 })
+    {
+        const auto chords = enumerateTrichords (n, false);
+        for (std::size_t a = 0; a < chords.size(); a += 7)
+            for (std::size_t b = 0; b < chords.size(); b += 11)
+            {
+                const auto vl = minimalVoiceLeading (chords[a], chords[b], VoiceLeadingNorm::euclidean);
+                const auto path = OrbifoldEmbedding::voiceLeadingPath (chords[a], vl);
+                REQUIRE ((path.size() >= 1 && path.size() <= 3));
+                wrapped += path.size() > 1 ? 1 : 0;
+
+                const auto start = OrbifoldEmbedding::position (chords[a]);
+                const auto end = OrbifoldEmbedding::position (chords[b]);
+                CHECK ((path.front().from - start).length() == Approx (0.0).margin (1e-6));
+                CHECK ((path.back().to - end).length() == Approx (0.0).margin (1e-6));
+
+                double length = 0.0;
+                for (const auto& s : path)
+                {
+                    CHECK (s.from.z >= -1e-6);
+                    CHECK (s.to.z <= h + 1e-6);
+                    length += (s.to - s.from).length();
+                }
+                // Isometry: the path is as long as the voice leading (octave = 1).
+                CHECK (length == Approx (vl.size / n).margin (1e-6));
+            }
+    }
+    CHECK (wrapped > 0);
+}
