@@ -2,6 +2,7 @@
 
 #include "SoundSupport.h"
 #include "Widget.h"
+#include "composition/NextChordPanel.h"
 #include "composition/ScoreComponent.h"
 
 namespace mbox
@@ -20,6 +21,10 @@ namespace mbox
     The arrows next to "Voicing" cycle the selected chord through alternative
     voicings over the same bass (close, drop 2, drop 3, in several registers),
     write it back to the progression and play it.
+
+    "Prochain accord" (bottom) suggests the chord to insert after the selected
+    one, ranked (cadences, secondary dominants, tritone substitutions, pivot
+    chords): a click plays it after the current chord, "+" inserts it.
 
     "Play" plays the progression (each chord for its duration at the chosen
     tempo) with the piano or guitar of the "Son" selector, in the real tuning
@@ -73,6 +78,7 @@ private:
     int playStartIndex = 0, playingIndex = -1;
     juce::Viewport viewport;
     composition::ScoreComponent score;
+    composition::NextChordPanel suggestions { state };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CompositionWidget)
 };

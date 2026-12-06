@@ -55,6 +55,29 @@ table de cents (intonation juste, tempéraments historiques...). Les numéros de
 note suivent la convention MIDI (`octave * N + pas`, do central = `5 * N`, soit
 60 en 12-TET).
 
+### Prochain accord (onglet « Composition »)
+
+Sous la portée, une rangée de suggestions classées pour l'accord à insérer
+après l'accord sélectionné (ou après le dernier). La progression est d'abord
+découpée en tonalités, puis l'accord est entendu dans sa tonalité locale
+(`mbox::theory::suggestNextChords`, `core/include/mbox/theory/NextChord.h`) :
+
+- **cadences** : parfaite, plagale, rompue, demi-cadence, quarte et sixte de
+  cadence, cadence évitée (I7 = V7/IV) ;
+- enchaînements fonctionnels (quinte descendante, tierce descendante...),
+  **emprunts** au mode homonyme, sixte napolitaine et sixtes augmentées ;
+- **dominantes secondaires** (V7/x) des bons accords suivants ;
+- **substitution tritonique** (subV7) de chaque septième de dominante proposée ;
+- **modulation** vers les tons voisins : si l'accord courant appartient aussi
+  à la nouvelle tonalité, il sert de pivot et son V7 est proposé ; sinon un
+  accord pivot commun aux deux tonalités.
+
+Insérer entre deux accords favorise ce qui mène bien vers l'accord suivant.
+Chaque carte montre l'accord, son degré et la raison (survol) ; un clic fait
+entendre l'accord courant puis la suggestion, « + » ou un double-clic
+l'insère avec une conduite des voix proche du précédent et la sélectionne,
+pour enchaîner les suggestions.
+
 ### Widget « Piano / guitare »
 
 Affiche les notes actives sur un clavier et un manche, nomme l'accord et montre
