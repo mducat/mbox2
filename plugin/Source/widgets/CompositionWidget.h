@@ -45,12 +45,23 @@ namespace mbox
     tempo) with the piano or guitar of the "Son" selector, in the real tuning
     (N-TET included), following along by selecting the chord being played.
 
-    "Basse" and "Contrechant" write a bass line and / or a counter-melody over
-    the progression (theory::writeLine: chord tones on the beat, passing and
-    neighbour notes, no parallel fifths or octaves...), one note per chord, in
-    half notes or in quarter notes. Each gets its own staff, in colour, and is
-    played with the chords; the line is rewritten whenever the chords change.
-    "↻" asks for another version of the line.
+    "Basse" and "Mélodie" put a bass line and / or a melody over the
+    progression, each on its own staff, in colour, played with the chords:
+      - generated (theory::writeLine: chord tones on the beat, passing and
+        neighbour notes, no parallel fifths or octaves...), one note per
+        chord, in half notes or in quarter notes, rewritten whenever the
+        chords change; "↻" asks for another version of the line. A generated
+        line is written against the other line when that one is written by hand;
+      - or written by hand ("Écrite à la main", AppState::getWrittenLine):
+        click on the staff to write a note (of the "Valeur" chosen, pitch in
+        the key), drag it up or down, arrows to move it (by scale steps,
+        Maj: by steps of the tuning, Ctrl: by octaves), 1-4 / 8 / "." for its
+        value, Suppr to delete it, right click for a menu. Editing a generated
+        line turns it into a written one, so a generated line is a starting
+        point. Notes belong to their chord and follow it when chords move.
+    "Fautes" also checks these lines against the chords, at every note.
+    "Harmoniser…" sends the melody to the Harmonisation tab, whose
+    harmonisations come back here (with the melody) when inserted.
 */
 class CompositionWidget final : public Widget,
                                 private juce::Timer
@@ -73,6 +84,29 @@ private:
     void updateLineControls();
     void setLineFromBox (bool counter);
     void nextLineVariant (bool counter);
+
+    // Lines written by hand (`bass` false: the melody).
+    struct ShownLineNote
+    {
+        WrittenNote note;
+        bool chordTone = true;
+    };
+    std::vector<ShownLineNote>& shownLine (bool bass) { return bass ? bassLine : counterLine; }
+    std::vector<WrittenNote> lineForEditing (bool bass) const;
+    void commitLine (bool bass, std::vector<WrittenNote> notes, std::optional<WrittenNote> select = std::nullopt);
+    void addLineNote (bool bass, int chord, int tick, int midi12);
+    void setLineNotePitch (bool bass, int index, int note);
+    void setLineNoteLength (bool bass, int index, int ticks);
+    void removeLineNote (bool bass, int index);
+    bool lineNoteKey (bool bass, int index, const juce::KeyPress&);
+    void showLineMenu (bool bass, int index, int chord, int tick);
+    void selectLineNote (bool bass, int index, bool play);
+    void clearLineSelection();
+    void playLineNote (int note);
+    int noteFrom12 (int midi12) const;
+    int scaleStep (int note, int direction) const;
+    void harmonizeMelody();
+    void updateValueBox();
     void updateVoicingControls();
 
     void setChordBeats (int index, int beats);
@@ -105,10 +139,13 @@ private:
     juce::Label durationLabel;
     juce::ComboBox durationBox;
     juce::TextButton deleteButton { "Supprimer" };
-    juce::Label bassLabel, counterLabel;
-    juce::ComboBox bassBox, counterBox;
+    juce::Label bassLabel, counterLabel, valueLabel;
+    juce::ComboBox bassBox, counterBox, valueBox;
     juce::TextButton bassAgain { juce::String::fromUTF8 ("\xe2\x86\xbb") }, counterAgain { juce::String::fromUTF8 ("\xe2\x86\xbb") };
-    std::vector<theory::LineNote> bassLine, counterLine; // written from the progression (current tuning)
+    juce::TextButton harmonizeButton { juce::String::fromUTF8 ("Harmoniser\xe2\x80\xa6") };
+    std::vector<ShownLineNote> bassLine, counterLine; // shown on the staves (generated or written), current tuning
+    bool selectedLineBass = false;
+    int selectedLineIndex = -1; // into bassLine / counterLine
 
     juce::TextButton previousVoicing { juce::String::fromUTF8 ("\xe2\x80\xb9") }, nextVoicing { juce::String::fromUTF8 ("\xe2\x80\xba") };
     bool playing = false;
@@ -121,6 +158,12 @@ private:
 
     composition::VoiceLeadingPanel voiceLeadingPanel;
     std::vector<theory::VoiceLeadingIssue> voiceLeadingIssues;
+    struct IssuePlace
+    {
+        std::vector<std::vector<composition::ScoreComponent::NoteRef>> voices;
+        int firstChord = 0, lastChord = 0;
+    };
+    std::vector<IssuePlace> issuePlaces; // where each issue is on the score
     int highlightedIssue = -1; // clicked in the panel; -1 = emphasise the issues of the selected chord
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CompositionWidget)

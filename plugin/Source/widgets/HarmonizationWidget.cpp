@@ -124,7 +124,8 @@ HarmonizationWidget::HarmonizationWidget (AppState& s) : Widget (s)
     melodyToggle.setToggleState (true, juce::dontSendNotification);
     chordsToggle.setToggleState (true, juce::dontSendNotification);
 
-    insertButton.setTooltip (juce::String::fromUTF8 ("Écrit les accords de l'harmonisation choisie dans la progression (onglet Composition)"));
+    insertButton.setTooltip (juce::String::fromUTF8 ("Écrit les accords de l'harmonisation choisie dans la progression (onglet Composition), "
+                                                     "et la mélodie sur sa portée, où elle peut être modifiée"));
     insertButton.onClick = [this] { showInsertMenu(); };
     addAndMakeVisible (insertButton);
 
@@ -395,6 +396,37 @@ void HarmonizationWidget::insert (bool replace)
                               juce::jlimit (ProgressionChord::kMinBeats, ProgressionChord::kMaxBeats, juce::roundToInt (c.beats)) };
         state.appendChord (std::move (pc));
     }
+    // The melody goes with its chords, on the melody staff of the Composition tab (written by hand).
+    const auto& progression = state.getProgression();
+    if (! state.getMelody().empty() && (int) progression.size() > first)
+    {
+        auto written = state.getWrittenLine (WrittenVoice::melody);
+        // Chord `first` starts where the harmonisation starts in the melody's time.
+        const double offset = harmonization.chords.empty() ? 0.0 : harmonization.chords.front().start;
+        for (const auto& note : state.getMelody())
+        {
+            // The inserted chord sounding at the note's start.
+            double start = offset;
+            for (int c = first; c < (int) progression.size(); ++c)
+            {
+                const double length = progression[(std::size_t) c].beats;
+                if (note.start < start + length - 1.0e-6 || c + 1 == (int) progression.size())
+                {
+                    const int tick = juce::roundToInt ((note.start - start) * WrittenNote::kTicksPerBeat);
+                    const int length = juce::jmax (1, juce::roundToInt (note.beats * WrittenNote::kTicksPerBeat));
+                    if (tick >= 0 && tick < progression[(std::size_t) c].beats * WrittenNote::kTicksPerBeat)
+                        written.push_back ({ note.note, c, tick, length });
+                    break;
+                }
+                start += length;
+            }
+        }
+        state.setWrittenLine (WrittenVoice::melody, std::move (written));
+        auto settings = state.getCounterLine();
+        settings.enabled = settings.written = true;
+        state.setCounterLine (settings);
+    }
+
     if ((int) state.getProgression().size() > first)
         state.setSelectedChordIndex (first);
 }

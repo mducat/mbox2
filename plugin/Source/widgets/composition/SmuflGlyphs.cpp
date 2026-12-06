@@ -32,6 +32,13 @@ namespace smufl
             case noteheadHalf:          return 1.18f;
             case noteheadBlack:         return 1.18f;
             case augmentationDot:       return 0.4f;
+            case flag8thUp:             return 1.056f;
+            case flag8thDown:           return 1.224f;
+            case restDoubleWhole:       return 0.5f;
+            case restWhole:             return 1.128f;
+            case restHalf:              return 1.128f;
+            case restQuarter:           return 1.08f;
+            case rest8th:               return 0.988f;
             case accidentalFlat:        return 0.904f;
             case accidentalNatural:     return 0.672f;
             case accidentalSharp:       return 0.996f;

@@ -32,7 +32,8 @@ public:
     VoiceLeadingPanel();
     ~VoiceLeadingPanel() override;
 
-    void setIssues (std::vector<theory::VoiceLeadingIssue> issues, int numChords);
+    /** `locations`, when given, replaces the "Accords 2 → 3" of each issue (e.g. "Accord 2, temps 3"). */
+    void setIssues (std::vector<theory::VoiceLeadingIssue> issues, int numChords, std::vector<juce::String> locations = {});
 
     /** Index of the issue to highlight (e.g. the clicked one), -1 for none. */
     void setHighlightedIssue (int index);
@@ -46,6 +47,7 @@ private:
     class List;
 
     std::vector<theory::VoiceLeadingIssue> issues;
+    std::vector<juce::String> locations;
     int chordCount = 0;
     int highlighted = -1;
     juce::Viewport viewport;

@@ -37,13 +37,16 @@ struct ScoreBracket
     std::string label;
 };
 
-/** One note of a generated line (bass line or counter-melody), written on its own staff. */
+/** Ticks (eighth notes) per quarter-note beat on the line staves. */
+inline constexpr int kTicksPerBeat = 2;
+
+/** One note of the melody / bass line (generated or written by hand), on its own staff. */
 struct ScoreLineNote
 {
     int midi = 60;       // 12-TET MIDI note (rounded like the chords in other tunings)
     int chordIndex = 0;  // chord slot it belongs to
-    int beat = 0;        // start, in beats from the start of that chord
-    int beats = 4;       // duration (same note values as the chords)
+    int start = 0;       // in eighth notes (ticks) from the start of that chord
+    int length = 8;      // in eighth notes: 1 = eighth, 2 = quarter, 3 = dotted quarter, 4 = half, 6, 8 = whole...
     bool chordTone = true; // false: passing / neighbour / chromatic note, spelled towards the next note
 };
 
@@ -56,9 +59,12 @@ struct ScoreInput
     bool analysis = false;     // reserve the rows of the functional analysis (notes and brackets)
     std::vector<ScoreBracket> brackets;
 
-    // Generated lines: the counter-melody gets a treble staff above the grand
-    // staff, the bass line a bass staff under it (no staff when empty).
+    // Melody / bass line: the melody (or counter-melody) gets a treble staff
+    // above the grand staff, the bass line a bass staff under it. A staff is
+    // drawn when it has notes or when its flag is set (a line being written:
+    // its silences are written as rests and the slots get room for notes).
     std::vector<ScoreLineNote> counterLine, bassLine;
+    bool counterStaff = false, bassLineStaff = false;
 };
 
 } // namespace mbox::composition

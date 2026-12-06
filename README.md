@@ -183,9 +183,35 @@ La mélodie est sauvegardée avec le projet. Le moteur est dans `core/`
 dans tous les tempéraments (la mélodie est lue au plus proche en 12-TET pour
 l'harmonie fonctionnelle, les accords sont réalisés en N-TET).
 
+### Mélodie et basse écrites à la main (onglet « Composition »)
+
+Dans les menus « Mélodie » et « Basse », « Écrite à la main » donne une portée
+où écrire soi-même, en phase avec les accords (mélodie en vert au-dessus du
+grand système, basse en orange en dessous) :
+
+- **clic** sur la portée : écrit une note de la « Valeur » choisie (croche à
+  ronde) à cet endroit, hauteur dans la tonalité ; une note fantôme montre où
+  le clic écrira, les silences s'écrivent en soupirs / pauses ;
+- **glisser** une note vers le haut ou le bas la déplace de degré en degré ;
+  **↑ / ↓** : degré suivant de la gamme, **Maj** : un pas du tempérament
+  (demi-ton en 12-TET, ½ dièse en 19 / 31-TET), **Ctrl** : octave ;
+  **← / →** : note précédente / suivante ;
+- **1 à 4** : noire à ronde, **8** : croche, **.** : pointée ; **Suppr** efface ;
+  clic droit : valeur, suppression, effacer la ligne, repartir d'une ligne générée.
+
+Modifier une ligne générée la fait passer en « Écrite à la main » avec ses
+notes : on peut partir d'une basse ou d'un contrechant généré et le retoucher.
+Chaque note appartient à son accord et le suit quand on insère, déplace ou
+supprime des accords. Une ligne générée est écrite contre la ligne écrite à la
+main (pas de quintes ni d'octaves parallèles avec elle). « Fautes » vérifie
+aussi ces lignes contre les accords, à chaque note. « Harmoniser… » envoie la
+mélodie à l'onglet Harmonisation ; y insérer une harmonisation ramène les
+accords et la mélodie sur la portée. Tout est sauvegardé avec le projet et
+converti quand le tempérament change.
+
 ### Basse et contrechant générés (onglet « Composition »)
 
-Les menus « Basse » et « Contrechant » écrivent une ligne de basse et/ou un
+Les menus « Basse » et « Mélodie » (contrechant) écrivent une ligne de basse et/ou un
 contrechant sur la progression : une note par accord, en blanches ou en noires
 (walking bass). Chaque ligne a sa propre portée en couleur (contrechant au-dessus
 du grand système, basse en dessous), est jouée avec les accords par « Play » et

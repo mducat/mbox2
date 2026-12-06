@@ -5,6 +5,7 @@
 
 #include <mbox/theory/Theory.h>
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -42,10 +43,38 @@ struct ProgressionChord
 struct GeneratedLineSettings
 {
     bool enabled = false;
+    bool written = false; // true: the notes written by hand (AppState::getWrittenLine) instead of a generated line
     theory::LineRhythm rhythm = theory::LineRhythm::perChord;
     int variant = 0; // 0 = the best line, others = alternatives
 
     friend bool operator== (const GeneratedLineSettings&, const GeneratedLineSettings&) = default;
+};
+
+/**
+    A note written by hand on the melody or the bass staff of the composition.
+    It belongs to a chord of the progression, so it follows the chord when
+    chords are inserted, moved or deleted. Times are in eighth notes (ticks)
+    from the start of that chord; a note never lasts past its chord.
+*/
+struct WrittenNote
+{
+    int note = 60;      // note number of the current tuning (MIDI in 12-TET)
+    int chordIndex = 0;
+    int start = 0;      // ticks from the start of the chord
+    int length = 2;     // ticks
+
+    static constexpr int kTicksPerBeat = 2;
+
+    int end() const noexcept { return start + length; }
+
+    friend bool operator== (const WrittenNote&, const WrittenNote&) = default;
+};
+
+/** The two lines that can be written by hand on the composition. */
+enum class WrittenVoice
+{
+    melody, // above the chords (the staff of the counter-melody)
+    bass    // under the chords (the staff of the bass line)
 };
 
 /**
@@ -75,7 +104,7 @@ public:
         selectionChanged   = 1 << 3,  // selected progression index
         activeNotesChanged = 1 << 4,  // held or manual notes
         notationChanged    = 1 << 5,  // note naming (C D E / Do Re Mi): every label must be rebuilt
-        linesChanged       = 1 << 6,  // generated bass line / counter-melody settings
+        linesChanged       = 1 << 6,  // bass line / melody: generated line settings or notes written by hand
         melodyChanged      = 1 << 7,  // melody of the harmonisation tab
         allChanged         = 0xff
     };
@@ -139,6 +168,21 @@ public:
     void setBassLine (GeneratedLineSettings settings);
     void setCounterLine (GeneratedLineSettings settings);
 
+    // -- Lines written by hand ------------------------------------------------
+
+    /** Notes written by hand on the melody / bass staff, sorted by chord then start, never overlapping. */
+    const std::vector<WrittenNote>& getWrittenLine (WrittenVoice voice) const noexcept
+    {
+        return voice == WrittenVoice::bass ? writtenBass : writtenMelody;
+    }
+
+    /**
+        Replaces a written line. The notes are cleaned up first: notes of a
+        chord that does not exist are dropped, notes are cut at the end of
+        their chord and where the next note starts. Listeners get linesChanged.
+    */
+    void setWrittenLine (WrittenVoice voice, std::vector<WrittenNote> notes);
+
     // -- Note naming -----------------------------------------------------------
 
     /** English (C D E...) or solfege (Do Re Mi...) names, used by every widget (process-wide, see theory::NoteNaming). */
@@ -179,12 +223,16 @@ public:
 private:
     void notify (int changes);
     ProgressionChord normalised (ProgressionChord c) const;
+    std::vector<WrittenNote> cleanedUp (std::vector<WrittenNote> notes) const;
+    void cleanUpWrittenLines();
+    void remapWrittenLines (const std::function<int (int)>& newChordIndex);
 
     theory::Tuning tuning;
     theory::Scale key;
     std::vector<ProgressionChord> progression;
     int selectedIndex = -1;
     GeneratedLineSettings bassLine, counterLine;
+    std::vector<WrittenNote> writtenMelody, writtenBass;
     std::vector<int> heldNotes, manualNotes;
     std::vector<theory::MelodyNote> melody;
 

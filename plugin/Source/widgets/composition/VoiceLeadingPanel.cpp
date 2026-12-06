@@ -33,10 +33,12 @@ public:
         rows.clear();
         float y = 0.0f;
         const float textWidth = juce::jmax (50.0f, static_cast<float> (width) - kIndent - kPad);
-        for (const auto& issue : panel.issues)
+        for (std::size_t i = 0; i < panel.issues.size(); ++i)
         {
+            const auto& issue = panel.issues[i];
+            const auto location = i < panel.locations.size() && panel.locations[i].isNotEmpty() ? panel.locations[i] : where (issue);
             Row row;
-            row.heading.append (where (issue) + juce::String::fromUTF8 (" \xc2\xb7 "), juce::FontOptions (13.0f), textDim);
+            row.heading.append (location + juce::String::fromUTF8 (" \xc2\xb7 "), juce::FontOptions (13.0f), textDim);
             row.heading.append (juce::String::fromUTF8 (issue.title.c_str()), juce::FontOptions (13.0f, juce::Font::bold),
                                 voiceLeadingColours::of (issue.severity));
             row.heading.append (juce::String::fromUTF8 (" \xe2\x80\x94 ") + juce::String::fromUTF8 (issue.detail.c_str()),
@@ -136,9 +138,10 @@ VoiceLeadingPanel::VoiceLeadingPanel() : list (std::make_unique<List> (*this))
 
 VoiceLeadingPanel::~VoiceLeadingPanel() = default;
 
-void VoiceLeadingPanel::setIssues (std::vector<theory::VoiceLeadingIssue> newIssues, int numChords)
+void VoiceLeadingPanel::setIssues (std::vector<theory::VoiceLeadingIssue> newIssues, int numChords, std::vector<juce::String> newLocations)
 {
     issues = std::move (newIssues);
+    locations = std::move (newLocations);
     chordCount = numChords;
     highlighted = -1;
     list->layoutRows (viewport.getMaximumVisibleWidth());

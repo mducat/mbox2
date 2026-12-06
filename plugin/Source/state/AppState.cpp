@@ -38,12 +38,18 @@ namespace
         const juce::Identifier enabled { "enabled" };
         const juce::Identifier rhythm { "rhythm" };
         const juce::Identifier variant { "variant" };
+        const juce::Identifier written { "written" };
     } // namespace ids
 
-    juce::ValueTree lineToTree (const juce::Identifier& type, const GeneratedLineSettings& l)
+    juce::ValueTree lineToTree (const juce::Identifier& type, const GeneratedLineSettings& l, const std::vector<WrittenNote>& notes)
     {
         juce::ValueTree t (type);
         t.setProperty (ids::enabled, l.enabled, nullptr);
+        t.setProperty (ids::written, l.written, nullptr);
+        juce::StringArray tokens; // note:chord:start:length
+        for (const auto& n : notes)
+            tokens.add (juce::String (n.note) + ":" + juce::String (n.chordIndex) + ":" + juce::String (n.start) + ":" + juce::String (n.length));
+        t.setProperty (ids::notes, tokens.joinIntoString (" "), nullptr);
         t.setProperty (ids::rhythm, static_cast<int> (l.rhythm), nullptr);
         t.setProperty (ids::variant, l.variant, nullptr);
         return t;
@@ -55,9 +61,24 @@ namespace
         if (! t.isValid())
             return l;
         l.enabled = t.getProperty (ids::enabled, false);
+        l.written = t.getProperty (ids::written, false);
         l.rhythm = static_cast<theory::LineRhythm> (juce::jlimit (0, 2, static_cast<int> (t.getProperty (ids::rhythm, 0))));
         l.variant = juce::jmax (0, static_cast<int> (t.getProperty (ids::variant, 0)));
         return l;
+    }
+
+    std::vector<WrittenNote> writtenNotesFromTree (const juce::ValueTree& t)
+    {
+        std::vector<WrittenNote> notes;
+        if (! t.isValid())
+            return notes;
+        for (const auto& token : juce::StringArray::fromTokens (t.getProperty (ids::notes).toString(), " ", ""))
+        {
+            const auto parts = juce::StringArray::fromTokens (token, ":", "");
+            if (parts.size() == 4)
+                notes.push_back ({ parts[0].getIntValue(), parts[1].getIntValue(), parts[2].getIntValue(), parts[3].getIntValue() });
+        }
+        return notes;
     }
 
     void sortUnique (std::vector<int>& v)
@@ -133,6 +154,9 @@ void AppState::setTuning (theory::Tuning newTuning)
 
     for (auto& m : melody)
         m.note = tuning.convertNote (m.note, old);
+    for (auto* line : { &writtenMelody, &writtenBass })
+        for (auto& w : *line)
+            w.note = tuning.convertNote (w.note, old);
 
     for (auto& note : manualNotes)
         note = tuning.convertNote (note, old);
@@ -211,6 +235,7 @@ void AppState::insertChord (int index, ProgressionChord chord)
 {
     index = juce::jlimit (0, static_cast<int> (progression.size()), index);
     progression.insert (progression.begin() + index, normalised (std::move (chord)));
+    remapWrittenLines ([index] (int i) { return i >= index ? i + 1 : i; });
 
     int changes = progressionChanged;
     if (selectedIndex >= index)
@@ -226,6 +251,7 @@ void AppState::replaceChord (int index, ProgressionChord chord)
     if (! juce::isPositiveAndBelow (index, static_cast<int> (progression.size())))
         return;
     progression[static_cast<std::size_t> (index)] = normalised (std::move (chord));
+    cleanUpWrittenLines(); // a shorter chord cuts its notes
     notify (progressionChanged);
 }
 
@@ -234,6 +260,7 @@ void AppState::removeChord (int index)
     if (! juce::isPositiveAndBelow (index, static_cast<int> (progression.size())))
         return;
     progression.erase (progression.begin() + index);
+    remapWrittenLines ([index] (int i) { return i == index ? -1 : (i > index ? i - 1 : i); });
 
     int changes = progressionChanged;
     if (selectedIndex == index)
@@ -258,6 +285,13 @@ void AppState::moveChord (int fromIndex, int toIndex)
     auto c = std::move (progression[static_cast<std::size_t> (fromIndex)]);
     progression.erase (progression.begin() + fromIndex);
     progression.insert (progression.begin() + toIndex, std::move (c));
+    remapWrittenLines ([fromIndex, toIndex] (int i)
+    {
+        if (i == fromIndex) return toIndex;
+        if (fromIndex < toIndex && i > fromIndex && i <= toIndex) return i - 1;
+        if (fromIndex > toIndex && i >= toIndex && i < fromIndex) return i + 1;
+        return i;
+    });
 
     int changes = progressionChanged;
     if (selectedIndex == fromIndex)
@@ -281,6 +315,8 @@ void AppState::clearProgression()
     if (progression.empty())
         return;
     progression.clear();
+    writtenMelody.clear();
+    writtenBass.clear();
     const bool hadSelection = selectedIndex >= 0;
     selectedIndex = -1;
     notify (progressionChanged | (hadSelection ? selectionChanged : 0));
@@ -391,6 +427,68 @@ void AppState::setCounterLine (GeneratedLineSettings settings)
 }
 
 // ---------------------------------------------------------------------------
+std::vector<WrittenNote> AppState::cleanedUp (std::vector<WrittenNote> notes) const
+{
+    const int numChords = static_cast<int> (progression.size());
+    std::erase_if (notes, [numChords] (const WrittenNote& w)
+    {
+        return ! juce::isPositiveAndBelow (w.chordIndex, numChords) || w.start < 0 || w.length <= 0;
+    });
+
+    // Later notes win when two start together (the last one written replaces the other).
+    std::stable_sort (notes.begin(), notes.end(), [] (const WrittenNote& a, const WrittenNote& b)
+    {
+        return a.chordIndex != b.chordIndex ? a.chordIndex < b.chordIndex : a.start < b.start;
+    });
+    std::vector<WrittenNote> result;
+    for (const auto& w : notes)
+    {
+        if (! result.empty() && result.back().chordIndex == w.chordIndex && result.back().start == w.start)
+            result.pop_back();
+        result.push_back (w);
+    }
+
+    for (std::size_t i = 0; i < result.size(); ++i)
+    {
+        auto& w = result[i];
+        const int chordEnd = progression[static_cast<std::size_t> (w.chordIndex)].beats * WrittenNote::kTicksPerBeat;
+        int end = juce::jmin (w.end(), chordEnd);
+        if (i + 1 < result.size() && result[i + 1].chordIndex == w.chordIndex)
+            end = juce::jmin (end, result[i + 1].start);
+        w.length = end - w.start;
+    }
+    std::erase_if (result, [] (const WrittenNote& w) { return w.length <= 0; });
+    return result;
+}
+
+void AppState::cleanUpWrittenLines()
+{
+    writtenMelody = cleanedUp (std::move (writtenMelody));
+    writtenBass = cleanedUp (std::move (writtenBass));
+}
+
+void AppState::remapWrittenLines (const std::function<int (int)>& newChordIndex)
+{
+    for (auto* line : { &writtenMelody, &writtenBass })
+    {
+        for (auto& w : *line)
+            w.chordIndex = newChordIndex (w.chordIndex);
+        std::erase_if (*line, [] (const WrittenNote& w) { return w.chordIndex < 0; });
+    }
+    cleanUpWrittenLines();
+}
+
+void AppState::setWrittenLine (WrittenVoice voice, std::vector<WrittenNote> notes)
+{
+    notes = cleanedUp (std::move (notes));
+    auto& line = voice == WrittenVoice::bass ? writtenBass : writtenMelody;
+    if (notes == line)
+        return;
+    line = std::move (notes);
+    notify (linesChanged);
+}
+
+// ---------------------------------------------------------------------------
 juce::ValueTree AppState::toValueTree() const
 {
     juce::ValueTree root (ids::state);
@@ -437,8 +535,8 @@ juce::ValueTree AppState::toValueTree() const
     m.setProperty (ids::notes, melodyNotes.joinIntoString (" "), nullptr);
     root.appendChild (m, nullptr);
     juce::ValueTree lines (ids::lines);
-    lines.appendChild (lineToTree (ids::bassLine, bassLine), nullptr);
-    lines.appendChild (lineToTree (ids::counterLine, counterLine), nullptr);
+    lines.appendChild (lineToTree (ids::bassLine, bassLine, writtenBass), nullptr);
+    lines.appendChild (lineToTree (ids::counterLine, counterLine, writtenMelody), nullptr);
     root.appendChild (lines, nullptr);
 
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
@@ -519,6 +617,9 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
     const auto lines = tree.getChildWithName (ids::lines);
     bassLine = lineFromTree (lines.getChildWithName (ids::bassLine));
     counterLine = lineFromTree (lines.getChildWithName (ids::counterLine));
+    writtenBass = writtenNotesFromTree (lines.getChildWithName (ids::bassLine));
+    writtenMelody = writtenNotesFromTree (lines.getChildWithName (ids::counterLine));
+    cleanUpWrittenLines();
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
     sortUnique (manualNotes);
