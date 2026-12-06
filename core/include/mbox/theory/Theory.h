@@ -18,5 +18,6 @@
 #include "mbox/theory/Spelling.h"
 #include "mbox/theory/Voicing.h"
 #include "mbox/theory/LineWriter.h"
+#include "mbox/theory/MotifVariations.h"
 #include "mbox/theory/VoiceLeadingCheck.h"
 #include "mbox/theory/NeoRiemannian.h"
