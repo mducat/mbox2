@@ -18,7 +18,10 @@ mbox2/
 │   │   ├── Tuning.h      # tempéraments : N-TET, tables de cents, fréquences, noms de notes
 │   │   ├── Scale.h       # gammes et modes, degrés, quantification
 │   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
-│   │   └── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
+│   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
+│   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
+│   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
+│   │   └── NeoRiemannian.h # transformations P, L, R (et N, S, H), chemins, Tonnetz
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
 │   │   └── Transcription.h # analyse d'un enregistrement : tempo, accords, mélodie, basse, tonalité
@@ -55,6 +58,29 @@ dans leur propre N (`ChordQuality { "Neutral", "n", kNeutral, 24 }`).
 table de cents (intonation juste, tempéraments historiques...). Les numéros de
 note suivent la convention MIDI (`octave * N + pas`, do central = `5 * N`, soit
 60 en 12-TET).
+
+### Prochain accord (onglet « Composition »)
+
+Sous la portée, une rangée de suggestions classées pour l'accord à insérer
+après l'accord sélectionné (ou après le dernier). La progression est d'abord
+découpée en tonalités, puis l'accord est entendu dans sa tonalité locale
+(`mbox::theory::suggestNextChords`, `core/include/mbox/theory/NextChord.h`) :
+
+- **cadences** : parfaite, plagale, rompue, demi-cadence, quarte et sixte de
+  cadence, cadence évitée (I7 = V7/IV) ;
+- enchaînements fonctionnels (quinte descendante, tierce descendante...),
+  **emprunts** au mode homonyme, sixte napolitaine et sixtes augmentées ;
+- **dominantes secondaires** (V7/x) des bons accords suivants ;
+- **substitution tritonique** (subV7) de chaque septième de dominante proposée ;
+- **modulation** vers les tons voisins : si l'accord courant appartient aussi
+  à la nouvelle tonalité, il sert de pivot et son V7 est proposé ; sinon un
+  accord pivot commun aux deux tonalités.
+
+Insérer entre deux accords favorise ce qui mène bien vers l'accord suivant.
+Chaque carte montre l'accord, son degré et la raison (survol) ; un clic fait
+entendre l'accord courant puis la suggestion, « + » ou un double-clic
+l'insère avec une conduite des voix proche du précédent et la sélectionne,
+pour enchaîner les suggestions.
 
 ### Widget « Piano / guitare »
 
@@ -120,6 +146,63 @@ Explore les gammes et leurs modes, et fixe la tonalité de tout l'éditeur.
   accords qui appartiennent au mode choisi (dorien, lydien...) ; le sélecteur de
   gamme de l'en-tête est groupé par famille et filtré selon le tempérament.
 
+### Harmonisation d'une mélodie (onglet « Harmonisation »)
+
+On écrit une mélodie et l'onglet propose plusieurs harmonisations dans la
+tonalité courante :
+
+- **Saisie** : clic dans la grille pour poser une note (durée choisie dans
+  « Note »), glisser une note pour la déplacer, clic sur une note pour
+  l'effacer, clic droit pour changer sa durée ; clic sur le clavier à gauche
+  ou note jouée sur l'entrée MIDI (« Saisie MIDI ») pour l'ajouter à la fin ;
+  `⌫` retire la dernière note. La mélodie détectée par l'**analyse audio**
+  peut aussi être envoyée ici (menu « Importer dans la composition »).
+  « Détecter » devine la tonalité de la mélodie (profils de Krumhansl-Kessler).
+- **Rythme harmonique** : un accord par temps, deux par mesure, un par mesure
+  ou toutes les deux mesures.
+- **Propositions**, une par style puis des variantes : *Classique* (I, IV, V),
+  *Fonctionnelle* (septièmes, ii - V - I), *Dominantes secondaires* (qui
+  résolvent sur leur cible), *Emprunts modaux* (iv, bVI, bVII...), *Jazz*
+  (septièmes, la mélodie peut être une 9e / 11e / 13e : Cmaj9, Dm11...). Chaque
+  accord est noté selon les notes de la mélodie qu'il porte (notes de l'accord
+  sur les temps forts, notes étrangères tenues pénalisées, notes de passage
+  tolérées) et chaque enchaînement selon sa force fonctionnelle ; un Viterbi
+  à k meilleurs chemins trouve les progressions, qui finissent sur la tonique.
+- **Écouter** (Play, ou double-clic sur une proposition) : mélodie et accords,
+  chacun activable. Dans la grille, les notes de la mélodie sont bleues quand
+  elles appartiennent à l'accord, rouges sinon, et les notes de chaque accord
+  sont teintées en fond.
+- **Modifier un accord** : clic sur un accord de la bande « Accords » pour
+  l'accord possible suivant, clic droit pour la liste classée.
+- **Insérer dans la progression** (remplacer ou ajouter) : les accords
+  arrivent dans l'onglet Composition avec leur durée et un voicing sous la
+  mélodie, enchaîné au plus près.
+
+La mélodie est sauvegardée avec le projet. Le moteur est dans `core/`
+(`mbox::theory::harmonizeMelody`, `Reharmonization.h`) et testé ; il marche
+dans tous les tempéraments (la mélodie est lue au plus proche en 12-TET pour
+l'harmonie fonctionnelle, les accords sont réalisés en N-TET).
+
+### Basse et contrechant générés (onglet « Composition »)
+
+Les menus « Basse » et « Contrechant » écrivent une ligne de basse et/ou un
+contrechant sur la progression : une note par accord, en blanches ou en noires
+(walking bass). Chaque ligne a sa propre portée en couleur (contrechant au-dessus
+du grand système, basse en dessous), est jouée avec les accords par « Play » et
+est réécrite dès que les accords, la tonalité ou le tempérament changent ;
+« ↻ » propose une autre version. Le réglage est sauvegardé avec le projet.
+
+Les lignes suivent les règles de conduite des voix du contrepoint tonal
+(`mbox::theory::writeLine`, programmation dynamique sur les paires de notes) :
+note de l'accord sur le premier temps (la basse garde le renversement du
+voicing, le contrechant préfère tierces et septièmes), notes de passage et
+broderies amenées et quittées par degré conjoint, approches chromatiques en
+noires, pas de sauts augmentés ni de septième ni au-delà de l'octave, saut
+compensé, pas de quintes ni d'octaves parallèles avec les voix extrêmes (le
+contrechant est écrit contre la basse générée), mouvement contraire préféré,
+septième qui descend, sensible qui monte à la tonique, fin sur la fondamentale.
+Fonctionne dans tout N-TET.
+
 ### Fautes de conduite des voix (onglet « Composition »)
 
 La case « Fautes » vérifie la conduite des voix de la progression, telle
@@ -170,6 +253,45 @@ et un clic sur un point joue cet accord. Navigation : glisser pour tourner,
 Maj/clic droit pour déplacer, molette pour zoomer, double-clic pour recentrer.
 Toute la géométrie (`mbox::geometry`) est dans `core/` et testée ; elle accepte
 des hauteurs fractionnaires, donc n'importe quel tempérament.
+
+Avec « Transformations P/L/R », chaque triade majeure est reliée à ses trois
+voisines néo-riemanniennes (P rose, L cyan, R jaune) : elles forment une
+chaîne autour de l'axe central. La triade courante (jouée, sinon l'accord
+sélectionné de la progression) montre ses trois voisines et leur nom. Les
+traits de la progression et des transformations suivent la vraie conduite de
+voix et passent par les faces recollées quand elle fait le tour du prisme.
+
+### Transformations néo-riemanniennes et Tonnetz (onglet « Tonnetz »)
+
+P (parallèle : do ↔ do mineur), L (sensible : do ↔ mi mineur) et R (relatif :
+do ↔ la mineur) relient deux triades qui partagent deux notes : une seule voix
+bouge. N (= RLP, do ↔ fa mineur), S (= LPR, do ↔ do# mineur) et H (= LPL,
+do ↔ lab mineur) en sont des composées. Le cœur (`mbox::theory::neo`) calcule
+ces transformations, la voix qui bouge et le plus court chemin P/L/R entre
+deux triades.
+
+Le Tonnetz place les notes sur un réseau triangulaire (quintes vers la droite,
+tierces majeures en diagonale) : chaque triangle est une triade (majeure vers le
+haut, mineure vers le bas) et P, L, R la retournent sur l'un de ses côtés.
+
+- La triade courante est allumée, ses voisines P, L, R portent leur lettre ;
+  les triades de la tonalité sont plus claires.
+- Les boutons P, L, R, N, S, H transforment la triade courante en ne bougeant
+  que la voix concernée. « Enchaîner dans la progression » insère directement
+  le résultat après l'accord sélectionné : on compose en marchant sur le réseau.
+- Clic sur un triangle : jouer la triade ; Maj+clic : l'insérer dans la
+  progression.
+- La progression est tracée sur le réseau, chaque pas étiqueté par son mot
+  P/L/R le plus court ; le panneau de droite en donne l'analyse
+  (do → la mineur : R, fa → fa mineur : P, fa mineur → do : N (RLP)...).
+
+En N-TET, les triades sont construites sur la tierce majeure M et la quinte F du
+tempérament (tierce mineure = F − M) : P, L, R restent des involutions qui ne
+bougent qu'une voix, d'un nombre de pas différent (P bouge la tierce d'1 pas en
+12- et 19-TET, de 2 en 31-TET). Le Tonnetz est tracé avec les quintes et tierces
+du tempérament. En 24-TET, les quintes n'atteignent qu'un pas sur deux : deux
+familles de triades sans chemin P/L/R entre elles. Les tempéraments où M + m ≠ F
+pour les accords de la bibliothèque (22-TET...) n'ont pas de Tonnetz.
 
 ### Analyse audio (onglet « Analyse audio »)
 
@@ -360,6 +482,6 @@ quand le tempérament se rapproche de l'intonation juste).
 ## Feuille de route (idées)
 
 - Sélection de gamme / tonalité et quantification des notes entrantes
-- Visualisations : Tonnetz, polygones d'accords sur le cercle chromatique
+- Visualisations : polygones d'accords sur le cercle chromatique
 - Génération de progressions d'accords (sortie MIDI)
 - Paramètres automatisables et sauvegarde d'état
