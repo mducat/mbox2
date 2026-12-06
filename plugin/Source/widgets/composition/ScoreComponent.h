@@ -33,6 +33,25 @@ public:
 
     void setSelectedIndex (int index);
 
+    /**
+        A voice-leading issue drawn on the staff: a ring around each involved
+        note of chord `chord` and, for a transition, of chord `chord + 1`,
+        joined by a line. Voices are numbered from the bass (0) up.
+    */
+    struct IssueMark
+    {
+        int chord = 0;
+        bool transition = true;
+        std::vector<int> voices;
+        juce::Colour colour;
+        bool emphasised = false;
+    };
+
+    void setIssueMarks (std::vector<IssueMark> marks);
+
+    /** The notes written for each chord as MIDI notes, ascending (with voice leading on, the voicer's). */
+    std::vector<std::vector<int>> writtenNotes() const;
+
     /** Staff space in pixels (distance between two staff lines). */
     void setStaffSpace (float pixels);
 
@@ -90,11 +109,14 @@ private:
                     const std::vector<theory::SpelledNote>& notes, int beats) const;
     void rebuildFretboard();
     void drawTablature (juce::Graphics&, const Metrics&) const;
+    std::optional<juce::Point<float>> noteCentre (const Metrics&, int chord, int voice) const;
+    void drawIssueMarks (juce::Graphics&, const Metrics&) const;
 
     ScoreInput input;
     const instrument::TuningPreset* tuningPreset = nullptr;
     bool voiceLeading = false;
     std::vector<EngravedChord> engraved;
+    std::vector<IssueMark> issueMarks;
     float contentWidth = 0.0f; // sum of the slot widths, in staff spaces
     instrument::Fretboard fretboard;
     bool showTab = true;
