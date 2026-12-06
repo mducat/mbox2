@@ -30,6 +30,7 @@ add_executable(mbox_theory_tests
     LineWriterTests.cpp
     VoiceLeadingCheckTests.cpp
     InstrumentTests.cpp
+    NeoRiemannianTests.cpp
     TrichordSpaceTests.cpp
     SoundTests.cpp
 )

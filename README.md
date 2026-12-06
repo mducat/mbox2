@@ -20,7 +20,8 @@ mbox2/
 │   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
-│   │   └── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
+│   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
+│   │   └── NeoRiemannian.h # transformations P, L, R (et N, S, H), chemins, Tonnetz
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
 │   │   └── Transcription.h # analyse d'un enregistrement : tempo, accords, mélodie, basse, tonalité
@@ -221,6 +222,45 @@ Maj/clic droit pour déplacer, molette pour zoomer, double-clic pour recentrer.
 Toute la géométrie (`mbox::geometry`) est dans `core/` et testée ; elle accepte
 des hauteurs fractionnaires, donc n'importe quel tempérament.
 
+Avec « Transformations P/L/R », chaque triade majeure est reliée à ses trois
+voisines néo-riemanniennes (P rose, L cyan, R jaune) : elles forment une
+chaîne autour de l'axe central. La triade courante (jouée, sinon l'accord
+sélectionné de la progression) montre ses trois voisines et leur nom. Les
+traits de la progression et des transformations suivent la vraie conduite de
+voix et passent par les faces recollées quand elle fait le tour du prisme.
+
+### Transformations néo-riemanniennes et Tonnetz (onglet « Tonnetz »)
+
+P (parallèle : do ↔ do mineur), L (sensible : do ↔ mi mineur) et R (relatif :
+do ↔ la mineur) relient deux triades qui partagent deux notes : une seule voix
+bouge. N (= RLP, do ↔ fa mineur), S (= LPR, do ↔ do# mineur) et H (= LPL,
+do ↔ lab mineur) en sont des composées. Le cœur (`mbox::theory::neo`) calcule
+ces transformations, la voix qui bouge et le plus court chemin P/L/R entre
+deux triades.
+
+Le Tonnetz place les notes sur un réseau triangulaire (quintes vers la droite,
+tierces majeures en diagonale) : chaque triangle est une triade (majeure vers le
+haut, mineure vers le bas) et P, L, R la retournent sur l'un de ses côtés.
+
+- La triade courante est allumée, ses voisines P, L, R portent leur lettre ;
+  les triades de la tonalité sont plus claires.
+- Les boutons P, L, R, N, S, H transforment la triade courante en ne bougeant
+  que la voix concernée. « Enchaîner dans la progression » insère directement
+  le résultat après l'accord sélectionné : on compose en marchant sur le réseau.
+- Clic sur un triangle : jouer la triade ; Maj+clic : l'insérer dans la
+  progression.
+- La progression est tracée sur le réseau, chaque pas étiqueté par son mot
+  P/L/R le plus court ; le panneau de droite en donne l'analyse
+  (do → la mineur : R, fa → fa mineur : P, fa mineur → do : N (RLP)...).
+
+En N-TET, les triades sont construites sur la tierce majeure M et la quinte F du
+tempérament (tierce mineure = F − M) : P, L, R restent des involutions qui ne
+bougent qu'une voix, d'un nombre de pas différent (P bouge la tierce d'1 pas en
+12- et 19-TET, de 2 en 31-TET). Le Tonnetz est tracé avec les quintes et tierces
+du tempérament. En 24-TET, les quintes n'atteignent qu'un pas sur deux : deux
+familles de triades sans chemin P/L/R entre elles. Les tempéraments où M + m ≠ F
+pour les accords de la bibliothèque (22-TET...) n'ont pas de Tonnetz.
+
 ### Analyse audio (onglet « Analyse audio »)
 
 Charge un enregistrement (bouton « Ouvrir un fichier… » ou glisser-déposer ;
@@ -410,6 +450,6 @@ quand le tempérament se rapproche de l'intonation juste).
 ## Feuille de route (idées)
 
 - Sélection de gamme / tonalité et quantification des notes entrantes
-- Visualisations : Tonnetz, polygones d'accords sur le cercle chromatique
+- Visualisations : polygones d'accords sur le cercle chromatique
 - Génération de progressions d'accords (sortie MIDI)
 - Paramètres automatisables et sauvegarde d'état

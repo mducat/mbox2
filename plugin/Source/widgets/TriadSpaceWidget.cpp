@@ -127,6 +127,21 @@ namespace
         return { p.x, p.y, p.z, c.getFloatRed(), c.getFloatGreen(), c.getFloatBlue(), c.getFloatAlpha() * alpha, size };
     }
 
+    /** Core coordinates (z = transposition, up) to display coordinates (y up, centred on the origin). */
+    juce::Vector3D<float> toWorld (geo::Vec3 v)
+    {
+        return { static_cast<float> (v.x) * kWorldScale,
+                 static_cast<float> (v.z) * kWorldScale - 0.5f,
+                 static_cast<float> (v.y) * kWorldScale };
+    }
+
+    geo::Trichord toTrichord (const theory::PitchClassSet& set)
+    {
+        const auto pcs = set.toVector();
+        return { static_cast<double> (pcs[0].value()), static_cast<double> (pcs[1].value()),
+                 static_cast<double> (pcs[2].value()), set.divisions() };
+    }
+
     const char* const kVertexShader = R"(
         attribute vec3 position;
         attribute vec4 colour;
@@ -170,7 +185,7 @@ struct TriadSpaceWidget::GLState
 {
     std::unique_ptr<juce::OpenGLShaderProgram> shader;
     GLuint vao = 0, vbo = 0;
-    std::vector<Vertex> lines, edgeLines, points, pathLines, highlightPoints;
+    std::vector<Vertex> lines, edgeLines, plrLines, points, pathLines, highlightPoints;
 };
 
 TriadSpaceWidget::TriadSpaceWidget (AppState& s)
@@ -179,6 +194,12 @@ TriadSpaceWidget::TriadSpaceWidget (AppState& s)
     edgesToggle.setToggleState (true, juce::dontSendNotification);
     edgesToggle.onClick = [this] { setShowEdges (edgesToggle.getToggleState()); };
     addAndMakeVisible (edgesToggle);
+
+    plrToggle.setToggleState (true, juce::dontSendNotification);
+    plrToggle.setTooltip (juce::String::fromUTF8 ("Relie chaque triade majeure / mineure à ses transformations néo-riemanniennes : "
+                                                  "P (parallèle), L (sensible), R (relatif)"));
+    plrToggle.onClick = [this] { setShowPlr (plrToggle.getToggleState()); };
+    addAndMakeVisible (plrToggle);
 
     rebuildScene (state.getDivisions());
     syncFromState (AppState::allChanged);
@@ -204,11 +225,7 @@ TriadSpaceWidget::~TriadSpaceWidget()
 
 juce::Vector3D<float> TriadSpaceWidget::worldPosition (const geo::Trichord& chord) const
 {
-    const auto p = geo::OrbifoldEmbedding::position (chord);
-    // Core: z = transposition (up). Display: y up, centred on the origin.
-    return { static_cast<float> (p.x) * kWorldScale,
-             static_cast<float> (p.z) * kWorldScale - 0.5f,
-             static_cast<float> (p.y) * kWorldScale };
+    return toWorld (geo::OrbifoldEmbedding::position (chord));
 }
 
 void TriadSpaceWidget::rebuildScene (int newDivisions)
@@ -230,12 +247,35 @@ void TriadSpaceWidget::rebuildScene (int newDivisions)
         newColours.push_back (colour);
     }
 
+    // Neo-Riemannian network: each major triad joined to its P, L and R
+    // (every minor triad is the P, L or R of three major ones).
+    std::vector<Line> newPlrLines;
+    if (theory::neo::triadSteps (divisions))
+    {
+        for (int root = 0; root < divisions; ++root)
+        {
+            const theory::neo::Triad major { theory::PitchClass (root, divisions), true };
+            const auto from = toTrichord (major.pitchClasses());
+            for (const auto op : plr::kOps)
+            {
+                const auto to = toTrichord (theory::neo::apply (op, major).pitchClasses());
+                for (const auto& seg : geo::OrbifoldEmbedding::voiceLeadingPath (from, geo::minimalVoiceLeading (from, to)))
+                    newPlrLines.push_back ({ toWorld (seg.from), toWorld (seg.to), plr::colourOf (op) });
+            }
+        }
+    }
+
     {
         const std::scoped_lock sl (lock);
         chords = std::move (newChords);
         edges = std::move (newEdges);
         positions = std::move (newPositions);
         colours = std::move (newColours);
+        plrLines = std::move (newPlrLines);
+        pathLines.clear();
+        neighbourLines.clear();
+        currentTriad = -1;
+        neighbours = { -1, -1, -1 };
         highlighted.clear();
         path.clear();
         hovered = clickedChord = pathSelected = -1;
@@ -278,6 +318,34 @@ void TriadSpaceWidget::syncFromState (int changes)
         isSelected.push_back (static_cast<int> (i) == state.getSelectedChordIndex());
     }
 
+    // Lines of the progression, following each voice leading through the prism
+    // (through the glued top / bottom faces when it wraps around).
+    std::vector<Line> newPathLines;
+    for (std::size_t i = 1; i < progression.size(); ++i)
+    {
+        if (progression[i].sameAs (progression[i - 1]))
+            continue;
+        const auto vl = geo::minimalVoiceLeading (progression[i - 1], progression[i], geo::VoiceLeadingNorm::euclidean);
+        for (const auto& seg : geo::OrbifoldEmbedding::voiceLeadingPath (progression[i - 1], vl))
+            newPathLines.push_back ({ toWorld (seg.from), toWorld (seg.to), colours::secondary });
+    }
+
+    // The current triad and its P, L, R neighbours.
+    std::optional<geo::Trichord> current;
+    std::array<geo::Trichord, 3> neighbourChords { geo::Trichord (0, 0, 0), geo::Trichord (0, 0, 0), geo::Trichord (0, 0, 0) };
+    std::vector<Line> newNeighbourLines;
+    if (const auto ct = plr::currentTriad (state); ct && ct->triad.divisions() == divisions)
+    {
+        current = toTrichord (ct->triad.pitchClasses());
+        for (std::size_t k = 0; k < 3; ++k)
+        {
+            const auto op = plr::kOps[k];
+            neighbourChords[k] = toTrichord (theory::neo::apply (op, ct->triad).pitchClasses());
+            for (const auto& seg : geo::OrbifoldEmbedding::voiceLeadingPath (*current, geo::minimalVoiceLeading (*current, neighbourChords[k])))
+                newNeighbourLines.push_back ({ toWorld (seg.from), toWorld (seg.to), plr::colourOf (op) });
+        }
+    }
+
     {
         const std::scoped_lock sl (lock);
         highlighted.clear();
@@ -296,6 +364,12 @@ void TriadSpaceWidget::syncFromState (int changes)
             if (isSelected[i])
                 pathSelected = path.back();
         }
+        pathLines = std::move (newPathLines);
+
+        currentTriad = current ? indexOf (*current) : -1;
+        for (std::size_t k = 0; k < 3; ++k)
+            neighbours[k] = current ? indexOf (neighbourChords[k]) : -1;
+        neighbourLines = std::move (newNeighbourLines);
         highlightDirty = true;
     }
     glContext.triggerRepaint();
@@ -335,6 +409,18 @@ void TriadSpaceWidget::setShowEdges (bool shouldShow)
     }
     edgesToggle.setToggleState (shouldShow, juce::dontSendNotification);
     glContext.triggerRepaint();
+}
+
+void TriadSpaceWidget::setShowPlr (bool shouldShow)
+{
+    {
+        const std::scoped_lock sl (lock);
+        showPlr = shouldShow;
+        highlightDirty = true;
+    }
+    plrToggle.setToggleState (shouldShow, juce::dontSendNotification);
+    glContext.triggerRepaint();
+    repaint();
 }
 
 juce::String TriadSpaceWidget::describe (const geo::Trichord& chord)
@@ -538,6 +624,7 @@ void TriadSpaceWidget::resized()
 {
     auto top = getLocalBounds().reduced (8).removeFromTop (24);
     edgesToggle.setBounds (top.removeFromRight (170));
+    plrToggle.setBounds (top.removeFromRight (180));
 }
 
 void TriadSpaceWidget::paint (juce::Graphics& g)
@@ -546,10 +633,12 @@ void TriadSpaceWidget::paint (juce::Graphics& g)
     struct Label { juce::Point<float> at; juce::String text; juce::Colour colour; };
     std::vector<Label> labels;
     int numChords = 0;
+    bool showPlrLegend = false;
 
     {
         const std::scoped_lock sl (lock);
         numChords = static_cast<int> (chords.size());
+        showPlrLegend = showPlr && ! plrLines.empty();
         const auto vp = viewProjection (camera, static_cast<float> (getWidth()) / juce::jmax (1, getHeight()));
 
         auto addLabel = [&] (int index, juce::Colour colour)
@@ -561,6 +650,22 @@ void TriadSpaceWidget::paint (juce::Graphics& g)
             if (visible)
                 labels.push_back ({ s, describe (chords[static_cast<std::size_t> (index)]), colour });
         };
+
+        if (showPlr && currentTriad >= 0)
+        {
+            for (std::size_t k = 0; k < 3; ++k)
+            {
+                const int index = neighbours[k];
+                if (index < 0)
+                    continue;
+                bool visible = false;
+                const auto s = toScreen (vp, positions[static_cast<std::size_t> (index)], visible);
+                if (visible)
+                    labels.push_back ({ s, juce::String::charToString (static_cast<juce::juce_wchar> (theory::neo::letter (plr::kOps[k])))
+                                               + " : " + describe (chords[static_cast<std::size_t> (index)]).upToFirstOccurrenceOf ("  (", false, false),
+                                        plr::colourOf (plr::kOps[k]) });
+            }
+        }
 
         for (const int h : highlighted)
             addLabel (h, colours::accent);
@@ -594,6 +699,24 @@ void TriadSpaceWidget::paint (juce::Graphics& g)
     g.setColour (juce::Colours::grey);
     g.setFont (juce::FontOptions (12.0f));
     g.drawText (juce::String (numChords) + " chords in " + juce::String (divisions) + "-TET - Tymoczko orbifold", area.removeFromTop (16), juce::Justification::centredLeft);
+
+    if (showPlrLegend)
+    {
+        auto plrLegend = area.removeFromBottom (16);
+        area.removeFromBottom (4);
+        g.setFont (juce::FontOptions (12.0f));
+        for (const auto op : plr::kOps)
+        {
+            auto cell = plrLegend.removeFromLeft (92);
+            g.setColour (plr::colourOf (op));
+            g.fillRect (cell.removeFromLeft (14).toFloat().withSizeKeepingCentre (12.0f, 3.0f));
+            cell.removeFromLeft (4);
+            g.setColour (juce::Colours::lightgrey);
+            g.drawText (juce::String::charToString (static_cast<juce::juce_wchar> (theory::neo::letter (op))) + " "
+                            + juce::String::fromUTF8 (std::string (theory::neo::name (op)).c_str()),
+                        cell, juce::Justification::centredLeft);
+        }
+    }
 
     auto legend = area.removeFromBottom (static_cast<int> (kCategories.size()) * 16);
     for (const auto& cat : kCategories)
@@ -663,12 +786,13 @@ void TriadSpaceWidget::renderOpenGL()
         return;
 
     Mat4 vp;
-    bool drawEdges = true;
+    bool drawEdges = true, drawPlr = true;
     float pointWorldSize = 0.0f;
     {
         const std::scoped_lock sl (lock);
         vp = viewProjection (camera, static_cast<float> (widthPx) / juce::jmax (1, heightPx));
         drawEdges = showEdges;
+        drawPlr = showPlr;
         pointWorldSize = juce::jlimit (0.006f, 0.035f, 0.32f / static_cast<float> (divisions));
 
         if (geometryDirty)
@@ -680,12 +804,6 @@ void TriadSpaceWidget::renderOpenGL()
             const auto h = geo::OrbifoldEmbedding::height();
             const auto bottom = geo::OrbifoldEmbedding::crossSection (0.0);
             const auto top = geo::OrbifoldEmbedding::crossSection (h);
-            auto toWorld = [] (geo::Vec3 v)
-            {
-                return juce::Vector3D<float> (static_cast<float> (v.x) * kWorldScale,
-                                              static_cast<float> (v.z) * kWorldScale - 0.5f,
-                                              static_cast<float> (v.y) * kWorldScale);
-            };
             for (std::size_t i = 0; i < 3; ++i)
             {
                 const auto j = (i + 1) % 3;
@@ -709,6 +827,15 @@ void TriadSpaceWidget::renderOpenGL()
                 gl->edgeLines.push_back (makeVertex (positions[e.b], kEdge, 0.0f, edgeAlpha));
             }
 
+            gl->plrLines.clear();
+            gl->plrLines.reserve (plrLines.size() * 2);
+            const float plrAlpha = divisions <= 12 ? 0.9f : (divisions <= 24 ? 0.75f : 0.55f);
+            for (const auto& l : plrLines)
+            {
+                gl->plrLines.push_back (makeVertex (l.a, l.colour, 0.0f, plrAlpha));
+                gl->plrLines.push_back (makeVertex (l.b, l.colour, 0.0f, plrAlpha));
+            }
+
             gl->points.clear();
             gl->points.reserve (positions.size());
             for (std::size_t i = 0; i < positions.size(); ++i)
@@ -721,20 +848,20 @@ void TriadSpaceWidget::renderOpenGL()
             gl->highlightPoints.clear();
             gl->pathLines.clear();
 
-            // Progression path: consecutive three-note chords joined by a line.
-            int previous = -1;
-            for (const int p : path)
+            // Progression path: consecutive three-note chords joined along their voice leading.
+            for (const auto& l : pathLines)
             {
-                if (p >= 0)
-                {
-                    if (previous >= 0 && previous != p)
-                    {
-                        gl->pathLines.push_back (makeVertex (positions[static_cast<std::size_t> (previous)], colours::secondary, 0.0f, 0.8f));
-                        gl->pathLines.push_back (makeVertex (positions[static_cast<std::size_t> (p)], colours::secondary, 0.0f, 0.8f));
-                    }
-                    previous = p;
-                }
+                gl->pathLines.push_back (makeVertex (l.a, l.colour, 0.0f, 0.8f));
+                gl->pathLines.push_back (makeVertex (l.b, l.colour, 0.0f, 0.8f));
             }
+
+            // P, L, R of the current triad, drawn opaque over everything.
+            if (showPlr)
+                for (const auto& l : neighbourLines)
+                {
+                    gl->pathLines.push_back (makeVertex (l.a, l.colour));
+                    gl->pathLines.push_back (makeVertex (l.b, l.colour));
+                }
 
             auto emphasise = [&] (int index, juce::Colour c, float sizeFactor)
             {
@@ -746,6 +873,9 @@ void TriadSpaceWidget::renderOpenGL()
                 gl->highlightPoints.push_back (makeVertex (p, c, worldSize * sizeFactor));
             };
 
+            if (showPlr)
+                for (std::size_t k = 0; k < 3; ++k)
+                    emphasise (neighbours[k], plr::colourOf (plr::kOps[k]), 1.1f);
             for (const int p : path)
                 emphasise (p, colours::secondary, p == pathSelected ? 1.5f : 1.0f);
             for (const int h : highlighted)
@@ -794,6 +924,8 @@ void TriadSpaceWidget::renderOpenGL()
     draw (gl->lines, GL_LINES);
     if (drawEdges)
         draw (gl->edgeLines, GL_LINES);
+    if (drawPlr)
+        draw (gl->plrLines, GL_LINES);
 
     // Opaque round points.
     glDepthMask (GL_TRUE);

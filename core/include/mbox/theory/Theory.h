@@ -17,3 +17,4 @@
 #include "mbox/theory/Voicing.h"
 #include "mbox/theory/LineWriter.h"
 #include "mbox/theory/VoiceLeadingCheck.h"
+#include "mbox/theory/NeoRiemannian.h"
