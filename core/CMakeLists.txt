@@ -12,6 +12,7 @@ add_library(mbox_theory STATIC
     src/Harmony.cpp
     src/Progressions.cpp
     src/Modulation.cpp
+    src/FunctionalAnalysis.cpp
     src/Extensions.cpp
     src/Spelling.cpp
     src/Voicing.cpp

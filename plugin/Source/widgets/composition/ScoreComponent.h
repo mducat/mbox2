@@ -16,7 +16,8 @@ namespace mbox::composition
 /**
     Engraves a chord sequence: grand staff (one chord per slot, written with
     the note value of its duration, chord symbols above and roman numerals
-    below) and an optional guitar tablature underneath. Bar lines fall every
+    below, optionally with the functional analysis under them: key changes,
+    cadences and ii-V-I brackets) and an optional guitar tablature underneath. Bar lines fall every
     4 beats (4/4). The component sizes its own width to the content.
 */
 class ScoreComponent final : public juce::Component
@@ -66,6 +67,8 @@ private:
         std::optional<instrument::GuitarVoicing> fingering;
         juce::String symbol;
         juce::String roman;
+        juce::Colour romanColour;  // transparent: default
+        juce::String analysisNote;
         int beats = 4;
         float x = 0.0f, width = 0.0f; // slot, in staff spaces from the first bar
         bool barLineAfter = false;    // a bar line closes this slot (every 4 beats, and at the end)
@@ -73,7 +76,7 @@ private:
 
     struct Metrics
     {
-        float sp, trebleTop, bassTop, romanBaseline, tabTop, tabLineGap, height;
+        float sp, trebleTop, bassTop, romanBaseline, noteBaseline, bracketTop, bracketRowHeight, tabTop, tabLineGap, height;
         float staffLeft, clefX, keySigX, firstBarX, right;
 
         float slotX (const EngravedChord& e) const noexcept     { return firstBarX + e.x * sp; }
@@ -90,11 +93,14 @@ private:
                     const std::vector<theory::SpelledNote>& notes, int beats) const;
     void rebuildFretboard();
     void drawTablature (juce::Graphics&, const Metrics&) const;
+    void drawBrackets (juce::Graphics&, const Metrics&) const;
 
     ScoreInput input;
     const instrument::TuningPreset* tuningPreset = nullptr;
     bool voiceLeading = false;
     std::vector<EngravedChord> engraved;
+    std::vector<int> bracketRows; // row of each input.brackets entry (overlapping brackets stack)
+    int numBracketRows = 0;
     float contentWidth = 0.0f; // sum of the slot widths, in staff spaces
     instrument::Fretboard fretboard;
     bool showTab = true;

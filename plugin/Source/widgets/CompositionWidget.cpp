@@ -1,5 +1,8 @@
 #include "CompositionWidget.h"
 
+#include "TonalMapComponent.h"
+#include "TonalMapWidget.h"
+
 #include <algorithm>
 
 namespace mbox
@@ -64,6 +67,13 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
         updateScoreSize();
     };
     addAndMakeVisible (tabToggle);
+
+    analysisToggle.setToggleState (true, juce::dontSendNotification);
+    analysisToggle.setTooltip (juce::String::fromUTF8 ("Analyse fonctionnelle : degrés dans la tonalité locale, couleurs de fonction "
+                                                       "de la carte tonale, modulations, cadences et ii-V-I"));
+    analysisToggle.setColour (juce::ToggleButton::textColourId, colours::text);
+    analysisToggle.onClick = [this] { refreshScore(); };
+    addAndMakeVisible (analysisToggle);
 
     const auto presets = instrument::stringTunings::presets();
     for (std::size_t i = 0; i < presets.size(); ++i)
@@ -368,7 +378,7 @@ void CompositionWidget::refreshScore()
 
     for (const auto& pc : state.getProgression())
     {
-        composition::ScoreChord c { theory::Chord (pc.chord.root().convertedTo (theory::kDefaultDivisions), pc.chord.quality()), {}, 0, {}, {}, {}, std::nullopt };
+        composition::ScoreChord c { theory::Chord (pc.chord.root().convertedTo (theory::kDefaultDivisions), pc.chord.quality()), {}, 0, {}, 0, {}, {}, {}, std::nullopt };
 
         for (const int note : pc.notes)
             c.notes.push_back (noteTo12 (note, n));
@@ -386,6 +396,9 @@ void CompositionWidget::refreshScore()
         in.chords.push_back (std::move (c));
     }
 
+    if (analysisToggle.getToggleState())
+        applyAnalysis (in);
+
     notice.setText (in.approximated ? juce::String::fromUTF8 ("Portée approchée en 12-TET · tablature en ") + juce::String (n) + "-TET"
                                     : juce::String(),
                     juce::dontSendNotification);
@@ -395,6 +408,62 @@ void CompositionWidget::refreshScore()
     updateScoreSize();
     viewport.setViewPosition (viewPosition);
     repaint();
+}
+
+void CompositionWidget::applyAnalysis (composition::ScoreInput& in) const
+{
+    const auto& progression = state.getProgression();
+    const int n = state.getDivisions();
+
+    std::vector<theory::AnalysisChord> chords;
+    for (const auto& pc : progression)
+    {
+        std::optional<theory::PitchClass> bass;
+        if (! pc.notes.empty())
+            bass = theory::PitchClass::fromNote (pc.notes.front(), n);
+        chords.push_back ({ pc.chord, bass });
+    }
+
+    const auto home = TonalMapWidget::keyFromScale (state.getKey());
+    const auto analysis = theory::analyseFunctions (chords, home);
+    if (analysis.chords.size() != in.chords.size())
+        return;
+
+    const auto utf8 = [] (const juce::String& s) { return s.toStdString(); };
+    in.analysis = true;
+
+    for (std::size_t i = 0; i < analysis.chords.size(); ++i)
+    {
+        const auto& f = analysis.chords[i];
+        auto& c = in.chords[i];
+
+        c.roman = f.numeral;
+        c.romanColour = (f.explained ? functionColour (f.function()) : colours::textDim).getARGB();
+
+        std::vector<std::string> notes;
+        // A key change (and the key itself when the piece does not start in the chosen key).
+        const auto& region = analysis.regions[static_cast<std::size_t> (f.region)];
+        if (region.first == static_cast<int> (i) && (f.region > 0 || region.key != home))
+            notes.push_back (utf8 (keyDisplayName (region.key)));
+
+        if (f.pivot)
+        {
+            c.roman = f.pivot->inSource.numeral() + " \xE2\x86\x92 " + f.pivot->inTarget.numeral();
+            notes.push_back ("pivot");
+        }
+
+        for (const auto& cadence : analysis.cadences)
+            if (cadence.index == static_cast<int> (i))
+                notes.push_back (theory::cadenceName (cadence.kind));
+
+        std::string joined;
+        for (const auto& note : notes)
+            joined += (joined.empty() ? "" : " \xC2\xB7 ") + note;
+        c.analysisNote = joined;
+    }
+
+    for (const auto& tf : analysis.twoFives)
+        in.brackets.push_back ({ tf.first, tf.last, tf.label });
 }
 
 void CompositionWidget::paint (juce::Graphics& g)
@@ -418,6 +487,7 @@ void CompositionWidget::resized()
     tuningBox.setBounds (header.removeFromRight (170).reduced (0, 2));
     header.removeFromRight (8);
     tabToggle.setBounds (header.removeFromRight (100));
+    analysisToggle.setBounds (header.removeFromRight (90));
     voiceLeadingToggle.setBounds (header.removeFromRight (160));
     notice.setBounds (header);
 
