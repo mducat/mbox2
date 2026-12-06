@@ -4,6 +4,7 @@
 #include "CircleOfFifthsWidget.h"
 #include "CompositionWidget.h"
 #include "HarmonicSpectrumWidget.h"
+#include "HarmonizationWidget.h"
 #include "InstrumentWidget.h"
 #include "TonalMapWidget.h"
 #include "TonnetzWidget.h"
@@ -29,6 +30,7 @@ const std::vector<WidgetInfo>& allWidgets()
         make<CircleOfFifthsWidget> ("circle-of-fifths", "Cercle des quintes"),
         make<TonalMapWidget>       ("tonal-map",        "Carte tonale"),
         make<CompositionWidget>    ("composition", "Composition"),
+        make<HarmonizationWidget>  ("harmonization",    "Harmonisation"),
         make<InstrumentWidget> ("instruments", "Piano / guitare"),
         make<TonnetzWidget>        ("tonnetz",          "Tonnetz"),
         make<TriadSpaceWidget>     ("triad-space",      "Espace des accords 3D"),

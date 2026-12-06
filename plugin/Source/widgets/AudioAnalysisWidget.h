@@ -83,6 +83,7 @@ private:
     std::vector<int> voicingFor (std::size_t chordIndex, const std::vector<int>& previous) const;
     void showImportMenu();
     void importChords (bool replace, bool applyKey);
+    void importMelody();
     void applyDetectedKey();
     void exportMidi();
     void playChord (int index);

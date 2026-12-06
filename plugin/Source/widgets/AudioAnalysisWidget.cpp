@@ -700,6 +700,7 @@ void AudioAnalysisWidget::showImportMenu()
     juce::PopupMenu menu;
     menu.addItem (juce::String::fromUTF8 ("Remplacer la progression"), [this] { importChords (true, applyKeyOnImport); });
     menu.addItem (juce::String::fromUTF8 ("Ajouter à la fin de la progression"), [this] { importChords (false, applyKeyOnImport); });
+    menu.addItem (juce::String::fromUTF8 ("Envoyer la mélodie à l'onglet Harmonisation"), [this] { importMelody(); });
     if (key.isNotEmpty())
     {
         menu.addSeparator();
@@ -758,6 +759,35 @@ void AudioAnalysisWidget::importChords (bool replace, bool applyKey)
 
     if (static_cast<int> (state.getProgression().size()) > firstIndex)
         state.setSelectedChordIndex (firstIndex);
+}
+
+void AudioAnalysisWidget::importMelody()
+{
+    const auto* s = session();
+    if (s == nullptr || ! s->transcription || s->transcription->divisions != state.getDivisions())
+        return;
+    const auto& tr = *s->transcription;
+
+    // Beat 0 on the first detected bar (as the MIDI export), quantised to sixteenth notes.
+    double origin = tr.firstDownbeat;
+    while (origin - tr.beatPosition (0.0) > 1.0)
+        origin -= 4.0;
+    auto quantise = [] (double beat) { return std::round (beat * 4.0) / 4.0; };
+
+    std::vector<theory::MelodyNote> melody;
+    for (const auto& n : tr.melody)
+    {
+        const double start = juce::jmax (0.0, quantise (tr.beatPosition (n.start) - origin));
+        const double end = quantise (tr.beatPosition (n.end) - origin);
+        if (end - start < 0.25)
+            continue;
+        if (! melody.empty() && melody.back().end() > start)
+            melody.back().beats = start - melody.back().start; // monophonic
+        if (! melody.empty() && melody.back().beats <= 0.0)
+            melody.pop_back();
+        melody.push_back ({ n.note, start, end - start });
+    }
+    state.setMelody (std::move (melody));
 }
 
 void AudioAnalysisWidget::exportMidi()
