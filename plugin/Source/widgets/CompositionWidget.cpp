@@ -271,6 +271,13 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     suggestions.onWillPlay = [this] { stopPlayback(); };
     addAndMakeVisible (suggestions);
 
+    // Motifs: Shift + click selects several notes of a line, the panel varies them.
+    score.onLineNoteShiftClicked = [this] (bool bass, int index) { extendLineSelection (bass, index); };
+    motifPanel.onPlay = [this] (const theory::Motif& notes, bool withChords) { playMotif (notes, withChords); };
+    motifPanel.onInsert = [this] (const theory::Motif& notes, composition::MotifVariationsPanel::Placement placement) { writeVariation (notes, placement); };
+    motifPanel.onClose = [this] { clearLineSelection(); };
+    addChildComponent (motifPanel);
+
     refreshScore();
     updateVoicingControls();
     updateEditControls();
@@ -553,8 +560,10 @@ void CompositionWidget::selectLineNote (bool bass, int index, bool play)
 
     selectedLineBass = bass;
     selectedLineIndex = index;
+    lineAnchor = index;
     score.setSelectedLineNote (bass, index);
     updateValueBox();
+    updateMotifPanel();
     const auto& note = line[static_cast<std::size_t> (index)].note;
     if (play)
     {
@@ -566,7 +575,242 @@ void CompositionWidget::selectLineNote (bool bass, int index, bool play)
 void CompositionWidget::clearLineSelection()
 {
     selectedLineIndex = -1;
+    lineAnchor = -1;
     score.setSelectedLineNote (false, -1);
+    updateMotifPanel();
+}
+
+// ---------------------------------------------------------------------------
+// Motifs: several notes of a line, and their variations
+
+std::pair<int, int> CompositionWidget::selectedLineRange() const
+{
+    const int size = static_cast<int> ((selectedLineBass ? bassLine : counterLine).size());
+    if (! juce::isPositiveAndBelow (selectedLineIndex, size))
+        return { -1, -1 };
+    const int anchor = juce::isPositiveAndBelow (lineAnchor, size) ? lineAnchor : selectedLineIndex;
+    return { juce::jmin (anchor, selectedLineIndex), juce::jmax (anchor, selectedLineIndex) };
+}
+
+void CompositionWidget::extendLineSelection (bool bass, int index)
+{
+    const auto& line = shownLine (bass);
+    if (! juce::isPositiveAndBelow (index, static_cast<int> (line.size())))
+        return;
+    if (selectedLineIndex < 0 || bass != selectedLineBass)
+        return selectLineNote (bass, index, true);
+
+    if (lineAnchor < 0)
+        lineAnchor = selectedLineIndex;
+    selectedLineIndex = index;
+    const auto [first, last] = selectedLineRange();
+    score.setSelectedLineRange (bass, index, first, last);
+    updateValueBox();
+    updateMotifPanel();
+    playLineNote (line[static_cast<std::size_t> (index)].note.note);
+}
+
+std::vector<int> CompositionWidget::chordStartTicks() const
+{
+    std::vector<int> starts { 0 };
+    for (const auto& pc : state.getProgression())
+        starts.push_back (starts.back() + pc.beats * WrittenNote::kTicksPerBeat);
+    return starts; // one more than the chords: the end of the progression
+}
+
+theory::Motif CompositionWidget::lineMotif (bool bass, int first, int last) const
+{
+    const auto& line = bass ? bassLine : counterLine;
+    const auto starts = chordStartTicks();
+    theory::Motif motif;
+    for (int i = juce::jmax (0, first); i <= last && i < static_cast<int> (line.size()); ++i)
+    {
+        const auto& w = line[static_cast<std::size_t> (i)].note;
+        if (juce::isPositiveAndBelow (w.chordIndex, static_cast<int> (starts.size()) - 1))
+            motif.push_back ({ w.note, starts[static_cast<std::size_t> (w.chordIndex)] + w.start, w.length });
+    }
+    return motif;
+}
+
+void CompositionWidget::updateMotifPanel()
+{
+    const auto [first, last] = selectedLineRange();
+    const bool show = first >= 0 && last > first;
+    if (show)
+    {
+        const auto motif = lineMotif (selectedLineBass, first, last);
+        constexpr int ticksPerBar = 4 * WrittenNote::kTicksPerBeat;
+        const int fromBar = motif.front().start / ticksPerBar + 1;
+        const int toBar = (motif.back().end() - 1) / ticksPerBar + 1;
+        auto where = juce::String (last - first + 1) + " notes de la " + (selectedLineBass ? "basse" : juce::String::fromUTF8 ("mélodie"))
+                   + (fromBar == toBar ? ", mesure " + juce::String (fromBar)
+                                       : juce::String::fromUTF8 (", mesures ") + juce::String (fromBar) + juce::String::fromUTF8 (" à ") + juce::String (toBar));
+        motifPanel.setMotif (motif, selectedLineBass, where);
+    }
+    if (show != motifPanel.isVisible())
+    {
+        motifPanel.setVisible (show);
+        resized();
+    }
+}
+
+void CompositionWidget::playMotif (const theory::Motif& notes, bool withChords)
+{
+    if (notes.empty())
+        return;
+    stopPlayback();
+    stopAllNotes (*this);
+
+    const double tick = secondsPerBeat() / WrittenNote::kTicksPerBeat;
+    int origin = notes.front().start, end = notes.front().end();
+    for (const auto& n : notes)
+    {
+        origin = juce::jmin (origin, n.start);
+        end = juce::jmax (end, n.end());
+    }
+    for (const auto& n : notes)
+        playNotes (*this, state, { n.note }, std::nullopt, 0.8f, (n.start - origin) * tick, n.length * tick * 0.95);
+
+    if (withChords)
+    {
+        // The chords sounding under the notes, cut to their span.
+        const auto starts = chordStartTicks();
+        const auto& progression = state.getProgression();
+        for (std::size_t i = 0; i < progression.size(); ++i)
+        {
+            const int from = juce::jmax (starts[i], origin), to = juce::jmin (starts[i + 1], end);
+            if (from < to)
+                playNotes (*this, state, progression[i].notes, std::nullopt, 0.5f, (from - origin) * tick, (to - from) * tick * 0.97);
+        }
+    }
+}
+
+void CompositionWidget::writeVariation (const theory::Motif& variation, composition::MotifVariationsPanel::Placement placement)
+{
+    const auto [first, last] = selectedLineRange();
+    if (first < 0 || variation.empty())
+        return;
+    const bool bass = selectedLineBass;
+    const auto motif = lineMotif (bass, first, last);
+    if (motif.empty())
+        return;
+
+    int motifStart = motif.front().start, motifEnd = motif.front().end();
+    for (const auto& n : motif)
+    {
+        motifStart = juce::jmin (motifStart, n.start);
+        motifEnd = juce::jmax (motifEnd, n.end());
+    }
+
+    // Right after the motif, or in its place.
+    const bool after = placement == composition::MotifVariationsPanel::Placement::after;
+    auto placed = variation;
+    if (after)
+        for (auto& n : placed)
+            n.start += motifEnd - motifStart;
+    int variationStart = placed.front().start, variationEnd = placed.front().end();
+    for (const auto& n : placed)
+    {
+        variationStart = juce::jmin (variationStart, n.start);
+        variationEnd = juce::jmax (variationEnd, n.end());
+    }
+    const int regionStart = after ? variationStart : motifStart;
+    const int regionEnd = after ? variationEnd : juce::jmax (motifEnd, variationEnd);
+
+    // The notes of the line outside that place stay (one sounding into it is cut).
+    const auto starts = chordStartTicks();
+    const int total = starts.back();
+    std::vector<WrittenNote> notes;
+    for (auto w : lineForEditing (bass))
+    {
+        const int at = starts[static_cast<std::size_t> (w.chordIndex)] + w.start;
+        if (at >= regionStart && at < regionEnd)
+            continue;
+        if (at < regionStart && at + w.length > regionStart)
+            w.length = regionStart - at;
+        notes.push_back (w);
+    }
+
+    // The variation, note by note in its chords (a note over a chord change is repeated there).
+    std::vector<WrittenNote> added;
+    int dropped = 0;
+    for (const auto& n : placed)
+    {
+        if (n.start >= total)
+        {
+            ++dropped;
+            continue;
+        }
+        for (int t = n.start, e = juce::jmin (n.end(), total); t < e;)
+        {
+            const auto chord = static_cast<int> (std::upper_bound (starts.begin(), starts.end(), t) - starts.begin()) - 1;
+            const int pieceEnd = juce::jmin (e, starts[static_cast<std::size_t> (chord) + 1]);
+            added.push_back ({ n.note, chord, t - starts[static_cast<std::size_t> (chord)], pieceEnd - t });
+            t = pieceEnd;
+        }
+    }
+    if (added.empty())
+    {
+        notice.setText (juce::String::fromUTF8 ("La variation tombe après la fin de la progression : ajoute des accords."), juce::dontSendNotification);
+        return;
+    }
+    notes.insert (notes.end(), added.begin(), added.end());
+    commitLine (bass, std::move (notes));
+
+    // Select what was written: it can be varied again.
+    const auto& line = shownLine (bass);
+    const auto indexOf = [&line] (const WrittenNote& w)
+    {
+        for (std::size_t i = 0; i < line.size(); ++i)
+            if (line[i].note.chordIndex == w.chordIndex && line[i].note.start == w.start)
+                return static_cast<int> (i);
+        return -1;
+    };
+    const int newFirst = indexOf (added.front()), newLast = indexOf (added.back());
+    if (newFirst >= 0 && newLast >= 0)
+    {
+        selectedLineBass = bass;
+        selectedLineIndex = newLast;
+        lineAnchor = newFirst;
+        score.setSelectedLineRange (bass, newLast, newFirst, newLast);
+        state.setSelectedChordIndex (added.front().chordIndex);
+        updateMotifPanel();
+    }
+    if (dropped > 0)
+        notice.setText (juce::String (dropped) + juce::String::fromUTF8 (dropped > 1 ? " notes de la variation dépassent" : " note de la variation dépasse")
+                            + juce::String::fromUTF8 (" la fin de la progression : ajoute des accords pour les écrire."),
+                        juce::dontSendNotification);
+}
+
+void CompositionWidget::moveSelectedMotif (int direction, const juce::ModifierKeys& mods)
+{
+    const auto [first, last] = selectedLineRange();
+    if (first < 0)
+        return;
+    const bool bass = selectedLineBass;
+    const int index = selectedLineIndex, anchor = lineAnchor;
+    const int n = state.getDivisions();
+
+    auto notes = lineForEditing (bass);
+    for (int i = first; i <= last && i < static_cast<int> (notes.size()); ++i)
+    {
+        auto& w = notes[static_cast<std::size_t> (i)];
+        if (mods.isCommandDown() || mods.isCtrlDown())
+            w.note += direction * n; // an octave
+        else if (mods.isShiftDown())
+            w.note += direction;     // a step of the tuning
+        else
+            w.note = theory::motif::transposedDiatonic ({ { w.note, 0, 1 } }, direction, state.getKey()).front().note;
+    }
+    commitLine (bass, std::move (notes));
+
+    // Only the pitches changed: same notes, same selection.
+    selectedLineBass = bass;
+    selectedLineIndex = index;
+    lineAnchor = anchor;
+    score.setSelectedLineRange (bass, index, first, last);
+    updateMotifPanel();
+    playMotif (motifPanel.getMotif(), false);
 }
 
 void CompositionWidget::updateValueBox()
@@ -594,6 +838,32 @@ bool CompositionWidget::lineNoteKey (bool bass, int index, const juce::KeyPress&
         return false;
     const auto& w = line[static_cast<std::size_t> (index)].note;
     const int n = state.getDivisions();
+
+    // Shift + left / right: extend the selection to a motif.
+    if (key.getModifiers().isShiftDown() && (key.isKeyCode (juce::KeyPress::leftKey) || key.isKeyCode (juce::KeyPress::rightKey)))
+    {
+        extendLineSelection (bass, juce::jlimit (0, static_cast<int> (line.size()) - 1, index + (key.isKeyCode (juce::KeyPress::rightKey) ? 1 : -1)));
+        return true;
+    }
+
+    // A whole motif selected: the arrows move it, Suppr deletes it.
+    if (const auto [first, last] = selectedLineRange(); bass == selectedLineBass && first >= 0 && last > first)
+    {
+        if (key == juce::KeyPress::deleteKey || key == juce::KeyPress::backspaceKey)
+        {
+            auto notes = lineForEditing (bass);
+            notes.erase (notes.begin() + first, notes.begin() + juce::jmin (last + 1, static_cast<int> (notes.size())));
+            commitLine (bass, std::move (notes));
+            if (const int size = static_cast<int> (shownLine (bass).size()); size > 0)
+                selectLineNote (bass, juce::jmin (first, size - 1), false);
+            return true;
+        }
+        if (key.isKeyCode (juce::KeyPress::upKey) || key.isKeyCode (juce::KeyPress::downKey))
+        {
+            moveSelectedMotif (key.isKeyCode (juce::KeyPress::upKey) ? 1 : -1, key.getModifiers());
+            return true;
+        }
+    }
 
     if (key == juce::KeyPress::deleteKey || key == juce::KeyPress::backspaceKey)
     {
@@ -963,7 +1233,8 @@ void CompositionWidget::refreshScore()
     score.setSelectedIndex (state.getSelectedChordIndex());
     if (! juce::isPositiveAndBelow (selectedLineIndex, static_cast<int> (shownLine (selectedLineBass).size())))
         clearLineSelection();
-    score.setSelectedLineNote (selectedLineBass, selectedLineIndex);
+    const auto [rangeFirst, rangeLast] = selectedLineRange();
+    score.setSelectedLineRange (selectedLineBass, selectedLineIndex, rangeFirst, rangeLast);
     updateVoiceLeadingCheck();
     if (voiceLeadingPanel.isVisible() != (checkToggle.getToggleState() && ! state.getProgression().empty()))
         resized(); // the panel appears / disappears
@@ -1248,7 +1519,13 @@ void CompositionWidget::resized()
     durationBox.setBounds (transport.removeFromRight (110).reduced (0, 2));
     durationLabel.setBounds (transport.removeFromRight (50));
 
-    suggestions.setBounds (area.removeFromBottom (96));
+    // While a motif is selected, its variations take the place of the chord suggestions.
+    const bool motifShown = motifPanel.isVisible();
+    suggestions.setVisible (! motifShown);
+    if (motifShown)
+        motifPanel.setBounds (area.removeFromBottom (juce::jlimit (150, 190, area.getHeight() / 3)));
+    else
+        suggestions.setBounds (area.removeFromBottom (96));
     area.removeFromBottom (6);
 
     area.removeFromTop (4);

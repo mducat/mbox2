@@ -21,6 +21,7 @@ mbox2/
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
+│   │   ├── MotifVariations.h # variations d'un motif : renversement, rétrograde, séquences...
 │   │   └── NeoRiemannian.h # transformations P, L, R (et N, S, H), chemins, Tonnetz
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
@@ -208,6 +209,34 @@ aussi ces lignes contre les accords, à chaque note. « Harmoniser… » envoie 
 mélodie à l'onglet Harmonisation ; y insérer une harmonisation ramène les
 accords et la mélodie sur la portée. Tout est sauvegardé avec le projet et
 converti quand le tempérament change.
+
+### Variations de motif (onglet « Composition »)
+
+Sur la portée de la mélodie (ou de la basse), **Maj + clic** sur une autre note
+(ou **Maj + ← / →**) sélectionne un motif : plusieurs notes à la suite. Les
+flèches **↑ / ↓** déplacent alors tout le motif (degré de la gamme, Maj : un
+pas du tempérament, Ctrl : octave) et **Suppr** l'efface. Le panneau
+« Variations du motif » remplace « Prochain accord » et propose :
+
+- **renversement** tonal (miroir dans la gamme autour de la première note) et
+  réel (intervalles exacts), **rétrograde**, **rétrograde du renversement** ;
+- **augmentation** (valeurs doublées) et **diminution** (divisées par deux,
+  quand le motif n'a pas de croches) ;
+- **séquences** tonales (copies transposées dans la gamme) et réelles (chaque
+  copie garde ses intervalles exacts), montantes ou descendantes, 2 à 6 fois ;
+- **transpositions** diatonique et réelle.
+
+L'intervalle (seconde à octave, en degrés de la gamme), le sens et le nombre
+de répétitions des séquences se règlent au-dessus des cartes. Chaque carte
+dessine la variation sur le motif (en gris). **Clic** : l'écouter (avec les
+accords dessous si « Avec les accords » est coché), **double-clic** ou
+« Remplacer le motif » : l'écrire à sa place, « Écrire après le motif » : juste
+après, à la place des notes qui y étaient. Une note qui passe un changement
+d'accord est répétée sur le nouvel accord ; ce qui dépasse la fin de la
+progression est signalé. La variation écrite reste sélectionnée : on peut la
+varier à son tour. Une variation réelle identique à la tonale n'est pas
+répétée. Le moteur est dans `core/` (`mbox::theory::motifVariations`,
+`MotifVariations.h`), testé, et marche dans tout N-TET.
 
 ### Basse et contrechant générés (onglet « Composition »)
 
