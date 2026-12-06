@@ -31,6 +31,7 @@ namespace
         const juce::Identifier beats { "beats" };
         const juce::Identifier manualNotes { "manualNotes" };
         const juce::Identifier noteNaming { "noteNaming" };
+        const juce::Identifier melody { "Melody" };
     } // namespace ids
 
     void sortUnique (std::vector<int>& v)
@@ -104,6 +105,9 @@ void AppState::setTuning (theory::Tuning newTuning)
         sortUnique (p.notes);
     }
 
+    for (auto& m : melody)
+        m.note = tuning.convertNote (m.note, old);
+
     for (auto& note : manualNotes)
         note = tuning.convertNote (note, old);
     sortUnique (manualNotes);
@@ -124,6 +128,17 @@ void AppState::setKey (theory::PitchClass tonic, const theory::ScaleType& type)
 
     key = newKey;
     notify (keyChanged);
+}
+
+// ---------------------------------------------------------------------------
+void AppState::setMelody (std::vector<theory::MelodyNote> notes)
+{
+    std::erase_if (notes, [] (const theory::MelodyNote& m) { return m.beats <= 0.0 || m.start < 0.0; });
+    std::stable_sort (notes.begin(), notes.end(), [] (const auto& a, const auto& b) { return a.start < b.start; });
+    if (notes == melody)
+        return;
+    melody = std::move (notes);
+    notify (melodyChanged);
 }
 
 // ---------------------------------------------------------------------------
@@ -372,6 +387,13 @@ juce::ValueTree AppState::toValueTree() const
     }
     root.appendChild (p, nullptr);
 
+    juce::ValueTree m (ids::melody);
+    juce::StringArray melodyNotes;
+    for (const auto& note : melody)
+        melodyNotes.add (juce::String (note.note) + ":" + juce::String (note.start) + ":" + juce::String (note.beats));
+    m.setProperty (ids::notes, melodyNotes.joinIntoString (" "), nullptr);
+    root.appendChild (m, nullptr);
+
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
     return root;
@@ -434,6 +456,18 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
 
         const int sel = p.getProperty (ids::selected, -1);
         selectedIndex = juce::isPositiveAndBelow (sel, static_cast<int> (progression.size())) ? sel : -1;
+    }
+
+    melody.clear();
+    if (const auto m = tree.getChildWithName (ids::melody); m.isValid())
+    {
+        for (const auto& token : juce::StringArray::fromTokens (m.getProperty (ids::notes).toString(), " ", ""))
+        {
+            const auto parts = juce::StringArray::fromTokens (token, ":", "");
+            if (parts.size() == 3 && parts[2].getDoubleValue() > 0.0)
+                melody.push_back ({ parts[0].getIntValue(), parts[1].getDoubleValue(), parts[2].getDoubleValue() });
+        }
+        std::stable_sort (melody.begin(), melody.end(), [] (const auto& a, const auto& b) { return a.start < b.start; });
     }
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
