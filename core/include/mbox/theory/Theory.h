@@ -12,6 +12,7 @@
 #include "mbox/theory/Modulation.h"
 #include "mbox/theory/FunctionalAnalysis.h"
 #include "mbox/theory/NextChord.h"
+#include "mbox/theory/Tension.h"
 #include "mbox/theory/Extensions.h"
 #include "mbox/theory/Reharmonization.h"
 #include "mbox/theory/Spelling.h"

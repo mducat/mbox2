@@ -21,9 +21,11 @@ mbox2/
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
+│   │   ├── Tension.h     # tension des accords (rugosité + fonction), courbe de tension, suggestions qui la suivent
 │   │   └── NeoRiemannian.h # transformations P, L, R (et N, S, H), chemins, Tonnetz
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
+│   │   ├── Dissonance.h  # rugosité d'un accord joué (spectres piano / guitare), courbe de dissonance
 │   │   └── Transcription.h # analyse d'un enregistrement : tempo, accords, mélodie, basse, tonalité
 │   ├── include/mbox/instrument/
 │   │   ├── Keyboard.h    # disposition d'un clavier pour n'importe quel N-TET
@@ -81,6 +83,39 @@ Chaque carte montre l'accord, son degré et la raison (survol) ; un clic fait
 entendre l'accord courant puis la suggestion, « + » ou un double-clic
 l'insère avec une conduite des voix proche du précédent et la sélectionne,
 pour enchaîner les suggestions.
+
+### Tension et rugosité (onglet « Composition », case « Tension »)
+
+Une bande au-dessus des suggestions montre la **tension de chaque accord** de
+la progression (`mbox::theory::progressionTension`,
+`core/include/mbox/theory/Tension.h`), mélange de deux mesures entre 0 et 1 :
+
+- **rugosité** (partie sombre de chaque colonne) : le spectre de chaque note
+  telle qu'elle sonne (piano ou guitare du sélecteur « Son », ou sons
+  harmoniques) est calculé en Hz, puis chaque paire de partiels de deux notes
+  différentes ajoute sa rugosité selon la courbe de Plomp et Levelt
+  paramétrée par Sethares (`mbox::analysis::chordRoughness`,
+  `core/include/mbox/analysis/Dissonance.h`). Le calcul suit le vrai
+  tempérament (12, 19, 31-TET...) et le voicing (registre, écartement) ;
+- **tension tonale** (partie claire) : tonique < sous-dominante < dominante,
+  augmentée par les septièmes, les renversements, les dominantes secondaires,
+  emprunts et accords chromatiques, et par l'éloignement de la tonalité
+  locale par rapport à la tonalité principale.
+
+Le curseur « Fonction ↔ Rugosité » règle le mélange. Le survol d'une colonne
+détaille les deux valeurs et leurs raisons.
+
+La **courbe jaune** est la tension voulue : on la dessine en glissant sur la
+bande, ou on choisit une forme (arc avec climax aux 2/3, montée, détente,
+deux vagues). Elle est sauvegardée avec le projet. Avec une courbe :
+
+- « Prochain accord » classe ses suggestions par proximité avec la courbe à
+  l'endroit où l'accord sera inséré (cadre pointillé), toute la tonalité
+  rejoignant les enchaînements habituels (`theory::suggestForTension`) ; la
+  jauge de chaque carte montre sa tension, le trait jaune la cible ;
+- « Compléter » écrit des accords après la fin de la progression jusqu'au
+  bout de la courbe, en la suivant et en revenant à la tonique
+  (`theory::completeAlongCurve`, recherche en faisceau sur les suggestions).
 
 ### Widget « Piano / guitare »
 

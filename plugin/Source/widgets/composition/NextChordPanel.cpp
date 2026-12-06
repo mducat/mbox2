@@ -1,6 +1,7 @@
 #include "NextChordPanel.h"
 
 #include "../SoundSupport.h"
+#include "TensionPanel.h"
 #include "../Widget.h"
 
 #include <algorithm>
@@ -90,16 +91,28 @@ void NextChordPanel::refresh()
         request.chords.push_back (pc.chord);
         request.inversions.push_back (inversionOf (pc.chord, pc.notes, n));
     }
+    const auto result = theory::suggestNextChords (request); // for the context line
 
-    const auto result = theory::suggestNextChords (request);
-    const std::vector<int> previousNotes = after >= 0 ? progression[static_cast<std::size_t> (after)].notes : std::vector<int>();
+    // The same suggestions measured in context (and ranked by the curve when it is followed).
+    theory::TensionRequest tensionRequest;
+    tensionRequest.chords = voicedProgression (state);
+    tensionRequest.after = after;
+    tensionRequest.home = request.home;
+    tensionRequest.tuning = state.getTuning();
+    tensionRequest.settings = tensionSettings (*this, state);
+    tensionRequest.maxSuggestions = 12;
+    target.reset();
+    if (const auto& curve = state.getTensionCurve(); followCurve && ! curve.empty())
+    {
+        const auto starts = chordStartBeats (state);
+        const int slotBeats = after >= 0 ? progression[static_cast<std::size_t> (after)].beats : 4;
+        target = curve.over (starts[static_cast<std::size_t> (after + 1)], slotBeats);
+    }
+    tensionRequest.target = target;
 
     cards.clear();
-    for (const auto& s : result.suggestions)
-    {
-        const theory::Chord chordN (s.chord.root().convertedTo (n), s.chord.quality());
-        cards.push_back ({ s, theory::voiceAfter (chordN, s.bass(), previousNotes), {}, {} });
-    }
+    for (auto& t : theory::suggestForTension (tensionRequest))
+        cards.push_back ({ std::move (t.suggestion), std::move (t.notes), std::move (t.tension), {}, {} });
 
     if (after < 0)
     {
@@ -118,9 +131,20 @@ void NextChordPanel::refresh()
             contextText << ", avant " << utf8 (progression[static_cast<std::size_t> (after + 1)].symbol);
     }
 
+    if (target)
+        contextText << juce::String::fromUTF8 ("  ·  suit la courbe (tension voulue ") << juce::String (*target, 2).replaceCharacter ('.', ',') << ")";
+
     hovered = heard = -1;
     layoutCards();
     repaint();
+}
+
+void NextChordPanel::setFollowCurve (bool follow)
+{
+    if (follow == followCurve)
+        return;
+    followCurve = follow;
+    refresh();
 }
 
 void NextChordPanel::layoutCards()
@@ -160,8 +184,12 @@ void NextChordPanel::paint (juce::Graphics& g)
         g.setColour (kindColour (s.kind));
         g.drawText (utf8 (s.symbol) + juce::String::fromUTF8 (" · ") + utf8 (s.label) + " : ", header.removeFromLeft (juce::jmin (260, header.getWidth() / 3)),
                     juce::Justification::centredRight, true);
+        const auto& t = cards[static_cast<std::size_t> (shown)].tension;
         g.setColour (colours::text);
-        g.drawText (utf8 (s.reason), header, juce::Justification::centredLeft, true);
+        g.drawText (utf8 (s.reason) + juce::String::fromUTF8 ("  ·  tension ") + juce::String (t.total, 2).replaceCharacter ('.', ',')
+                        + juce::String::fromUTF8 (" (rugosité ") + juce::String (t.sensory, 2).replaceCharacter ('.', ',')
+                        + ", tonale " + juce::String (t.tonal, 2).replaceCharacter ('.', ',') + ")",
+                    header, juce::Justification::centredLeft, true);
     }
     else
     {
@@ -213,11 +241,27 @@ void NextChordPanel::Cards::paint (juce::Graphics& g)
                     << (s.modulatesTo->mode == theory::Mode::Minor ? "m" : "");
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (12.5f));
-        g.drawText (numeral, content.removeFromTop (16), juce::Justification::centredLeft, true);
+        g.drawText (numeral, content.removeFromTop (16).withTrimmedRight (kInsertSize - 4), juce::Justification::centredLeft, true);
 
         g.setColour (colour);
         g.setFont (juce::FontOptions (11.5f));
-        g.drawFittedText (utf8 (s.label), content, juce::Justification::topLeft, 2, 0.85f);
+        g.drawFittedText (utf8 (s.label), content.withTrimmedRight (kInsertSize - 4), juce::Justification::topLeft, 2, 0.85f);
+
+        // Tension gauge under the "+": how tense the chord is there, yellow tick = the curve's target.
+        {
+            const auto gauge = juce::Rectangle<float> (card.insertBounds.toFloat().getCentreX() - 2.5f, card.insertBounds.toFloat().getBottom() + 5.0f, 5.0f, 0.0f)
+                                   .withBottom (bar.getY() - 4.0f);
+            g.setColour (colours::dim);
+            g.fillRoundedRectangle (gauge, 2.0f);
+            g.setColour (colours::text.withAlpha (0.75f));
+            g.fillRoundedRectangle (gauge.withTop (gauge.getBottom() - gauge.getHeight() * static_cast<float> (card.tension.total)), 2.0f);
+            if (panel.target)
+            {
+                const float y = gauge.getBottom() - gauge.getHeight() * static_cast<float> (*panel.target);
+                g.setColour (juce::Colour (0xffffd54f));
+                g.fillRect (juce::Rectangle<float> (gauge.getX() - 3.0f, y - 1.0f, gauge.getWidth() + 6.0f, 2.0f));
+            }
+        }
 
         // "+" insert button.
         const auto plus = card.insertBounds.toFloat();

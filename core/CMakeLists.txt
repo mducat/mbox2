@@ -8,6 +8,7 @@ add_library(mbox_theory STATIC
     src/analysis/Harmonics.cpp
     src/analysis/Waveform.cpp
     src/analysis/Interference.cpp
+    src/analysis/Dissonance.cpp
     src/analysis/Transcription.cpp
     src/analysis/NoteModel.cpp
     src/Harmony.cpp
@@ -15,6 +16,7 @@ add_library(mbox_theory STATIC
     src/Modulation.cpp
     src/FunctionalAnalysis.cpp
     src/NextChord.cpp
+    src/Tension.cpp
     src/Extensions.cpp
     src/Reharmonization.cpp
     src/Spelling.cpp

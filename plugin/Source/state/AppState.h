@@ -106,7 +106,8 @@ public:
         notationChanged    = 1 << 5,  // note naming (C D E / Do Re Mi): every label must be rebuilt
         linesChanged       = 1 << 6,  // bass line / melody: generated line settings or notes written by hand
         melodyChanged      = 1 << 7,  // melody of the harmonisation tab
-        allChanged         = 0xff
+        tensionChanged     = 1 << 8,  // target tension curve or its settings
+        allChanged         = 0xffff
     };
 
     struct Listener
@@ -183,6 +184,16 @@ public:
     */
     void setWrittenLine (WrittenVoice voice, std::vector<WrittenNote> notes);
 
+    // -- Tension curve ----------------------------------------------------------
+
+    /** Target tension drawn on the composition (one value 0..1 per beat, empty = none). */
+    const theory::TensionCurve& getTensionCurve() const noexcept { return tensionCurve; }
+    void setTensionCurve (theory::TensionCurve curve);
+
+    /** Share of roughness in the measured tension (0 = tonal function only, 1 = roughness only). */
+    double getTensionSensoryWeight() const noexcept { return tensionSensoryWeight; }
+    void setTensionSensoryWeight (double weight);
+
     // -- Note naming -----------------------------------------------------------
 
     /** English (C D E...) or solfege (Do Re Mi...) names, used by every widget (process-wide, see theory::NoteNaming). */
@@ -235,6 +246,8 @@ private:
     std::vector<WrittenNote> writtenMelody, writtenBass;
     std::vector<int> heldNotes, manualNotes;
     std::vector<theory::MelodyNote> melody;
+    theory::TensionCurve tensionCurve;
+    double tensionSensoryWeight = 0.5;
 
     juce::ListenerList<Listener> listeners;
 
