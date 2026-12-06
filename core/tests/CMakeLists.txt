@@ -21,10 +21,13 @@ add_executable(mbox_theory_tests
     HarmonyTests.cpp
     ProgressionTests.cpp
     ModulationTests.cpp
+    FunctionalAnalysisTests.cpp
+    NextChordTests.cpp
     ExtensionTests.cpp
     ReharmonizationTests.cpp
     SpellingTests.cpp
     VoicingTests.cpp
+    LineWriterTests.cpp
     VoiceLeadingCheckTests.cpp
     InstrumentTests.cpp
     TrichordSpaceTests.cpp

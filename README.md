@@ -19,6 +19,7 @@ mbox2/
 │   │   ├── Scale.h       # gammes et modes, degrés, quantification
 │   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
+│   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   └── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
@@ -56,6 +57,29 @@ dans leur propre N (`ChordQuality { "Neutral", "n", kNeutral, 24 }`).
 table de cents (intonation juste, tempéraments historiques...). Les numéros de
 note suivent la convention MIDI (`octave * N + pas`, do central = `5 * N`, soit
 60 en 12-TET).
+
+### Prochain accord (onglet « Composition »)
+
+Sous la portée, une rangée de suggestions classées pour l'accord à insérer
+après l'accord sélectionné (ou après le dernier). La progression est d'abord
+découpée en tonalités, puis l'accord est entendu dans sa tonalité locale
+(`mbox::theory::suggestNextChords`, `core/include/mbox/theory/NextChord.h`) :
+
+- **cadences** : parfaite, plagale, rompue, demi-cadence, quarte et sixte de
+  cadence, cadence évitée (I7 = V7/IV) ;
+- enchaînements fonctionnels (quinte descendante, tierce descendante...),
+  **emprunts** au mode homonyme, sixte napolitaine et sixtes augmentées ;
+- **dominantes secondaires** (V7/x) des bons accords suivants ;
+- **substitution tritonique** (subV7) de chaque septième de dominante proposée ;
+- **modulation** vers les tons voisins : si l'accord courant appartient aussi
+  à la nouvelle tonalité, il sert de pivot et son V7 est proposé ; sinon un
+  accord pivot commun aux deux tonalités.
+
+Insérer entre deux accords favorise ce qui mène bien vers l'accord suivant.
+Chaque carte montre l'accord, son degré et la raison (survol) ; un clic fait
+entendre l'accord courant puis la suggestion, « + » ou un double-clic
+l'insère avec une conduite des voix proche du précédent et la sélectionne,
+pour enchaîner les suggestions.
 
 ### Widget « Piano / guitare »
 
@@ -126,6 +150,25 @@ La mélodie est sauvegardée avec le projet. Le moteur est dans `core/`
 (`mbox::theory::harmonizeMelody`, `Reharmonization.h`) et testé ; il marche
 dans tous les tempéraments (la mélodie est lue au plus proche en 12-TET pour
 l'harmonie fonctionnelle, les accords sont réalisés en N-TET).
+### Basse et contrechant générés (onglet « Composition »)
+
+Les menus « Basse » et « Contrechant » écrivent une ligne de basse et/ou un
+contrechant sur la progression : une note par accord, en blanches ou en noires
+(walking bass). Chaque ligne a sa propre portée en couleur (contrechant au-dessus
+du grand système, basse en dessous), est jouée avec les accords par « Play » et
+est réécrite dès que les accords, la tonalité ou le tempérament changent ;
+« ↻ » propose une autre version. Le réglage est sauvegardé avec le projet.
+
+Les lignes suivent les règles de conduite des voix du contrepoint tonal
+(`mbox::theory::writeLine`, programmation dynamique sur les paires de notes) :
+note de l'accord sur le premier temps (la basse garde le renversement du
+voicing, le contrechant préfère tierces et septièmes), notes de passage et
+broderies amenées et quittées par degré conjoint, approches chromatiques en
+noires, pas de sauts augmentés ni de septième ni au-delà de l'octave, saut
+compensé, pas de quintes ni d'octaves parallèles avec les voix extrêmes (le
+contrechant est écrit contre la basse générée), mouvement contraire préféré,
+septième qui descend, sensible qui monte à la tonique, fin sur la fondamentale.
+Fonctionne dans tout N-TET.
 
 ### Fautes de conduite des voix (onglet « Composition »)
 

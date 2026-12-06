@@ -1,0 +1,84 @@
+#pragma once
+
+#include "../../state/AppState.h"
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <mbox/theory/NextChord.h>
+
+#include <functional>
+#include <vector>
+
+namespace mbox::composition
+{
+
+/**
+    "Prochain accord": ranked suggestions for the chord to insert after the
+    selected chord of the progression (or after the last one when nothing is
+    selected), computed by theory::suggestNextChords: cadences, secondary
+    dominants, tritone substitutions, pivot chords to modulate...
+
+    Each card shows the chord symbol, its Roman numeral and why it is
+    suggested, coloured by kind. A click plays the current chord then the
+    suggestion (to hear the motion before inserting it); "+" or a double click
+    inserts it, voiced close to the previous chord, and selects it so the next
+    suggestions follow on from it. The line above the cards explains the
+    hovered (or last heard) suggestion.
+
+    The owner calls refresh() when the progression, the selection, the key,
+    the tuning or the note naming change.
+*/
+class NextChordPanel final : public juce::Component
+{
+public:
+    explicit NextChordPanel (AppState&);
+
+    void refresh();
+
+    /** Called before a preview is played (e.g. to stop the progression playback). */
+    std::function<void()> onWillPlay;
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+
+private:
+    struct Card
+    {
+        theory::ChordSuggestion suggestion;
+        std::vector<int> notes; // voicing in the current tuning
+        juce::Rectangle<int> bounds, insertBounds;
+    };
+
+    class Cards final : public juce::Component
+    {
+    public:
+        explicit Cards (NextChordPanel& p) : panel (p) {}
+        void paint (juce::Graphics&) override;
+        void mouseMove (const juce::MouseEvent&) override;
+        void mouseExit (const juce::MouseEvent&) override;
+        void mouseDown (const juce::MouseEvent&) override;
+        void mouseDoubleClick (const juce::MouseEvent&) override;
+
+    private:
+        int cardAt (juce::Point<int>) const;
+        NextChordPanel& panel;
+    };
+
+    void layoutCards();
+    void preview (int index);
+    void insert (int index);
+    void setHovered (int index);
+    int insertAfterIndex() const;
+
+    AppState& state;
+    juce::String contextText;
+    std::vector<Card> cards;
+    int hovered = -1, heard = -1;
+
+    juce::Viewport viewport;
+    Cards cardsView { *this };
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NextChordPanel)
+};
+
+} // namespace mbox::composition

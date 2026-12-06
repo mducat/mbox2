@@ -32,7 +32,33 @@ namespace
         const juce::Identifier manualNotes { "manualNotes" };
         const juce::Identifier noteNaming { "noteNaming" };
         const juce::Identifier melody { "Melody" };
+        const juce::Identifier lines { "Lines" };
+        const juce::Identifier bassLine { "BassLine" };
+        const juce::Identifier counterLine { "CounterLine" };
+        const juce::Identifier enabled { "enabled" };
+        const juce::Identifier rhythm { "rhythm" };
+        const juce::Identifier variant { "variant" };
     } // namespace ids
+
+    juce::ValueTree lineToTree (const juce::Identifier& type, const GeneratedLineSettings& l)
+    {
+        juce::ValueTree t (type);
+        t.setProperty (ids::enabled, l.enabled, nullptr);
+        t.setProperty (ids::rhythm, static_cast<int> (l.rhythm), nullptr);
+        t.setProperty (ids::variant, l.variant, nullptr);
+        return t;
+    }
+
+    GeneratedLineSettings lineFromTree (const juce::ValueTree& t)
+    {
+        GeneratedLineSettings l;
+        if (! t.isValid())
+            return l;
+        l.enabled = t.getProperty (ids::enabled, false);
+        l.rhythm = static_cast<theory::LineRhythm> (juce::jlimit (0, 2, static_cast<int> (t.getProperty (ids::rhythm, 0))));
+        l.variant = juce::jmax (0, static_cast<int> (t.getProperty (ids::variant, 0)));
+        return l;
+    }
 
     void sortUnique (std::vector<int>& v)
     {
@@ -348,6 +374,23 @@ std::string AppState::describeActiveChord() const
 }
 
 // ---------------------------------------------------------------------------
+void AppState::setBassLine (GeneratedLineSettings settings)
+{
+    if (settings == bassLine)
+        return;
+    bassLine = settings;
+    notify (linesChanged);
+}
+
+void AppState::setCounterLine (GeneratedLineSettings settings)
+{
+    if (settings == counterLine)
+        return;
+    counterLine = settings;
+    notify (linesChanged);
+}
+
+// ---------------------------------------------------------------------------
 juce::ValueTree AppState::toValueTree() const
 {
     juce::ValueTree root (ids::state);
@@ -393,6 +436,10 @@ juce::ValueTree AppState::toValueTree() const
         melodyNotes.add (juce::String (note.note) + ":" + juce::String (note.start) + ":" + juce::String (note.beats));
     m.setProperty (ids::notes, melodyNotes.joinIntoString (" "), nullptr);
     root.appendChild (m, nullptr);
+    juce::ValueTree lines (ids::lines);
+    lines.appendChild (lineToTree (ids::bassLine, bassLine), nullptr);
+    lines.appendChild (lineToTree (ids::counterLine, counterLine), nullptr);
+    root.appendChild (lines, nullptr);
 
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
@@ -469,6 +516,9 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
         }
         std::stable_sort (melody.begin(), melody.end(), [] (const auto& a, const auto& b) { return a.start < b.start; });
     }
+    const auto lines = tree.getChildWithName (ids::lines);
+    bassLine = lineFromTree (lines.getChildWithName (ids::bassLine));
+    counterLine = lineFromTree (lines.getChildWithName (ids::counterLine));
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
     sortUnique (manualNotes);
