@@ -132,6 +132,25 @@ void ScoreComponent::setSelectedIndex (int index)
     }
 }
 
+void ScoreComponent::setIssueMarks (std::vector<IssueMark> marks)
+{
+    issueMarks = std::move (marks);
+    repaint();
+}
+
+std::vector<std::vector<int>> ScoreComponent::writtenNotes() const
+{
+    std::vector<std::vector<int>> result;
+    for (const auto& e : engraved)
+    {
+        auto& notes = result.emplace_back();
+        for (const auto* staff : { &e.bassNotes, &e.trebleNotes })
+            for (const auto& n : *staff)
+                notes.push_back (n.midi());
+    }
+    return result;
+}
+
 void ScoreComponent::rebuildFretboard()
 {
     fretboard = instrument::Fretboard::fromPreset (*tuningPreset, 22, input.divisions);
@@ -533,6 +552,64 @@ void ScoreComponent::drawTablature (juce::Graphics& g, const Metrics& m) const
     }
 }
 
+std::optional<juce::Point<float>> ScoreComponent::noteCentre (const Metrics& m, int chord, int voice) const
+{
+    if (! juce::isPositiveAndBelow (chord, static_cast<int> (engraved.size())) || voice < 0)
+        return std::nullopt;
+
+    const auto& e = engraved[static_cast<std::size_t> (chord)];
+    const auto bassCount = static_cast<int> (e.bassNotes.size());
+    const bool onBass = voice < bassCount;
+    const int index = onBass ? voice : voice - bassCount;
+    const auto& staff = onBass ? e.bassNotes : e.trebleNotes;
+    if (index >= static_cast<int> (staff.size()))
+        return std::nullopt;
+
+    const float staffBottom = (onBass ? m.bassTop : m.trebleTop) + 4.0f * m.sp;
+    const int step = staff[static_cast<std::size_t> (index)].diatonicIndex() - (onBass ? kBassBottomLine : kTrebleBottomLine);
+    const float headWidth = smufl::advanceOf (noteheadFor (e.beats)) * m.sp;
+    return juce::Point<float> (m.slotX (e) + 4.0f * m.sp + headWidth * 0.5f,
+                               staffBottom - static_cast<float> (step) * m.sp * 0.5f);
+}
+
+void ScoreComponent::drawIssueMarks (juce::Graphics& g, const Metrics& m) const
+{
+    // Emphasised marks last, on top.
+    for (const bool emphasisedPass : { false, true })
+        for (const auto& mark : issueMarks)
+        {
+            if (mark.emphasised != emphasisedPass)
+                continue;
+
+            const float radius = 0.95f * m.sp;
+            const float thickness = (mark.emphasised ? 0.26f : 0.16f) * m.sp;
+            const auto colour = mark.colour.withAlpha (mark.emphasised ? 1.0f : 0.8f);
+            g.setColour (colour);
+
+            for (const int voice : mark.voices)
+            {
+                const auto from = noteCentre (m, mark.chord, voice);
+                if (! from)
+                    continue;
+                g.drawEllipse (juce::Rectangle<float> (2.0f * radius, 1.6f * radius).withCentre (*from), thickness);
+
+                if (! mark.transition)
+                    continue;
+                const auto to = noteCentre (m, mark.chord + 1, voice);
+                if (! to)
+                    continue;
+                g.drawEllipse (juce::Rectangle<float> (2.0f * radius, 1.6f * radius).withCentre (*to), thickness);
+
+                // Join the two notes of the voice, from ring edge to ring edge.
+                const juce::Line<float> line (*from, *to);
+                const float length = line.getLength();
+                if (length > 2.0f * radius)
+                    g.drawLine (juce::Line<float> (line.getPointAlongLine (radius), line.getPointAlongLine (length - radius)),
+                                thickness * (mark.emphasised ? 1.0f : 0.8f));
+            }
+        }
+}
+
 void ScoreComponent::paint (juce::Graphics& g)
 {
     g.fillAll (colours::background);
@@ -602,6 +679,8 @@ void ScoreComponent::paint (juce::Graphics& g)
         g.setFont (juce::FontOptions (1.6f * m.sp, juce::Font::italic));
         g.drawText (e.roman, labelBox (m.romanBaseline, 1.6f * m.sp), juce::Justification::centred, false);
     }
+
+    drawIssueMarks (g, m);
 
     if (showTab)
         drawTablature (g, m);
