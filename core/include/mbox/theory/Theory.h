@@ -15,6 +15,7 @@
 #include "mbox/theory/Tension.h"
 #include "mbox/theory/Extensions.h"
 #include "mbox/theory/Reharmonization.h"
+#include "mbox/theory/Substitutions.h"
 #include "mbox/theory/Spelling.h"
 #include "mbox/theory/Voicing.h"
 #include "mbox/theory/LineWriter.h"

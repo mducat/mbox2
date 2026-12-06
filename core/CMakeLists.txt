@@ -19,6 +19,7 @@ add_library(mbox_theory STATIC
     src/Tension.cpp
     src/Extensions.cpp
     src/Reharmonization.cpp
+    src/Substitutions.cpp
     src/Spelling.cpp
     src/Voicing.cpp
     src/LineWriter.cpp

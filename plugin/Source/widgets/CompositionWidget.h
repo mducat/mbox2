@@ -4,6 +4,7 @@
 #include "Widget.h"
 #include "composition/MotifVariationsPanel.h"
 #include "composition/NextChordPanel.h"
+#include "composition/ReharmPanel.h"
 #include "composition/SchenkerPanel.h"
 #include "composition/ScoreComponent.h"
 #include "composition/TensionPanel.h"
@@ -192,6 +193,10 @@ private:
     composition::ScoreComponent score;
     composition::NextChordPanel suggestions { state };
     composition::TensionPanel tensionPanel { state };
+    composition::ReharmPanel reharmPanel { state };
+    // Which panel sits under the score: the next chord or the reharmonisations of the selected chord.
+    juce::TextButton nextChordTab { "Prochain accord" }, reharmTab { juce::String::fromUTF8 ("R\xc3\xa9harmoniser") };
+    void showReharmPanel (bool reharm);
     composition::MotifVariationsPanel motifPanel { state };
 
     juce::Label reductionLabel;

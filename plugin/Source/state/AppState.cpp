@@ -279,6 +279,82 @@ void AppState::removeChord (int index)
     notify (changes);
 }
 
+void AppState::replaceChords (int first, int last, std::vector<ProgressionChord> chords)
+{
+    const int size = static_cast<int> (progression.size());
+    if (! juce::isPositiveAndBelow (first, size) || ! juce::isPositiveAndBelow (last, size) || last < first || chords.empty())
+        return;
+
+    for (auto& c : chords)
+        c = normalised (std::move (c));
+
+    constexpr int tpb = WrittenNote::kTicksPerBeat;
+    // Start of each replaced chord and of each new chord, in ticks from the start of the range.
+    std::vector<int> oldStarts, newStarts;
+    int t = 0;
+    for (int i = first; i <= last; ++i)
+    {
+        oldStarts.push_back (t);
+        t += progression[static_cast<std::size_t> (i)].beats * tpb;
+    }
+    t = 0;
+    for (const auto& c : chords)
+    {
+        newStarts.push_back (t);
+        t += c.beats * tpb;
+    }
+    newStarts.push_back (t);
+
+    const int removed = last - first + 1;
+    const int delta = static_cast<int> (chords.size()) - removed;
+
+    for (auto* line : { &writtenMelody, &writtenBass })
+    {
+        std::vector<WrittenNote> result;
+        for (const auto& w : *line)
+        {
+            if (w.chordIndex < first)
+            {
+                result.push_back (w);
+                continue;
+            }
+            if (w.chordIndex > last)
+            {
+                auto moved = w;
+                moved.chordIndex += delta;
+                result.push_back (moved);
+                continue;
+            }
+            const int from = oldStarts[static_cast<std::size_t> (w.chordIndex - first)] + w.start;
+            const int to = from + w.length;
+            for (std::size_t k = 0; k < chords.size(); ++k)
+            {
+                const int a = std::max (from, newStarts[k]), b = std::min (to, newStarts[k + 1]);
+                if (b > a)
+                    result.push_back ({ w.note, first + static_cast<int> (k), a - newStarts[k], b - a });
+            }
+        }
+        *line = std::move (result);
+    }
+
+    progression.erase (progression.begin() + first, progression.begin() + last + 1);
+    progression.insert (progression.begin() + first, chords.begin(), chords.end());
+    cleanUpWrittenLines();
+
+    int changes = progressionChanged;
+    if (selectedIndex >= first && selectedIndex <= last && selectedIndex != first)
+    {
+        selectedIndex = first;
+        changes |= selectionChanged;
+    }
+    else if (selectedIndex > last && delta != 0)
+    {
+        selectedIndex += delta;
+        changes |= selectionChanged;
+    }
+    notify (changes);
+}
+
 void AppState::moveChord (int fromIndex, int toIndex)
 {
     const int size = static_cast<int> (progression.size());

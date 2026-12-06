@@ -170,10 +170,13 @@ void NextChordPanel::resized()
 void NextChordPanel::paint (juce::Graphics& g)
 {
     auto header = getLocalBounds().removeFromTop (kHeaderHeight);
-    g.setColour (colours::text);
-    g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    const juce::String title = juce::String::fromUTF8 ("Prochain accord");
-    g.drawText (title, header.removeFromLeft (118), juce::Justification::centredLeft);
+    if (titleVisible)
+    {
+        g.setColour (colours::text);
+        g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+        const juce::String title = juce::String::fromUTF8 ("Prochain accord");
+        g.drawText (title, header.removeFromLeft (118), juce::Justification::centredLeft);
+    }
 
     // The hovered (or last heard) suggestion's reason, else what the suggestions follow.
     const int shown = hovered >= 0 ? hovered : heard;

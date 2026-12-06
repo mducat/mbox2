@@ -150,6 +150,15 @@ public:
     void replaceChord (int index, ProgressionChord chord);
     void removeChord (int index);
     void moveChord (int fromIndex, int toIndex);
+
+    /**
+        Replaces chords first..last (inclusive) by `chords` (a reharmonisation),
+        in one change. Notes written by hand over the replaced chords keep their
+        place in time and move to the new chord sounding under them (a note held
+        across two new chords is split). A selection inside the range moves to
+        the first new chord.
+    */
+    void replaceChords (int first, int last, std::vector<ProgressionChord> chords);
     void clearProgression();
 
     /** Index of the selected chord, -1 if none. */
