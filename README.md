@@ -18,7 +18,8 @@ mbox2/
 │   │   ├── Tuning.h      # tempéraments : N-TET, tables de cents, fréquences, noms de notes
 │   │   ├── Scale.h       # gammes et modes, degrés, quantification
 │   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
-│   │   └── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
+│   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
+│   │   └── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
 │   │   └── Transcription.h # analyse d'un enregistrement : tempo, accords, mélodie, basse, tonalité
@@ -125,6 +126,36 @@ La mélodie est sauvegardée avec le projet. Le moteur est dans `core/`
 (`mbox::theory::harmonizeMelody`, `Reharmonization.h`) et testé ; il marche
 dans tous les tempéraments (la mélodie est lue au plus proche en 12-TET pour
 l'harmonie fonctionnelle, les accords sont réalisés en N-TET).
+
+### Fautes de conduite des voix (onglet « Composition »)
+
+La case « Fautes » vérifie la conduite des voix de la progression, telle
+qu'elle est écrite sur la portée (avec « Conduite des voix », les voicings
+recalculés ; sinon ceux de la progression, dans le vrai tempérament). Les
+notes en cause sont entourées et reliées d'un accord à l'autre (rouge :
+faute, orange : avertissement) et un panneau sous la portée explique chaque
+cas : ce qui se passe, pourquoi c'est un problème et comment le corriger. Un
+clic sur une ligne sélectionne l'accord.
+
+| Règle | Gravité |
+| --- | --- |
+| Quintes / octaves (ou unissons) parallèles, entre toutes les paires de voix | faute |
+| Quintes / octaves par mouvement contraire | avertissement |
+| Quinte / octave directe (basse et soprano, soprano par saut) | avertissement |
+| Sensible de la dominante qui ne monte pas à la tonique (V, V7, vii°, dominantes secondaires, cadence rompue) | faute aux voix extrêmes, avertissement aux voix intérieures (permis si elle descend sur la quinte de I) |
+| Sensible doublée dans l'accord de dominante | faute |
+| Septième d'accord qui ne descend pas par degré conjoint | faute |
+| Chevauchement : une voix dépasse la note précédente de sa voisine | avertissement |
+| Plus d'une octave entre deux voix supérieures voisines | avertissement |
+| Saut de plus d'une octave, triton mélodique | avertissement |
+
+Les voix sont les notes de chaque accord de la plus grave à la plus aiguë
+(basse, ténor, alto, soprano à 4 voix). Quand deux accords n'ont pas le même
+nombre de notes, seules la basse et le soprano sont comparées. Comme un accord
+est un ensemble de notes, un croisement de voix apparaît comme un
+chevauchement. Les intervalles sont comptés dans le tempérament courant (la
+quinte vaut 11 pas en 19-TET, 18 en 31-TET). Le moteur est dans `core/`
+(`mbox::theory::checkVoiceLeading`) et testé.
 
 ### Espace des accords de 3 notes (onglet « Espace des accords 3D »)
 

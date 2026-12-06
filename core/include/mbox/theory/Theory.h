@@ -13,3 +13,4 @@
 #include "mbox/theory/Reharmonization.h"
 #include "mbox/theory/Spelling.h"
 #include "mbox/theory/Voicing.h"
+#include "mbox/theory/VoiceLeadingCheck.h"

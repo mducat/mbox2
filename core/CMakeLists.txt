@@ -16,6 +16,7 @@ add_library(mbox_theory STATIC
     src/Reharmonization.cpp
     src/Spelling.cpp
     src/Voicing.cpp
+    src/VoiceLeadingCheck.cpp
     src/instrument/Keyboard.cpp
     src/instrument/Fretboard.cpp
     src/instrument/GuitarVoicing.cpp
