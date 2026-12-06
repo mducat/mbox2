@@ -466,7 +466,6 @@ namespace
         std::vector<int> families;
         for (auto& c : candidates)
         {
-            // One chord per symbol; a modulation through a chord already suggested is noted on it.
             // One chord per symbol and per family (V / V7); a modulation through a chord already
             // suggested is noted on it.
             auto same = std::find_if (out.begin(), out.end(), [&] (const ChordSuggestion& s) { return s.symbol == c.s.symbol; });

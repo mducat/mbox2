@@ -30,6 +30,11 @@ namespace
     }
 
     struct DurationChoice { int beats; const char* label; };
+    // Ids of the "Basse" / "Contrechant" boxes: 1 = none, then the rhythms.
+    constexpr int kNoLine = 1;
+    int idForRhythm (theory::LineRhythm r) noexcept { return static_cast<int> (r) + 2; }
+    theory::LineRhythm rhythmForId (int id) noexcept { return static_cast<theory::LineRhythm> (juce::jlimit (0, 2, id - 2)); }
+
     constexpr DurationChoice kDurations[] {
         { 1, "1 temps" }, { 2, "2 temps" }, { 3, "3 temps" }, { 4, "1 mesure" }, { 8, "2 mesures" },
     };
@@ -52,8 +57,35 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     {
         score.setVoiceLeading (voiceLeadingToggle.getToggleState());
         updateVoicingControls();
+        updateVoiceLeadingCheck(); // the written notes changed
     };
     addAndMakeVisible (voiceLeadingToggle);
+
+    checkToggle.setToggleState (true, juce::dontSendNotification);
+    checkToggle.setTooltip (juce::String::fromUTF8 ("Signale les fautes de conduite des voix (quintes et octaves parallèles, sensible non résolue...) et les explique"));
+    checkToggle.setColour (juce::ToggleButton::textColourId, colours::text);
+    checkToggle.onClick = [this]
+    {
+        updateVoiceLeadingCheck();
+        resized();
+    };
+    addAndMakeVisible (checkToggle);
+
+    voiceLeadingPanel.onIssueClicked = [this] (int index)
+    {
+        if (! juce::isPositiveAndBelow (index, static_cast<int> (voiceLeadingIssues.size())))
+            return;
+        const auto& issue = voiceLeadingIssues[static_cast<std::size_t> (index)];
+        highlightedIssue = index;
+        state.setSelectedChordIndex (issue.chord);
+        updateIssueMarks();
+
+        // Bring the chord into view.
+        const auto chordX = score.getWidth() * issue.chord / juce::jmax (1, static_cast<int> (state.getProgression().size()));
+        if (chordX < viewport.getViewPositionX() || chordX > viewport.getViewPositionX() + viewport.getViewWidth() - 100)
+            viewport.setViewPosition (juce::jmax (0, chordX - 60), viewport.getViewPositionY());
+    };
+    addChildComponent (voiceLeadingPanel);
 
     tabToggle.setToggleState (true, juce::dontSendNotification);
     tabToggle.setColour (juce::ToggleButton::textColourId, colours::text);
@@ -127,8 +159,40 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     deleteButton.onClick = [this] { deleteChord (state.getSelectedChordIndex()); };
     addAndMakeVisible (deleteButton);
 
+    for (auto* label : { &bassLabel, &counterLabel })
+    {
+        label->setColour (juce::Label::textColourId, colours::textDim);
+        label->setJustificationType (juce::Justification::centredRight);
+        addAndMakeVisible (*label);
+    }
+    bassLabel.setText ("Basse", juce::dontSendNotification);
+    counterLabel.setText ("Contrechant", juce::dontSendNotification);
+
+    for (auto* box : { &bassBox, &counterBox })
+    {
+        box->addItem (box == &bassBox ? "Aucune" : "Aucun", kNoLine);
+        box->addItem (juce::String::fromUTF8 ("Une note par accord"), idForRhythm (theory::LineRhythm::perChord));
+        box->addItem ("Blanches", idForRhythm (theory::LineRhythm::halves));
+        box->addItem (box == &bassBox ? "Noires (walking bass)" : "Noires", idForRhythm (theory::LineRhythm::quarters));
+        addAndMakeVisible (*box);
+    }
+    bassBox.setTooltip (juce::String::fromUTF8 ("Écrit une ligne de basse sous les accords (garde le renversement des voicings, "
+                                                "notes de passage, approches chromatiques en noires, pas de quintes ni d'octaves parallèles)"));
+    counterBox.setTooltip (juce::String::fromUTF8 ("Écrit un contrechant au-dessus des accords (tierces et septièmes, mouvement contraire à la basse, "
+                                                   "notes de passage et broderies, sensible vers la tonique, septième qui descend)"));
+    bassBox.onChange = [this] { setLineFromBox (false); };
+    counterBox.onChange = [this] { setLineFromBox (true); };
+
+    bassAgain.setTooltip (juce::String::fromUTF8 ("Une autre ligne de basse"));
+    counterAgain.setTooltip (juce::String::fromUTF8 ("Un autre contrechant"));
+    bassAgain.onClick = [this] { nextLineVariant (false); };
+    counterAgain.onClick = [this] { nextLineVariant (true); };
+    addAndMakeVisible (bassAgain);
+    addAndMakeVisible (counterAgain);
+
     score.onChordClicked = [this] (int index)
     {
+        highlightedIssue = -1;
         state.setSelectedChordIndex (index);
         // Hear the chord clicked on the staff (not while the progression plays).
         if (! playing && juce::isPositiveAndBelow (index, static_cast<int> (state.getProgression().size())))
@@ -147,19 +211,25 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     refreshScore();
     updateVoicingControls();
     updateEditControls();
+    updateLineControls();
 }
 
 void CompositionWidget::appStateChanged (AppState&, int changes)
 {
     if ((changes & AppState::notationChanged) != 0 && (changes & ~AppState::notationChanged) == 0)
         refreshScore(); // labels only: keep playing
-    if ((changes & (AppState::progressionChanged | AppState::keyChanged | AppState::tuningChanged)) != 0)
+    if ((changes & AppState::linesChanged) != 0)
+        updateLineControls();
+    if ((changes & (AppState::progressionChanged | AppState::keyChanged | AppState::tuningChanged | AppState::linesChanged)) != 0)
     {
         stopPlayback(); // the scheduled notes no longer match the score
         refreshScore();
     }
     if ((changes & AppState::selectionChanged) != 0)
+    {
         score.setSelectedIndex (state.getSelectedChordIndex());
+        updateIssueMarks();
+    }
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
                     | AppState::keyChanged | AppState::notationChanged)) != 0)
         suggestions.refresh();
@@ -168,6 +238,60 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
         updateVoicingControls();
         updateEditControls();
     }
+}
+
+void CompositionWidget::updateLineControls()
+{
+    const auto& b = state.getBassLine();
+    const auto& c = state.getCounterLine();
+    bassBox.setSelectedId (b.enabled ? idForRhythm (b.rhythm) : kNoLine, juce::dontSendNotification);
+    counterBox.setSelectedId (c.enabled ? idForRhythm (c.rhythm) : kNoLine, juce::dontSendNotification);
+    bassAgain.setEnabled (b.enabled);
+    counterAgain.setEnabled (c.enabled);
+}
+
+void CompositionWidget::setLineFromBox (bool counter)
+{
+    const int id = (counter ? counterBox : bassBox).getSelectedId();
+    auto settings = counter ? state.getCounterLine() : state.getBassLine();
+    settings.enabled = id > kNoLine;
+    if (settings.enabled)
+        settings.rhythm = rhythmForId (id);
+    counter ? state.setCounterLine (settings) : state.setBassLine (settings);
+}
+
+void CompositionWidget::nextLineVariant (bool counter)
+{
+    auto settings = counter ? state.getCounterLine() : state.getBassLine();
+    if (! settings.enabled)
+        return;
+    ++settings.variant;
+    counter ? state.setCounterLine (settings) : state.setBassLine (settings);
+
+    // Hear the new line with its chords.
+    if (! playing)
+        startPlayback();
+}
+
+void CompositionWidget::writeLines()
+{
+    bassLine.clear();
+    counterLine.clear();
+
+    const auto& bassSettings = state.getBassLine();
+    const auto& counterSettings = state.getCounterLine();
+    if (! bassSettings.enabled && ! counterSettings.enabled)
+        return;
+
+    std::vector<theory::LineChord> chords;
+    for (const auto& pc : state.getProgression())
+        chords.push_back ({ pc.chord, pc.notes, pc.beats });
+
+    // The bass first: the counter-melody is then written against it.
+    if (bassSettings.enabled)
+        bassLine = theory::writeLine (chords, state.getKey(), { theory::LineRole::bass, bassSettings.rhythm, bassSettings.variant });
+    if (counterSettings.enabled)
+        counterLine = theory::writeLine (chords, state.getKey(), { theory::LineRole::counterMelody, counterSettings.rhythm, counterSettings.variant }, bassLine);
 }
 
 void CompositionWidget::updateEditControls()
@@ -309,6 +433,11 @@ void CompositionWidget::startPlayback()
     {
         const double length = progression[i].beats * beatSeconds;
         playNotes (*this, state, progression[i].notes, std::nullopt, 0.75f, start, length * 0.97);
+        for (const auto* line : { &bassLine, &counterLine })
+            for (const auto& n : *line)
+                if (n.chordIndex == static_cast<int> (i))
+                    playNotes (*this, state, { n.note }, std::nullopt, line == &bassLine ? 0.8f : 0.7f,
+                               start + n.beat * beatSeconds, n.beats * beatSeconds * 0.95);
         start += length;
         playEnds.push_back (start);
     }
@@ -392,15 +521,71 @@ void CompositionWidget::refreshScore()
         in.chords.push_back (std::move (c));
     }
 
+    writeLines();
+    for (const auto& [from, to] : { std::pair { &bassLine, &in.bassLine }, std::pair { &counterLine, &in.counterLine } })
+        for (const auto& note : *from)
+            to->push_back ({ noteTo12 (note.note, n), note.chordIndex, note.beat, note.beats, note.chordTone });
+
     notice.setText (in.approximated ? juce::String::fromUTF8 ("Portée approchée en 12-TET · tablature en ") + juce::String (n) + "-TET"
                                     : juce::String(),
                     juce::dontSendNotification);
 
     score.setInput (in);
     score.setSelectedIndex (state.getSelectedChordIndex());
+    updateVoiceLeadingCheck();
+    if (voiceLeadingPanel.isVisible() != (checkToggle.getToggleState() && ! state.getProgression().empty()))
+        resized(); // the panel appears / disappears
     updateScoreSize();
     viewport.setViewPosition (viewPosition);
     repaint();
+}
+
+void CompositionWidget::updateVoiceLeadingCheck()
+{
+    voiceLeadingIssues.clear();
+    highlightedIssue = -1;
+    const auto& progression = state.getProgression();
+
+    if (checkToggle.getToggleState() && ! progression.empty())
+    {
+        std::vector<theory::VoicedChord> chords;
+        int divisions = state.getDivisions();
+        if (voiceLeadingToggle.getToggleState())
+        {
+            // Check what the staff shows: the voicer's notes, in 12-TET.
+            divisions = theory::kDefaultDivisions;
+            const auto written = score.writtenNotes();
+            for (std::size_t i = 0; i < written.size() && i < progression.size(); ++i)
+                chords.push_back ({ written[i], theory::Chord (progression[i].chord.root().convertedTo (divisions), progression[i].chord.quality()) });
+        }
+        else
+        {
+            // The progression's own voicings, in the real tuning (a 19-TET fifth is 11 steps).
+            for (const auto& pc : progression)
+                chords.push_back ({ pc.notes, pc.chord });
+        }
+        voiceLeadingIssues = theory::checkVoiceLeading (chords, divisions, state.getKey());
+    }
+
+    voiceLeadingPanel.setIssues (voiceLeadingIssues, static_cast<int> (progression.size()));
+    updateIssueMarks();
+}
+
+void CompositionWidget::updateIssueMarks()
+{
+    const int selected = state.getSelectedChordIndex();
+    std::vector<composition::ScoreComponent::IssueMark> marks;
+    for (std::size_t i = 0; i < voiceLeadingIssues.size(); ++i)
+    {
+        const auto& issue = voiceLeadingIssues[i];
+        const bool emphasised = highlightedIssue >= 0
+                                    ? static_cast<int> (i) == highlightedIssue
+                                    : (issue.chord == selected || (issue.transition && issue.chord + 1 == selected));
+        marks.push_back ({ issue.chord, issue.transition, issue.voices,
+                           composition::voiceLeadingColours::of (issue.severity), emphasised });
+    }
+    score.setIssueMarks (std::move (marks));
+    voiceLeadingPanel.setHighlightedIssue (highlightedIssue);
 }
 
 void CompositionWidget::paint (juce::Graphics& g)
@@ -425,6 +610,7 @@ void CompositionWidget::resized()
     header.removeFromRight (8);
     tabToggle.setBounds (header.removeFromRight (100));
     voiceLeadingToggle.setBounds (header.removeFromRight (160));
+    checkToggle.setBounds (header.removeFromRight (80));
     notice.setBounds (header);
 
     area.removeFromTop (4);
@@ -450,6 +636,25 @@ void CompositionWidget::resized()
     area.removeFromBottom (6);
 
     area.removeFromTop (4);
+    auto lines = area.removeFromTop (26);
+    bassLabel.setBounds (lines.removeFromLeft (50));
+    lines.removeFromLeft (4);
+    bassBox.setBounds (lines.removeFromLeft (190).reduced (0, 2));
+    bassAgain.setBounds (lines.removeFromLeft (28).reduced (0, 1));
+    lines.removeFromLeft (12);
+    counterLabel.setBounds (lines.removeFromLeft (90));
+    lines.removeFromLeft (4);
+    counterBox.setBounds (lines.removeFromLeft (190).reduced (0, 2));
+    counterAgain.setBounds (lines.removeFromLeft (28).reduced (0, 1));
+
+    area.removeFromTop (4);
+    const bool showPanel = checkToggle.getToggleState() && ! state.getProgression().empty();
+    voiceLeadingPanel.setVisible (showPanel);
+    if (showPanel)
+    {
+        voiceLeadingPanel.setBounds (area.removeFromBottom (juce::jlimit (70, 220, area.getHeight() / 3)));
+        area.removeFromBottom (4);
+    }
     viewport.setBounds (area);
     updateScoreSize();
 }

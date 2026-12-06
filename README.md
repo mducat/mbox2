@@ -17,7 +17,9 @@ mbox2/
 │   │   ├── PitchClass.h  # classes de hauteur sur N pas par octave, ensembles, cercle des quintes
 │   │   ├── Tuning.h      # tempéraments : N-TET, tables de cents, fréquences, noms de notes
 │   │   ├── Scale.h       # gammes et modes, degrés, quantification
-│   │   └── Chord.h       # qualités d'accords, reconnaissance d'accords
+│   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
+│   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
+│   │   └── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
 │   │   └── Transcription.h # analyse d'un enregistrement : tempo, accords, mélodie, basse, tonalité
@@ -110,6 +112,55 @@ est jouée à sa fréquence exacte dans le tempérament courant, N-TET compris.
 Ces notes passent par la même voie audio que le synthé du spectrogramme : elles
 sortent sur la sortie audio du plugin (indépendamment de la case « Audible »)
 et apparaissent dans le spectrogramme quand sa source est le synthé interne.
+
+### Basse et contrechant générés (onglet « Composition »)
+
+Les menus « Basse » et « Contrechant » écrivent une ligne de basse et/ou un
+contrechant sur la progression : une note par accord, en blanches ou en noires
+(walking bass). Chaque ligne a sa propre portée en couleur (contrechant au-dessus
+du grand système, basse en dessous), est jouée avec les accords par « Play » et
+est réécrite dès que les accords, la tonalité ou le tempérament changent ;
+« ↻ » propose une autre version. Le réglage est sauvegardé avec le projet.
+
+Les lignes suivent les règles de conduite des voix du contrepoint tonal
+(`mbox::theory::writeLine`, programmation dynamique sur les paires de notes) :
+note de l'accord sur le premier temps (la basse garde le renversement du
+voicing, le contrechant préfère tierces et septièmes), notes de passage et
+broderies amenées et quittées par degré conjoint, approches chromatiques en
+noires, pas de sauts augmentés ni de septième ni au-delà de l'octave, saut
+compensé, pas de quintes ni d'octaves parallèles avec les voix extrêmes (le
+contrechant est écrit contre la basse générée), mouvement contraire préféré,
+septième qui descend, sensible qui monte à la tonique, fin sur la fondamentale.
+Fonctionne dans tout N-TET.
+### Fautes de conduite des voix (onglet « Composition »)
+
+La case « Fautes » vérifie la conduite des voix de la progression, telle
+qu'elle est écrite sur la portée (avec « Conduite des voix », les voicings
+recalculés ; sinon ceux de la progression, dans le vrai tempérament). Les
+notes en cause sont entourées et reliées d'un accord à l'autre (rouge :
+faute, orange : avertissement) et un panneau sous la portée explique chaque
+cas : ce qui se passe, pourquoi c'est un problème et comment le corriger. Un
+clic sur une ligne sélectionne l'accord.
+
+| Règle | Gravité |
+| --- | --- |
+| Quintes / octaves (ou unissons) parallèles, entre toutes les paires de voix | faute |
+| Quintes / octaves par mouvement contraire | avertissement |
+| Quinte / octave directe (basse et soprano, soprano par saut) | avertissement |
+| Sensible de la dominante qui ne monte pas à la tonique (V, V7, vii°, dominantes secondaires, cadence rompue) | faute aux voix extrêmes, avertissement aux voix intérieures (permis si elle descend sur la quinte de I) |
+| Sensible doublée dans l'accord de dominante | faute |
+| Septième d'accord qui ne descend pas par degré conjoint | faute |
+| Chevauchement : une voix dépasse la note précédente de sa voisine | avertissement |
+| Plus d'une octave entre deux voix supérieures voisines | avertissement |
+| Saut de plus d'une octave, triton mélodique | avertissement |
+
+Les voix sont les notes de chaque accord de la plus grave à la plus aiguë
+(basse, ténor, alto, soprano à 4 voix). Quand deux accords n'ont pas le même
+nombre de notes, seules la basse et le soprano sont comparées. Comme un accord
+est un ensemble de notes, un croisement de voix apparaît comme un
+chevauchement. Les intervalles sont comptés dans le tempérament courant (la
+quinte vaut 11 pas en 19-TET, 18 en 31-TET). Le moteur est dans `core/`
+(`mbox::theory::checkVoiceLeading`) et testé.
 
 ### Espace des accords de 3 notes (onglet « Espace des accords 3D »)
 

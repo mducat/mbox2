@@ -19,6 +19,8 @@ namespace
         const juce::Colour ink        { 0xffe8eaf0 };
         const juce::Colour accent     { 0xff4fc3f7 };
         const juce::Colour secondary  { 0xffa0a6b4 };
+        const juce::Colour counterInk { 0xff81c784 }; // generated counter-melody
+        const juce::Colour bassInk    { 0xffffb74d }; // generated bass line
     } // namespace colours
 
     // Diatonic index (octave * 7 + letter) of the bottom line of each staff.
@@ -132,6 +134,25 @@ void ScoreComponent::setSelectedIndex (int index)
     }
 }
 
+void ScoreComponent::setIssueMarks (std::vector<IssueMark> marks)
+{
+    issueMarks = std::move (marks);
+    repaint();
+}
+
+std::vector<std::vector<int>> ScoreComponent::writtenNotes() const
+{
+    std::vector<std::vector<int>> result;
+    for (const auto& e : engraved)
+    {
+        auto& notes = result.emplace_back();
+        for (const auto* staff : { &e.bassNotes, &e.trebleNotes })
+            for (const auto& n : *staff)
+                notes.push_back (n.midi());
+    }
+    return result;
+}
+
 void ScoreComponent::rebuildFretboard()
 {
     fretboard = instrument::Fretboard::fromPreset (*tuningPreset, 22, input.divisions);
@@ -166,17 +187,29 @@ void ScoreComponent::rebuild()
     contentWidth = 0.0f;
     int elapsedBeats = 0;
 
-    for (const auto& item : input.chords)
+    for (std::size_t index = 0; index < input.chords.size(); ++index)
     {
+        const auto& item = input.chords[index];
         EngravedChord e;
         e.beats = juce::jlimit (1, 8, item.beats);
+        e.tones = theory::spellChord (item.chord, input.key);
+
+        // Generated lines: the notes of this slot, spelled like the chord.
+        int shortest = e.beats;
+        for (const auto& [line, out] : { std::pair { &input.counterLine, &e.counterNotes }, std::pair { &input.bassLine, &e.bassLineNotes } })
+            for (const auto& n : *line)
+                if (n.chordIndex == static_cast<int> (index))
+                {
+                    out->push_back ({ spellNote (n.midi, e.tones, input.key), n.beat, juce::jlimit (1, 8, n.beats), n.chordTone });
+                    shortest = juce::jmin (shortest, juce::jlimit (1, 8, n.beats));
+                }
+
         e.x = contentWidth;
-        e.width = slotWidthFor (e.beats);
+        // Room for every line note: about 3.2 staff spaces per note of the shortest value.
+        e.width = juce::jmax (slotWidthFor (e.beats), 6.0f + 3.2f * static_cast<float> (e.beats) / static_cast<float> (shortest));
         contentWidth += e.width;
         elapsedBeats += e.beats;
         e.barLineAfter = elapsedBeats % kBeatsPerBar == 0;
-
-        e.tones = theory::spellChord (item.chord, input.key);
 
         std::vector<theory::SpelledNote> notes;
         if (voiceLeading || item.notes.empty())
@@ -207,6 +240,26 @@ void ScoreComponent::rebuild()
     if (! engraved.empty())
         engraved.back().barLineAfter = true;
 
+    // A non-chord tone a semitone from the next note takes the neighbouring letter:
+    // C# up to D, Eb down to D (not Db, D#).
+    for (const bool counter : { true, false })
+    {
+        std::vector<EngravedLineNote*> line;
+        for (auto& e : engraved)
+            for (auto& n : counter ? e.counterNotes : e.bassLineNotes)
+                line.push_back (&n);
+        for (std::size_t i = 0; i + 1 < line.size(); ++i)
+        {
+            auto& note = line[i]->note;
+            const auto& target = line[i + 1]->note;
+            const int d = target.midi() - note.midi();
+            if (line[i]->chordTone || std::abs (d) != 1)
+                continue;
+            const auto letter = theory::letterAt (static_cast<int> (target.pitch.letter) + (d > 0 ? -1 : 1));
+            note = theory::SpelledNote::fromMidi (note.midi(), theory::SpelledPitchClass::withLetter (letter, theory::PitchClass::fromMidi (note.midi())));
+        }
+    }
+
     setSize (preferredWidth(), preferredHeight());
     repaint();
 }
@@ -217,9 +270,15 @@ ScoreComponent::Metrics ScoreComponent::metrics() const
 {
     Metrics m {};
     m.sp = staffSpace;
-    m.trebleTop = 6.0f * m.sp;
+    m.hasCounter = ! input.counterLine.empty();
+    m.hasBassLine = ! input.bassLine.empty();
+    m.systemTop = 6.0f * m.sp;
+    m.counterTop = m.systemTop;
+    m.trebleTop = m.hasCounter ? m.counterTop + 10.0f * m.sp : m.systemTop;
     m.bassTop = m.trebleTop + 10.0f * m.sp;
-    m.romanBaseline = m.bassTop + 7.0f * m.sp;
+    m.bassLineTop = m.bassTop + 10.0f * m.sp;
+    m.systemBottom = (m.hasBassLine ? m.bassLineTop : m.bassTop) + 4.0f * m.sp;
+    m.romanBaseline = m.systemBottom + (m.hasBassLine ? 4.5f : 3.0f) * m.sp;
     m.tabLineGap = 1.5f * m.sp;
     m.tabTop = m.romanBaseline + 2.5f * m.sp;
 
@@ -334,7 +393,7 @@ void ScoreComponent::drawKeySignature (juce::Graphics& g, const Metrics& m, floa
 }
 
 void ScoreComponent::drawNotes (juce::Graphics& g, const Metrics& m, float x, float staffBottom, int bottomLineIndex,
-                                const std::vector<theory::SpelledNote>& notes, int beats) const
+                                const std::vector<theory::SpelledNote>& notes, int beats, juce::Colour ink) const
 {
     if (notes.empty())
         return;
@@ -392,7 +451,7 @@ void ScoreComponent::drawNotes (juce::Graphics& g, const Metrics& m, float x, fl
     }
 
     // Noteheads
-    g.setColour (colours::ink);
+    g.setColour (ink);
     for (const auto& p : placed)
         font.draw (g, head, p.headX, yOf (p.step), m.sp);
 
@@ -533,6 +592,78 @@ void ScoreComponent::drawTablature (juce::Graphics& g, const Metrics& m) const
     }
 }
 
+void ScoreComponent::drawLine (juce::Graphics& g, const Metrics& m, const EngravedChord& e, bool counter) const
+{
+    const auto& notes = counter ? e.counterNotes : e.bassLineNotes;
+    const float staffBottom = (counter ? m.counterTop : m.bassLineTop) + 4.0f * m.sp;
+    const int bottomLine = counter ? kTrebleBottomLine : kBassBottomLine;
+
+    // Beat 0 lines up with the chord; the other notes share the rest of the slot.
+    const float firstX = m.slotX (e) + 4.0f * m.sp;
+    const float perBeat = (m.slotWidth (e) - 6.0f * m.sp) / static_cast<float> (e.beats);
+    for (const auto& n : notes)
+        drawNotes (g, m, firstX + static_cast<float> (n.beat) * perBeat, staffBottom, bottomLine, { n.note }, n.beats,
+                   counter ? colours::counterInk : colours::bassInk);
+}
+
+std::optional<juce::Point<float>> ScoreComponent::noteCentre (const Metrics& m, int chord, int voice) const
+{
+    if (! juce::isPositiveAndBelow (chord, static_cast<int> (engraved.size())) || voice < 0)
+        return std::nullopt;
+
+    const auto& e = engraved[static_cast<std::size_t> (chord)];
+    const auto bassCount = static_cast<int> (e.bassNotes.size());
+    const bool onBass = voice < bassCount;
+    const int index = onBass ? voice : voice - bassCount;
+    const auto& staff = onBass ? e.bassNotes : e.trebleNotes;
+    if (index >= static_cast<int> (staff.size()))
+        return std::nullopt;
+
+    const float staffBottom = (onBass ? m.bassTop : m.trebleTop) + 4.0f * m.sp;
+    const int step = staff[static_cast<std::size_t> (index)].diatonicIndex() - (onBass ? kBassBottomLine : kTrebleBottomLine);
+    const float headWidth = smufl::advanceOf (noteheadFor (e.beats)) * m.sp;
+    return juce::Point<float> (m.slotX (e) + 4.0f * m.sp + headWidth * 0.5f,
+                               staffBottom - static_cast<float> (step) * m.sp * 0.5f);
+}
+
+void ScoreComponent::drawIssueMarks (juce::Graphics& g, const Metrics& m) const
+{
+    // Emphasised marks last, on top.
+    for (const bool emphasisedPass : { false, true })
+        for (const auto& mark : issueMarks)
+        {
+            if (mark.emphasised != emphasisedPass)
+                continue;
+
+            const float radius = 0.95f * m.sp;
+            const float thickness = (mark.emphasised ? 0.26f : 0.16f) * m.sp;
+            const auto colour = mark.colour.withAlpha (mark.emphasised ? 1.0f : 0.8f);
+            g.setColour (colour);
+
+            for (const int voice : mark.voices)
+            {
+                const auto from = noteCentre (m, mark.chord, voice);
+                if (! from)
+                    continue;
+                g.drawEllipse (juce::Rectangle<float> (2.0f * radius, 1.6f * radius).withCentre (*from), thickness);
+
+                if (! mark.transition)
+                    continue;
+                const auto to = noteCentre (m, mark.chord + 1, voice);
+                if (! to)
+                    continue;
+                g.drawEllipse (juce::Rectangle<float> (2.0f * radius, 1.6f * radius).withCentre (*to), thickness);
+
+                // Join the two notes of the voice, from ring edge to ring edge.
+                const juce::Line<float> line (*from, *to);
+                const float length = line.getLength();
+                if (length > 2.0f * radius)
+                    g.drawLine (juce::Line<float> (line.getPointAlongLine (radius), line.getPointAlongLine (length - radius)),
+                                thickness * (mark.emphasised ? 1.0f : 0.8f));
+            }
+        }
+}
+
 void ScoreComponent::paint (juce::Graphics& g)
 {
     g.fillAll (colours::background);
@@ -542,19 +673,26 @@ void ScoreComponent::paint (juce::Graphics& g)
 
     const float trebleBottom = m.trebleTop + 4.0f * m.sp;
     const float bassBottom = m.bassTop + 4.0f * m.sp;
-    const float systemBottom = showTab ? m.tabTop + static_cast<float> (fretboard.numStrings() - 1) * m.tabLineGap : bassBottom;
+    const float counterBottom = m.counterTop + 4.0f * m.sp;
+    const float bassLineBottom = m.bassLineTop + 4.0f * m.sp;
+    const float systemBottom = showTab ? m.tabTop + static_cast<float> (fretboard.numStrings() - 1) * m.tabLineGap : m.systemBottom;
 
     drawStaffLines (g, m, m.trebleTop, 5, m.sp);
     drawStaffLines (g, m, m.bassTop, 5, m.sp);
+    if (m.hasCounter)
+        drawStaffLines (g, m, m.counterTop, 5, m.sp);
+    if (m.hasBassLine)
+        drawStaffLines (g, m, m.bassLineTop, 5, m.sp);
 
-    // Brace + systemic bar line + bar lines across the grand staff
+    // Brace on the grand staff; systemic bar line + bar lines across every staff
     g.setColour (colours::ink);
     const float braceScale = (bassBottom - m.trebleTop) / (4.0f * m.sp);
     font.draw (g, smufl::brace, m.staffLeft - 1.3f * m.sp, bassBottom, m.sp * braceScale);
 
     g.setColour (colours::lines);
     const float thin = juce::jmax (1.0f, 0.16f * m.sp);
-    g.fillRect (juce::Rectangle<float> (m.staffLeft, m.trebleTop, thin, bassBottom - m.trebleTop));
+    const float barTop = m.systemTop, barHeight = m.systemBottom - m.systemTop;
+    g.fillRect (juce::Rectangle<float> (m.staffLeft, barTop, thin, barHeight));
     for (std::size_t i = 0; i < engraved.size(); ++i)
     {
         if (! engraved[i].barLineAfter)
@@ -563,12 +701,12 @@ void ScoreComponent::paint (juce::Graphics& g)
         const bool last = i + 1 == engraved.size();
         if (last)
         {
-            g.fillRect (juce::Rectangle<float> (bx - 0.5f * m.sp, m.trebleTop, 0.5f * m.sp, bassBottom - m.trebleTop));
-            g.fillRect (juce::Rectangle<float> (bx - 0.9f * m.sp - thin, m.trebleTop, thin, bassBottom - m.trebleTop));
+            g.fillRect (juce::Rectangle<float> (bx - 0.5f * m.sp, barTop, 0.5f * m.sp, barHeight));
+            g.fillRect (juce::Rectangle<float> (bx - 0.9f * m.sp - thin, barTop, thin, barHeight));
         }
         else
         {
-            g.fillRect (juce::Rectangle<float> (bx - thin, m.trebleTop, thin, bassBottom - m.trebleTop));
+            g.fillRect (juce::Rectangle<float> (bx - thin, barTop, thin, barHeight));
         }
     }
 
@@ -578,6 +716,18 @@ void ScoreComponent::paint (juce::Graphics& g)
     font.draw (g, smufl::fClef, m.clefX, bassBottom - 3.0f * m.sp, m.sp);   // on the F line
     drawKeySignature (g, m, trebleBottom, 0);
     drawKeySignature (g, m, bassBottom, -2);
+    if (m.hasCounter)
+    {
+        g.setColour (colours::counterInk);
+        font.draw (g, smufl::gClef, m.clefX, counterBottom - 1.0f * m.sp, m.sp);
+        drawKeySignature (g, m, counterBottom, 0);
+    }
+    if (m.hasBassLine)
+    {
+        g.setColour (colours::bassInk);
+        font.draw (g, smufl::fClef, m.clefX, bassLineBottom - 3.0f * m.sp, m.sp);
+        drawKeySignature (g, m, bassLineBottom, -2);
+    }
 
     // Chords
     for (std::size_t i = 0; i < engraved.size(); ++i)
@@ -586,8 +736,10 @@ void ScoreComponent::paint (juce::Graphics& g)
         const float barX = m.slotX (e);
         const float noteX = barX + 4.0f * m.sp;
 
-        drawNotes (g, m, noteX, trebleBottom, kTrebleBottomLine, e.trebleNotes, e.beats);
-        drawNotes (g, m, noteX, bassBottom, kBassBottomLine, e.bassNotes, e.beats);
+        drawNotes (g, m, noteX, trebleBottom, kTrebleBottomLine, e.trebleNotes, e.beats, colours::ink);
+        drawNotes (g, m, noteX, bassBottom, kBassBottomLine, e.bassNotes, e.beats, colours::ink);
+        drawLine (g, m, e, true);
+        drawLine (g, m, e, false);
 
         const auto labelBox = [&] (float baseline, float size)
         {
@@ -596,12 +748,14 @@ void ScoreComponent::paint (juce::Graphics& g)
 
         g.setColour (colours::accent);
         g.setFont (juce::FontOptions (1.7f * m.sp, juce::Font::bold));
-        g.drawText (e.symbol, labelBox (m.trebleTop - 3.2f * m.sp, 1.7f * m.sp), juce::Justification::centred, false);
+        g.drawText (e.symbol, labelBox (m.systemTop - 3.2f * m.sp, 1.7f * m.sp), juce::Justification::centred, false);
 
         g.setColour (colours::secondary);
         g.setFont (juce::FontOptions (1.6f * m.sp, juce::Font::italic));
         g.drawText (e.roman, labelBox (m.romanBaseline, 1.6f * m.sp), juce::Justification::centred, false);
     }
+
+    drawIssueMarks (g, m);
 
     if (showTab)
         drawTablature (g, m);
@@ -614,8 +768,8 @@ void ScoreComponent::paint (juce::Graphics& g)
         const auto& e = engraved[static_cast<std::size_t> (bar)];
         const float bx = m.slotX (e);
         g.setColour (colours::accent.withAlpha (alpha));
-        g.fillRoundedRectangle (juce::Rectangle<float> (bx + 0.2f * m.sp, m.trebleTop - 4.5f * m.sp,
-                                                        m.slotWidth (e) - 0.4f * m.sp, systemBottom - m.trebleTop + 5.5f * m.sp),
+        g.fillRoundedRectangle (juce::Rectangle<float> (bx + 0.2f * m.sp, m.systemTop - 4.5f * m.sp,
+                                                        m.slotWidth (e) - 0.4f * m.sp, systemBottom - m.systemTop + 5.5f * m.sp),
                                 0.6f * m.sp);
     }
 }

@@ -34,6 +34,21 @@ struct ProgressionChord
 };
 
 /**
+    Settings of a line generated over the progression by the composition
+    widget (a bass line or a counter-melody, see theory::writeLine). Only the
+    settings are stored: the notes are rewritten whenever the progression,
+    the key or the tuning change, so the line always fits the chords.
+*/
+struct GeneratedLineSettings
+{
+    bool enabled = false;
+    theory::LineRhythm rhythm = theory::LineRhythm::perChord;
+    int variant = 0; // 0 = the best line, others = alternatives
+
+    friend bool operator== (const GeneratedLineSettings&, const GeneratedLineSettings&) = default;
+};
+
+/**
     State shared by every widget of the editor. It lives in the processor (so
     it survives closing the editor and is saved with the project) and is only
     touched from the message thread.
@@ -60,6 +75,7 @@ public:
         selectionChanged   = 1 << 3,  // selected progression index
         activeNotesChanged = 1 << 4,  // held or manual notes
         notationChanged    = 1 << 5,  // note naming (C D E / Do Re Mi): every label must be rebuilt
+        linesChanged       = 1 << 6,  // generated bass line / counter-melody settings
         allChanged         = 0xff
     };
 
@@ -110,6 +126,13 @@ public:
     void setSelectedChordIndex (int index);
     const ProgressionChord* getSelectedChord() const noexcept;
 
+    // -- Generated lines -------------------------------------------------------
+
+    const GeneratedLineSettings& getBassLine() const noexcept    { return bassLine; }
+    const GeneratedLineSettings& getCounterLine() const noexcept { return counterLine; }
+    void setBassLine (GeneratedLineSettings settings);
+    void setCounterLine (GeneratedLineSettings settings);
+
     // -- Note naming -----------------------------------------------------------
 
     /** English (C D E...) or solfege (Do Re Mi...) names, used by every widget (process-wide, see theory::NoteNaming). */
@@ -155,6 +178,7 @@ private:
     theory::Scale key;
     std::vector<ProgressionChord> progression;
     int selectedIndex = -1;
+    GeneratedLineSettings bassLine, counterLine;
     std::vector<int> heldNotes, manualNotes;
 
     juce::ListenerList<Listener> listeners;
