@@ -35,6 +35,9 @@ public:
 
     void refresh();
 
+    /** Hides the "Prochain accord" title (when the owner names the panel itself). */
+    void setTitleVisible (bool shouldShow) { titleVisible = shouldShow; repaint(); }
+
     /** Called before a preview is played (e.g. to stop the progression playback). */
     std::function<void()> onWillPlay;
 
@@ -74,6 +77,7 @@ private:
     juce::String contextText;
     std::vector<Card> cards;
     int hovered = -1, heard = -1;
+    bool titleVisible = true;
 
     juce::Viewport viewport;
     Cards cardsView { *this };

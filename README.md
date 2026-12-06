@@ -82,6 +82,38 @@ entendre l'accord courant puis la suggestion, « + » ou un double-clic
 l'insère avec une conduite des voix proche du précédent et la sélectionne,
 pour enchaîner les suggestions.
 
+### Réharmoniser (onglet « Composition »)
+
+Sous la portée, le bouton « Réharmoniser » remplace les suggestions du
+prochain accord par des réharmonisations de l'accord sélectionné. Chaque
+proposition remplace l'accord, parfois avec ses voisins, par d'autres accords
+qui durent exactement le même nombre de temps
+(`mbox::theory::suggestReharmonizations`, `core/include/mbox/theory/Substitutions.h`) :
+
+- **dominantes** : substitution tritonique (G7 → Db7), dominante *backdoor*
+  (iv7 – bVII7 → I), cadence éolienne (bVI – bVII → I), bVII mixolydien ;
+- **préparations** de l'accord suivant : dominante secondaire, ii – V (et
+  ii – subV7, ii relatif devant une dominante), cycle des dominantes
+  (E7 – A7 – D7 – G7), changements de Coltrane (Eb7 – Abmaj7 – B7 – Emaj7 – G7) ;
+- **passages** : diminué de passage (C – C#°7 – Dm), diminué de sensible,
+  diminué à note commune et broderie diminuée, *line cliché*
+  (Am – Am(maj7) – Am7 – Am6, ou montant sur un accord majeur), pédales de
+  tonique et de dominante ;
+- **couleurs** : substitution diatonique de même fonction (I / vi / iii,
+  IV / ii, V / vii°), emprunts au mode homonyme (iv, bVI, iiø7...),
+  médiantes chromatiques, sixte napolitaine et sixtes augmentées à la place
+  d'une pré-dominante.
+
+Quand une mélodie est écrite à la main, chaque proposition est vérifiée
+contre elle (notes de l'accord et tensions disponibles, temps forts d'abord) :
+ce qui frotte plus que l'original est écarté, le reste est classé avec, et la
+carte affiche la part de la mélodie tenue (♪ %). Un clic sur une carte joue
+le passage **avant puis après** (avec l'accord qui précède, celui qui suit et
+la mélodie) ; « Avant » et « Après » jouent une seule version ; « + » ou un
+double-clic remplace les accords dans la progression, avec une conduite des
+voix proche : les notes écrites à la main restent à leur place dans le temps
+et passent à l'accord qui sonne sous elles.
+
 ### Widget « Piano / guitare »
 
 Affiche les notes actives sur un clavier et un manche, nomme l'accord et montre
