@@ -21,7 +21,13 @@ namespace
         const juce::Colour secondary  { 0xffa0a6b4 };
         const juce::Colour counterInk { 0xff81c784 }; // generated counter-melody
         const juce::Colour bassInk    { 0xffffb74d }; // generated bass line
+        const juce::Colour ursatz     { 0xffce93d8 }; // Schenkerian reduction: Urlinie and Bassbrechung
+        const juce::Colour zug        { 0xff80cbc4 }; // linear progressions
     } // namespace colours
+
+    // Room made above and under the system for the beams of a Schenkerian reduction, in staff spaces.
+    constexpr float kReductionAbove = 5.0f;
+    constexpr float kReductionBelow = 4.0f;
 
     // Diatonic index (octave * 7 + letter) of the bottom line of each staff.
     constexpr int kTrebleBottomLine = 4 * 7 + 2; // E4
@@ -146,6 +152,15 @@ void ScoreComponent::setSelectedIndex (int index)
         selectedBar = index;
         repaint();
     }
+}
+
+void ScoreComponent::setReduction (std::optional<Reduction> newReduction)
+{
+    const bool sizeChanges = newReduction.has_value() != reduction.has_value();
+    reduction = std::move (newReduction);
+    if (sizeChanges)
+        setSize (preferredWidth(), preferredHeight());
+    repaint();
 }
 
 void ScoreComponent::setIssueMarks (std::vector<IssueMark> marks)
@@ -311,12 +326,14 @@ ScoreComponent::Metrics ScoreComponent::metrics() const
     m.hasCounter = input.counterStaff || ! input.counterLine.empty();
     m.hasBassLine = input.bassLineStaff || ! input.bassLine.empty();
     m.systemTop = 6.0f * m.sp;
-    m.counterTop = m.systemTop;
-    m.trebleTop = m.hasCounter ? m.counterTop + 10.0f * m.sp : m.systemTop;
+    const float above = reduction ? kReductionAbove * m.sp : 0.0f;
+    const float below = reduction ? kReductionBelow * m.sp : 0.0f;
+    m.counterTop = m.systemTop + above;
+    m.trebleTop = m.hasCounter ? m.counterTop + 10.0f * m.sp : m.systemTop + above;
     m.bassTop = m.trebleTop + 10.0f * m.sp;
     m.bassLineTop = m.bassTop + 10.0f * m.sp;
     m.systemBottom = (m.hasBassLine ? m.bassLineTop : m.bassTop) + 4.0f * m.sp;
-    m.romanBaseline = m.systemBottom + (m.hasBassLine ? 4.5f : 3.0f) * m.sp;
+    m.romanBaseline = m.systemBottom + (m.hasBassLine ? 4.5f : 3.0f) * m.sp + below;
     m.noteBaseline = m.romanBaseline + 1.7f * m.sp;
     m.bracketTop = m.noteBaseline + 0.9f * m.sp;
     m.bracketRowHeight = 2.3f * m.sp;
@@ -776,7 +793,8 @@ void ScoreComponent::drawLine (juce::Graphics& g, const Metrics& m, const Engrav
             g.setColour (colours::accent.withAlpha (0.42f));
             g.fillEllipse (juce::Rectangle<float> (w + 1.1f * m.sp, 1.9f * m.sp).withCentre ({ x + 0.5f * w, y }));
         }
-        drawNotes (g, m, x, staffBottom, bottomLine, { note }, n.length, selected ? ink.brighter (0.4f) : ink);
+        const float alpha = reductionAlpha ({ counter ? NoteRef::Part::melody : NoteRef::Part::bassLine, 0, n.inputIndex });
+        drawNotes (g, m, x, staffBottom, bottomLine, { note }, n.length, (selected ? ink.brighter (0.4f) : ink).withMultipliedAlpha (alpha));
     }
 }
 
@@ -982,6 +1000,138 @@ void ScoreComponent::drawIssueMarks (juce::Graphics& g, const Metrics& m) const
         }
 }
 
+float ScoreComponent::reductionAlpha (const NoteRef& ref) const
+{
+    if (! reduction)
+        return 1.0f;
+    for (const auto& n : reduction->notes)
+        if (n.note.part == ref.part && n.note.index == ref.index && (ref.part != NoteRef::Part::chord || n.note.chord == ref.chord))
+            return n.level > reduction->shownLevel ? 0.22f : 1.0f;
+    return 1.0f;
+}
+
+void ScoreComponent::drawReduction (juce::Graphics& g, const Metrics& m) const
+{
+    if (! reduction)
+        return;
+    const auto& r = *reduction;
+    const float thin = juce::jmax (1.0f, 0.13f * m.sp);
+    const float headWidth = smufl::advanceOf (smufl::noteheadBlack) * m.sp;
+
+    // Chord notes faded by the level (the line notes are drawn faded already): a veil over the notehead.
+    for (const auto& n : r.notes)
+        if (n.note.part == NoteRef::Part::chord && n.level > r.shownLevel)
+            if (const auto c = noteCentre (m, n.note))
+            {
+                g.setColour (colours::background.withAlpha (0.7f));
+                g.fillEllipse (juce::Rectangle<float> (headWidth * 1.3f, 1.3f * m.sp).withCentre (*c));
+            }
+
+    // Ornament labels under their note.
+    g.setFont (juce::FontOptions (1.35f * m.sp, juce::Font::italic));
+    for (const auto& n : r.notes)
+    {
+        if (n.label.isEmpty())
+            continue;
+        if (const auto c = noteCentre (m, n.note))
+        {
+            g.setColour (colours::secondary.withMultipliedAlpha (n.level > r.shownLevel ? 0.35f : 1.0f));
+            g.drawText (n.label, juce::Rectangle<float> (c->x - 2.0f * m.sp, c->y + 0.9f * m.sp, 4.0f * m.sp, 1.6f * m.sp),
+                        juce::Justification::centred, false);
+        }
+    }
+
+    // Linear progressions and the initial ascent: slurs under the notes.
+    for (const auto& arc : r.arcs)
+    {
+        const auto a = noteCentre (m, arc.from), b = noteCentre (m, arc.to);
+        if (! a || ! b)
+            continue;
+        const float y = juce::jmax (a->y, b->y) + 2.8f * m.sp;
+        juce::Path slur;
+        slur.startNewSubPath (a->x, a->y + 1.0f * m.sp);
+        slur.cubicTo (a->x + 0.25f * (b->x - a->x), y + 0.8f * m.sp, b->x - 0.25f * (b->x - a->x), y + 0.8f * m.sp, b->x, b->y + 1.0f * m.sp);
+        g.setColour (colours::zug.withAlpha (0.9f));
+        g.strokePath (slur, juce::PathStrokeType (thin * 1.2f));
+        g.setFont (juce::FontOptions (1.3f * m.sp, juce::Font::italic));
+        g.drawText (arc.label, juce::Rectangle<float> (a->x, y + 0.7f * m.sp, b->x - a->x, 1.4f * m.sp).expanded (2.0f * m.sp, 0.0f),
+                    juce::Justification::centred, false);
+    }
+
+    // Beams: stems from every note to one beam, above (Urlinie) or under (Bassbrechung) the notes.
+    const auto drawBeam = [&] (const std::vector<NoteRef>& refs, const std::vector<juce::String>& labels, bool up)
+    {
+        std::vector<juce::Point<float>> heads;
+        std::vector<juce::String> headLabels;
+        for (std::size_t i = 0; i < refs.size(); ++i)
+            if (const auto c = noteCentre (m, refs[i]))
+            {
+                heads.push_back (*c);
+                headLabels.push_back (i < labels.size() ? labels[i] : juce::String());
+            }
+        if (heads.empty())
+            return;
+
+        float beamY = up ? std::numeric_limits<float>::max() : 0.0f;
+        for (const auto& h : heads)
+            beamY = up ? juce::jmin (beamY, h.y - 3.5f * m.sp) : juce::jmax (beamY, h.y + 3.5f * m.sp);
+        beamY = up ? juce::jmin (beamY, (m.hasCounter ? m.counterTop : m.trebleTop) - 1.5f * m.sp)
+                   : juce::jmax (beamY, m.systemBottom + 1.5f * m.sp);
+
+        g.setColour (colours::ursatz);
+        const float stemThickness = juce::jmax (1.2f, 0.16f * m.sp);
+        const float beamThickness = 0.5f * m.sp;
+        for (const auto& h : heads)
+        {
+            // Stem on the right of an up note, on the left of a down one; the notehead circled.
+            const float x = up ? h.x + 0.5f * headWidth : h.x - 0.5f * headWidth;
+            g.drawEllipse (juce::Rectangle<float> (headWidth * 1.5f, 1.4f * m.sp).withCentre (h), stemThickness);
+            g.fillRect (juce::Rectangle<float> (x - 0.5f * stemThickness, juce::jmin (h.y, beamY), stemThickness, std::abs (beamY - h.y)));
+        }
+        if (heads.size() > 1)
+        {
+            const float x1 = heads.front().x + (up ? 0.5f : -0.5f) * headWidth;
+            const float x2 = heads.back().x + (up ? 0.5f : -0.5f) * headWidth;
+            g.fillRect (juce::Rectangle<float> (x1, up ? beamY : beamY - beamThickness, x2 - x1 + stemThickness * 0.5f, beamThickness));
+        }
+
+        // Labels: degrees with a caret over the beam, numerals under it.
+        for (std::size_t i = 0; i < heads.size(); ++i)
+        {
+            if (headLabels[i].isEmpty())
+                continue;
+            const float x = heads[i].x + (up ? 0.5f : -0.5f) * headWidth;
+            if (up)
+            {
+                const auto box = juce::Rectangle<float> (x - 1.5f * m.sp, beamY - 2.3f * m.sp, 3.0f * m.sp, 1.8f * m.sp);
+                g.setFont (juce::FontOptions (1.8f * m.sp, juce::Font::bold));
+                g.drawText (headLabels[i], box, juce::Justification::centred, false);
+                juce::Path caret;
+                caret.startNewSubPath (x - 0.45f * m.sp, box.getY() + 0.05f * m.sp);
+                caret.lineTo (x, box.getY() - 0.45f * m.sp);
+                caret.lineTo (x + 0.45f * m.sp, box.getY() + 0.05f * m.sp);
+                g.strokePath (caret, juce::PathStrokeType (stemThickness));
+            }
+            else
+            {
+                g.setFont (juce::FontOptions (1.8f * m.sp, juce::Font::bold));
+                g.drawText (headLabels[i], juce::Rectangle<float> (x - 2.0f * m.sp, beamY + 0.3f * m.sp, 4.0f * m.sp, 2.0f * m.sp),
+                            juce::Justification::centred, false);
+            }
+        }
+
+        // An interruption: "||" after the last note of the line.
+        if (up && r.interrupted)
+        {
+            const float x = heads.back().x + 1.6f * m.sp;
+            for (const float dx : { 0.0f, 0.45f * m.sp })
+                g.fillRect (juce::Rectangle<float> (x + dx, beamY - 0.4f * m.sp, stemThickness, 1.6f * m.sp));
+        }
+    };
+    drawBeam (r.upperBeam, r.upperLabels, true);
+    drawBeam (r.lowerBeam, r.lowerLabels, false);
+}
+
 void ScoreComponent::paint (juce::Graphics& g)
 {
     g.fillAll (colours::background);
@@ -1009,7 +1159,7 @@ void ScoreComponent::paint (juce::Graphics& g)
 
     g.setColour (colours::lines);
     const float thin = juce::jmax (1.0f, 0.16f * m.sp);
-    const float barTop = m.systemTop, barHeight = m.systemBottom - m.systemTop;
+    const float barTop = m.counterTop, barHeight = m.systemBottom - barTop;
     g.fillRect (juce::Rectangle<float> (m.staffLeft, barTop, thin, barHeight));
     for (std::size_t i = 0; i < engraved.size(); ++i)
     {
@@ -1054,8 +1204,10 @@ void ScoreComponent::paint (juce::Graphics& g)
         const float barX = m.slotX (e);
         const float noteX = barX + 4.0f * m.sp;
 
-        drawNotes (g, m, noteX, trebleBottom, kTrebleBottomLine, e.trebleNotes, e.beats * kTicksPerBeat, colours::ink);
-        drawNotes (g, m, noteX, bassBottom, kBassBottomLine, e.bassNotes, e.beats * kTicksPerBeat, colours::ink);
+        // Reading a reduction of the melody layer by layer, the chords step back.
+        const auto chordInk = reduction && reduction->shownLevel < 2 && m.hasCounter ? colours::ink.withAlpha (0.4f) : colours::ink;
+        drawNotes (g, m, noteX, trebleBottom, kTrebleBottomLine, e.trebleNotes, e.beats * kTicksPerBeat, chordInk);
+        drawNotes (g, m, noteX, bassBottom, kBassBottomLine, e.bassNotes, e.beats * kTicksPerBeat, chordInk);
         if (m.hasCounter)
         {
             drawRests (g, m, e, true);
@@ -1092,6 +1244,7 @@ void ScoreComponent::paint (juce::Graphics& g)
 
     if (input.analysis)
         drawBrackets (g, m);
+    drawReduction (g, m);
     drawIssueMarks (g, m);
     drawLineGhost (g, m);
 

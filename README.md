@@ -21,6 +21,7 @@ mbox2/
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
+│   │   ├── Schenker.h    # analyse schenkérienne simplifiée (Urlinie, Bassbrechung, niveaux de réduction)
 │   │   └── NeoRiemannian.h # transformations P, L, R (et N, S, H), chemins, Tonnetz
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
@@ -228,6 +229,38 @@ compensé, pas de quintes ni d'octaves parallèles avec les voix extrêmes (le
 contrechant est écrit contre la basse générée), mouvement contraire préféré,
 septième qui descend, sensible qui monte à la tonique, fin sur la fondamentale.
 Fonctionne dans tout N-TET.
+
+### Analyse schenkérienne (onglet « Composition »)
+
+Le menu « Schenker » lit la mélodie (écrite à la main ou générée ; sans
+mélodie, la voix supérieure des accords) comme le ferait une analyse
+schenkérienne simplifiée, et l'affiche sur la portée :
+
+- **ligne fondamentale (Urlinie)** : la descente par degrés conjoints de la
+  note de tête (Kopfton ^3, ^5 ou ^8) jusqu'à la tonique, notes cerclées en
+  violet, hampes reliées par une barre et degrés (^3 ^2 ^1) au-dessus. Elle
+  est choisie par programmation dynamique : notes de l'accord, temps forts,
+  durée, ^2 sur la dominante, ^1 sur la tonique finale, même registre. Une
+  pièce qui s'arrête sur la dominante donne une **interruption** (3-2 ||) ;
+- **arpègement de la basse (Bassbrechung)** : I - V - I sous la basse (la
+  ligne de basse si elle existe), avec la prédominante (IV, ii) au plan moyen ;
+- **plan moyen** : une note structurelle par harmonie (par demi-mesure pour
+  les accords longs), la **montée initiale** (Anstieg) vers la note de tête et
+  les **progressions linéaires** (Terzzug, Quartzug, Quintzug...) en liaisons ;
+- **premier plan** : chaque ornement est nommé sous sa note — note de passage
+  (np), broderie (br), appoggiature (app), retard (ret), anticipation (ant),
+  échappée (éch), arpègement (arp), répétition (rép) — et rattaché à la note
+  structurelle qu'il prolonge.
+
+« Premier plan », « Plan moyen » et « Arrière-plan » estompent les notes des
+niveaux inférieurs, pour lire la réduction couche par couche (les accords
+s'effacent aussi derrière la mélodie). Un panneau sous la portée explique la
+structure trouvée (complète ou non, et pourquoi) ; un clic sur une ligne
+sélectionne l'accord. Les intervalles sont jugés en cents, donc l'analyse
+marche dans tout N-TET ; la ligne fondamentale demande une gamme à 7 degrés.
+C'est une lecture mécanique, pas celle d'un analyste : elle propose une
+réduction plausible, à discuter. Le moteur est dans `core/`
+(`mbox::theory::analyseSchenker`, `Schenker.h`) et testé.
 
 ### Fautes de conduite des voix (onglet « Composition »)
 

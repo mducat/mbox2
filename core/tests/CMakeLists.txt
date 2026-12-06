@@ -29,6 +29,7 @@ add_executable(mbox_theory_tests
     VoicingTests.cpp
     LineWriterTests.cpp
     VoiceLeadingCheckTests.cpp
+    SchenkerTests.cpp
     InstrumentTests.cpp
     NeoRiemannianTests.cpp
     TrichordSpaceTests.cpp
