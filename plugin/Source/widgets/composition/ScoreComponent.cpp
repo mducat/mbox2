@@ -2,6 +2,7 @@
 
 #include "SmuflGlyphs.h"
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -372,10 +373,19 @@ int ScoreComponent::barAt (juce::Point<float> p) const
 
 void ScoreComponent::setSelectedLineNote (bool bass, int index)
 {
-    if (bass == selectedLineBass && index == selectedLineIndex)
+    setSelectedLineRange (bass, index, index, index);
+}
+
+void ScoreComponent::setSelectedLineRange (bool bass, int index, int first, int last)
+{
+    if (index < 0)
+        first = last = -1;
+    if (bass == selectedLineBass && index == selectedLineIndex && first == selectedLineFirst && last == selectedLineLast)
         return;
     selectedLineBass = bass;
     selectedLineIndex = index;
+    selectedLineFirst = std::min (first, last);
+    selectedLineLast = std::max (first, last);
     repaint();
 }
 
@@ -440,6 +450,11 @@ void ScoreComponent::mouseDown (const juce::MouseEvent& e)
         {
             if (onLineMenuRequested)
                 onLineMenuRequested (hit->bass, hit->noteIndex, hit->chord, hit->tick);
+            return;
+        }
+        if (hit->noteIndex >= 0 && e.mods.isShiftDown() && onLineNoteShiftClicked)
+        {
+            onLineNoteShiftClicked (hit->bass, hit->noteIndex);
             return;
         }
         if (hit->noteIndex >= 0)
@@ -784,7 +799,8 @@ void ScoreComponent::drawLine (juce::Graphics& g, const Metrics& m, const Engrav
                                                  theory::SpelledPitchClass::withLetter (theory::letterAt (drag->diatonic),
                                                                                          theory::PitchClass::fromMidi (midiForDiatonic (drag->diatonic))));
         const float x = lineTickX (m, e, n.start);
-        const bool selected = selectedLineBass == ! counter && selectedLineIndex == n.inputIndex;
+        const bool selected = selectedLineBass == ! counter && selectedLineIndex >= 0
+                              && n.inputIndex >= selectedLineFirst && n.inputIndex <= selectedLineLast;
         if (selected)
         {
             // A soft halo behind the selected note.

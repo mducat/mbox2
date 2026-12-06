@@ -151,6 +151,15 @@ public:
     /** Selected note of a line (drawn highlighted), index -1 for none. */
     void setSelectedLineNote (bool bass, int index);
 
+    /**
+        Selected notes `first` to `last` of a line (a motif), `index` being the
+        one the keys go to; index -1 for none.
+    */
+    void setSelectedLineRange (bool bass, int index, int first, int last);
+
+    /** Shift + click on a note of a line: extend the selection to it (instead of onLineNoteClicked). */
+    std::function<void (bool bass, int index)> onLineNoteShiftClicked;
+
     void paint (juce::Graphics&) override;
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override;
@@ -242,6 +251,7 @@ private:
     std::optional<LineHit> ghost;                 // empty place of a line staff under the mouse
     bool selectedLineBass = false;
     int selectedLineIndex = -1;
+    int selectedLineFirst = -1, selectedLineLast = -1; // a selected motif (several notes)
     struct LineDrag { bool bass; int index; int startDiatonic; int diatonic; float startY; };
     std::optional<LineDrag> drag;
 };

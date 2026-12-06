@@ -2,6 +2,7 @@
 
 #include "SoundSupport.h"
 #include "Widget.h"
+#include "composition/MotifVariationsPanel.h"
 #include "composition/NextChordPanel.h"
 #include "composition/SchenkerPanel.h"
 #include "composition/ScoreComponent.h"
@@ -64,6 +65,12 @@ namespace mbox
     "Harmoniser…" sends the melody to the Harmonisation tab, whose
     harmonisations come back here (with the melody) when inserted.
 
+    Shift + click (or Shift + arrows) on the notes of a line selects a motif:
+    the arrows then move the whole motif, Suppr deletes it, and "Variations
+    du motif" (composition::MotifVariationsPanel, in place of "Prochain
+    accord") offers its inversion, retrograde, augmentation, sequences...
+    to hear and to write in place of the motif or after it.
+
     "Schenker" shows a simplified Schenkerian reduction of the melody (or,
     without one, of the top voice of the chords), theory::analyseSchenker:
     the Urlinie beamed above the staff with its degrees (^3 ^2 ^1), the
@@ -111,6 +118,14 @@ private:
     void showLineMenu (bool bass, int index, int chord, int tick);
     void selectLineNote (bool bass, int index, bool play);
     void clearLineSelection();
+    void extendLineSelection (bool bass, int index);
+    std::pair<int, int> selectedLineRange() const; // first, last; -1, -1 for none
+    void updateMotifPanel();
+    std::vector<int> chordStartTicks() const;
+    theory::Motif lineMotif (bool bass, int first, int last) const; // absolute ticks
+    void playMotif (const theory::Motif&, bool withChords);
+    void writeVariation (const theory::Motif&, composition::MotifVariationsPanel::Placement);
+    void moveSelectedMotif (int direction, const juce::ModifierKeys&);
     void playLineNote (int note);
     int noteFrom12 (int midi12) const;
     int scaleStep (int note, int direction) const;
@@ -158,6 +173,7 @@ private:
     std::vector<ShownLineNote> bassLine, counterLine; // shown on the staves (generated or written), current tuning
     bool selectedLineBass = false;
     int selectedLineIndex = -1; // into bassLine / counterLine
+    int lineAnchor = -1;        // other end of a selected motif (Shift + click), into the same line
 
     juce::TextButton previousVoicing { juce::String::fromUTF8 ("\xe2\x80\xb9") }, nextVoicing { juce::String::fromUTF8 ("\xe2\x80\xba") };
     bool playing = false;
@@ -167,6 +183,7 @@ private:
     juce::Viewport viewport;
     composition::ScoreComponent score;
     composition::NextChordPanel suggestions { state };
+    composition::MotifVariationsPanel motifPanel { state };
 
     juce::Label reductionLabel;
     juce::ComboBox reductionBox;
