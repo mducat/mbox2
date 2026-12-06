@@ -115,6 +115,37 @@ Ces notes passent par la même voie audio que le synthé du spectrogramme : elle
 sortent sur la sortie audio du plugin (indépendamment de la case « Audible »)
 et apparaissent dans le spectrogramme quand sa source est le synthé interne.
 
+### Modes et gammes (onglet « Modes et gammes »)
+
+Explore les gammes et leurs modes, et fixe la tonalité de tout l'éditeur.
+
+- **Catalogue** (`core/include/mbox/theory/Scale.h`) : 54 gammes en 9 familles —
+  modes du majeur, du mineur mélodique et du mineur harmonique, autres gammes à
+  7 notes (majeur harmonique, double harmonique, hongroise...), pentatoniques et
+  blues, gammes symétriques (par tons, diminuées, augmentée), maqamat en quarts
+  de ton (rast, bayati, saba, sikah), gammes propres au **19-TET** (mésotonique
+  12 notes, kleismique, sensi, négri, sémaphore, magique, godzilla) et au
+  **31-TET** (mohajira / diatonique neutre, orwell, miracle, harmoniques 8 à 15,
+  mineur septimal). Une gamme n'est proposée que dans les tempéraments où elle
+  sonne comme prévu (`scales::usableIn` : degrés distincts, moins de 18 cents
+  d'écart) ; les gammes 12-TET restent proposées partout. Chaque mode sans nom
+  d'une gamme existe aussi (`scales::modeOf`, « Kleismique [7], mode 3 ») et se
+  sauvegarde avec le projet.
+- **Analyse** (`core/include/mbox/theory/Modes.h`) : noms de notes lus sur la
+  chaîne de quintes du tempérament (do# et réb distincts en 19-TET, demi-dièses
+  du 31-TET), degrés (`b3`, `#4`, `½b3` pour une tierce neutre), structure en pas
+  et en cents, notes caractéristiques d'un mode par rapport au majeur / mineur
+  naturel, gamme parente (« Mode II de do majeur »), modes sur la même tonique
+  classés du plus lumineux au plus sombre, triades et septièmes sur chaque degré.
+- **Widget** : liste des gammes à gauche (clic = tonalité), cercle des N pas de
+  l'octave avec la gamme en polygone (clic sur une note = l'écouter), modes en
+  pastilles (clic = passer à ce mode), accords des degrés (clic = écouter et
+  ajouter à la progression), bouton « Écouter la gamme ».
+- **Ailleurs** : le piano et le manche montrent les notes de la gamme en vert
+  (tonique cerclée, case « Gamme ») ; la carte tonale marque d'un point vert les
+  accords qui appartiennent au mode choisi (dorien, lydien...) ; le sélecteur de
+  gamme de l'en-tête est groupé par famille et filtré selon le tempérament.
+
 ### Harmonisation d'une mélodie (onglet « Harmonisation »)
 
 On écrit une mélodie et l'onglet propose plusieurs harmonisations dans la
@@ -151,6 +182,7 @@ La mélodie est sauvegardée avec le projet. Le moteur est dans `core/`
 (`mbox::theory::harmonizeMelody`, `Reharmonization.h`) et testé ; il marche
 dans tous les tempéraments (la mélodie est lue au plus proche en 12-TET pour
 l'harmonie fonctionnelle, les accords sont réalisés en N-TET).
+
 ### Basse et contrechant générés (onglet « Composition »)
 
 Les menus « Basse » et « Contrechant » écrivent une ligne de basse et/ou un

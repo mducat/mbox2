@@ -19,6 +19,7 @@ namespace instrument_ui
     inline const juce::Colour accent     { 0xff4fc3f7 }; // notes switched on by hand
     inline const juce::Colour held       { 0xffffb74d }; // notes coming in through MIDI
     inline const juce::Colour root       { 0xffef5350 }; // chord root
+    inline const juce::Colour scale      { 0xff81c784 }; // notes of the current key / mode
 
     /**
         Everything a view draws. Pitches are N-TET steps (MIDI notes in 12-TET),
@@ -31,6 +32,8 @@ namespace instrument_ui
         std::set<int> held;            // coming in through MIDI
         std::set<int> classes;         // pitch classes of everything that sounds
         int rootClass = -1;            // root of the recognised chord, -1 if none
+        std::set<int> scaleClasses;    // pitch classes of the current key / mode (empty = not shown)
+        int scaleTonic = -1;           // its tonic
         std::vector<int> stringFrets;  // fretboard: fret chosen on each string, -1 = none
         std::function<juce::String (int pitch)> nameOf;
 
@@ -39,6 +42,8 @@ namespace instrument_ui
         bool isHeld (int pitch) const { return held.count (pitch) > 0; }
         bool isChordClass (int pitch) const { return classes.count (classOf (pitch)) > 0; }
         bool isRoot (int pitch) const { return rootClass >= 0 && classOf (pitch) == rootClass; }
+        bool isScaleClass (int pitch) const { return scaleClasses.count (classOf (pitch)) > 0; }
+        bool isScaleTonic (int pitch) const { return scaleTonic >= 0 && classOf (pitch) == scaleTonic; }
     };
 
     /** Fill colour of an active note (manual and/or held). */

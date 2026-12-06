@@ -84,6 +84,24 @@ void PianoView::paint (juce::Graphics& g)
             g.fillRect (body.withTop (body.getBottom() - 4.0f));
         }
 
+        // Notes of the key / mode: a dot above the label area (filled ring on the tonic).
+        if (! active && snapshot.isScaleClass (pitch))
+        {
+            const float d = juce::jlimit (4.0f, 9.0f, body.getWidth() * 0.4f);
+            const auto dot = juce::Rectangle<float> (d, d).withCentre ({ body.getCentreX(), body.getBottom() - (upper ? 10.0f : 34.0f) });
+            g.setColour (scale.withAlpha (upper ? 0.95f : 0.85f));
+            if (snapshot.isScaleTonic (pitch))
+            {
+                g.fillEllipse (dot.expanded (1.0f));
+                g.setColour (root.withAlpha (0.9f));
+                g.drawEllipse (dot.expanded (2.5f), 1.4f);
+            }
+            else
+            {
+                g.fillEllipse (dot);
+            }
+        }
+
         // Labels: active notes get their name, C's get an octave marker.
         const float labelH = 16.0f;
         const auto labelArea = body.withTop (body.getBottom() - labelH - 5.0f).withHeight (labelH);

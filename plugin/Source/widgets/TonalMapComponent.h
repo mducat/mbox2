@@ -61,6 +61,16 @@ public:
     void setKey (const theory::Key& key);
     const theory::Key& getKey() const noexcept { return key; }
 
+    /**
+        Notes of a mode chosen in the header or the scale explorer (Dorian,
+        Lydian...), in 12-TET, with its name: chords made only of these notes
+        get a green dot. nullopt (plain major / minor) = no dots.
+    */
+    void setModeNotes (std::optional<theory::PitchClassSet> notes, const juce::String& name);
+
+    /** Whether every note of the chord belongs to the mode set with setModeNotes(). */
+    bool isInMode (const theory::RomanChord&) const;
+
     /** Chords to highlight (e.g. the current progression). Inversion is ignored for matching. */
     void setSelection (const std::vector<theory::RomanChord>& chords);
 
@@ -123,6 +133,8 @@ private:
     std::vector<theory::RomanChord> currentPattern() const;
 
     theory::Key key { theory::PitchClass (0), theory::Mode::Major };
+    std::optional<theory::PitchClassSet> modeNotes;
+    juce::String modeName;
     theory::HarmonyOptions options;
     std::vector<theory::RomanChord> selection;
     ChordCell* hoveredCell = nullptr;
