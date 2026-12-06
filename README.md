@@ -18,6 +18,7 @@ mbox2/
 │   │   ├── Tuning.h      # tempéraments : N-TET, tables de cents, fréquences, noms de notes
 │   │   ├── Scale.h       # gammes et modes, degrés, quantification
 │   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
+│   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   └── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
@@ -89,6 +90,25 @@ Ces notes passent par la même voie audio que le synthé du spectrogramme : elle
 sortent sur la sortie audio du plugin (indépendamment de la case « Audible »)
 et apparaissent dans le spectrogramme quand sa source est le synthé interne.
 
+### Basse et contrechant générés (onglet « Composition »)
+
+Les menus « Basse » et « Contrechant » écrivent une ligne de basse et/ou un
+contrechant sur la progression : une note par accord, en blanches ou en noires
+(walking bass). Chaque ligne a sa propre portée en couleur (contrechant au-dessus
+du grand système, basse en dessous), est jouée avec les accords par « Play » et
+est réécrite dès que les accords, la tonalité ou le tempérament changent ;
+« ↻ » propose une autre version. Le réglage est sauvegardé avec le projet.
+
+Les lignes suivent les règles de conduite des voix du contrepoint tonal
+(`mbox::theory::writeLine`, programmation dynamique sur les paires de notes) :
+note de l'accord sur le premier temps (la basse garde le renversement du
+voicing, le contrechant préfère tierces et septièmes), notes de passage et
+broderies amenées et quittées par degré conjoint, approches chromatiques en
+noires, pas de sauts augmentés ni de septième ni au-delà de l'octave, saut
+compensé, pas de quintes ni d'octaves parallèles avec les voix extrêmes (le
+contrechant est écrit contre la basse générée), mouvement contraire préféré,
+septième qui descend, sensible qui monte à la tonique, fin sur la fondamentale.
+Fonctionne dans tout N-TET.
 ### Fautes de conduite des voix (onglet « Composition »)
 
 La case « Fautes » vérifie la conduite des voix de la progression, telle
