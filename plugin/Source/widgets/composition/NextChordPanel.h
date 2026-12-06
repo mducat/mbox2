@@ -5,6 +5,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <mbox/theory/NextChord.h>
+#include <mbox/theory/Tension.h>
 
 #include <functional>
 #include <vector>
@@ -25,8 +26,14 @@ namespace mbox::composition
     suggestions follow on from it. The line above the cards explains the
     hovered (or last heard) suggestion.
 
+    Every card also shows the tension the chord would have there (gauge on
+    its right: theory::suggestForTension, roughness + tonal function). When
+    the composition follows a target tension curve (setFollowCurve), the
+    suggestions are ranked by how close they come to the curve at the slot
+    (yellow tick on the gauge), the whole key joining the usual continuations.
+
     The owner calls refresh() when the progression, the selection, the key,
-    the tuning or the note naming change.
+    the tuning, the note naming or the tension curve change.
 */
 class NextChordPanel final : public juce::Component
 {
@@ -34,6 +41,9 @@ public:
     explicit NextChordPanel (AppState&);
 
     void refresh();
+
+    /** Ranks by the target tension curve of the state (when it has one). */
+    void setFollowCurve (bool follow);
 
     /** Hides the "Prochain accord" title (when the owner names the panel itself). */
     void setTitleVisible (bool shouldShow) { titleVisible = shouldShow; repaint(); }
@@ -49,6 +59,7 @@ private:
     {
         theory::ChordSuggestion suggestion;
         std::vector<int> notes; // voicing in the current tuning
+        theory::ChordTension tension;
         juce::Rectangle<int> bounds, insertBounds;
     };
 
@@ -75,6 +86,8 @@ private:
 
     AppState& state;
     juce::String contextText;
+    bool followCurve = false;
+    std::optional<double> target; // tension wanted at the slot (following the curve)
     std::vector<Card> cards;
     int hovered = -1, heard = -1;
     bool titleVisible = true;

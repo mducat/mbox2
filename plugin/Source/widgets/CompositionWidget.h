@@ -7,6 +7,7 @@
 #include "composition/ReharmPanel.h"
 #include "composition/SchenkerPanel.h"
 #include "composition/ScoreComponent.h"
+#include "composition/TensionPanel.h"
 #include "composition/VoiceLeadingPanel.h"
 
 namespace mbox
@@ -43,6 +44,12 @@ namespace mbox
     leading tone or seventh, doubled leading tone, spacing, large leaps. The
     involved notes are circled on the staff (red: fault, orange: warning) and
     a panel under the score explains each issue; clicking one selects its chord.
+
+    "Tension" shows the tension strip (composition::TensionPanel) above the
+    suggestions: the tension of every chord (roughness of its spectrum as
+    played, in the real tuning, mixed with its tonal function) and the target
+    curve drawn by the composer; the suggestions then follow the curve, and
+    "Compléter" writes the rest of the progression along it.
 
     "Play" plays the progression (each chord for its duration at the chosen
     tempo) with the piano or guitar of the "Son" selector, in the real tuning
@@ -156,6 +163,7 @@ private:
     juce::ToggleButton analysisToggle { "Analyse" };
 
     juce::ToggleButton checkToggle { "Fautes" };
+    juce::ToggleButton tensionToggle { "Tension" };
     juce::ComboBox tuningBox;
 
     juce::TextButton playButton { "Play" };
@@ -184,6 +192,7 @@ private:
     juce::Viewport viewport;
     composition::ScoreComponent score;
     composition::NextChordPanel suggestions { state };
+    composition::TensionPanel tensionPanel { state };
     composition::ReharmPanel reharmPanel { state };
     // Which panel sits under the score: the next chord or the reharmonisations of the selected chord.
     juce::TextButton nextChordTab { "Prochain accord" }, reharmTab { juce::String::fromUTF8 ("R\xc3\xa9harmoniser") };

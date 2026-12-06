@@ -39,6 +39,9 @@ namespace
         const juce::Identifier rhythm { "rhythm" };
         const juce::Identifier variant { "variant" };
         const juce::Identifier written { "written" };
+        const juce::Identifier tension { "Tension" };
+        const juce::Identifier curve { "curve" };
+        const juce::Identifier sensoryWeight { "sensoryWeight" };
     } // namespace ids
 
     juce::ValueTree lineToTree (const juce::Identifier& type, const GeneratedLineSettings& l, const std::vector<WrittenNote>& notes)
@@ -564,6 +567,25 @@ void AppState::setWrittenLine (WrittenVoice voice, std::vector<WrittenNote> note
     notify (linesChanged);
 }
 
+void AppState::setTensionCurve (theory::TensionCurve curve)
+{
+    for (auto& v : curve.values)
+        v = juce::jlimit (0.0, 1.0, v);
+    if (curve.values == tensionCurve.values)
+        return;
+    tensionCurve = std::move (curve);
+    notify (tensionChanged);
+}
+
+void AppState::setTensionSensoryWeight (double weight)
+{
+    weight = juce::jlimit (0.0, 1.0, weight);
+    if (juce::approximatelyEqual (weight, tensionSensoryWeight))
+        return;
+    tensionSensoryWeight = weight;
+    notify (tensionChanged);
+}
+
 // ---------------------------------------------------------------------------
 juce::ValueTree AppState::toValueTree() const
 {
@@ -614,6 +636,14 @@ juce::ValueTree AppState::toValueTree() const
     lines.appendChild (lineToTree (ids::bassLine, bassLine, writtenBass), nullptr);
     lines.appendChild (lineToTree (ids::counterLine, counterLine, writtenMelody), nullptr);
     root.appendChild (lines, nullptr);
+
+    juce::ValueTree tension (ids::tension);
+    juce::StringArray curveValues;
+    for (const auto v : tensionCurve.values)
+        curveValues.add (juce::String (v, 3));
+    tension.setProperty (ids::curve, curveValues.joinIntoString (" "), nullptr);
+    tension.setProperty (ids::sensoryWeight, tensionSensoryWeight, nullptr);
+    root.appendChild (tension, nullptr);
 
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
@@ -696,6 +726,16 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
     writtenBass = writtenNotesFromTree (lines.getChildWithName (ids::bassLine));
     writtenMelody = writtenNotesFromTree (lines.getChildWithName (ids::counterLine));
     cleanUpWrittenLines();
+
+    tensionCurve = {};
+    tensionSensoryWeight = 0.5;
+    if (const auto tension = tree.getChildWithName (ids::tension); tension.isValid())
+    {
+        for (const auto& token : juce::StringArray::fromTokens (tension.getProperty (ids::curve).toString(), " ", ""))
+            if (token.isNotEmpty())
+                tensionCurve.values.push_back (juce::jlimit (0.0, 1.0, token.getDoubleValue()));
+        tensionSensoryWeight = juce::jlimit (0.0, 1.0, static_cast<double> (tension.getProperty (ids::sensoryWeight, 0.5)));
+    }
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
     sortUnique (manualNotes);

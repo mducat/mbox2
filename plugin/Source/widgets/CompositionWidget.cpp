@@ -91,6 +91,19 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (checkToggle);
 
+    tensionToggle.setTooltip (juce::String::fromUTF8 ("Courbe de tension : rugosité et fonction de chaque accord, courbe voulue à dessiner, "
+                                                      "suggestions qui la suivent"));
+    tensionToggle.setColour (juce::ToggleButton::textColourId, colours::text);
+    tensionToggle.onClick = [this]
+    {
+        tensionPanel.setVisible (tensionToggle.getToggleState());
+        suggestions.setFollowCurve (tensionToggle.getToggleState());
+        if (tensionToggle.getToggleState())
+            tensionPanel.refresh();
+        resized();
+    };
+    addAndMakeVisible (tensionToggle);
+
     voiceLeadingPanel.onIssueClicked = [this] (int index)
     {
         if (! juce::isPositiveAndBelow (index, static_cast<int> (voiceLeadingIssues.size())))
@@ -296,6 +309,15 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     suggestions.onWillPlay = [this] { stopPlayback(); };
     suggestions.setTitleVisible (false);
     addAndMakeVisible (suggestions);
+    tensionPanel.onWillEdit = [this] { stopPlayback(); };
+    addChildComponent (tensionPanel);
+    soundBox.onChange = [this]
+    {
+        // The roughness depends on the instrument heard.
+        suggestions.refresh();
+        if (tensionPanel.isVisible())
+            tensionPanel.refresh();
+    };
 
     reharmPanel.onWillPlay = [this] { stopPlayback(); };
     reharmPanel.secondsPerBeat = [this] { return secondsPerBeat(); };
@@ -352,8 +374,12 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
         updateIssueMarks();
     }
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
-                    | AppState::keyChanged | AppState::notationChanged)) != 0)
+                    | AppState::keyChanged | AppState::notationChanged | AppState::tensionChanged)) != 0)
         suggestions.refresh();
+    if (tensionPanel.isVisible()
+        && (changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
+                       | AppState::keyChanged | AppState::notationChanged | AppState::tensionChanged)) != 0)
+        tensionPanel.refresh();
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
                     | AppState::keyChanged | AppState::notationChanged | AppState::linesChanged)) != 0
         && reharmTab.getToggleState())
@@ -1813,6 +1839,7 @@ void CompositionWidget::resized()
     analysisToggle.setBounds (header.removeFromRight (90));
     voiceLeadingToggle.setBounds (header.removeFromRight (160));
     checkToggle.setBounds (header.removeFromRight (80));
+    tensionToggle.setBounds (header.removeFromRight (84));
     notice.setBounds (header);
 
     area.removeFromTop (4);
@@ -1859,6 +1886,11 @@ void CompositionWidget::resized()
             reharmPanel.refresh(); // not kept up to date while hidden (e.g. behind the motif panel)
     }
     area.removeFromBottom (6);
+    if (tensionPanel.isVisible())
+    {
+        tensionPanel.setBounds (area.removeFromBottom (juce::jlimit (100, 150, area.getHeight() / 4)));
+        area.removeFromBottom (6);
+    }
 
     area.removeFromTop (4);
     auto lines = area.removeFromTop (26);
