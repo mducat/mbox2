@@ -18,6 +18,11 @@ juce_add_plugin(MusicBox2
     PLUGIN_CODE                 Mbx2
     VERSION                     ${PROJECT_VERSION}
 
+    # App icon ("boîte à musique": isometric cube). Source: Resources/icon/icon.svg.
+    # JUCE builds the Windows .ico and macOS .icns from these PNGs.
+    ICON_BIG                    ${CMAKE_CURRENT_SOURCE_DIR}/Resources/icon/icon-1024.png
+    ICON_SMALL                  ${CMAKE_CURRENT_SOURCE_DIR}/Resources/icon/icon-256.png
+
     FORMATS                     VST3 Standalone
 
     # Declared as an instrument with MIDI in/out: this is what FL Studio expects
