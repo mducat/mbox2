@@ -3,6 +3,7 @@
 #include <juce_data_structures/juce_data_structures.h>
 #include <juce_events/juce_events.h>
 
+#include <mbox/rhythm/Rhythm.h>
 #include <mbox/theory/Theory.h>
 
 #include <functional>
@@ -107,6 +108,7 @@ public:
         linesChanged       = 1 << 6,  // bass line / melody: generated line settings or notes written by hand
         melodyChanged      = 1 << 7,  // melody of the harmonisation tab
         tensionChanged     = 1 << 8,  // target tension curve or its settings
+        rhythmChanged      = 1 << 9,  // rhythm section of the "Rythmes" tab
         allChanged         = 0xffff
     };
 
@@ -203,6 +205,12 @@ public:
     double getTensionSensoryWeight() const noexcept { return tensionSensoryWeight; }
     void setTensionSensoryWeight (double weight);
 
+    // -- Rhythm section ----------------------------------------------------------
+
+    /** Voices of the "Rythmes" tab (meter, tempo, swing, one pattern per voice). Fixed notes follow the tuning. */
+    const rhythm::Section& getRhythm() const noexcept { return rhythmSection; }
+    void setRhythm (rhythm::Section section);
+
     // -- Note naming -----------------------------------------------------------
 
     /** English (C D E...) or solfege (Do Re Mi...) names, used by every widget (process-wide, see theory::NoteNaming). */
@@ -257,6 +265,7 @@ private:
     std::vector<theory::MelodyNote> melody;
     theory::TensionCurve tensionCurve;
     double tensionSensoryWeight = 0.5;
+    rhythm::Section rhythmSection = rhythm::defaultSection();
 
     juce::ListenerList<Listener> listeners;
 

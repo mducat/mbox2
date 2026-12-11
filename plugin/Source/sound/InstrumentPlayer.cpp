@@ -39,6 +39,33 @@ void InstrumentPlayer::playChord (std::span<const double> frequenciesHz, Instrum
     }
 }
 
+void InstrumentPlayer::playAt (double frequencyHz, Instrument instrument, float velocity, std::int64_t atSample, double lengthSeconds)
+{
+    if (! enabled.load() || ! (frequencyHz > 0.0))
+        return;
+
+    Command c;
+    c.event.frequencyHz = frequencyHz;
+    c.event.instrument = instrument;
+    c.event.velocity = juce::jlimit (0.0f, 1.0f, velocity);
+    c.event.lengthSamples = lengthSeconds > 0.0 ? static_cast<std::int64_t> (std::llround (lengthSeconds * sampleRate.load())) : 0;
+    c.at = juce::jmax<std::int64_t> (0, atSample);
+    push (c);
+}
+
+void InstrumentPlayer::playDrumAt (Drum drum, float velocity, std::int64_t atSample)
+{
+    if (! enabled.load())
+        return;
+
+    Command c;
+    c.event.instrument = Instrument::drum;
+    c.event.drum = drum;
+    c.event.velocity = juce::jlimit (0.0f, 1.0f, velocity);
+    c.at = juce::jmax<std::int64_t> (0, atSample);
+    push (c);
+}
+
 void InstrumentPlayer::stopAll()
 {
     Command c;
@@ -54,16 +81,28 @@ void InstrumentPlayer::prepare (double newSampleRate)
 
 void InstrumentPlayer::render (float* mono, int numSamples) noexcept
 {
+    const auto now = position.load();
     fifo.read (fifo.getNumReady()).forEach ([&] (int index)
     {
         const auto& c = commands[static_cast<std::size_t> (index)];
         if (c.stop)
+        {
             pool.stopAll();
+        }
+        else if (c.at >= 0)
+        {
+            auto e = c.event;
+            e.startSample = juce::jmax<std::int64_t> (0, c.at - now);
+            pool.queue (e);
+        }
         else
+        {
             pool.queue (c.event);
+        }
     });
 
     pool.render (mono, numSamples);
+    position.store (now + numSamples);
 }
 
 } // namespace mbox::sound

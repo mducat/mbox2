@@ -1,5 +1,7 @@
 #include "AppState.h"
 
+#include "RhythmSerialization.h"
+
 #include <algorithm>
 
 namespace mbox
@@ -165,11 +167,23 @@ void AppState::setTuning (theory::Tuning newTuning)
         note = tuning.convertNote (note, old);
     sortUnique (manualNotes);
 
+    for (auto& v : rhythmSection.voices)
+        v.sound.note = tuning.convertNote (v.sound.note, old);
+
     for (auto& note : heldNotes)
         note = tuning.convertNote (note, old);
     sortUnique (heldNotes);
 
     notify (allChanged);
+}
+
+// ---------------------------------------------------------------------------
+void AppState::setRhythm (rhythm::Section section)
+{
+    if (section == rhythmSection)
+        return;
+    rhythmSection = std::move (section);
+    notify (rhythmChanged);
 }
 
 // ---------------------------------------------------------------------------
@@ -645,6 +659,8 @@ juce::ValueTree AppState::toValueTree() const
     tension.setProperty (ids::sensoryWeight, tensionSensoryWeight, nullptr);
     root.appendChild (tension, nullptr);
 
+    root.appendChild (rhythmToTree (rhythmSection), nullptr);
+
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
     return root;
@@ -736,6 +752,8 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
                 tensionCurve.values.push_back (juce::jlimit (0.0, 1.0, token.getDoubleValue()));
         tensionSensoryWeight = juce::jlimit (0.0, 1.0, static_cast<double> (tension.getProperty (ids::sensoryWeight, 0.5)));
     }
+
+    rhythmSection = rhythmFromTree (tree.getChildWithName ("Rhythm"));
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
     sortUnique (manualNotes);

@@ -32,6 +32,8 @@ add_library(mbox_theory STATIC
     src/NeoRiemannian.cpp
     src/TrichordSpace.cpp
     src/sound/Instruments.cpp
+    src/sound/Percussion.cpp
+    src/rhythm/Rhythm.cpp
 )
 add_library(mbox::theory ALIAS mbox_theory)
 
