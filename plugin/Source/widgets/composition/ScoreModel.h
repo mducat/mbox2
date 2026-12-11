@@ -27,7 +27,7 @@ struct ScoreChord
     std::vector<int> tabClasses;
     std::optional<int> tabBass;
 
-    int beats = 4;            // duration in quarter-note beats: 1 = quarter, 2 = half, 3 = dotted half, 4 = whole, 8 = breve
+    int ticks = 48;           // duration in ticks (kTicksPerBeat per quarter note); tied notes when one value cannot write it
 };
 
 /** A bracket under a group of chords (ii-V-I...). */
@@ -37,22 +37,24 @@ struct ScoreBracket
     std::string label;
 };
 
-/** Ticks (eighth notes) per quarter-note beat on the line staves. */
-inline constexpr int kTicksPerBeat = 2;
+/** Ticks per quarter note (12: eighths, sixteenths and triplets are whole numbers). */
+inline constexpr int kTicksPerBeat = theory::kTicksPerQuarter;
 
 /** One note of the melody / bass line (generated or written by hand), on its own staff. */
 struct ScoreLineNote
 {
     int midi = 60;       // 12-TET MIDI note (rounded like the chords in other tunings)
     int chordIndex = 0;  // chord slot it belongs to
-    int start = 0;       // in eighth notes (ticks) from the start of that chord
-    int length = 8;      // in eighth notes: 1 = eighth, 2 = quarter, 3 = dotted quarter, 4 = half, 6, 8 = whole...
+    int start = 0;       // in ticks from the start of that chord
+    int length = 12;     // in ticks: 6 = eighth, 12 = quarter, 18 = dotted quarter, 24 = half, 4 = eighth triplet...
     bool chordTone = true; // false: passing / neighbour / chromatic note, spelled towards the next note
+    bool tie = false;      // tied to the next note of the line
 };
 
 struct ScoreInput
 {
     theory::SpelledKey key = theory::SpelledKey::fromPitchClass (theory::PitchClass (0), false);
+    theory::TimeSignature meter;  // bar lines, time signature, how durations are cut into tied values
     std::vector<ScoreChord> chords;
     int divisions = 12;        // steps per octave of the current tuning (frets of the tablature)
     bool approximated = false; // notation rounded to 12-TET

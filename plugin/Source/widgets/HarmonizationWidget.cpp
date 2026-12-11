@@ -393,7 +393,8 @@ void HarmonizationWidget::insert (bool replace)
         if (const auto x = theory::extendChord (c.chord, c.extension))
             chord = x->base;
         ProgressionChord pc { theory::Chord (chord.root().convertedTo (n), chord.quality()), voicings[i], c.numeral, c.symbol,
-                              juce::jlimit (ProgressionChord::kMinBeats, ProgressionChord::kMaxBeats, juce::roundToInt (c.beats)) };
+                              juce::jlimit (ProgressionChord::kMinTicks, ProgressionChord::kMaxTicks,
+                                            juce::roundToInt (c.beats * ProgressionChord::kTicksPerQuarter)) };
         state.appendChord (std::move (pc));
     }
     // The melody goes with its chords, on the melody staff of the Composition tab (written by hand).
@@ -405,20 +406,21 @@ void HarmonizationWidget::insert (bool replace)
         const double offset = harmonization.chords.empty() ? 0.0 : harmonization.chords.front().start;
         for (const auto& note : state.getMelody())
         {
-            // The inserted chord sounding at the note's start.
-            double start = offset;
-            for (int c = first; c < (int) progression.size(); ++c)
+            // In ticks from the first inserted chord; a note held over a chord change is tied there.
+            int from = juce::roundToInt ((note.start - offset) * WrittenNote::kTicksPerBeat);
+            const int to = from + juce::jmax (1, juce::roundToInt (note.beats * WrittenNote::kTicksPerBeat));
+            int chordStart = 0;
+            for (int c = first; c < (int) progression.size() && from < to; ++c)
             {
-                const double length = progression[(std::size_t) c].beats;
-                if (note.start < start + length - 1.0e-6 || c + 1 == (int) progression.size())
+                const int chordEnd = chordStart + progression[(std::size_t) c].ticks;
+                if (from >= chordStart && from < chordEnd)
                 {
-                    const int tick = juce::roundToInt ((note.start - start) * WrittenNote::kTicksPerBeat);
-                    const int length = juce::jmax (1, juce::roundToInt (note.beats * WrittenNote::kTicksPerBeat));
-                    if (tick >= 0 && tick < progression[(std::size_t) c].beats * WrittenNote::kTicksPerBeat)
-                        written.push_back ({ note.note, c, tick, length });
-                    break;
+                    const int pieceEnd = juce::jmin (to, chordEnd);
+                    const bool last = c + 1 == (int) progression.size();
+                    written.push_back ({ note.note, c, from - chordStart, pieceEnd - from, pieceEnd < to && ! last });
+                    from = pieceEnd;
                 }
-                start += length;
+                chordStart = chordEnd;
             }
         }
         state.setWrittenLine (WrittenVoice::melody, std::move (written));

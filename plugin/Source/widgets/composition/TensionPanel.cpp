@@ -61,11 +61,11 @@ theory::TensionSettings tensionSettings (const juce::Component& anyWidget, const
              state.getTensionSensoryWeight() };
 }
 
-std::vector<int> chordStartBeats (const AppState& state)
+std::vector<double> chordStartBeats (const AppState& state)
 {
-    std::vector<int> starts { 0 };
+    std::vector<double> starts { 0.0 };
     for (const auto& pc : state.getProgression())
-        starts.push_back (starts.back() + pc.beats);
+        starts.push_back (starts.back() + pc.beats());
     return starts;
 }
 
@@ -164,7 +164,7 @@ juce::Rectangle<float> TensionPanel::labelArea() const
 int TensionPanel::totalBeats() const
 {
     // Progression + room for the next chord, at least the curve, at least 4 bars, whole bars.
-    const int progressionBeats = starts.empty() ? 0 : starts.back();
+    const int progressionBeats = starts.empty() ? 0 : static_cast<int> (std::ceil (starts.back()));
     const int beats = std::max ({ 16, progressionBeats + 4, state.getTensionCurve().beats() });
     return (beats + 3) / 4 * 4;
 }
@@ -230,7 +230,7 @@ void TensionPanel::paint (juce::Graphics& g)
                           + " (" + analysis::timbreName (timbre) + ", " + state.getTuning().name() + ")"
                           + juce::String::fromUTF8 (" · tonale ") + number (t.tonal) + " (" + utf8 (t.tonalReason) + ")";
         if (! curve.empty())
-            text << juce::String::fromUTF8 (" · cible ") << number (curve.over (starts[static_cast<std::size_t> (hovered)], pc.beats));
+            text << juce::String::fromUTF8 (" · cible ") << number (curve.over (starts[static_cast<std::size_t> (hovered)], pc.beats()));
         g.setColour (colours::text);
         g.drawText (text, header, juce::Justification::centredLeft, true);
     }
@@ -255,17 +255,20 @@ void TensionPanel::paint (juce::Graphics& g)
         g.drawText (juce::String (level, 1).replaceCharacter ('.', ','), juce::Rectangle<float> (0.0f, y - 6.0f, kAxisWidth - 4.0f, 12.0f),
                     juce::Justification::centredRight);
     }
-    for (int beat = 4; beat < totalBeats(); beat += 4)
+    // Bar lines of the time signature (the curve counts quarter notes), every fourth one darker.
+    const double barBeats = static_cast<double> (state.getTimeSignature().barTicks()) / theory::kTicksPerQuarter;
+    int barNumber = 1;
+    for (double beat = barBeats; beat < totalBeats(); beat += barBeats, ++barNumber)
     {
-        g.setColour (colours::dim.withAlpha (beat % 16 == 0 ? 0.9f : 0.45f));
+        g.setColour (colours::dim.withAlpha (barNumber % 4 == 0 ? 0.9f : 0.45f));
         g.drawVerticalLine (juce::roundToInt (xOfBeat (beat)), plot.getY(), plot.getBottom());
     }
 
     // Where the next chord goes (after the selection, or at the end): the slot the suggestions aim at.
     const int after = juce::isPositiveAndBelow (selected, numChords) ? selected : numChords - 1;
     {
-        const int slotStart = starts[static_cast<std::size_t> (after + 1)];
-        const int slotBeats = after >= 0 ? state.getProgression()[static_cast<std::size_t> (after)].beats : 4;
+        const double slotStart = starts[static_cast<std::size_t> (after + 1)];
+        const double slotBeats = after >= 0 ? state.getProgression()[static_cast<std::size_t> (after)].beats() : 4.0;
         const juce::Rectangle<float> slot (xOfBeat (slotStart), plot.getY(), xOfBeat (slotStart + slotBeats) - xOfBeat (slotStart), plot.getHeight());
         juce::Path outline;
         outline.addRectangle (slot.reduced (1.0f));
@@ -387,7 +390,7 @@ void TensionPanel::drawTo (juce::Point<float> p)
 
     // A new curve covers the progression (at least 4 bars) at a calm level.
     if (curve.empty())
-        curve.values.assign (static_cast<std::size_t> (std::max (16, (starts.back() + 3) / 4 * 4)), 0.2);
+        curve.values.assign (static_cast<std::size_t> (std::max (16, (static_cast<int> (std::ceil (starts.back())) + 3) / 4 * 4)), 0.2);
     // Drawing past its end lengthens it.
     if (beat >= curve.beats())
         curve.values.resize (static_cast<std::size_t> (beat + 1), curve.values.back());
@@ -421,7 +424,7 @@ void TensionPanel::applyShape (int id)
     }
 
     // Over the progression, at least 8 bars, whole bars.
-    const int beats = std::max (32, (starts.back() + 3) / 4 * 4);
+    const int beats = std::max (32, (static_cast<int> (std::ceil (starts.back())) + 3) / 4 * 4);
     const auto shape = id == shapeArc ? theory::CurveShape::arc
                      : id == shapeRise ? theory::CurveShape::rise
                      : id == shapeFall ? theory::CurveShape::fall
@@ -445,7 +448,9 @@ void TensionPanel::complete()
     request.tuning = state.getTuning();
     request.settings = tensionSettings (*this, state);
     request.after = static_cast<int> (request.chords.size()) - 1;
-    const int beatsPerChord = progression.empty() ? 4 : progression.back().beats;
+    // The harmonic rhythm of the last chord (a bar when there is none).
+    const int ticksPerChord = progression.empty() ? state.getTimeSignature().barTicks() : progression.back().ticks;
+    const int beatsPerChord = juce::jmax (1, juce::roundToInt (static_cast<double> (ticksPerChord) / theory::kTicksPerQuarter));
 
     const auto added = theory::completeAlongCurve (request, curve, starts.back(), beatsPerChord);
     const int n = state.getDivisions();
@@ -455,7 +460,7 @@ void TensionPanel::complete()
         const auto& s = a.suggestion;
         ProgressionChord chord { theory::Chord (s.chord.root().convertedTo (n), s.chord.quality()), a.notes,
                                  s.homeNumeral.empty() ? s.numeral : s.homeNumeral, s.symbol };
-        chord.beats = beatsPerChord;
+        chord.ticks = ticksPerChord;
         last = state.appendChord (chord);
     }
     if (last >= 0)

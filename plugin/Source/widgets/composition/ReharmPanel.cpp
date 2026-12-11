@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numeric>
 
 namespace mbox::composition
 {
@@ -105,7 +106,7 @@ std::vector<theory::MelodyNote> ReharmPanel::writtenMelody() const
     for (const auto& pc : state.getProgression())
     {
         starts.push_back (t);
-        t += pc.beats;
+        t += pc.beats();
     }
     for (const auto& w : state.getWrittenLine (WrittenVoice::melody))
         if (juce::isPositiveAndBelow (w.chordIndex, static_cast<int> (starts.size())))
@@ -135,13 +136,26 @@ void ReharmPanel::refresh()
     request.home = keyFromScale (state.getKey());
     request.selected = selected;
     request.divisions = n;
-    request.melody = writtenMelody();
     request.maxProposals = 18;
+
+    // The reharmoniser counts in whole beats: quarter notes, or eighths (or shorter) when a chord
+    // does not last a whole number of quarters (6/8: a dotted quarter is 3 eighths).
+    unitTicks = theory::kTicksPerQuarter;
+    for (const auto& pc : progression)
+        unitTicks = std::gcd (unitTicks, pc.ticks);
+    unitTicks = juce::jmax (1, unitTicks);
+    const double unitsPerQuarter = static_cast<double> (theory::kTicksPerQuarter) / unitTicks;
+    request.melody = writtenMelody();
+    for (auto& m : request.melody)
+    {
+        m.start *= unitsPerQuarter;
+        m.beats *= unitsPerQuarter;
+    }
     for (const auto& pc : progression)
     {
         request.chords.push_back (pc.chord);
         request.inversions.push_back (inversionOf (pc.chord, pc.notes, n));
-        request.beats.push_back (pc.beats);
+        request.beats.push_back (pc.ticks / unitTicks);
     }
 
     const auto result = theory::suggestReharmonizations (request);
@@ -378,16 +392,17 @@ void ReharmPanel::preview (int index, Version version)
     const double beat = secondsPerBeat ? juce::jlimit (0.15, 2.0, secondsPerBeat()) : 0.5;
     const auto melody = writtenMelody();
 
-    double spanStart = 0.0; // in beats, from the start of the progression
+    double spanStart = 0.0; // in quarter notes, from the start of the progression
     for (int i = 0; i < p.first; ++i)
-        spanStart += progression[static_cast<std::size_t> (i)].beats;
-    int spanBeats = 0;
+        spanStart += progression[static_cast<std::size_t> (i)].beats();
+    double spanBeats = 0.0;
     for (int i = p.first; i <= p.last; ++i)
-        spanBeats += progression[static_cast<std::size_t> (i)].beats;
+        spanBeats += progression[static_cast<std::size_t> (i)].beats();
+    const auto proposalBeats = [this] (const theory::ReharmChord& rc) { return static_cast<double> (rc.beats * unitTicks) / theory::kTicksPerQuarter; };
 
     // Context: up to two beats of the chord before and of the chord after.
-    const int beforeBeats = p.first > 0 ? juce::jmin (2, progression[static_cast<std::size_t> (p.first - 1)].beats) : 0;
-    const int afterBeats = p.last + 1 < static_cast<int> (progression.size()) ? juce::jmin (2, progression[static_cast<std::size_t> (p.last + 1)].beats) : 0;
+    const double beforeBeats = p.first > 0 ? juce::jmin (2.0, progression[static_cast<std::size_t> (p.first - 1)].beats()) : 0.0;
+    const double afterBeats = p.last + 1 < static_cast<int> (progression.size()) ? juce::jmin (2.0, progression[static_cast<std::size_t> (p.last + 1)].beats()) : 0.0;
     const double windowStart = spanStart - beforeBeats, windowEnd = spanStart + spanBeats + afterBeats;
 
     // Plays one version from `at` seconds; returns its length.
@@ -402,15 +417,15 @@ void ReharmPanel::preview (int index, Version version)
         if (reharmonised)
             for (std::size_t k = 0; k < p.chords.size(); ++k)
             {
-                playNotes (*this, state, card.notes[k], std::nullopt, 0.75f, t, p.chords[k].beats * beat * 0.97);
-                t += p.chords[k].beats * beat;
+                playNotes (*this, state, card.notes[k], std::nullopt, 0.75f, t, proposalBeats (p.chords[k]) * beat * 0.97);
+                t += proposalBeats (p.chords[k]) * beat;
             }
         else
             for (int i = p.first; i <= p.last; ++i)
             {
                 const auto& pc = progression[static_cast<std::size_t> (i)];
-                playNotes (*this, state, pc.notes, std::nullopt, 0.75f, t, pc.beats * beat * 0.97);
-                t += pc.beats * beat;
+                playNotes (*this, state, pc.notes, std::nullopt, 0.75f, t, pc.beats() * beat * 0.97);
+                t += pc.beats() * beat;
             }
         if (afterBeats > 0)
         {
@@ -459,12 +474,12 @@ void ReharmPanel::apply (int index)
         if (rc.keptFrom >= 0)
         {
             auto kept = progression[static_cast<std::size_t> (rc.keptFrom)];
-            kept.beats = rc.beats;
+            kept.ticks = rc.beats * unitTicks;
             chords.push_back (std::move (kept));
             continue;
         }
         ProgressionChord chord { theory::Chord (rc.chord.root().convertedTo (n), rc.chord.quality()), card.notes[k], rc.numeral, rc.symbol };
-        chord.beats = rc.beats;
+        chord.ticks = rc.beats * unitTicks;
         chords.push_back (std::move (chord));
     }
 

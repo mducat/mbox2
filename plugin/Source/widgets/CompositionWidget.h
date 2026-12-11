@@ -20,8 +20,9 @@ namespace mbox
 
     The selected chord can be deleted ("Supprimer", Delete / Backspace, or the
     right-click menu) and its duration changed ("Durée", keys 1-4 and 8, or the
-    right-click menu): 1 to 4 beats or 2 bars, written with the matching note
-    value; bar lines fall every 4 beats.
+    right-click menu): a number of beats of the time signature, one or two
+    bars. The time signature (box next to the tempo: 3/4, 6/8, 7/8...) sets
+    the bar lines; a chord over a bar line is written with tied notes.
 
     The arrows next to "Voicing" cycle the selected chord through alternative
     voicings over the same bass (close, drop 2, drop 3, in several registers),
@@ -65,8 +66,10 @@ namespace mbox
       - or written by hand ("Écrite à la main", AppState::getWrittenLine):
         click on the staff to write a note (of the "Valeur" chosen, pitch in
         the key), drag it up or down, arrows to move it (by scale steps,
-        Maj: by steps of the tuning, Ctrl: by octaves), 1-4 / 8 / "." for its
-        value, Suppr to delete it, right click for a menu. Editing a generated
+        Maj: by steps of the tuning, Ctrl: by octaves), 1-4 / 8 / 6 / "." / T
+        for its value (T: triplet), L to tie it to the next note, Suppr to
+        delete it, right click for a menu. A note longer than what is left of
+        its chord goes on over the next chord, tied. Editing a generated
         line turns it into a written one, so a generated line is a starting
         point. Notes belong to their chord and follow it when chords move.
     "Fautes" also checks these lines against the chords, at every note.
@@ -121,6 +124,8 @@ private:
     void addLineNote (bool bass, int chord, int tick, int midi12);
     void setLineNotePitch (bool bass, int index, int note);
     void setLineNoteLength (bool bass, int index, int ticks);
+    void toggleLineTie (bool bass, int index);
+    WrittenNote placeNote (std::vector<WrittenNote>& notes, int note, int chord, int tick, int length) const;
     void removeLineNote (bool bass, int index);
     bool lineNoteKey (bool bass, int index, const juce::KeyPress&);
     void showLineMenu (bool bass, int index, int chord, int tick);
@@ -141,7 +146,10 @@ private:
     void updateValueBox();
     void updateVoicingControls();
 
-    void setChordBeats (int index, int beats);
+    void setChordTicks (int index, int ticks);
+    void updateMeterControls();
+    void fillDurationBox();
+    static int gridForValue (int ticks);
     void deleteChord (int index);
     void showChordMenu (int index);
     void updateEditControls();
@@ -155,7 +163,7 @@ private:
     void startPlayback();
     void stopPlayback();
     void timerCallback() override;
-    double secondsPerBeat() const;
+    double secondsPerQuarter() const;
 
     juce::Label title, notice;
     juce::ToggleButton voiceLeadingToggle { juce::String::fromUTF8 ("Conduite des voix") };
@@ -174,6 +182,7 @@ private:
     juce::Label voicingLabel;
     juce::Label durationLabel;
     juce::ComboBox durationBox;
+    juce::ComboBox meterBox;
     juce::TextButton deleteButton { "Supprimer" };
     juce::Label bassLabel, counterLabel, valueLabel;
     juce::ComboBox bassBox, counterBox, valueBox;

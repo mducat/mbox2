@@ -105,7 +105,7 @@ void NextChordPanel::refresh()
     if (const auto& curve = state.getTensionCurve(); followCurve && ! curve.empty())
     {
         const auto starts = chordStartBeats (state);
-        const int slotBeats = after >= 0 ? progression[static_cast<std::size_t> (after)].beats : 4;
+        const double slotBeats = after >= 0 ? progression[static_cast<std::size_t> (after)].beats() : 4.0;
         target = curve.over (starts[static_cast<std::size_t> (after + 1)], slotBeats);
     }
     tensionRequest.target = target;
@@ -361,7 +361,7 @@ void NextChordPanel::insert (int index)
                              s.homeNumeral.empty() ? s.numeral : s.homeNumeral,
                              s.symbol };
     if (after >= 0)
-        chord.beats = progression[static_cast<std::size_t> (after)].beats; // keep the harmonic rhythm
+        chord.ticks = progression[static_cast<std::size_t> (after)].ticks; // keep the harmonic rhythm
 
     state.insertChord (after + 1, chord);
     state.setSelectedChordIndex (after + 1); // the next suggestions follow on from it

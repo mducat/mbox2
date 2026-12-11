@@ -22,7 +22,7 @@ theory::Key functionalKey (const theory::Scale&);
 theory::TensionSettings tensionSettings (const juce::Component& anyWidget, const AppState&);
 
 /** Beat where each chord of the progression starts (one more entry: the end). */
-std::vector<int> chordStartBeats (const AppState&);
+std::vector<double> chordStartBeats (const AppState&); // in quarter notes
 
 /**
     "Tension" strip of the composition: how tense each chord of the
@@ -81,7 +81,7 @@ private:
 
     AppState& state;
     std::vector<theory::ChordTension> tensions;
-    std::vector<int> starts; // beat of each chord, + the end
+    std::vector<double> starts; // beat (quarter note) of each chord, + the end
     analysis::Timbre timbre = analysis::Timbre::piano;
     int hovered = -1;
     std::optional<juce::Point<float>> lastDraw;

@@ -4,6 +4,7 @@
 #include "mbox/theory/NoteNaming.h"
 #include "mbox/theory/PitchClass.h"
 #include "mbox/theory/Tuning.h"
+#include "mbox/theory/Meter.h"
 #include "mbox/theory/Scale.h"
 #include "mbox/theory/Modes.h"
 #include "mbox/theory/Chord.h"
