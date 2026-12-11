@@ -16,6 +16,7 @@ mbox2/
 │   ├── include/mbox/theory/
 │   │   ├── PitchClass.h  # classes de hauteur sur N pas par octave, ensembles, cercle des quintes
 │   │   ├── Tuning.h      # tempéraments : N-TET, tables de cents, fréquences, noms de notes
+│   │   ├── Scala.h       # import / export des fichiers Scala (.scl, .kbm)
 │   │   ├── Scale.h       # gammes et modes, degrés, quantification
 │   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
@@ -65,6 +66,27 @@ dans leur propre N (`ChordQuality { "Neutral", "n", kNeutral, 24 }`).
 table de cents (intonation juste, tempéraments historiques...). Les numéros de
 note suivent la convention MIDI (`octave * N + pas`, do central = `5 * N`, soit
 60 en 12-TET).
+
+### Gammes Scala (.scl, .kbm)
+
+Le bouton **Scala**, à côté du tempérament, importe une gamme du format
+[Scala](https://www.huygens-fokker.org/scala/) (plusieurs milliers
+d'accordages : intonation juste, tempéraments historiques, gammes non
+octaviantes...) et exporte le tempérament courant
+(`mbox::theory::scala`, `core/include/mbox/theory/Scala.h`) :
+
+- **import** : un `.scl` devient une table de cents (une division égale de
+  l'octave redevient un N-TET, avec ses noms de notes). Le degré 0 est placé
+  sur le do central. Le `.kbm` du même nom, s'il est à côté, est repris
+  automatiquement ; on peut aussi choisir les deux fichiers ensemble, ou un
+  `.kbm` seul pour changer la référence du tempérament courant. Du `.kbm`,
+  seules la note du degré 0 et la fréquence de référence comptent : les
+  touches MIDI rejoignent le tempérament par hauteur, donc un mapping non
+  linéaire est signalé puis ignoré. Les gammes importées s'ajoutent à la liste
+  des tempéraments (section « Importés ») et sont sauvegardées avec le projet ;
+- **export** : écrit le `.scl` (intervalles justes en rapports `3/2`, le reste
+  en cents) et un `.kbm` linéaire à côté (degré 0 sur MIDI 60, à la fréquence
+  du do central), pour un synthé qui lit Scala.
 
 ### Prochain accord (onglet « Composition »)
 
