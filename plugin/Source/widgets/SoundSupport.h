@@ -47,11 +47,13 @@ private:
     Plays notes of the current tuning (note numbers, as in AppState) through
     the processor's piano / guitar voices. `instrument` nullopt = the shared
     choice; nothing happens when the sound is muted or the widget is not on
-    screen. Several notes make a chord (strummed on the guitar).
+    screen. Several notes make a chord (strummed on the guitar, from the
+    lowest string up, or from the highest down when `strumUp` is true).
 */
 void playNotes (const juce::Component& from, const AppState& state, std::vector<int> notes,
                 std::optional<sound::Instrument> instrument = std::nullopt,
-                float velocity = 0.8f, double delaySeconds = 0.0, double lengthSeconds = 0.0);
+                float velocity = 0.8f, double delaySeconds = 0.0, double lengthSeconds = 0.0,
+                bool strumUp = false);
 
 /** Cancels everything scheduled from the widgets (e.g. "Stop" of the composition). */
 void stopAllNotes (const juce::Component& from);

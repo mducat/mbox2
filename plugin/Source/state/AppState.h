@@ -107,6 +107,7 @@ public:
         linesChanged       = 1 << 6,  // bass line / melody: generated line settings or notes written by hand
         melodyChanged      = 1 << 7,  // melody of the harmonisation tab
         tensionChanged     = 1 << 8,  // target tension curve or its settings
+        accompanimentChanged = 1 << 9, // pattern the progression is played with
         allChanged         = 0xffff
     };
 
@@ -203,6 +204,12 @@ public:
     double getTensionSensoryWeight() const noexcept { return tensionSensoryWeight; }
     void setTensionSensoryWeight (double weight);
 
+    // -- Accompaniment ----------------------------------------------------------
+
+    /** How the composition plays (and exports) its chords: block chords, arpeggios, Alberti bass, strumming... */
+    theory::AccompanimentStyle getAccompaniment() const noexcept { return accompaniment; }
+    void setAccompaniment (theory::AccompanimentStyle style);
+
     // -- Note naming -----------------------------------------------------------
 
     /** English (C D E...) or solfege (Do Re Mi...) names, used by every widget (process-wide, see theory::NoteNaming). */
@@ -257,6 +264,7 @@ private:
     std::vector<theory::MelodyNote> melody;
     theory::TensionCurve tensionCurve;
     double tensionSensoryWeight = 0.5;
+    theory::AccompanimentStyle accompaniment = theory::AccompanimentStyle::block;
 
     juce::ListenerList<Listener> listeners;
 

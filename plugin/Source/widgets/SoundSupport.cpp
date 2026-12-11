@@ -50,7 +50,8 @@ std::optional<sound::Instrument> SoundSelector::chosenInstrument (const juce::Co
 }
 
 void playNotes (const juce::Component& from, const AppState& state, std::vector<int> notes,
-                std::optional<sound::Instrument> instrument, float velocity, double delaySeconds, double lengthSeconds)
+                std::optional<sound::Instrument> instrument, float velocity, double delaySeconds, double lengthSeconds,
+                bool strumUp)
 {
     auto* processor = findProcessor (from);
     if (processor == nullptr || notes.empty())
@@ -63,6 +64,8 @@ void playNotes (const juce::Component& from, const AppState& state, std::vector<
     const auto inst = instrument.value_or (*chosen);
 
     std::sort (notes.begin(), notes.end());
+    if (strumUp)
+        std::reverse (notes.begin(), notes.end()); // the strings are struck in this order
     std::vector<double> hz;
     for (const int n : notes)
         hz.push_back (state.getTuning().frequencyOf (n));

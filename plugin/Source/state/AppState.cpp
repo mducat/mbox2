@@ -42,6 +42,7 @@ namespace
         const juce::Identifier tension { "Tension" };
         const juce::Identifier curve { "curve" };
         const juce::Identifier sensoryWeight { "sensoryWeight" };
+        const juce::Identifier accompaniment { "accompaniment" };
     } // namespace ids
 
     juce::ValueTree lineToTree (const juce::Identifier& type, const GeneratedLineSettings& l, const std::vector<WrittenNote>& notes)
@@ -505,6 +506,14 @@ void AppState::setCounterLine (GeneratedLineSettings settings)
     notify (linesChanged);
 }
 
+void AppState::setAccompaniment (theory::AccompanimentStyle style)
+{
+    if (style == accompaniment)
+        return;
+    accompaniment = style;
+    notify (accompanimentChanged);
+}
+
 // ---------------------------------------------------------------------------
 std::vector<WrittenNote> AppState::cleanedUp (std::vector<WrittenNote> notes) const
 {
@@ -645,6 +654,7 @@ juce::ValueTree AppState::toValueTree() const
     tension.setProperty (ids::sensoryWeight, tensionSensoryWeight, nullptr);
     root.appendChild (tension, nullptr);
 
+    root.setProperty (ids::accompaniment, juce::String (std::string (theory::accompanimentId (accompaniment))), nullptr);
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
     return root;
@@ -736,6 +746,8 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
                 tensionCurve.values.push_back (juce::jlimit (0.0, 1.0, token.getDoubleValue()));
         tensionSensoryWeight = juce::jlimit (0.0, 1.0, static_cast<double> (tension.getProperty (ids::sensoryWeight, 0.5)));
     }
+
+    accompaniment = theory::accompanimentFromId (tree.getProperty (ids::accompaniment, "block").toString().toStdString());
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
     sortUnique (manualNotes);

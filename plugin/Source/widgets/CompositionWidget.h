@@ -54,6 +54,11 @@ namespace mbox
     "Play" plays the progression (each chord for its duration at the chosen
     tempo) with the piano or guitar of the "Son" selector, in the real tuning
     (N-TET included), following along by selecting the chord being played.
+    The "Accompagnement" box chooses how the chords are played
+    (theory::realiseAccompaniment): block chords, repeated chords, arpeggios,
+    Alberti bass, bass and chords ("pompe"), jazz comping (Charleston) or
+    guitar strumming (down and up strokes). Changing it while playing
+    restarts from the current chord.
 
     "Basse" and "Mélodie" put a bass line and / or a melody over the
     progression, each on its own staff, in colour, played with the chords:
@@ -171,6 +176,8 @@ private:
     juce::Label tempoLabel;
     juce::ToggleButton loopToggle { "Boucle" };
     SoundSelector soundBox;
+    juce::ComboBox accompanimentBox;
+    void updateAccompanimentBox();
     juce::Label voicingLabel;
     juce::Label durationLabel;
     juce::ComboBox durationBox;

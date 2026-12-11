@@ -61,8 +61,8 @@ private:
     void push (const Command&);
 
     std::atomic<double> sampleRate { 44100.0 };
-    juce::AbstractFifo fifo { 1024 };
-    std::array<Command, 1024> commands {};
+    juce::AbstractFifo fifo { 4096 };
+    std::array<Command, 4096> commands {}; // room for a whole progression played with an accompaniment pattern
     VoicePool pool;
 };
 

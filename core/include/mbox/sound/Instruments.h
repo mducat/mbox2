@@ -138,7 +138,7 @@ class VoicePool
 {
 public:
     static constexpr int kNumVoices   = 32;
-    static constexpr int kMaxPending  = 512;
+    static constexpr int kMaxPending  = 4096; // a whole progression is scheduled at once (arpeggios, strumming: many notes per bar)
 
     VoicePool();
 
