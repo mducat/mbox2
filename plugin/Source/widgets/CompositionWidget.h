@@ -55,6 +55,12 @@ namespace mbox
     tempo) with the piano or guitar of the "Son" selector, in the real tuning
     (N-TET included), following along by selecting the chord being played.
 
+    "Exporter MIDI…" writes the progression to a standard MIDI file (.mid),
+    to drop into the piano roll of FL Studio: one track per voice, "Accords"
+    (the voicings as written), "Melodie" and "Basse" (the lines shown on their
+    staves, generated or written by hand), at the tempo of the transport.
+    Other tunings than 12-TET are rounded to the nearest MIDI note.
+
     "Basse" and "Mélodie" put a bass line and / or a melody over the
     progression, each on its own staff, in colour, played with the chords:
       - generated (theory::writeLine: chord tones on the beat, passing and
@@ -152,6 +158,8 @@ private:
     void updateReduction();
     bool showsReduction() const;
 
+    void exportMidi();
+
     void startPlayback();
     void stopPlayback();
     void timerCallback() override;
@@ -171,6 +179,9 @@ private:
     juce::Label tempoLabel;
     juce::ToggleButton loopToggle { "Boucle" };
     SoundSelector soundBox;
+    juce::TextButton exportButton { juce::String::fromUTF8 ("Exporter MIDI\xe2\x80\xa6") };
+    std::unique_ptr<juce::FileChooser> exportChooser;
+    juce::File lastExport;
     juce::Label voicingLabel;
     juce::Label durationLabel;
     juce::ComboBox durationBox;
