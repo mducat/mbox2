@@ -253,6 +253,21 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     midiButton.onClick = [this] { showMidiMenu(); };
     addAndMakeVisible (midiButton);
 
+    for (std::size_t i = 0; i < std::size (theory::kAccompanimentStyles); ++i)
+        accompanimentBox.addItem (juce::String::fromUTF8 (std::string (theory::accompanimentName (theory::kAccompanimentStyles[i])).c_str()),
+                                  static_cast<int> (i) + 1);
+    accompanimentBox.setTooltip (juce::String::fromUTF8 ("Accompagnement : comment « Play » joue les accords (plaqués, arpèges, basse d'Alberti, "
+                                                         "pompe, comping jazz, strumming guitare). Le motif part de chaque accord "
+                                                         "et reprend le voicing écrit, dans le tempérament courant."));
+    accompanimentBox.onChange = [this]
+    {
+        const int i = accompanimentBox.getSelectedItemIndex();
+        if (juce::isPositiveAndBelow (i, static_cast<int> (std::size (theory::kAccompanimentStyles))))
+            state.setAccompaniment (theory::kAccompanimentStyles[static_cast<std::size_t> (i)]);
+    };
+    updateAccompanimentBox();
+    addAndMakeVisible (accompanimentBox);
+
     voicingLabel.setColour (juce::Label::textColourId, colours::textDim);
     voicingLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (voicingLabel);
@@ -456,6 +471,16 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
         stopPlayback(); // the scheduled notes no longer match the score
         refreshScore();
     }
+    if ((changes & AppState::accompanimentChanged) != 0)
+    {
+        updateAccompanimentBox();
+        if (playing)
+        {
+            // Heard at once: start again from the chord being played.
+            stopPlayback();
+            startPlayback();
+        }
+    }
     if ((changes & AppState::selectionChanged) != 0)
     {
         score.setSelectedIndex (state.getSelectedChordIndex());
@@ -506,6 +531,14 @@ int CompositionWidget::gridForValue (int ticks)
     if (value.triplet)
         return ticks;
     return ticks < 6 ? 3 : 6;
+}
+
+void CompositionWidget::updateAccompanimentBox()
+{
+    const auto current = state.getAccompaniment();
+    for (std::size_t i = 0; i < std::size (theory::kAccompanimentStyles); ++i)
+        if (theory::kAccompanimentStyles[i] == current)
+            accompanimentBox.setSelectedItemIndex (static_cast<int> (i), juce::dontSendNotification);
 }
 
 void CompositionWidget::updateLineControls()
@@ -1403,7 +1436,11 @@ void CompositionWidget::startPlayback()
     {
         const double start = (starts[i] - origin) * tickSeconds;
         const double length = progression[i].ticks * tickSeconds;
-        playNotes (*this, state, progression[i].notes, std::nullopt, 0.75f, start, length * 0.97);
+        const double beatSeconds = secondsPerQuarter();
+        for (const auto& e : theory::realiseAccompaniment (progression[i].notes, progression[i].beats(),
+                                                           state.getAccompaniment(), state.getDivisions()))
+            playNotes (*this, state, e.notes, std::nullopt, e.velocity, start + e.start * beatSeconds,
+                       e.length * beatSeconds * 0.97, e.upStroke);
         playEnds.push_back (start + length);
     }
     // The lines, tied notes held as one.
@@ -2213,6 +2250,8 @@ void CompositionWidget::resized()
     soundBox.setBounds (transport.removeFromLeft (140).reduced (0, 2));
     transport.removeFromLeft (8);
     midiButton.setBounds (transport.removeFromLeft (70).reduced (0, 1));
+    transport.removeFromLeft (8);
+    const int accompanimentX = transport.getX(); // after the chord controls on the right: it takes what they leave
 
     nextVoicing.setBounds (transport.removeFromRight (28).reduced (0, 1));
     voicingLabel.setBounds (transport.removeFromRight (100));
@@ -2222,6 +2261,9 @@ void CompositionWidget::resized()
     transport.removeFromRight (8);
     durationBox.setBounds (transport.removeFromRight (150).reduced (0, 2));
     durationLabel.setBounds (transport.removeFromRight (50));
+    const int accompanimentWidth = juce::jmin (220, transport.getRight() - 12 - accompanimentX);
+    accompanimentBox.setVisible (accompanimentWidth >= 90);
+    accompanimentBox.setBounds (accompanimentX, transport.getY() + 2, juce::jmax (0, accompanimentWidth), transport.getHeight() - 4);
 
     // While a motif is selected, its variations take the place of the chord panels.
     const bool motifShown = motifPanel.isVisible();

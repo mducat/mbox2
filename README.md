@@ -199,6 +199,24 @@ est jouée à sa fréquence exacte dans le tempérament courant, N-TET compris.
 - Composition : bouton « Play » (une mesure de 4 temps par accord, tempo
   réglable, « Boucle »), qui sélectionne l'accord joué pour que les autres
   onglets suivent. Un clic sur une mesure joue l'accord.
+- Composition, menu « Accompagnement » (à côté du son) : comment « Play » joue
+  les accords (`mbox::theory::realiseAccompaniment`,
+  `core/include/mbox/theory/Accompaniment.h`) :
+  - **accords plaqués** (par défaut) ou **répétés** à chaque temps ;
+  - **arpège montant** ou **montant-descendant** en croches, tenu comme
+    avec la pédale ;
+  - **basse d'Alberti** (grave - aigu - milieu - aigu, en croches) ;
+  - **basse et accords** (« pompe ») : basse seule sur 1 et 3 (la quinte en
+    dessous sur 3), voix supérieures sur 2 et 4 ;
+  - **comping jazz** sur le rythme Charleston (1, puis le « et » de 2
+    anticipé) ;
+  - **strumming guitare** : bas, bas-haut, haut-bas-haut en croches, les
+    coups vers le haut grattés de l'aigu vers le grave sans la basse.
+
+  Le motif repart à chaque accord, reprend son voicing tel qu'il est écrit
+  (donc dans n'importe quel N-TET) et s'arrête à la fin de l'accord. Le choix
+  est sauvegardé avec le projet ; le changer pendant la lecture repart de
+  l'accord joué.
 - Le sélecteur « Son : piano / guitare / muet » est partagé par tous les
   onglets et sauvegardé avec le projet ; « muet » coupe tous ces sons.
 

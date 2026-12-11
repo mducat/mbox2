@@ -56,6 +56,11 @@ namespace mbox
     "Play" plays the progression (each chord for its duration at the chosen
     tempo) with the piano or guitar of the "Son" selector, in the real tuning
     (N-TET included), following along by selecting the chord being played.
+    The "Accompagnement" box chooses how the chords are played
+    (theory::realiseAccompaniment): block chords, repeated chords, arpeggios,
+    Alberti bass, bass and chords ("pompe"), jazz comping (Charleston) or
+    guitar strumming (down and up strokes). Changing it while playing
+    restarts from the current chord.
 
     "MIDI…" opens a menu to import or export a standard MIDI file.
 
@@ -206,6 +211,8 @@ private:
     juce::File lastExport, lastImport;
     analysis::ChordRhythm importRhythm = analysis::ChordRhythm::automatic;
     bool importApplyKey = true;
+    juce::ComboBox accompanimentBox;
+    void updateAccompanimentBox();
     juce::Label voicingLabel;
     juce::Label durationLabel;
     juce::ComboBox durationBox;
