@@ -3,6 +3,7 @@
 #include "../PluginProcessor.h"
 #include "SoundSupport.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numeric>
 

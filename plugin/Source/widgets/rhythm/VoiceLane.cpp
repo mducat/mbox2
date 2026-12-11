@@ -1,5 +1,6 @@
 #include "VoiceLane.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace mbox
