@@ -83,6 +83,7 @@ private:
     juce::String contextText;
     std::vector<Card> cards;
     int hovered = -1, heard = -1;
+    int unitTicks = 12; // ticks of one "beat" of the reharmoniser's request (and of its proposals)
     Version heardVersion = Version::both;
 
     juce::Viewport viewport;

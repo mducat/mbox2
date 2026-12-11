@@ -17,13 +17,17 @@ namespace mbox::composition
     Engraves a chord sequence: grand staff (one chord per slot, written with
     the note value of its duration, chord symbols above and roman numerals
     below, optionally with the functional analysis under them: key changes,
-    cadences and ii-V-I brackets) and an optional guitar tablature underneath. Bar lines fall every
-    4 beats (4/4). The component sizes its own width to the content.
+    cadences and ii-V-I brackets) and an optional guitar tablature underneath. The time signature
+    is written after the key signature and sets the bar lines, which can fall inside a chord: a
+    duration that no single value writes (or that crosses a bar line) is written as tied notes.
+    The component sizes its own width to the content.
 
     The melody (or counter-melody) and the bass line get staves of their own,
     in colour: a treble staff above the grand staff, a bass staff under it.
     A slot widens when a line has several notes in it. Notes go from the
-    whole note to the eighth note; silences of a line are written as rests.
+    whole note to the sixteenth note, triplets under a "3"; ties join the
+    notes held over a bar line or a chord change; silences of a line are
+    written as rests.
 
     The line staves can be edited with the mouse: a click on an empty place
     asks to add a note there (onLineNoteAdded, pitch from the height, in the
@@ -148,6 +152,9 @@ public:
     /** A key pressed while a line note is selected; returns true if used. */
     std::function<bool (bool bass, int index, const juce::KeyPress&)> onLineNoteKey;
 
+    /** Clicks on a line staff land on multiples of this many ticks (6: eighths; 4: eighth triplets...). */
+    void setGrid (int ticks);
+
     /** Selected note of a line (drawn highlighted), index -1 for none. */
     void setSelectedLineNote (bool bass, int index);
 
@@ -172,9 +179,11 @@ private:
     struct EngravedLineNote
     {
         theory::SpelledNote note;
-        int start = 0, length = 8; // ticks
+        int start = 0, length = 12; // ticks
         bool chordTone = true;
-        int inputIndex = 0;        // index in the input line
+        bool tie = false;           // tied to the next note of the line
+        int inputIndex = 0;         // index in the input line
+        std::vector<theory::NoteValue> pieces; // the values it is written with, tied (cut at bar lines)
     };
 
     struct EngravedChord
@@ -187,16 +196,19 @@ private:
         juce::Colour romanColour;  // transparent: default
         juce::String analysisNote;
         std::vector<EngravedLineNote> counterNotes, bassLineNotes;
-        int beats = 4;
+        int ticks = 48;
+        int startTick = 0;            // from the start of the piece
+        std::vector<theory::NoteValue> pieces; // the values the chord is written with, tied
+        std::vector<int> innerBars;   // bar lines inside the slot, in ticks from its start
         float x = 0.0f, width = 0.0f; // slot, in staff spaces from the first bar
-        bool barLineAfter = false;    // a bar line closes this slot (every 4 beats, and at the end)
+        bool barLineAfter = false;    // a bar line closes this slot (at the end of a bar, and at the end)
     };
 
     struct Metrics
     {
         float sp, systemTop, counterTop, trebleTop, bassTop, bassLineTop, systemBottom, romanBaseline, noteBaseline, bracketTop, bracketRowHeight, tabTop, tabLineGap, height;
         bool hasCounter, hasBassLine;
-        float staffLeft, clefX, keySigX, firstBarX, right;
+        float staffLeft, clefX, keySigX, timeSigX, firstBarX, right;
 
         float slotX (const EngravedChord& e) const noexcept     { return firstBarX + e.x * sp; }
         float slotWidth (const EngravedChord& e) const noexcept { return e.width * sp; }
@@ -209,7 +221,14 @@ private:
     void drawStaffLines (juce::Graphics&, const Metrics&, float top, int numLines, float gap) const;
     void drawKeySignature (juce::Graphics&, const Metrics&, float staffBottom, int stepOffset) const;
     void drawNotes (juce::Graphics&, const Metrics&, float x, float staffBottom, int bottomLineIndex,
-                    const std::vector<theory::SpelledNote>& notes, int ticks, juce::Colour ink) const;
+                    const std::vector<theory::SpelledNote>& notes, const theory::NoteValue& value, juce::Colour ink,
+                    bool accidentals = true) const;
+    void drawChordStaff (juce::Graphics&, const Metrics&, const EngravedChord&, float staffBottom, int bottomLineIndex,
+                         const std::vector<theory::SpelledNote>& notes, juce::Colour ink) const;
+    void drawTie (juce::Graphics&, const Metrics&, float x0, float x1, float y, bool up, juce::Colour ink) const;
+    void drawTimeSignature (juce::Graphics&, const Metrics&, float staffBottom) const;
+    void drawLineTies (juce::Graphics&, const Metrics&, bool counter) const;
+    void drawTuplets (juce::Graphics&, const Metrics&, const EngravedChord&, bool counter) const;
     void drawLine (juce::Graphics&, const Metrics&, const EngravedChord&, bool counter) const;
     void drawRests (juce::Graphics&, const Metrics&, const EngravedChord&, bool counter) const;
     void drawLineGhost (juce::Graphics&, const Metrics&) const;
@@ -245,6 +264,7 @@ private:
     instrument::Fretboard fretboard;
     bool showTab = true;
     float staffSpace = 9.0f;
+    int grid = 6;
     int hoveredBar = -1;
     int selectedBar = -1;
 

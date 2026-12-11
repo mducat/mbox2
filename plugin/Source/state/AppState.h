@@ -22,15 +22,19 @@ struct ProgressionChord
     std::vector<int> notes;   // voicing as note numbers of the current tuning (= MIDI notes in 12-TET), ascending
     std::string degree;       // roman numeral label in the current key: "V7/V", "ii°7", "i6/4" (may be empty)
     std::string symbol;       // chord symbol: "D7", "Bdim7/Ab"... (chord.symbol() if left empty)
-    int beats = kDefaultBeats; // duration in quarter-note beats (4 = one bar of 4/4)
+    int ticks = 0;            // duration in ticks (theory::kTicksPerQuarter per quarter note); 0 = one bar of the time signature
 
-    static constexpr int kDefaultBeats = 4;
-    static constexpr int kMinBeats = 1, kMaxBeats = 8;
+    static constexpr int kTicksPerQuarter = theory::kTicksPerQuarter;
+    static constexpr int kMinTicks = kTicksPerQuarter / 2;  // an eighth note
+    static constexpr int kMaxTicks = 12 * kTicksPerQuarter; // two bars of 12/8
+
+    /** Duration in quarter-note beats (1.5 = dotted quarter). */
+    double beats() const noexcept { return static_cast<double> (ticks) / kTicksPerQuarter; }
 
     friend bool operator== (const ProgressionChord& a, const ProgressionChord& b)
     {
         return a.chord == b.chord && a.notes == b.notes && a.degree == b.degree && a.symbol == b.symbol
-            && a.beats == b.beats;
+            && a.ticks == b.ticks;
     }
 };
 
@@ -53,17 +57,20 @@ struct GeneratedLineSettings
 /**
     A note written by hand on the melody or the bass staff of the composition.
     It belongs to a chord of the progression, so it follows the chord when
-    chords are inserted, moved or deleted. Times are in eighth notes (ticks)
-    from the start of that chord; a note never lasts past its chord.
+    chords are inserted, moved or deleted. Times are in ticks
+    (theory::kTicksPerQuarter per quarter note, so triplets are whole numbers)
+    from the start of that chord; a note never lasts past its chord: a note
+    held over the next chord is two notes joined by a tie.
 */
 struct WrittenNote
 {
     int note = 60;      // note number of the current tuning (MIDI in 12-TET)
     int chordIndex = 0;
     int start = 0;      // ticks from the start of the chord
-    int length = 2;     // ticks
+    int length = 12;    // ticks
+    bool tie = false;   // tied to the next note of the line (same pitch, starting where this one ends): heard as one note
 
-    static constexpr int kTicksPerBeat = 2;
+    static constexpr int kTicksPerBeat = theory::kTicksPerQuarter; // per quarter note
 
     int end() const noexcept { return start + length; }
 
@@ -107,6 +114,7 @@ public:
         linesChanged       = 1 << 6,  // bass line / melody: generated line settings or notes written by hand
         melodyChanged      = 1 << 7,  // melody of the harmonisation tab
         tensionChanged     = 1 << 8,  // target tension curve or its settings
+        meterChanged       = 1 << 9,  // time signature
         allChanged         = 0xffff
     };
 
@@ -140,6 +148,18 @@ public:
     void setKey (theory::PitchClass tonic, const theory::ScaleType& type);
     void setKey (const theory::Scale& newKey) { setKey (newKey.tonic(), newKey.type()); }
 
+    // -- Time signature --------------------------------------------------------
+
+    const theory::TimeSignature& getTimeSignature() const noexcept { return timeSignature; }
+
+    /**
+        Changes the time signature. Chords lasting a whole number of bars keep
+        that number of bars (a 4/4 bar becomes a 3/4 bar: the waltz), so their
+        notes written by hand are cut if the chord gets shorter. Other chords
+        keep their duration. Listeners get meterChanged | progressionChanged.
+    */
+    void setTimeSignature (theory::TimeSignature meter);
+
     // -- Progression ---------------------------------------------------------
 
     const std::vector<ProgressionChord>& getProgression() const noexcept { return progression; }
@@ -160,6 +180,9 @@ public:
     */
     void replaceChords (int first, int last, std::vector<ProgressionChord> chords);
     void clearProgression();
+
+    /** Start of every chord in ticks from the beginning, plus the end of the last one (size + 1 values). */
+    std::vector<int> chordStartTicks() const;
 
     /** Index of the selected chord, -1 if none. */
     int getSelectedChordIndex() const noexcept { return selectedIndex; }
@@ -189,7 +212,9 @@ public:
     /**
         Replaces a written line. The notes are cleaned up first: notes of a
         chord that does not exist are dropped, notes are cut at the end of
-        their chord and where the next note starts. Listeners get linesChanged.
+        their chord and where the next note starts, a tie is kept only towards
+        a next note of the same pitch starting where the note ends. Listeners
+        get linesChanged.
     */
     void setWrittenLine (WrittenVoice voice, std::vector<WrittenNote> notes);
 
@@ -249,6 +274,7 @@ private:
 
     theory::Tuning tuning;
     theory::Scale key;
+    theory::TimeSignature timeSignature;
     std::vector<ProgressionChord> progression;
     int selectedIndex = -1;
     GeneratedLineSettings bassLine, counterLine;

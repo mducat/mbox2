@@ -34,11 +34,16 @@ namespace smufl
             case augmentationDot:       return 0.4f;
             case flag8thUp:             return 1.056f;
             case flag8thDown:           return 1.224f;
+            case flag16thUp:            return 1.116f;
+            case flag16thDown:          return 1.164f;
+            case timeSig0:              return 1.8f;
+            case tuplet3:               return 1.1f;
             case restDoubleWhole:       return 0.5f;
             case restWhole:             return 1.128f;
             case restHalf:              return 1.128f;
             case restQuarter:           return 1.08f;
             case rest8th:               return 0.988f;
+            case rest16th:              return 1.28f;
             case accidentalFlat:        return 0.904f;
             case accidentalNatural:     return 0.672f;
             case accidentalSharp:       return 0.996f;

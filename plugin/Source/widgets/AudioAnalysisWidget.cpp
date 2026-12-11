@@ -751,8 +751,8 @@ void AudioAnalysisWidget::importChords (bool replace, bool applyKey)
         // Chords longer than the longest duration (2 bars) are written as repeated bars.
         for (int left = seg.beats; left > 0;)
         {
-            const int beats = left > ProgressionChord::kMaxBeats ? 4 : left;
-            state.appendChord (ProgressionChord { *seg.chord, notes, degree, seg.symbol (flats), beats });
+            const int beats = left > 8 ? 4 : left; // the recording is read in 4/4
+            state.appendChord (ProgressionChord { *seg.chord, notes, degree, seg.symbol (flats), beats * ProgressionChord::kTicksPerQuarter });
             left -= beats;
         }
     }

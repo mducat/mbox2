@@ -28,7 +28,10 @@ namespace
         const juce::Identifier notes { "notes" };
         const juce::Identifier degree { "degree" };
         const juce::Identifier symbol { "symbol" };
-        const juce::Identifier beats { "beats" };
+        const juce::Identifier beats { "beats" }; // before time signatures: duration in quarter notes
+        const juce::Identifier ticks { "ticks" };
+        const juce::Identifier meter { "meter" };
+        const juce::Identifier tickUnit { "ticksPerQuarter" }; // of the written notes (absent: 2, eighth notes)
         const juce::Identifier manualNotes { "manualNotes" };
         const juce::Identifier noteNaming { "noteNaming" };
         const juce::Identifier melody { "Melody" };
@@ -49,10 +52,12 @@ namespace
         juce::ValueTree t (type);
         t.setProperty (ids::enabled, l.enabled, nullptr);
         t.setProperty (ids::written, l.written, nullptr);
-        juce::StringArray tokens; // note:chord:start:length
+        juce::StringArray tokens; // note:chord:start:length, ":t" when tied to the next note
         for (const auto& n : notes)
-            tokens.add (juce::String (n.note) + ":" + juce::String (n.chordIndex) + ":" + juce::String (n.start) + ":" + juce::String (n.length));
+            tokens.add (juce::String (n.note) + ":" + juce::String (n.chordIndex) + ":" + juce::String (n.start) + ":" + juce::String (n.length)
+                        + (n.tie ? ":t" : ""));
         t.setProperty (ids::notes, tokens.joinIntoString (" "), nullptr);
+        t.setProperty (ids::tickUnit, WrittenNote::kTicksPerBeat, nullptr);
         t.setProperty (ids::rhythm, static_cast<int> (l.rhythm), nullptr);
         t.setProperty (ids::variant, l.variant, nullptr);
         return t;
@@ -75,11 +80,15 @@ namespace
         std::vector<WrittenNote> notes;
         if (! t.isValid())
             return notes;
+        // Saved before triplets, times were in eighth notes.
+        const int unit = juce::jmax (1, static_cast<int> (t.getProperty (ids::tickUnit, 2)));
+        const auto convert = [unit] (int ticks) { return ticks * WrittenNote::kTicksPerBeat / unit; };
         for (const auto& token : juce::StringArray::fromTokens (t.getProperty (ids::notes).toString(), " ", ""))
         {
             const auto parts = juce::StringArray::fromTokens (token, ":", "");
-            if (parts.size() == 4)
-                notes.push_back ({ parts[0].getIntValue(), parts[1].getIntValue(), parts[2].getIntValue(), parts[3].getIntValue() });
+            if (parts.size() == 4 || parts.size() == 5)
+                notes.push_back ({ parts[0].getIntValue(), parts[1].getIntValue(), convert (parts[2].getIntValue()),
+                                   convert (parts[3].getIntValue()), parts.size() == 5 && parts[4] == "t" });
         }
         return notes;
     }
@@ -220,11 +229,42 @@ ProgressionChord AppState::normalised (ProgressionChord c) const
         c.notes = c.chord.voicing (tuning.noteOf (c.chord.root(), 4));
     }
     sortUnique (c.notes);
-    c.beats = juce::jlimit (ProgressionChord::kMinBeats, ProgressionChord::kMaxBeats, c.beats);
+    if (c.ticks <= 0)
+        c.ticks = timeSignature.barTicks();
+    c.ticks = juce::jlimit (ProgressionChord::kMinTicks, ProgressionChord::kMaxTicks, c.ticks);
 
     if (c.symbol.empty())
         c.symbol = c.chord.symbol();
     return c;
+}
+
+void AppState::setTimeSignature (theory::TimeSignature meter)
+{
+    if (! meter.isValid() || meter == timeSignature)
+        return;
+
+    // Chords of whole bars keep their number of bars.
+    const int oldBar = timeSignature.barTicks(), newBar = meter.barTicks();
+    timeSignature = meter;
+    bool resized = false;
+    for (auto& c : progression)
+        if (c.ticks % oldBar == 0)
+        {
+            const int ticks = juce::jlimit (ProgressionChord::kMinTicks, ProgressionChord::kMaxTicks, c.ticks / oldBar * newBar);
+            resized = resized || ticks != c.ticks;
+            c.ticks = ticks;
+        }
+    if (resized)
+        cleanUpWrittenLines();
+    notify (meterChanged | (resized ? progressionChanged | linesChanged : 0));
+}
+
+std::vector<int> AppState::chordStartTicks() const
+{
+    std::vector<int> starts { 0 };
+    for (const auto& c : progression)
+        starts.push_back (starts.back() + c.ticks);
+    return starts;
 }
 
 int AppState::appendChord (ProgressionChord chord)
@@ -288,20 +328,19 @@ void AppState::replaceChords (int first, int last, std::vector<ProgressionChord>
     for (auto& c : chords)
         c = normalised (std::move (c));
 
-    constexpr int tpb = WrittenNote::kTicksPerBeat;
     // Start of each replaced chord and of each new chord, in ticks from the start of the range.
     std::vector<int> oldStarts, newStarts;
     int t = 0;
     for (int i = first; i <= last; ++i)
     {
         oldStarts.push_back (t);
-        t += progression[static_cast<std::size_t> (i)].beats * tpb;
+        t += progression[static_cast<std::size_t> (i)].ticks;
     }
     t = 0;
     for (const auto& c : chords)
     {
         newStarts.push_back (t);
-        t += c.beats * tpb;
+        t += c.ticks;
     }
     newStarts.push_back (t);
 
@@ -331,7 +370,8 @@ void AppState::replaceChords (int first, int last, std::vector<ProgressionChord>
             {
                 const int a = std::max (from, newStarts[k]), b = std::min (to, newStarts[k + 1]);
                 if (b > a)
-                    result.push_back ({ w.note, first + static_cast<int> (k), a - newStarts[k], b - a });
+                    result.push_back ({ w.note, first + static_cast<int> (k), a - newStarts[k], b - a,
+                                        b < to || w.tie }); // a note held across two new chords is tied
             }
         }
         *line = std::move (result);
@@ -530,13 +570,26 @@ std::vector<WrittenNote> AppState::cleanedUp (std::vector<WrittenNote> notes) co
     for (std::size_t i = 0; i < result.size(); ++i)
     {
         auto& w = result[i];
-        const int chordEnd = progression[static_cast<std::size_t> (w.chordIndex)].beats * WrittenNote::kTicksPerBeat;
+        const int chordEnd = progression[static_cast<std::size_t> (w.chordIndex)].ticks;
         int end = juce::jmin (w.end(), chordEnd);
         if (i + 1 < result.size() && result[i + 1].chordIndex == w.chordIndex)
             end = juce::jmin (end, result[i + 1].start);
         w.length = end - w.start;
     }
     std::erase_if (result, [] (const WrittenNote& w) { return w.length <= 0; });
+
+    // A tie needs a next note of the same pitch, right where this one ends (in this chord or at the start of the next).
+    for (std::size_t i = 0; i < result.size(); ++i)
+    {
+        auto& w = result[i];
+        if (! w.tie)
+            continue;
+        const auto* next = i + 1 < result.size() ? &result[i + 1] : nullptr;
+        const int chordEnd = progression[static_cast<std::size_t> (w.chordIndex)].ticks;
+        w.tie = next != nullptr && next->note == w.note
+             && ((next->chordIndex == w.chordIndex && next->start == w.end())
+                 || (next->chordIndex == w.chordIndex + 1 && next->start == 0 && w.end() == chordEnd));
+    }
     return result;
 }
 
@@ -621,7 +674,7 @@ juce::ValueTree AppState::toValueTree() const
         ct.setProperty (ids::notes, intsToString (c.notes), nullptr);
         ct.setProperty (ids::degree, juce::String (c.degree), nullptr);
         ct.setProperty (ids::symbol, juce::String (c.symbol), nullptr);
-        ct.setProperty (ids::beats, c.beats, nullptr);
+        ct.setProperty (ids::ticks, c.ticks, nullptr);
         p.appendChild (ct, nullptr);
     }
     root.appendChild (p, nullptr);
@@ -645,6 +698,7 @@ juce::ValueTree AppState::toValueTree() const
     tension.setProperty (ids::sensoryWeight, tensionSensoryWeight, nullptr);
     root.appendChild (tension, nullptr);
 
+    root.setProperty (ids::meter, juce::String (timeSignature.text()), nullptr);
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
     return root;
@@ -685,6 +739,10 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
         if (const auto* type = findScale (k.getProperty (ids::scale).toString()))
             key = theory::Scale (theory::PitchClass (k.getProperty (ids::tonic), n), *type);
 
+    // Before the progression: a chord without duration lasts one bar.
+    timeSignature = tree.hasProperty (ids::meter) ? theory::TimeSignature::fromText (tree.getProperty (ids::meter).toString().toStdString())
+                                                  : theory::TimeSignature {};
+
     progression.clear();
     selectedIndex = -1;
     if (const auto p = tree.getChildWithName (ids::progression); p.isValid())
@@ -701,7 +759,8 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
                                  intsFromString (ct.getProperty (ids::notes).toString()),
                                  ct.getProperty (ids::degree).toString().toStdString(),
                                  ct.getProperty (ids::symbol).toString().toStdString(),
-                                 static_cast<int> (ct.getProperty (ids::beats, ProgressionChord::kDefaultBeats)) };
+                                 ct.hasProperty (ids::ticks) ? static_cast<int> (ct.getProperty (ids::ticks))
+                                                             : static_cast<int> (ct.getProperty (ids::beats, 4)) * ProgressionChord::kTicksPerQuarter };
             progression.push_back (normalised (std::move (c)));
         }
 

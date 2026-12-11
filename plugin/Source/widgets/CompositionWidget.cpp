@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <map>
+#include <numeric>
 
 namespace mbox
 {
@@ -33,29 +34,80 @@ namespace
         return octave * 12 + theory::edo::convert (step, divisions, theory::kDefaultDivisions);
     }
 
-    struct DurationChoice { int beats; const char* label; };
+    struct DurationChoice { int ticks; const char* label; };
     // Ids of the "Basse" / "Mélodie" boxes: 1 = none, then the rhythms of a generated line, then written by hand.
     constexpr int kNoLine = 1;
     constexpr int kWrittenLine = 5;
     int idForRhythm (theory::LineRhythm r) noexcept { return static_cast<int> (r) + 2; }
     theory::LineRhythm rhythmForId (int id) noexcept { return static_cast<theory::LineRhythm> (juce::jlimit (0, 2, id - 2)); }
 
-    constexpr DurationChoice kDurations[] {
-        { 1, "1 temps" }, { 2, "2 temps" }, { 3, "3 temps" }, { 4, "1 mesure" }, { 8, "2 mesures" },
-    };
+    // Durations offered for a chord in a time signature: every number of beats up to the bar, half a bar,
+    // one and two bars, and (in a meter counted in eighths) one eighth more or less than a beat... in ticks.
+    std::vector<std::pair<int, juce::String>> durationChoices (const theory::TimeSignature& meter)
+    {
+        std::vector<std::pair<int, juce::String>> choices;
+        const int beat = meter.beatTicks(), bar = meter.barTicks();
+        const auto add = [&choices] (int ticks, juce::String label)
+        {
+            if (ticks < ProgressionChord::kMinTicks || ticks > ProgressionChord::kMaxTicks)
+                return;
+            for (const auto& c : choices)
+                if (c.first == ticks)
+                    return;
+            choices.emplace_back (ticks, std::move (label));
+        };
+        const auto withValue = [] (juce::String label, int ticks)
+        {
+            const auto value = theory::noteValueName (ticks);
+            return value.empty() ? label : label + " (" + juce::String::fromUTF8 (value.c_str()) + ")";
+        };
+        for (int k = 1; k < meter.beatsPerBar(); ++k)
+            add (k * beat, withValue (juce::String (k) + " temps", k * beat));
+        add (bar, withValue ("1 mesure", bar));
+        add (2 * bar, "2 mesures");
+        std::sort (choices.begin(), choices.end());
+        return choices;
+    }
 
-    // Note values of the lines written by hand, in ticks (eighth notes).
+    // Note values of the lines written by hand, in ticks (theory::kTicksPerQuarter per quarter note).
     constexpr DurationChoice kNoteValues[] {
-        { 1, "Croche" }, { 2, "Noire" }, { 3, "Noire point\xc3\xa9" "e" }, { 4, "Blanche" }, { 6, "Blanche point\xc3\xa9" "e" }, { 8, "Ronde" },
+        { 3, "Double croche" }, { 4, "Croche de triolet" }, { 6, "Croche" }, { 9, "Croche point\xc3\xa9" "e" },
+        { 8, "Noire de triolet" }, { 12, "Noire" }, { 18, "Noire point\xc3\xa9" "e" }, { 24, "Blanche" },
+        { 36, "Blanche point\xc3\xa9" "e" }, { 48, "Ronde" },
     };
 
     WrittenVoice voiceOf (bool bass) noexcept { return bass ? WrittenVoice::bass : WrittenVoice::melody; }
 
-    // "temps 2", "temps 2,5": a position in a chord, counted from 1.
-    juce::String beatName (int tick)
+    // "temps 2", "temps 2,5": a position in a chord, counted from 1 in beats of the time signature.
+    juce::String beatName (int tick, const theory::TimeSignature& meter)
     {
-        const int beat = tick / WrittenNote::kTicksPerBeat + 1;
-        return "temps " + juce::String (beat) + (tick % WrittenNote::kTicksPerBeat != 0 ? ",5" : "");
+        const int beat = meter.beatTicks();
+        auto text = "temps " + juce::String (tick / beat + 1);
+        if (const int rest = tick % beat; rest != 0)
+            text << "," << juce::String (static_cast<double> (rest) / beat, 2).fromFirstOccurrenceOf (".", false, false).trimCharactersAtEnd ("0");
+        return text;
+    }
+
+    // Notes joined by ties, heard as one: (note, start, length) in absolute ticks.
+    struct HeardNote { int note, start, length; };
+    template <typename Line, typename Get>
+    std::vector<HeardNote> heardNotes (const Line& line, const std::vector<int>& chordStarts, Get getNote)
+    {
+        std::vector<HeardNote> heard;
+        bool tiedFromPrevious = false;
+        for (const auto& item : line)
+        {
+            const WrittenNote& w = getNote (item);
+            if (! juce::isPositiveAndBelow (w.chordIndex, static_cast<int> (chordStarts.size()) - 1))
+                continue;
+            const int start = chordStarts[static_cast<std::size_t> (w.chordIndex)] + w.start;
+            if (tiedFromPrevious && ! heard.empty() && heard.back().note == w.note && heard.back().start + heard.back().length == start)
+                heard.back().length += w.length;
+            else
+                heard.push_back ({ w.note, start, w.length });
+            tiedFromPrevious = w.tie;
+        }
+        return heard;
     }
 } // namespace
 
@@ -187,7 +239,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     tempoSlider.setValue (90.0, juce::dontSendNotification);
     tempoSlider.setTextValueSuffix (" BPM");
     tempoSlider.setTextBoxStyle (juce::Slider::TextBoxLeft, false, 70, 22);
-    tempoSlider.setTooltip (juce::String::fromUTF8 ("Noires par minute (mesures à 4 temps)"));
+    tempoSlider.setTooltip (juce::String::fromUTF8 ("Temps par minute : la noire en 4/4 ou 3/4, la noire pointée en 6/8, la blanche en 2/2"));
     addAndMakeVisible (tempoSlider);
 
     loopToggle.setColour (juce::ToggleButton::textColourId, colours::text);
@@ -208,15 +260,28 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     durationLabel.setColour (juce::Label::textColourId, colours::textDim);
     durationLabel.setJustificationType (juce::Justification::centredRight);
     addAndMakeVisible (durationLabel);
-    for (const auto& d : kDurations)
-        durationBox.addItem (juce::String::fromUTF8 (d.label), d.beats);
-    durationBox.setTooltip (juce::String::fromUTF8 ("Durée de l'accord sélectionné (touches 1 à 4, 8)"));
+    fillDurationBox();
+    durationBox.setTooltip (juce::String::fromUTF8 ("Durée de l'accord sélectionné (touches 1 à 4 : nombre de temps, 8 : deux mesures)"));
     durationBox.onChange = [this]
     {
-        if (const int beats = durationBox.getSelectedId(); beats > 0)
-            setChordBeats (state.getSelectedChordIndex(), beats);
+        if (const int ticks = durationBox.getSelectedId(); ticks > 0)
+            setChordTicks (state.getSelectedChordIndex(), ticks);
     };
     addAndMakeVisible (durationBox);
+
+    const auto& meters = theory::commonTimeSignatures();
+    for (std::size_t i = 0; i < meters.size(); ++i)
+        meterBox.addItem (juce::String (meters[i].text()), static_cast<int> (i) + 1);
+    meterBox.setTooltip (juce::String::fromUTF8 ("Mesure (chiffrage) : 3/4 pour une valse, 6/8 ou 12/8 en mesure composée (temps = noire pointée)... "
+                                                 "Les accords qui duraient une mesure gardent une mesure."));
+    meterBox.onChange = [this]
+    {
+        const auto& all = theory::commonTimeSignatures();
+        if (const int i = meterBox.getSelectedId() - 1; juce::isPositiveAndBelow (i, static_cast<int> (all.size())))
+            state.setTimeSignature (all[static_cast<std::size_t> (i)]);
+    };
+    addAndMakeVisible (meterBox);
+    updateMeterControls();
 
     deleteButton.setTooltip (juce::String::fromUTF8 ("Supprime l'accord sélectionné (Suppr)"));
     deleteButton.onClick = [this] { deleteChord (state.getSelectedChordIndex()); };
@@ -254,15 +319,19 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     valueLabel.setJustificationType (juce::Justification::centredRight);
     addAndMakeVisible (valueLabel);
     for (const auto& v : kNoteValues)
-        valueBox.addItem (juce::String::fromUTF8 (v.label), v.beats);
-    valueBox.setSelectedId (2, juce::dontSendNotification);
+        valueBox.addItem (juce::String::fromUTF8 (v.label), v.ticks);
+    valueBox.setSelectedId (WrittenNote::kTicksPerBeat, juce::dontSendNotification);
     valueBox.setTooltip (juce::String::fromUTF8 ("Valeur des notes écrites en cliquant sur la portée de la mélodie ou de la basse, "
-                                                 "et de la note sélectionnée (touches 1 à 4 : noire à ronde, 8 : croche, « . » : pointée)"));
+                                                 "et de la note sélectionnée (touches 1 à 4 : noire à ronde, 8 : croche, 6 : double croche, "
+                                                 "« . » : pointée, T : triolet, L : liée à la note suivante). "
+                                                 "Une note plus longue que la fin de l'accord continue sur le suivant, liée."));
     valueBox.onChange = [this]
     {
+        score.setGrid (gridForValue (valueBox.getSelectedId()));
         if (selectedLineIndex >= 0)
             setLineNoteLength (selectedLineBass, selectedLineIndex, valueBox.getSelectedId());
     };
+    score.setGrid (gridForValue (valueBox.getSelectedId()));
     addAndMakeVisible (valueBox);
 
     harmonizeButton.setTooltip (juce::String::fromUTF8 ("Envoie la mélodie à l'onglet Harmonisation pour lui chercher des accords "
@@ -290,7 +359,11 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     };
     score.onChordMenuRequested = [this] (int index) { showChordMenu (index); };
     score.onDeleteRequested = [this] (int index) { deleteChord (index); };
-    score.onBeatsRequested = [this] (int index, int beats) { setChordBeats (index, beats); };
+    score.onBeatsRequested = [this] (int index, int beats)
+    {
+        const auto& meter = state.getTimeSignature();
+        setChordTicks (index, beats == 8 ? 2 * meter.barTicks() : beats * meter.beatTicks());
+    };
     score.onLineNoteAdded = [this] (bool bass, int chord, int tick, int midi) { addLineNote (bass, chord, tick, midi); };
     score.onLineNoteClicked = [this] (bool bass, int index) { selectLineNote (bass, index, true); };
     score.onLineNotePitch = [this] (bool bass, int index, int midi, bool done)
@@ -320,7 +393,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     };
 
     reharmPanel.onWillPlay = [this] { stopPlayback(); };
-    reharmPanel.secondsPerBeat = [this] { return secondsPerBeat(); };
+    reharmPanel.secondsPerBeat = [this] { return secondsPerQuarter(); };
     reharmPanel.melodyShown = [this] { return state.getCounterLine().enabled && state.getCounterLine().written; };
     addChildComponent (reharmPanel);
 
@@ -354,6 +427,14 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
 
 void CompositionWidget::appStateChanged (AppState&, int changes)
 {
+    if ((changes & AppState::meterChanged) != 0)
+    {
+        updateMeterControls();
+        stopPlayback();
+        refreshScore(); // bar lines and the time signature, even when no chord changed
+        if (tensionPanel.isVisible())
+            tensionPanel.refresh();
+    }
     if ((changes & AppState::notationChanged) != 0 && (changes & ~AppState::notationChanged) == 0)
         refreshScore(); // labels only: keep playing
     if ((changes & AppState::linesChanged) != 0)
@@ -384,11 +465,40 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
                     | AppState::keyChanged | AppState::notationChanged | AppState::linesChanged)) != 0
         && reharmTab.getToggleState())
         reharmPanel.refresh();
-    if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged)) != 0)
+    if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged | AppState::meterChanged)) != 0)
     {
         updateVoicingControls();
         updateEditControls();
     }
+}
+
+void CompositionWidget::updateMeterControls()
+{
+    const auto& meter = state.getTimeSignature();
+    const auto& all = theory::commonTimeSignatures();
+    const auto it = std::find (all.begin(), all.end(), meter);
+    if (it != all.end())
+        meterBox.setSelectedId (static_cast<int> (it - all.begin()) + 1, juce::dontSendNotification);
+    else
+        meterBox.setText (juce::String (meter.text()), juce::dontSendNotification);
+    fillDurationBox();
+}
+
+void CompositionWidget::fillDurationBox()
+{
+    durationBox.clear (juce::dontSendNotification);
+    for (const auto& [ticks, label] : durationChoices (state.getTimeSignature()))
+        durationBox.addItem (label, ticks);
+    updateEditControls();
+}
+
+int CompositionWidget::gridForValue (int ticks)
+{
+    // Clicks land on eighths, or on the grid of a shorter value or of a triplet.
+    const auto value = theory::noteValueOf (ticks);
+    if (value.triplet)
+        return ticks;
+    return ticks < 6 ? 3 : 6;
 }
 
 void CompositionWidget::updateLineControls()
@@ -455,11 +565,16 @@ void CompositionWidget::writeLines()
 
     const auto& progression = state.getProgression();
     const int n = state.getDivisions();
+
+    // The line writer counts in whole "beats": the beat of the time signature (a dotted quarter in 6/8),
+    // or a shorter common unit when a chord does not last a whole number of beats.
+    int tpb = state.getTimeSignature().beatTicks();
+    for (const auto& pc : progression)
+        tpb = std::gcd (tpb, pc.ticks);
+    tpb = juce::jmax (1, tpb);
     std::vector<theory::LineChord> chords;
     for (const auto& pc : progression)
-        chords.push_back ({ pc.chord, pc.notes, pc.beats });
-
-    constexpr int tpb = WrittenNote::kTicksPerBeat;
+        chords.push_back ({ pc.chord, pc.notes, juce::jmax (1, pc.ticks / tpb) });
     const auto written = [&] (bool bass)
     {
         std::vector<ShownLineNote> shown;
@@ -468,7 +583,7 @@ void CompositionWidget::writeLines()
         return shown;
     };
     // A line on the beat grid of the line writer, to write another line against it.
-    const auto onBeats = [] (const std::vector<ShownLineNote>& line)
+    const auto onBeats = [tpb] (const std::vector<ShownLineNote>& line)
     {
         std::vector<theory::LineNote> notes;
         for (const auto& s : line)
@@ -555,6 +670,39 @@ void CompositionWidget::commitLine (bool bass, std::vector<WrittenNote> notes, s
     index >= 0 ? selectLineNote (bass, index, false) : clearLineSelection();
 }
 
+WrittenNote CompositionWidget::placeNote (std::vector<WrittenNote>& notes, int note, int chord, int tick, int length) const
+{
+    // In absolute ticks: a note sounding there is cut, the new note stops where the next one starts
+    // (or at the end of the progression) and is cut at every chord change into notes joined by ties.
+    const auto starts = chordStartTicks();
+    const int from = starts[static_cast<std::size_t> (chord)] + tick;
+    int to = juce::jmin (from + length, starts.back());
+    for (auto& w : notes)
+    {
+        const int at = starts[static_cast<std::size_t> (w.chordIndex)] + w.start;
+        if (at < from && at + w.length > from)
+        {
+            w.length = from - at;
+            w.tie = false;
+        }
+        else if (at > from)
+            to = juce::jmin (to, at);
+    }
+    std::erase_if (notes, [&] (const WrittenNote& w) { return starts[static_cast<std::size_t> (w.chordIndex)] + w.start == from; });
+
+    WrittenNote first {};
+    for (int t = from, c = chord; t < to; ++c)
+    {
+        const int pieceEnd = juce::jmin (to, starts[static_cast<std::size_t> (c) + 1]);
+        WrittenNote piece { note, c, t - starts[static_cast<std::size_t> (c)], pieceEnd - t, pieceEnd < to };
+        if (t == from)
+            first = piece;
+        notes.push_back (piece);
+        t = pieceEnd;
+    }
+    return first;
+}
+
 void CompositionWidget::addLineNote (bool bass, int chord, int tick, int midi12)
 {
     const auto& progression = state.getProgression();
@@ -562,22 +710,7 @@ void CompositionWidget::addLineNote (bool bass, int chord, int tick, int midi12)
         return;
 
     auto notes = lineForEditing (bass);
-    const int chordEnd = progression[static_cast<std::size_t> (chord)].beats * WrittenNote::kTicksPerBeat;
-    WrittenNote added { noteFrom12 (midi12), chord, tick, juce::jmax (1, valueBox.getSelectedId()) };
-
-    // Over a note that was sounding: cut it there. The new note stops at the next one.
-    int end = juce::jmin (chordEnd, added.end());
-    for (auto& w : notes)
-    {
-        if (w.chordIndex != chord)
-            continue;
-        if (w.start < tick && w.end() > tick)
-            w.length = tick - w.start;
-        else if (w.start > tick)
-            end = juce::jmin (end, w.start);
-    }
-    added.length = end - tick;
-    notes.push_back (added);
+    const auto added = placeNote (notes, noteFrom12 (midi12), chord, tick, juce::jmax (1, valueBox.getSelectedId()));
     commitLine (bass, std::move (notes), added);
     state.setSelectedChordIndex (chord);
     playLineNote (added.note);
@@ -600,17 +733,57 @@ void CompositionWidget::setLineNoteLength (bool bass, int index, int ticks)
     auto notes = lineForEditing (bass);
     if (! juce::isPositiveAndBelow (index, static_cast<int> (notes.size())) || ticks <= 0)
         return;
-    auto& w = notes[static_cast<std::size_t> (index)];
-    if (w.length == ticks)
-        return;
+    const auto w = notes[static_cast<std::size_t> (index)];
 
-    // A longer note takes the place of the notes it now covers.
-    w.length = ticks;
-    const auto selected = w;
-    std::erase_if (notes, [&selected] (const WrittenNote& o)
+    // The whole tied note (this one and the notes tied after it) is written again with its new length:
+    // it takes the place of the notes it now covers, over the next chords if needed (tied there).
+    int total = w.length;
+    auto last = static_cast<std::size_t> (index);
+    while (notes[last].tie && last + 1 < notes.size())
+        total += notes[++last].length;
+    if (total == ticks && last == static_cast<std::size_t> (index))
+        return;
+    notes.erase (notes.begin() + index, notes.begin() + static_cast<std::ptrdiff_t> (last) + 1);
+
+    const auto starts = chordStartTicks();
+    const int from = starts[static_cast<std::size_t> (w.chordIndex)] + w.start;
+    std::erase_if (notes, [&] (const WrittenNote& o)
     {
-        return o.chordIndex == selected.chordIndex && o.start > selected.start && o.start < selected.end();
+        const int at = starts[static_cast<std::size_t> (o.chordIndex)] + o.start;
+        return at > from && at < from + ticks;
     });
+    const auto selected = placeNote (notes, w.note, w.chordIndex, w.start, ticks);
+    commitLine (bass, std::move (notes), selected);
+}
+
+void CompositionWidget::toggleLineTie (bool bass, int index)
+{
+    auto notes = lineForEditing (bass);
+    if (! juce::isPositiveAndBelow (index, static_cast<int> (notes.size())))
+        return;
+    auto& w = notes[static_cast<std::size_t> (index)];
+    const auto starts = chordStartTicks();
+    const int end = starts[static_cast<std::size_t> (w.chordIndex)] + w.end();
+
+    if (w.tie)
+    {
+        w.tie = false;
+    }
+    else
+    {
+        // A tie joins two notes of the same pitch: the next one, right after, takes this one's pitch.
+        auto* next = static_cast<std::size_t> (index) + 1 < notes.size() ? &notes[static_cast<std::size_t> (index) + 1] : nullptr;
+        if (next == nullptr || starts[static_cast<std::size_t> (next->chordIndex)] + next->start != end)
+        {
+            notice.setText (juce::String::fromUTF8 ("Pour lier une note, écris la note suivante juste après elle (ou allonge la note : "
+                                                    "au-delà de l'accord, elle continue liée sur le suivant)."),
+                            juce::dontSendNotification);
+            return;
+        }
+        next->note = w.note;
+        w.tie = true;
+    }
+    const auto selected = w;
     commitLine (bass, std::move (notes), selected);
 }
 
@@ -688,10 +861,7 @@ void CompositionWidget::extendLineSelection (bool bass, int index)
 
 std::vector<int> CompositionWidget::chordStartTicks() const
 {
-    std::vector<int> starts { 0 };
-    for (const auto& pc : state.getProgression())
-        starts.push_back (starts.back() + pc.beats * WrittenNote::kTicksPerBeat);
-    return starts; // one more than the chords: the end of the progression
+    return state.chordStartTicks(); // one more than the chords: the end of the progression
 }
 
 theory::Motif CompositionWidget::lineMotif (bool bass, int first, int last) const
@@ -715,7 +885,7 @@ void CompositionWidget::updateMotifPanel()
     if (show)
     {
         const auto motif = lineMotif (selectedLineBass, first, last);
-        constexpr int ticksPerBar = 4 * WrittenNote::kTicksPerBeat;
+        const int ticksPerBar = state.getTimeSignature().barTicks();
         const int fromBar = motif.front().start / ticksPerBar + 1;
         const int toBar = (motif.back().end() - 1) / ticksPerBar + 1;
         auto where = juce::String (last - first + 1) + " notes de la " + (selectedLineBass ? "basse" : juce::String::fromUTF8 ("mélodie"))
@@ -737,7 +907,7 @@ void CompositionWidget::playMotif (const theory::Motif& notes, bool withChords)
     stopPlayback();
     stopAllNotes (*this);
 
-    const double tick = secondsPerBeat() / WrittenNote::kTicksPerBeat;
+    const double tick = secondsPerQuarter() / WrittenNote::kTicksPerBeat;
     int origin = notes.front().start, end = notes.front().end();
     for (const auto& n : notes)
     {
@@ -807,7 +977,7 @@ void CompositionWidget::writeVariation (const theory::Motif& variation, composit
         notes.push_back (w);
     }
 
-    // The variation, note by note in its chords (a note over a chord change is repeated there).
+    // The variation, note by note in its chords (a note over a chord change is tied there).
     std::vector<WrittenNote> added;
     int dropped = 0;
     for (const auto& n : placed)
@@ -821,7 +991,7 @@ void CompositionWidget::writeVariation (const theory::Motif& variation, composit
         {
             const auto chord = static_cast<int> (std::upper_bound (starts.begin(), starts.end(), t) - starts.begin()) - 1;
             const int pieceEnd = juce::jmin (e, starts[static_cast<std::size_t> (chord) + 1]);
-            added.push_back ({ n.note, chord, t - starts[static_cast<std::size_t> (chord)], pieceEnd - t });
+            added.push_back ({ n.note, chord, t - starts[static_cast<std::size_t> (chord)], pieceEnd - t, pieceEnd < e }); // tied over the chord change
             t = pieceEnd;
         }
     }
@@ -973,17 +1143,30 @@ bool CompositionWidget::lineNoteKey (bool bass, int index, const juce::KeyPress&
         setLineNoteLength (bass, index, static_cast<int> (c - '0') * WrittenNote::kTicksPerBeat);
         return true;
     }
-    if (c == '8')
+    if (c == '8' || c == '6')
     {
-        setLineNoteLength (bass, index, 1);
+        setLineNoteLength (bass, index, c == '8' ? 6 : 3); // eighth, sixteenth
         return true;
     }
     if (c == '.')
     {
         // Dotted: half as long again (undotted back when it already is).
-        const int length = w.length;
-        const int dotted = length == 3 || length == 6 || length == 12 ? length * 2 / 3 : (length % 2 == 0 ? length * 3 / 2 : length);
+        const auto value = theory::noteValueOf (w.length);
+        const int dotted = value.dots > 0 ? value.base : (value.ticks > 0 && ! value.triplet ? value.ticks * 3 / 2 : w.length);
         setLineNoteLength (bass, index, dotted);
+        return true;
+    }
+    if (c == 't' || c == 'T')
+    {
+        // Triplet: two thirds of the value (back to the plain value when it already is one).
+        const auto value = theory::noteValueOf (w.length);
+        const int length = value.triplet ? value.base : (value.ticks > 0 && value.dots == 0 && value.ticks % 3 == 0 ? value.ticks * 2 / 3 : w.length);
+        setLineNoteLength (bass, index, length);
+        return true;
+    }
+    if (c == 'l' || c == 'L')
+    {
+        toggleLineTie (bass, index);
         return true;
     }
     return false;
@@ -1001,9 +1184,11 @@ void CompositionWidget::showLineMenu (bool bass, int index, int chord, int tick)
         const int current = line[static_cast<std::size_t> (index)].note.length;
         menu.addSectionHeader (juce::String::fromUTF8 ("Note"));
         for (const auto& v : kNoteValues)
-            menu.addItem (juce::String::fromUTF8 (v.label), true, v.beats == current,
-                          [this, bass, index, ticks = v.beats] { setLineNoteLength (bass, index, ticks); });
+            menu.addItem (juce::String::fromUTF8 (v.label), true, v.ticks == current,
+                          [this, bass, index, ticks = v.ticks] { setLineNoteLength (bass, index, ticks); });
         menu.addSeparator();
+        menu.addItem (juce::String::fromUTF8 ("Liée à la note suivante (L)"), true, line[static_cast<std::size_t> (index)].note.tie,
+                      [this, bass, index] { toggleLineTie (bass, index); });
         menu.addItem (juce::String::fromUTF8 ("Supprimer la note"), [this, bass, index] { removeLineNote (bass, index); });
         menu.addSeparator();
     }
@@ -1040,20 +1225,12 @@ void CompositionWidget::harmonizeMelody()
     if (counterLine.empty())
         return;
 
-    // Absolute times, in beats, from the start of the progression.
-    std::vector<double> chordStarts;
-    double start = 0.0;
-    for (const auto& pc : progression)
-    {
-        chordStarts.push_back (start);
-        start += pc.beats;
-    }
-
+    // Absolute times, in quarter-note beats, from the start of the progression; tied notes as one.
+    juce::ignoreUnused (progression);
     std::vector<theory::MelodyNote> melody;
-    for (const auto& s : counterLine)
-        melody.push_back ({ s.note.note,
-                            chordStarts[static_cast<std::size_t> (s.note.chordIndex)] + static_cast<double> (s.note.start) / WrittenNote::kTicksPerBeat,
-                            static_cast<double> (s.note.length) / WrittenNote::kTicksPerBeat });
+    for (const auto& h : heardNotes (counterLine, chordStartTicks(), [] (const ShownLineNote& s) -> const WrittenNote& { return s.note; }))
+        melody.push_back ({ h.note, static_cast<double> (h.start) / WrittenNote::kTicksPerBeat,
+                            static_cast<double> (h.length) / WrittenNote::kTicksPerBeat });
     stopPlayback();
     state.setMelody (std::move (melody));
 
@@ -1078,23 +1255,31 @@ void CompositionWidget::updateEditControls()
     durationLabel.setEnabled (chord != nullptr);
 
     if (chord == nullptr)
+    {
         durationBox.setSelectedId (0, juce::dontSendNotification);
-    else if (durationBox.indexOfItemId (chord->beats) >= 0)
-        durationBox.setSelectedId (chord->beats, juce::dontSendNotification);
+    }
+    else if (durationBox.indexOfItemId (chord->ticks) >= 0)
+    {
+        durationBox.setSelectedId (chord->ticks, juce::dontSendNotification);
+    }
     else
-        durationBox.setText (juce::String (chord->beats) + " temps", juce::dontSendNotification);
+    {
+        const auto& meter = state.getTimeSignature();
+        const double beats = static_cast<double> (chord->ticks) / meter.beatTicks();
+        durationBox.setText (juce::String (beats, chord->ticks % meter.beatTicks() == 0 ? 0 : 1).replace (".", ",") + " temps", juce::dontSendNotification);
+    }
 }
 
-void CompositionWidget::setChordBeats (int index, int beats)
+void CompositionWidget::setChordTicks (int index, int ticks)
 {
     const auto& progression = state.getProgression();
     if (! juce::isPositiveAndBelow (index, static_cast<int> (progression.size())))
         return;
 
     auto chord = progression[static_cast<std::size_t> (index)];
-    if (chord.beats == beats)
+    if (chord.ticks == ticks)
         return;
-    chord.beats = beats;
+    chord.ticks = ticks;
     state.replaceChord (index, chord);
 }
 
@@ -1117,12 +1302,11 @@ void CompositionWidget::showChordMenu (int index)
         return;
 
     state.setSelectedChordIndex (index);
-    const int current = progression[static_cast<std::size_t> (index)].beats;
+    const int current = progression[static_cast<std::size_t> (index)].ticks;
     juce::PopupMenu menu;
     menu.addSectionHeader (juce::String::fromUTF8 ("Durée"));
-    for (const auto& d : kDurations)
-        menu.addItem (juce::String::fromUTF8 (d.label), true, d.beats == current,
-                      [this, index, beats = d.beats] { setChordBeats (index, beats); });
+    for (const auto& [ticks, label] : durationChoices (state.getTimeSignature()))
+        menu.addItem (label, true, ticks == current, [this, index, t = ticks] { setChordTicks (index, t); });
     menu.addSeparator();
     menu.addItem (juce::String::fromUTF8 ("Supprimer l'accord"), [this, index] { deleteChord (index); });
 
@@ -1185,9 +1369,11 @@ void CompositionWidget::cycleVoicing (int delta)
     playNotes (*this, state, chord.notes, std::nullopt, 0.75f, 0.0, 2.0);
 }
 
-double CompositionWidget::secondsPerBeat() const
+double CompositionWidget::secondsPerQuarter() const
 {
-    return 60.0 / juce::jmax (1.0, tempoSlider.getValue());
+    // The tempo counts the beats of the time signature (dotted quarters in 6/8).
+    const double secondsPerBeat = 60.0 / juce::jmax (1.0, tempoSlider.getValue());
+    return secondsPerBeat * WrittenNote::kTicksPerBeat / state.getTimeSignature().beatTicks();
 }
 
 void CompositionWidget::startPlayback()
@@ -1200,24 +1386,25 @@ void CompositionWidget::startPlayback()
 
     const int selected = state.getSelectedChordIndex();
     playStartIndex = juce::isPositiveAndBelow (selected, static_cast<int> (progression.size())) && selected < static_cast<int> (progression.size()) - 1 ? selected : 0;
-    const double beatSeconds = secondsPerBeat();
+    const double tickSeconds = secondsPerQuarter() / WrittenNote::kTicksPerBeat;
 
     // Everything is scheduled now, sample-accurately, on the audio thread.
     playEnds.clear();
-    double start = 0.0;
+    const auto starts = chordStartTicks();
+    const int origin = starts[static_cast<std::size_t> (playStartIndex)];
     for (std::size_t i = static_cast<std::size_t> (playStartIndex); i < progression.size(); ++i)
     {
-        const double length = progression[i].beats * beatSeconds;
+        const double start = (starts[i] - origin) * tickSeconds;
+        const double length = progression[i].ticks * tickSeconds;
         playNotes (*this, state, progression[i].notes, std::nullopt, 0.75f, start, length * 0.97);
-        const double tickSeconds = beatSeconds / WrittenNote::kTicksPerBeat;
-        for (const auto* line : { &bassLine, &counterLine })
-            for (const auto& s : *line)
-                if (s.note.chordIndex == static_cast<int> (i))
-                    playNotes (*this, state, { s.note.note }, std::nullopt, line == &bassLine ? 0.8f : 0.75f,
-                               start + s.note.start * tickSeconds, s.note.length * tickSeconds * 0.95);
-        start += length;
-        playEnds.push_back (start);
+        playEnds.push_back (start + length);
     }
+    // The lines, tied notes held as one.
+    for (const auto* line : { &bassLine, &counterLine })
+        for (const auto& h : heardNotes (*line, starts, [] (const ShownLineNote& s) -> const WrittenNote& { return s.note; }))
+            if (h.start >= origin)
+                playNotes (*this, state, { h.note }, std::nullopt, line == &bassLine ? 0.8f : 0.75f,
+                           (h.start - origin) * tickSeconds, h.length * tickSeconds * 0.95);
 
     playing = true;
     playingIndex = -1;
@@ -1277,6 +1464,7 @@ void CompositionWidget::refreshScore()
     in.divisions = n;
     in.approximated = n != theory::kDefaultDivisions;
     in.key = theory::SpelledKey::fromScale (state.getKey());
+    in.meter = state.getTimeSignature();
 
     for (const auto& pc : state.getProgression())
     {
@@ -1286,7 +1474,7 @@ void CompositionWidget::refreshScore()
             c.notes.push_back (noteTo12 (note, n));
         c.inversion = inversionOf (pc.chord, pc.notes, n);
         c.roman = pc.degree;
-        c.beats = pc.beats;
+        c.ticks = pc.ticks;
         // The chord symbol is recomputed from the spelling so it matches the staff (Db, not C#).
 
         // Tablature in the real tuning: N-TET frets.
@@ -1303,7 +1491,7 @@ void CompositionWidget::refreshScore()
     writeLines();
     for (const auto& [from, to] : { std::pair { &bassLine, &in.bassLine }, std::pair { &counterLine, &in.counterLine } })
         for (const auto& s : *from)
-            to->push_back ({ noteTo12 (s.note.note, n), s.note.chordIndex, s.note.start, s.note.length, s.chordTone });
+            to->push_back ({ noteTo12 (s.note.note, n), s.note.chordIndex, s.note.start, s.note.length, s.chordTone, s.note.tie });
     in.bassLineStaff = state.getBassLine().enabled && state.getBassLine().written;
     in.counterStaff = state.getCounterLine().enabled && state.getCounterLine().written;
     harmonizeButton.setEnabled (! counterLine.empty());
@@ -1522,12 +1710,12 @@ void CompositionWidget::updateVoiceLeadingCheck()
             const bool onChords = a.tick == 0 && (b == nullptr || (b->tick == 0 && b->chord == a.chord + 1));
             if (! onChords)
             {
-                location = juce::String::fromUTF8 ("Accord ") + juce::String (a.chord + 1) + ", " + beatName (a.tick);
+                location = juce::String::fromUTF8 ("Accord ") + juce::String (a.chord + 1) + ", " + beatName (a.tick, state.getTimeSignature());
                 if (b != nullptr)
                     location << juce::String::fromUTF8 (" \xe2\x86\x92 ")
-                             << (b->chord == a.chord ? beatName (b->tick)
+                             << (b->chord == a.chord ? beatName (b->tick, state.getTimeSignature())
                                                      : juce::String::fromUTF8 ("accord ") + juce::String (b->chord + 1)
-                                                           + (b->tick > 0 ? ", " + beatName (b->tick) : juce::String()));
+                                                           + (b->tick > 0 ? ", " + beatName (b->tick, state.getTimeSignature()) : juce::String()));
             }
 
             issue.chord = a.chord; // clicking the issue selects its chord
@@ -1598,9 +1786,9 @@ void CompositionWidget::updateReduction()
         std::optional<int> bass;
         if (! pc.notes.empty())
             bass = voiced ? noteTo12 (pc.notes.front(), n) : pc.notes.front();
-        chords.push_back ({ chord, bass, t, static_cast<double> (pc.beats) });
+        chords.push_back ({ chord, bass, t, pc.beats() });
         chordStart.push_back (t);
-        t += pc.beats;
+        t += pc.beats();
     }
 
     constexpr double tpb = WrittenNote::kTicksPerBeat;
@@ -1633,7 +1821,7 @@ void CompositionWidget::updateReduction()
             if (voicing.empty())
                 continue;
             const int top = *std::max_element (voicing.begin(), voicing.end());
-            notes.push_back ({ top, chordStart[i], static_cast<double> (progression[i].beats), static_cast<int> (i) });
+            notes.push_back ({ top, chordStart[i], progression[i].beats(), static_cast<int> (i) });
             refs.push_back ({ NoteRef::Part::chord, static_cast<int> (i), static_cast<int> (voicing.size()) - 1 });
         }
     }
@@ -1703,7 +1891,7 @@ void CompositionWidget::updateReduction()
         const double inChord = note.start - chordStart[static_cast<std::size_t> (note.chord)];
         auto s = juce::String::fromUTF8 ("accord ") + juce::String (note.chord + 1);
         if (inChord > 0.0)
-            s << ", " << beatName (juce::roundToInt (inChord * tpb));
+            s << ", " << beatName (juce::roundToInt (inChord * tpb), state.getTimeSignature());
         return s;
     };
     const auto degreeName = [] (int d) { return "^" + juce::String (d); };
@@ -1848,6 +2036,8 @@ void CompositionWidget::resized()
     transport.removeFromLeft (8);
     tempoLabel.setBounds (transport.removeFromLeft (50));
     tempoSlider.setBounds (transport.removeFromLeft (150));
+    transport.removeFromLeft (6);
+    meterBox.setBounds (transport.removeFromLeft (66).reduced (0, 2));
     transport.removeFromLeft (8);
     loopToggle.setBounds (transport.removeFromLeft (80));
     soundBox.setBounds (transport.removeFromLeft (140).reduced (0, 2));
@@ -1858,7 +2048,7 @@ void CompositionWidget::resized()
     transport.removeFromRight (12);
     deleteButton.setBounds (transport.removeFromRight (86).reduced (0, 1));
     transport.removeFromRight (8);
-    durationBox.setBounds (transport.removeFromRight (110).reduced (0, 2));
+    durationBox.setBounds (transport.removeFromRight (150).reduced (0, 2));
     durationLabel.setBounds (transport.removeFromRight (50));
 
     // While a motif is selected, its variations take the place of the chord panels.

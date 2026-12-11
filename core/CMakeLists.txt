@@ -5,6 +5,7 @@ add_library(mbox_theory STATIC
     src/Modes.cpp
     src/Chord.cpp
     src/Tuning.cpp
+    src/Meter.cpp
     src/Scala.cpp
     src/analysis/Harmonics.cpp
     src/analysis/Waveform.cpp
