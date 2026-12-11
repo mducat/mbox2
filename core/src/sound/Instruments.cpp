@@ -316,7 +316,7 @@ void VoicePool::prepare (double newSampleRate)
 
 bool VoicePool::queue (const NoteEvent& event) noexcept
 {
-    if (numPendingEvents >= kMaxPending || ! (event.frequencyHz > 0.0))
+    if (numPendingEvents >= kMaxPending || (event.instrument != Instrument::drum && ! (event.frequencyHz > 0.0)))
         return false;
     pending[static_cast<std::size_t> (numPendingEvents++)] = { event, now + static_cast<std::uint64_t> (std::max<std::int64_t> (0, event.startSample)) };
     return true;
@@ -349,8 +349,16 @@ void VoicePool::startVoice (const NoteEvent& e) noexcept
         chosen = &*std::min_element (voices.begin(), voices.end(),
                                      [] (const Voice& a, const Voice& b) { return a.startedAt < b.startedAt; });
 
+    // An open hi-hat is choked by the next closed one, as on a real kit.
+    if (e.instrument == Instrument::drum && e.drum == Drum::closedHat)
+        for (auto& v : voices)
+            if (v.instrument == Instrument::drum && v.isActive() && v.drum.kind() == Drum::openHat)
+                v.release();
+
     chosen->instrument = e.instrument;
-    if (e.instrument == Instrument::guitar)
+    if (e.instrument == Instrument::drum)
+        chosen->drum.start (e.drum, sampleRate, e.velocity, nextRandom (seed));
+    else if (e.instrument == Instrument::guitar)
         chosen->string.start (e.frequencyHz, sampleRate, e.velocity, nextRandom (seed));
     else
         chosen->piano.start (e.frequencyHz, sampleRate, e.velocity, nextRandom (seed));

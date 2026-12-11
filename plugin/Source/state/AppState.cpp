@@ -1,5 +1,7 @@
 #include "AppState.h"
 
+#include "RhythmSerialization.h"
+
 #include <algorithm>
 
 namespace mbox
@@ -181,11 +183,23 @@ void AppState::setTuning (theory::Tuning newTuning)
         note = tuning.convertNote (note, old);
     sortUnique (manualNotes);
 
+    for (auto& v : rhythmSection.voices)
+        v.sound.note = tuning.convertNote (v.sound.note, old);
+
     for (auto& note : heldNotes)
         note = tuning.convertNote (note, old);
     sortUnique (heldNotes);
 
     notify (allChanged);
+}
+
+// ---------------------------------------------------------------------------
+void AppState::setRhythm (rhythm::Section section)
+{
+    if (section == rhythmSection)
+        return;
+    rhythmSection = std::move (section);
+    notify (rhythmChanged);
 }
 
 // ---------------------------------------------------------------------------
@@ -779,6 +793,7 @@ juce::ValueTree AppState::toValueTree() const
         form.appendChild (st, nullptr);
     }
     root.appendChild (form, nullptr);
+    root.appendChild (rhythmToTree (rhythmSection), nullptr);
 
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
@@ -891,6 +906,7 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
                                       static_cast<int> (st.getProperty (ids::repeats, 1)) });
         sections = theory::normaliseSections (std::move (restored), static_cast<int> (progression.size()));
     }
+    rhythmSection = rhythmFromTree (tree.getChildWithName ("Rhythm"));
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
     sortUnique (manualNotes);

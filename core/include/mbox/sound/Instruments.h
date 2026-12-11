@@ -1,5 +1,7 @@
 #pragma once
 
+#include <mbox/sound/Percussion.h>
+
 #include <array>
 #include <cstdint>
 #include <vector>
@@ -26,7 +28,8 @@ namespace mbox::sound
 enum class Instrument : std::uint8_t
 {
     piano  = 0,
-    guitar = 1
+    guitar = 1,
+    drum   = 2  // NoteEvent::drum says which one (frequencyHz is ignored)
 };
 
 /** Extended Karplus-Strong plucked string. */
@@ -127,6 +130,7 @@ struct NoteEvent
     Instrument instrument = Instrument::piano;
     std::int64_t startSample = 0;  // delay from "now" (when queued) in samples
     std::int64_t lengthSamples = 0; // time until release; <= 0 = let it ring out
+    Drum drum = Drum::kick;         // Instrument::drum only (frequencyHz is then ignored)
 };
 
 /**
@@ -156,6 +160,9 @@ public:
     int numActiveVoices() const noexcept;
     int numPending() const noexcept { return numPendingEvents; }
 
+    /** Samples rendered since construction (the clock events are scheduled on). */
+    std::uint64_t currentSample() const noexcept { return now; }
+
     float gain = 0.35f; // master level of the mix
 
 private:
@@ -164,11 +171,38 @@ private:
         Instrument instrument = Instrument::piano;
         PluckedString string;
         PianoTone piano;
+        DrumVoice drum;
         std::int64_t samplesToRelease = -1; // -1 = no scheduled release
         std::uint64_t startedAt = 0;
-        bool isActive() const noexcept { return instrument == Instrument::guitar ? string.isActive() : piano.isActive(); }
-        void release() noexcept { instrument == Instrument::guitar ? string.release() : piano.release(); }
-        float next() noexcept { return instrument == Instrument::guitar ? string.next() : piano.next(); }
+        bool isActive() const noexcept
+        {
+            switch (instrument)
+            {
+                case Instrument::guitar: return string.isActive();
+                case Instrument::drum:   return drum.isActive();
+                case Instrument::piano:  break;
+            }
+            return piano.isActive();
+        }
+        void release() noexcept
+        {
+            switch (instrument)
+            {
+                case Instrument::guitar: string.release(); break;
+                case Instrument::drum:   drum.release(); break;
+                case Instrument::piano:  piano.release(); break;
+            }
+        }
+        float next() noexcept
+        {
+            switch (instrument)
+            {
+                case Instrument::guitar: return string.next();
+                case Instrument::drum:   return drum.next();
+                case Instrument::piano:  break;
+            }
+            return piano.next();
+        }
     };
 
     struct Pending

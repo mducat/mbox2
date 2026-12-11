@@ -36,7 +36,10 @@ mbox2/
 │   │   ├── Fretboard.h   # manche (accordages de cordes, frettes en N-TET)
 │   │   └── GuitarVoicing.h # recherche de doigtés jouables d'un accord
 │   ├── include/mbox/sound/
-│   │   └── Instruments.h # piano (modal) et guitare (Karplus-Strong) sans échantillons, polyphonie
+│   │   ├── Instruments.h # piano (modal) et guitare (Karplus-Strong) sans échantillons, polyphonie
+│   │   └── Percussion.h  # percussions synthétisées (grosse caisse, caisse claire, charleston, clave...)
+│   ├── include/mbox/rhythm/
+│   │   └── Rhythm.h      # mesures, poids métriques, euclidiens, claves, syncope, swing, section multi-voix
 │   ├── include/mbox/geometry/
 │   │   └── TrichordSpace.h  # espace des accords de 3 notes (orbifold de Tymoczko), conduites de voix
 │   ├── src/
@@ -205,6 +208,43 @@ la mélodie) ; « Avant » et « Après » jouent une seule version ; « + » ou
 double-clic remplace les accords dans la progression, avec une conduite des
 voix proche : les notes écrites à la main restent à leur place dans le temps
 et passent à l'accord qui sonne sous elles.
+
+### Rythmes (onglet « Rythmes »)
+
+Plusieurs lignes rythmiques superposées sur la même mesure, une par
+instrument ou voix, comme un séquenceur pas à pas
+(`core/include/mbox/rhythm/Rhythm.h`, `plugin/Source/widgets/RhythmWidget.*`) :
+
+- **voix** : jusqu'à 12, chacune avec son son (percussion synthétisée, ou
+  piano / guitare : note fixe, **basse** sur la fondamentale de l'accord,
+  **accords**), mute / solo, volume. Clic sur un pas pour l'allumer (glisser
+  pour en peindre plusieurs), clic droit ou Maj+clic pour un **accent** ;
+- **mesure** : 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 et 7/8 avec leur
+  groupement (2+2+3, 3+2+2...). Les temps sont grisés en alternance et la
+  petite barre sous chaque pas donne son **poids métrique** ;
+- **polyrythmie** : chaque voix a son propre nombre de pas sur la mesure
+  (12 pas contre 16 = 3 contre 4) ;
+- **générateurs** (voix sélectionnée) : rythme **euclidien** E(k, n) avec
+  rotation (Bjorklund, Toussaint 2005), **claves et cloches** (son et rumba
+  3-2 / 2-3, bossa nova, tresillo, habanera, cinquillo, shiko, gahu,
+  soukous, cloche bembé), **syncoper** (anticipe d'un pas les coups des temps
+  forts), **contretemps**, décalage, effacer / remplir ;
+- **grooves** qui remplissent toutes les voix : rock, house, funk, swing
+  jazz, bossa nova, son cubain (basse tumbao anticipée), bembé 12/8,
+  polyrythmie 3 contre 4 ;
+- **swing** de 50 % (droit) à 75 % (pointé), sur les croches ou les doubles ;
+  les coups sont dessinés là où ils sonnent ;
+- **lecture** en boucle au tempo choisi, calée à l'échantillon sur l'horloge
+  audio. « Suivre la progression » fait jouer basse et accords sur les
+  accords de la composition, une mesure après l'autre ; sinon l'accord
+  sélectionné, ou l'accord de tonique ;
+- **lecture de la voix** : motif, intervalles entre coups (3-3-4-2-4),
+  euclidien ou clave reconnus, **syncope** mesurée (Longuet-Higgins & Lee :
+  somme des écarts de poids quand un silence plus fort suit un coup).
+
+La section est enregistrée avec le projet (AppState). La signature de cet
+onglet est pour l'instant la sienne ; elle suivra la signature globale de la
+composition quand celle-ci existera.
 
 ### Widget « Piano / guitare »
 

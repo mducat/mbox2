@@ -38,6 +38,18 @@ public:
     void playChord (std::span<const double> frequenciesHz, Instrument instrument, float velocity = 0.75f,
                     double delaySeconds = 0.0, double lengthSeconds = 0.0, double strumSeconds = 0.018);
 
+    /**
+        Notes on the audio clock (getSamplePosition()), for sequencers that
+        schedule ahead (rhythm tab): the timing does not depend on when the UI
+        thread runs. An event already in the past plays at once.
+    */
+    void playAt (double frequencyHz, Instrument instrument, float velocity, std::int64_t atSample, double lengthSeconds = 0.0);
+    void playDrumAt (Drum drum, float velocity, std::int64_t atSample);
+
+    /** Samples rendered by the audio thread so far (the clock of playAt). */
+    std::int64_t getSamplePosition() const noexcept { return position.load(); }
+    double getSampleRate() const noexcept { return sampleRate.load(); }
+
     /** Cancels scheduled notes and damps everything that sounds. */
     void stopAll();
 
@@ -55,12 +67,14 @@ private:
     struct Command
     {
         NoteEvent event;
+        std::int64_t at = -1; // >= 0: absolute sample time (playAt), event.startSample is then ignored
         bool stop = false;
     };
 
     void push (const Command&);
 
     std::atomic<double> sampleRate { 44100.0 };
+    std::atomic<std::int64_t> position { 0 };
     juce::AbstractFifo fifo { 4096 };
     std::array<Command, 4096> commands {}; // room for a whole progression played with an accompaniment pattern
     VoicePool pool;

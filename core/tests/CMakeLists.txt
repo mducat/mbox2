@@ -42,6 +42,7 @@ add_executable(mbox_theory_tests
     NeoRiemannianTests.cpp
     TrichordSpaceTests.cpp
     SoundTests.cpp
+    RhythmTests.cpp
 )
 target_link_libraries(mbox_theory_tests PRIVATE mbox::theory Catch2::Catch2WithMain)
 
