@@ -32,6 +32,7 @@ add_library(mbox_theory STATIC
     src/VoiceLeadingCheck.cpp
     src/Schenker.cpp
     src/PieceStatistics.cpp
+    src/ToneRow.cpp
     src/instrument/Keyboard.cpp
     src/instrument/Fretboard.cpp
     src/instrument/GuitarVoicing.cpp

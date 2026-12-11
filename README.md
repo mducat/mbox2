@@ -25,6 +25,7 @@ mbox2/
 │   │   ├── Tension.h     # tension des accords (rugosité + fonction), courbe de tension, suggestions qui la suivent
 │   │   ├── Schenker.h    # analyse schenkérienne simplifiée (Urlinie, Bassbrechung, niveaux de réduction)
 │   │   ├── Form.h        # forme : sections (A, B, pont...), reprises, phrases et cadences par section
+│   │   ├── ToneRow.h     # séries (dodécaphonisme généralisé à N sons) : formes P, R, I, RI, matrice
 │   │   ├── MotifVariations.h # variations d'un motif : renversement, rétrograde, séquences...
 │   │   └── NeoRiemannian.h # transformations P, L, R (et N, S, H), chemins, Tonnetz
 │   ├── include/mbox/analysis/
@@ -585,6 +586,37 @@ Les habitudes d'écriture de la composition en cours (accords, mélodie et basse
   l'occurrence suivante dans la composition. Dessous : qualités d'accords,
   origines (diatoniques, secondaires, emprunts...), renversements, rythme
   harmonique, cadences et modulations.
+
+### Matrice sérielle (onglet « Matrice sérielle »)
+
+Le dodécaphonisme généralisé à n'importe quel tempérament : une série de 12,
+19, 31... sons (ou plus courte : 7 sons en 12-TET, 12 sons en 31-TET) et ses
+4 × N formes.
+
+- **Saisie** : numéros de pas (`0 11 7 8 3...`, `t`/`e` pour 10/11 en 12-TET)
+  ou noms de notes (`G Bb D F#...`, `Sol Sib Ré Fa#...`) ; bouton
+  **Aléatoire**, **Tous-intervalles** (tous les intervalles successifs
+  différents, possible seulement quand N est pair) et une liste de **séries
+  célèbres** (Berg, Schoenberg, Webern, Nono). Les notes répétées sont
+  retirées et signalées ; chaque tempérament garde sa propre série.
+- **Matrice** : la série en première ligne, son renversement en première
+  colonne. Étiquettes P à gauche, R à droite, I en haut, RI en bas, en
+  indices absolus (P n commence sur le pas n, R n est le rétrograde de P n)
+  ou relatifs (case « P0 = la série »). Numéros de pas ou noms de notes.
+- **Clic sur une étiquette** : sélectionne la forme (numérotée dans son sens
+  de lecture) et la joue ; **Ajouter à la mélodie** la place à la suite de la
+  mélodie de l'onglet Harmonisation, **Afficher sur les instruments** allume
+  ses notes sur le piano et la guitare. **Clic sur une case** : toutes les
+  occurrences de cette note.
+- **Analyse** : série complète ou non (notes absentes), intervalles
+  successifs, série tous-intervalles, symétries (formes égales à la série,
+  comme le rétrograde transposé de la Symphonie op. 21 de Webern) et
+  combinatorialité hexacordale (formes dont le premier hexacorde complète
+  celui de la série).
+
+Le calcul est dans `mbox::theory::ToneRow` / `rowMatrix`
+(`core/include/mbox/theory/ToneRow.h`) et testé, y compris la recherche des
+formes qui contiennent un fragment (`formsContaining`).
 
 ### Analyse audio (onglet « Analyse audio »)
 
