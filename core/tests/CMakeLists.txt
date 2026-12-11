@@ -14,6 +14,7 @@ add_executable(mbox_theory_tests
     ChordNamingTests.cpp
     TuningTests.cpp
     MeterTests.cpp
+    ScalaTests.cpp
     MicrotonalTests.cpp
     HarmonicsTests.cpp
     WaveformTests.cpp
