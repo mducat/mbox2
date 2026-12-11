@@ -26,6 +26,7 @@ add_library(mbox_theory STATIC
     src/MotifVariations.cpp
     src/VoiceLeadingCheck.cpp
     src/Schenker.cpp
+    src/SetTheory.cpp
     src/instrument/Keyboard.cpp
     src/instrument/Fretboard.cpp
     src/instrument/GuitarVoicing.cpp

@@ -33,6 +33,7 @@ add_executable(mbox_theory_tests
     MotifVariationTests.cpp
     VoiceLeadingCheckTests.cpp
     SchenkerTests.cpp
+    SetTheoryTests.cpp
     InstrumentTests.cpp
     NeoRiemannianTests.cpp
     TrichordSpaceTests.cpp
