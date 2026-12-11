@@ -1557,6 +1557,13 @@ void CompositionWidget::importMidi (bool replace)
         options.bassPart = content.bassPart;
         const auto analysed = analysis::analyseScore (content.notes, state.getDivisions(), options);
 
+        // A new piece takes the time signature of the file when its bars are whole quarter notes
+        // (the analysis counts in quarter notes): 3/4, 6/8, 12/8... but not 7/8.
+        const theory::TimeSignature fileMeter { content.numerator, content.denominator };
+        if (replace && fileMeter.isValid()
+            && midiimport::beatsPerBar (content.numerator, content.denominator) * content.denominator == content.numerator * 4)
+            state.setTimeSignature (fileMeter);
+
         midiimport::ApplyOptions apply;
         apply.replace = replace;
         apply.applyKey = importApplyKey;

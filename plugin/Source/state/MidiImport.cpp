@@ -193,7 +193,7 @@ Summary apply (AppState& state, const analysis::ScoreImport& score, const ApplyO
             symbol += "/" + c.bass->name (flats);
         const auto degree = mode ? analysis::romanNumeral (c.chord, c.bass, state.getKey().tonic(), *mode) : std::string();
         chords.push_back ({ c.chord, std::move (notes), degree, symbol,
-                            juce::jlimit (ProgressionChord::kMinBeats, ProgressionChord::kMaxBeats, c.beats) });
+                            juce::jlimit (ProgressionChord::kMinTicks, ProgressionChord::kMaxTicks, c.beats * ProgressionChord::kTicksPerQuarter) });
     }
     state.appendChords (std::move (chords));
     summary.chords = static_cast<int> (score.chords.size());
@@ -201,7 +201,7 @@ Summary apply (AppState& state, const analysis::ScoreImport& score, const ApplyO
 
     if (options.lines)
     {
-        // Chord boundaries in ticks (eighth notes) from the origin.
+        // Chord boundaries in ticks from the origin.
         std::vector<int> chordStart;
         for (const auto& c : score.chords)
             chordStart.push_back (c.startBeat * WrittenNote::kTicksPerBeat);
@@ -214,8 +214,9 @@ Summary apply (AppState& state, const analysis::ScoreImport& score, const ApplyO
             std::vector<int> pitches;
             for (const auto& n : line)
             {
-                int s = juce::roundToInt (n.start * WrittenNote::kTicksPerBeat);
-                int e = juce::jmax (s + 1, juce::roundToInt (n.end * WrittenNote::kTicksPerBeat));
+                constexpr int eighth = WrittenNote::kTicksPerBeat / 2;
+                int s = juce::roundToInt (n.start * 2.0) * eighth;
+                int e = juce::jmax (s + eighth, juce::roundToInt (n.end * 2.0) * eighth);
                 e = juce::jmin (e, endTick);
                 if (s >= e)
                     continue;
