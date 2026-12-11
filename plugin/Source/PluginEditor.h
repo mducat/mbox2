@@ -38,6 +38,14 @@ private:
     void appStateChanged (mbox::AppState&, int changes) override;
 
     void refreshHeader();
+
+    // Scala files (.scl / .kbm): import into the tuning list, export the current tuning.
+    void showScalaMenu();
+    void chooseScalaFiles();
+    void importScala (const juce::Array<juce::File>& files);
+    void exportScala();
+    int findTuning (const mbox::theory::Tuning&) const; // index in tuningPresets, -1 if absent
+    int addTuning (const mbox::theory::Tuning&);         // adds it to the list if absent
     void populateTonics();
     void populateScales();
 
@@ -49,7 +57,12 @@ private:
     int scaleDivisions = 0; // tuning the scale list was built for
     juce::Label chordLabel;
     juce::TabbedComponent tabs { juce::TabbedButtonBar::TabsAtTop };
-    std::vector<mbox::theory::Tuning> tuningPresets;
+    std::vector<mbox::theory::Tuning> tuningPresets; // the N-TET presets, then the imported tunings
+    std::size_t builtInTunings = 0;
+    double presetConcertA = 440.0; // A4 of the last N-TET preset used (an imported .kbm must not move it)
+    juce::TextButton scalaButton { "Scala" };
+    std::unique_ptr<juce::FileChooser> scalaChooser;
+    juce::File scalaFolder;
 
     FullScreenKeys fullScreenKeys { *this };
     juce::Component::SafePointer<juce::DocumentWindow> hostWindow;
