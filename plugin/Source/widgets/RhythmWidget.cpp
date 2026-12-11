@@ -63,13 +63,19 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     const auto& meters = rhythm::commonMeters();
     for (std::size_t i = 0; i < meters.size(); ++i)
         meterBox.addItem (meters[i].name(), static_cast<int> (i) + 1);
-    meterBox.setTooltip (u8 ("Signature : les temps (groupes) sont grisés en alternance, leur poids métrique est la petite barre sous chaque pas"));
+    meterBox.setTooltip (u8 ("Signature de la composition (la changer ici la change partout). Les temps (groupes) sont grisés en alternance, leur poids métrique est la petite barre sous chaque pas"));
     meterBox.onChange = [this]
     {
         if (updating) return;
         const int i = meterBox.getSelectedId() - 1;
-        if (juce::isPositiveAndBelow (i, static_cast<int> (rhythm::commonMeters().size())))
-            setSection (rhythm::withMeter (state.getRhythm(), rhythm::commonMeters()[static_cast<std::size_t> (i)]));
+        if (! juce::isPositiveAndBelow (i, static_cast<int> (rhythm::commonMeters().size())))
+            return;
+        // The signature is the composition's: change it there first (chords, lines and the section follow), then the grouping.
+        const auto& m = rhythm::commonMeters()[static_cast<std::size_t> (i)];
+        state.setTimeSignature ({ m.numerator, m.denominator });
+        auto sec = state.getRhythm();
+        sec.meter.grouping = m.grouping;
+        setSection (std::move (sec));
     };
     addAndMakeVisible (meterBox);
 
@@ -119,6 +125,18 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
                                  "Sinon : l'accord sélectionné, ou l'accord de tonique"));
     followButton.setToggleState (true, juce::dontSendNotification);
     addAndMakeVisible (followButton);
+
+    compositionButton.setColour (juce::ToggleButton::textColourId, colours::text);
+    compositionButton.setTooltip (u8 ("Envoie ces voix sur la composition : « Play » de l'onglet Composition les joue sur toute la pièce "
+                                      "(basse et accords sur ses accords, au tempo de la composition) et l'export MIDI les ajoute "
+                                      "(percussions sur le canal 10, une piste par voix jouée). Une voix « accords » remplace alors l'accompagnement."));
+    compositionButton.onClick = [this]
+    {
+        auto sec = state.getRhythm();
+        sec.withComposition = compositionButton.getToggleState();
+        setSection (std::move (sec));
+    };
+    addAndMakeVisible (compositionButton);
 
     addButton.setTooltip (u8 ("Ajoute une voix (12 au plus)"));
     addButton.onClick = [this]
@@ -274,7 +292,7 @@ RhythmWidget::~RhythmWidget()
 //==============================================================================
 void RhythmWidget::appStateChanged (AppState&, int changes)
 {
-    if ((changes & (AppState::rhythmChanged | AppState::tuningChanged | AppState::notationChanged
+    if ((changes & (AppState::rhythmChanged | AppState::meterChanged | AppState::tuningChanged | AppState::notationChanged
                     | AppState::progressionChanged | AppState::keyChanged)) != 0)
         refresh();
 }
@@ -313,6 +331,7 @@ void RhythmWidget::refresh()
         meterBox.setText (sec.meter.name(), juce::dontSendNotification);
 
     addButton.setEnabled (static_cast<int> (sec.voices.size()) < rhythm::Section::kMaxVoices);
+    compositionButton.setToggleState (sec.withComposition, juce::dontSendNotification);
     selected = juce::jlimit (0, juce::jmax (0, static_cast<int> (sec.voices.size()) - 1), selected);
 
     syncLanes();
@@ -490,6 +509,7 @@ void RhythmWidget::resized()
     addButton.setBounds (row2.removeFromLeft (70).reduced (0, 1));
     row2.removeFromLeft (10);
     followButton.setBounds (row2.removeFromLeft (180));
+    compositionButton.setBounds (row2.removeFromLeft (210));
     chordLabel.setBounds (row2);
 
     r.removeFromTop (6);

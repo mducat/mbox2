@@ -24,6 +24,7 @@ namespace
         const juce::Identifier volume { "volume" };
         const juce::Identifier muted { "muted" };
         const juce::Identifier solo { "solo" };
+        const juce::Identifier withComposition { "withComposition" };
     } // namespace ids
 } // namespace
 
@@ -39,6 +40,7 @@ juce::ValueTree rhythmToTree (const rhythm::Section& s)
     t.setProperty (ids::tempo, s.tempo, nullptr);
     t.setProperty (ids::swing, s.swing, nullptr);
     t.setProperty (ids::swingUnit, static_cast<int> (s.swingUnit), nullptr);
+    t.setProperty (ids::withComposition, s.withComposition, nullptr);
 
     for (const auto& v : s.voices)
     {
@@ -74,6 +76,7 @@ rhythm::Section rhythmFromTree (const juce::ValueTree& t)
     s.meter = m;
     s.tempo = juce::jlimit (20.0, 300.0, static_cast<double> (t.getProperty (ids::tempo, 100.0)));
     s.swing = juce::jlimit (0.5, 0.8, static_cast<double> (t.getProperty (ids::swing, 0.5)));
+    s.withComposition = t.getProperty (ids::withComposition, false);
     s.swingUnit = static_cast<int> (t.getProperty (ids::swingUnit, 1)) == 0 ? rhythm::SwingUnit::eighth : rhythm::SwingUnit::sixteenth;
 
     for (const auto& vt : t)

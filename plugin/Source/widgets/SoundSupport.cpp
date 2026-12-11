@@ -73,6 +73,14 @@ void playNotes (const juce::Component& from, const AppState& state, std::vector<
     processor->getSpectrumEngine().getInstruments().playChord (hz, inst, velocity, delaySeconds, lengthSeconds);
 }
 
+void playDrum (const juce::Component& from, sound::Drum drum, float velocity, double delaySeconds)
+{
+    auto* processor = findProcessor (from);
+    if (processor == nullptr || ! SoundSelector::chosenInstrument (from))
+        return;
+    processor->getSpectrumEngine().getInstruments().playDrum (drum, velocity, delaySeconds);
+}
+
 void stopAllNotes (const juce::Component& from)
 {
     if (auto* processor = findProcessor (from))

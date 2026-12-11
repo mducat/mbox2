@@ -197,8 +197,17 @@ void AppState::setTuning (theory::Tuning newTuning)
 }
 
 // ---------------------------------------------------------------------------
+rhythm::Section AppState::withSignature (rhythm::Section section) const
+{
+    // The rhythm tab follows the composition's time signature; it only adds the grouping of odd meters (7/8 = 2+2+3).
+    if (section.meter.numerator == timeSignature.numerator && section.meter.denominator == timeSignature.denominator)
+        return section;
+    return rhythm::withMeter (std::move (section), { timeSignature.numerator, timeSignature.denominator, {} });
+}
+
 void AppState::setRhythm (rhythm::Section section)
 {
+    section = withSignature (std::move (section));
     if (section == rhythmSection)
         return;
     rhythmSection = std::move (section);
@@ -286,6 +295,7 @@ void AppState::setTimeSignature (theory::TimeSignature meter)
     // Chords of whole bars keep their number of bars.
     const int oldBar = timeSignature.barTicks(), newBar = meter.barTicks();
     timeSignature = meter;
+    rhythmSection = withSignature (std::move (rhythmSection));
     bool resized = false;
     for (auto& c : progression)
         if (c.ticks % oldBar == 0)
@@ -296,7 +306,7 @@ void AppState::setTimeSignature (theory::TimeSignature meter)
         }
     if (resized)
         cleanUpWrittenLines();
-    notify (meterChanged | (resized ? progressionChanged | linesChanged : 0));
+    notify (meterChanged | rhythmChanged | (resized ? progressionChanged | linesChanged : 0));
 }
 
 std::vector<int> AppState::chordStartTicks() const
@@ -925,7 +935,7 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
                                       static_cast<int> (st.getProperty (ids::repeats, 1)) });
         sections = theory::normaliseSections (std::move (restored), static_cast<int> (progression.size()));
     }
-    rhythmSection = rhythmFromTree (tree.getChildWithName ("Rhythm"));
+    rhythmSection = withSignature (rhythmFromTree (tree.getChildWithName ("Rhythm")));
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
     sortUnique (manualNotes);

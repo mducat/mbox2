@@ -1493,6 +1493,13 @@ void CompositionWidget::cycleVoicing (int delta)
     playNotes (*this, state, chord.notes, std::nullopt, 0.75f, 0.0, 2.0);
 }
 
+rhythm::ChordSpan CompositionWidget::rhythmSpan (const ProgressionChord& c, double startQuarters) const
+{
+    // The "basse" voices of the rhythm tab play the root in the low octave (C2-B2 in 12-TET).
+    const int n = state.getDivisions();
+    return { startQuarters, c.beats(), c.notes, 3 * n + c.chord.root().value() };
+}
+
 double CompositionWidget::secondsPerQuarter() const
 {
     // The tempo counts the beats of the time signature (dotted quarters in 6/8).
@@ -1532,6 +1539,16 @@ void CompositionWidget::startPlayback()
             }
         }
 
+    // The voices of the "Rythmes" tab, when sent to the composition: an "accords" voice replaces the accompaniment.
+    const auto& rhythmSection = state.getRhythm();
+    const bool withRhythm = rhythmSection.withComposition;
+    bool rhythmComps = false;
+    for (int v = 0; withRhythm && v < static_cast<int> (rhythmSection.voices.size()); ++v)
+        rhythmComps = rhythmComps || (rhythmSection.isAudible (v)
+                                      && rhythmSection.voices[static_cast<std::size_t> (v)].sound.kind == rhythm::VoiceSound::Kind::chord);
+    std::vector<rhythm::ChordSpan> spans;
+    double quarters = 0.0;
+
     // Everything is scheduled now, sample-accurately, on the audio thread.
     playEnds.clear();
     playChords.clear();
@@ -1541,8 +1558,11 @@ void CompositionWidget::startPlayback()
         const auto i = static_cast<std::size_t> (order[step]);
         playChords.push_back (static_cast<int> (i));
         const double length = progression[i].ticks * tickSeconds;
-        for (const auto& e : theory::realiseAccompaniment (progression[i].notes, progression[i].beats(),
-                                                           state.getAccompaniment(), state.getDivisions()))
+        spans.push_back (rhythmSpan (progression[i], quarters));
+        quarters += progression[i].beats();
+        for (const auto& e : rhythmComps ? std::vector<theory::AccompanimentEvent> {}
+                                         : theory::realiseAccompaniment (progression[i].notes, progression[i].beats(),
+                                                                         state.getAccompaniment(), state.getDivisions()))
             playNotes (*this, state, e.notes, std::nullopt, e.velocity, start + e.start * beatSeconds,
                        e.length * beatSeconds * 0.97, e.upStroke);
         for (const auto& [h, velocity] : heardByChord[i])
@@ -1551,6 +1571,16 @@ void CompositionWidget::startPlayback()
         start += length;
         playEnds.push_back (start);
     }
+
+    if (withRhythm)
+        for (const auto& e : rhythm::realise (rhythmSection, quarters, spans))
+        {
+            if (e.isDrum)
+                playDrum (*this, e.drum, e.velocity, e.start * beatSeconds);
+            else
+                playNotes (*this, state, e.notes, e.guitar ? sound::Instrument::guitar : sound::Instrument::piano,
+                           e.velocity * (e.notes.size() > 1 ? 0.7f : 0.9f), e.start * beatSeconds, e.length * beatSeconds * 0.95);
+        }
 
     playing = true;
     playingIndex = -1;
@@ -1624,6 +1654,35 @@ void CompositionWidget::exportMidi()
         addLine (counterLine, melody, 0.8f);
         addLine (bassLine, bass, 0.75f);
         song.tracks = { std::move (chords), std::move (melody), std::move (bass) };
+
+        // Voices of the "Rythmes" tab sent to the composition: drums on channel 10 (General MIDI), one track per pitched voice.
+        if (const auto& section = state.getRhythm(); section.withComposition)
+        {
+            std::vector<rhythm::ChordSpan> spans;
+            for (std::size_t i = 0; i < progression.size(); ++i)
+                spans.push_back (rhythmSpan (progression[i], chordStart[i]));
+            midiexport::Track drums { "Percussions", 10, {}, true };
+            std::vector<midiexport::Track> pitched (section.voices.size());
+            int channel = 4;
+            for (std::size_t v = 0; v < section.voices.size(); ++v)
+            {
+                pitched[v].name = juce::String::fromUTF8 (section.voices[v].name.c_str());
+                pitched[v].channel = juce::jmin (16, channel);
+                if (section.voices[v].sound.kind != rhythm::VoiceSound::Kind::drum && ++channel == 10)
+                    ++channel;
+            }
+            for (const auto& e : rhythm::realise (section, beat, spans))
+            {
+                if (e.isDrum)
+                    drums.notes.push_back ({ sound::generalMidiNote (e.drum), e.start, e.start + e.length, e.velocity });
+                else
+                    for (const int n : e.notes)
+                        pitched[static_cast<std::size_t> (e.voice)].notes.push_back ({ n, e.start, e.start + e.length, e.velocity * 0.85f });
+            }
+            song.tracks.push_back (std::move (drums));
+            for (auto& t : pitched)
+                song.tracks.push_back (std::move (t));
+        }
 
         bool approximated = false;
         if (midiexport::write (midiexport::build (song, &approximated), file))

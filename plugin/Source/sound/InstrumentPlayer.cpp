@@ -66,6 +66,19 @@ void InstrumentPlayer::playDrumAt (Drum drum, float velocity, std::int64_t atSam
     push (c);
 }
 
+void InstrumentPlayer::playDrum (Drum drum, float velocity, double delaySeconds)
+{
+    if (! enabled.load())
+        return;
+
+    Command c;
+    c.event.instrument = Instrument::drum;
+    c.event.drum = drum;
+    c.event.velocity = juce::jlimit (0.0f, 1.0f, velocity);
+    c.event.startSample = static_cast<std::int64_t> (std::llround (juce::jmax (0.0, delaySeconds) * sampleRate.load()));
+    push (c);
+}
+
 void InstrumentPlayer::stopAll()
 {
     Command c;

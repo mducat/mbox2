@@ -245,9 +245,17 @@ instrument ou voix, comme un séquenceur pas à pas
   euclidien ou clave reconnus, **syncope** mesurée (Longuet-Higgins & Lee :
   somme des écarts de poids quand un silence plus fort suit un coup).
 
-La section est enregistrée avec le projet (AppState). La signature de cet
-onglet est pour l'instant la sienne ; elle suivra la signature globale de la
-composition quand celle-ci existera.
+- **jouer avec la composition** : la case « Jouer avec la composition »
+  envoie les voix sur la pièce. « Play » de l'onglet Composition les joue
+  alors sur toute la progression (sections répétées comprises, au tempo de la
+  composition) : percussions telles quelles, voix « basse » sur la
+  fondamentale de chaque accord, voix « accords » sur ses voicings (elles
+  remplacent alors l'accompagnement choisi). L'export MIDI ajoute une piste
+  « Percussions » sur le canal 10 (General MIDI) et une piste par voix jouée.
+
+La section est enregistrée avec le projet (AppState). Sa signature est celle
+de la composition : la changer dans l'onglet Rythmes la change partout (les
+mesures impaires y gardent leur groupement, 7/8 = 2+2+3 ou 3+2+2).
 
 ### Gammes d'accord (onglet « Composition », bouton « Gammes »)
 
