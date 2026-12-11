@@ -11,6 +11,7 @@
 #include "mbox/theory/Progressions.h"
 #include "mbox/theory/Modulation.h"
 #include "mbox/theory/FunctionalAnalysis.h"
+#include "mbox/theory/Form.h"
 #include "mbox/theory/NextChord.h"
 #include "mbox/theory/Tension.h"
 #include "mbox/theory/Extensions.h"

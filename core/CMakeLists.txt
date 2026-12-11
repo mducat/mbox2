@@ -15,6 +15,7 @@ add_library(mbox_theory STATIC
     src/Progressions.cpp
     src/Modulation.cpp
     src/FunctionalAnalysis.cpp
+    src/Form.cpp
     src/NextChord.cpp
     src/Tension.cpp
     src/Extensions.cpp

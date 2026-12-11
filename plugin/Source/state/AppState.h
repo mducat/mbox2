@@ -107,6 +107,7 @@ public:
         linesChanged       = 1 << 6,  // bass line / melody: generated line settings or notes written by hand
         melodyChanged      = 1 << 7,  // melody of the harmonisation tab
         tensionChanged     = 1 << 8,  // target tension curve or its settings
+        formChanged        = 1 << 9,  // sections of the form (A, B, pont...) or the phrase length
         allChanged         = 0xffff
     };
 
@@ -203,6 +204,21 @@ public:
     double getTensionSensoryWeight() const noexcept { return tensionSensoryWeight; }
     void setTensionSensoryWeight (double weight);
 
+    // -- Form ------------------------------------------------------------------
+
+    /**
+        Sections of the piece (theory::FormSection), sorted by first chord.
+        They follow the chords: a chord inserted at the start of a section
+        joins the section before it, a removed first chord hands the start to
+        the next chord, moving a chord keeps the boundaries in place.
+    */
+    const std::vector<theory::FormSection>& getSections() const noexcept { return sections; }
+    void setSections (std::vector<theory::FormSection> newSections);
+
+    /** Expected phrase length in bars (4 or 8), for the analysis of the phrases. */
+    int getPhraseBars() const noexcept { return phraseBars; }
+    void setPhraseBars (int bars);
+
     // -- Note naming -----------------------------------------------------------
 
     /** English (C D E...) or solfege (Do Re Mi...) names, used by every widget (process-wide, see theory::NoteNaming). */
@@ -246,6 +262,7 @@ private:
     std::vector<WrittenNote> cleanedUp (std::vector<WrittenNote> notes) const;
     void cleanUpWrittenLines();
     void remapWrittenLines (const std::function<int (int)>& newChordIndex);
+    bool remapSections (const std::function<int (int)>& newFirstChord); // true if they changed
 
     theory::Tuning tuning;
     theory::Scale key;
@@ -257,6 +274,8 @@ private:
     std::vector<theory::MelodyNote> melody;
     theory::TensionCurve tensionCurve;
     double tensionSensoryWeight = 0.5;
+    std::vector<theory::FormSection> sections;
+    int phraseBars = 4;
 
     juce::ListenerList<Listener> listeners;
 
