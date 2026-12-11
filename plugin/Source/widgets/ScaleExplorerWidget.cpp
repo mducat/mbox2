@@ -37,6 +37,21 @@ namespace
         return juce::String (c, std::abs (c - std::round (c)) < 0.05 ? 0 : 1).replace (".", ",");
     }
 
+    /** What the explorer shows: a chord-scale opened from the composition, or the key. */
+    const theory::Scale& shownScale (const AppState& state)
+    {
+        return state.getExploredScale() ? *state.getExploredScale() : state.getKey();
+    }
+
+    /** Another scale type on the same tonic: changes the explored scale, or the key when nothing is explored. */
+    void chooseType (AppState& state, const theory::ScaleType& type)
+    {
+        if (const auto& explored = state.getExploredScale())
+            state.setExploredScale (theory::Scale (explored->tonic(), type), state.getExploredCaption());
+        else
+            state.setKey (state.getKey().tonic(), type);
+    }
+
     constexpr int kListWidth = 250;
     constexpr int kChipHeight = 30;
     constexpr int kChipGap = 6;
@@ -78,7 +93,7 @@ public:
         int y = 0;
         for (const auto& r : rows)
         {
-            if (r.type == &state.getKey().type())
+            if (r.type == &shownScale (state).type())
                 return y;
             y += r.type != nullptr ? kRowHeight : kHeadingHeight;
         }
@@ -87,7 +102,7 @@ public:
 
     void paint (juce::Graphics& g) override
     {
-        const auto* current = &state.getKey().type();
+        const auto* current = &shownScale (state).type();
         const auto* currentParent = &theory::scales::parentOf (*current);
         int y = 0;
         for (std::size_t i = 0; i < rows.size(); ++i)
@@ -139,7 +154,7 @@ public:
     {
         const int r = rowAt (e.y);
         if (r >= 0 && rows[static_cast<std::size_t> (r)].type != nullptr)
-            state.setKey (state.getKey().tonic(), *rows[static_cast<std::size_t> (r)].type);
+            chooseType (state, *rows[static_cast<std::size_t> (r)].type);
     }
 
 private:
@@ -221,6 +236,22 @@ ScaleExplorerWidget::ScaleExplorerWidget (AppState& s)
 
     content->addAndMakeVisible (soundBox);
 
+    backButton.setButtonText (juce::String::fromUTF8 ("\xe2\x86\xa9 Revenir \xc3\xa0 la tonalit\xc3\xa9"));
+    backButton.setTooltip (juce::String::fromUTF8 ("Montre de nouveau la tonalit\xc3\xa9 de l'\xc3\xa9" "diteur"));
+    backButton.onClick = [this] { state.setExploredScale (std::nullopt); };
+    keyButton.setButtonText (juce::String::fromUTF8 ("En faire la tonalit\xc3\xa9"));
+    keyButton.setTooltip (juce::String::fromUTF8 ("Cette gamme devient la tonalit\xc3\xa9 de tout l'\xc3\xa9" "diteur"));
+    keyButton.onClick = [this]
+    {
+        if (const auto explored = state.getExploredScale())
+        {
+            state.setExploredScale (std::nullopt);
+            state.setKey (*explored);
+        }
+    };
+    content->addChildComponent (backButton);
+    content->addChildComponent (keyButton);
+
     list->rebuild();
     rebuild();
 }
@@ -229,7 +260,7 @@ ScaleExplorerWidget::~ScaleExplorerWidget() = default;
 
 void ScaleExplorerWidget::appStateChanged (AppState&, int changes)
 {
-    if ((changes & (AppState::tuningChanged | AppState::keyChanged | AppState::notationChanged)) == 0)
+    if ((changes & (AppState::tuningChanged | AppState::keyChanged | AppState::notationChanged | AppState::exploredChanged)) == 0)
         return;
 
     if ((changes & AppState::tuningChanged) != 0)
@@ -247,7 +278,7 @@ void ScaleExplorerWidget::appStateChanged (AppState&, int changes)
 //==============================================================================
 void ScaleExplorerWidget::rebuild()
 {
-    const auto& key = state.getKey();
+    const auto& key = shownScale (state);
     const auto& type = key.type();
     const int n = key.divisions();
 
@@ -262,9 +293,11 @@ void ScaleExplorerWidget::rebuild()
 
     title = utf8 (names.empty() ? key.tonic().name() : names.front()) + " " + utf8 (type.displayName());
     subtitle = {};
-    if (const auto* f = theory::scales::familyOf (type))
-        subtitle = utf8 (f->label);
     const auto dot = juce::String::fromUTF8 ("  \xc2\xb7  ");
+    if (state.getExploredScale())
+        subtitle << juce::String::fromUTF8 ("Gamme de l'accord ") << utf8 (state.getExploredCaption()) << dot;
+    if (const auto* f = theory::scales::familyOf (type))
+        subtitle << utf8 (f->label);
     subtitle << dot << juce::String (key.numDegrees()) << " notes" << dot << juce::String (n) << "-TET";
     description = utf8 (type.description);
 
@@ -291,7 +324,7 @@ void ScaleExplorerWidget::rebuild()
 
 int ScaleExplorerWidget::noteNumber (int degree) const
 {
-    const auto& key = state.getKey();
+    const auto& key = shownScale (state);
     const int n = key.divisions();
     int tonic = 5 * n + key.tonic().value(); // tonic from middle C...
     if (key.tonic().value() * 2 > n)
@@ -304,7 +337,7 @@ int ScaleExplorerWidget::noteNumber (int degree) const
 void ScaleExplorerWidget::playScale()
 {
     stopAllNotes (*this);
-    const int count = state.getKey().numDegrees();
+    const int count = shownScale (state).numDegrees();
     const double step = count > 8 ? 0.22 : 0.3;
     for (int i = 0; i <= count; ++i)
         playNotes (*this, state, { noteNumber (i) }, std::nullopt, 0.75f, step * i, i == count ? 1.2 : step * 1.4);
@@ -320,7 +353,7 @@ void ScaleExplorerWidget::click (const Hit& hit)
 
         case Hit::mode:
             if (const auto* t = rotations[static_cast<std::size_t> (hit.index)].type)
-                state.setKey (state.getKey().tonic(), *t);
+                chooseType (state, *t);
             break;
 
         case Hit::chord:
@@ -399,6 +432,15 @@ int ScaleExplorerWidget::layoutRight (juce::Rectangle<int> area, bool measureOnl
     triadsButton.setBounds (buttons.removeFromRight (70));
     buttons.removeFromRight (8);
     playButton.setBounds (buttons.removeFromRight (150));
+
+    // Chord-scale opened from the composition: the way back, right of the subtitle.
+    const bool exploring = state.getExploredScale().has_value();
+    backButton.setVisible (exploring);
+    keyButton.setVisible (exploring);
+    auto exploreRow = headerArea.withTrimmedTop (32).removeFromTop (24).removeFromRight (juce::jmin (360, headerArea.getWidth() / 2));
+    keyButton.setBounds (exploreRow.removeFromRight (150).reduced (0, 1));
+    exploreRow.removeFromRight (6);
+    backButton.setBounds (exploreRow.reduced (0, 1));
 
     chordsArea = area.removeFromBottom (chordsHeight);
     area.removeFromBottom (6);
@@ -540,7 +582,7 @@ void ScaleExplorerWidget::paintContent (juce::Graphics& g)
 {
     g.fillAll (colours::background);
 
-    const auto& key = state.getKey();
+    const auto& key = shownScale (state);
     const int n = key.divisions();
     const double stepCents = 1200.0 / n;
     auto isCharacteristic = [this] (int d) { return std::find (characteristic.begin(), characteristic.end(), d) != characteristic.end(); };
@@ -554,7 +596,8 @@ void ScaleExplorerWidget::paintContent (juce::Graphics& g)
         h = h.removeFromTop (22);
         g.setColour (colours::textDim);
         g.setFont (font (13.0f));
-        g.drawText (subtitle, h, juce::Justification::centredLeft, true);
+        g.drawText (subtitle, h.withTrimmedRight (backButton.isVisible() ? juce::jmin (360, headerArea.getWidth() / 2) + 8 : 0),
+                    juce::Justification::centredLeft, true);
     }
 
     g.setColour (colours::text.withAlpha (0.85f));

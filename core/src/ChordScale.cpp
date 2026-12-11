@@ -157,14 +157,23 @@ namespace
         return n >= 1 && n <= 12 ? numerals[n - 1] : std::to_string (n);
     }
 
+    /** The tonic spelled as in the scale (Bb, not A#: one letter per degree, fewest accidentals). */
+    std::string tonicName (const Scale& scale)
+    {
+        const auto names = modes::noteNames (scale);
+        return names.empty() ? modes::noteName (scale.tonic()) : names.front();
+    }
+
     std::string keyName (const Key& key, int divisions)
     {
-        return modes::noteName (key.tonic.convertedTo (divisions)) + (key.mode == Mode::Major ? " majeur" : " mineur");
+        const bool major = key.mode == Mode::Major;
+        return tonicName (Scale (key.tonic.convertedTo (divisions), major ? scales::major : scales::naturalMinor))
+             + (major ? " majeur" : " mineur");
     }
 
     std::string scaleName (const Scale& scale, bool asMode)
     {
-        return modes::noteName (scale.tonic()) + " " + shortLabel (scale.type(), asMode);
+        return tonicName (scale) + " " + shortLabel (scale.type(), asMode);
     }
 
     /** "mode V de Do majeur" for a mode of a built-in scale; empty for the parent itself or symmetric scales. */
@@ -573,7 +582,7 @@ std::vector<ChordScaleChoice> progressionChordScales (const ChordScaleRequest& r
         if (tritoneSub)
             choice.contextLabel = "subV7 \xe2\x86\x92 " + request.chords[i + 1].symbol();
         else if (ctx.target)
-            choice.contextLabel = numeral + " \xe2\x86\x92 " + ctx.target->symbol() + " (" + choice.referenceLabel + ")";
+            choice.contextLabel = numeral + " \xe2\x86\x92 " + ctx.target->symbol();
         else if (ctx.origin == ChordOrigin::Borrowed)
             choice.contextLabel = numeral + " emprunt\xc3\xa9 \xc3\xa0 " + keyName (f.key.parallel(), n);
         else if (! f.explained)

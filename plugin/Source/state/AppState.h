@@ -6,6 +6,7 @@
 #include <mbox/theory/Theory.h>
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -107,6 +108,7 @@ public:
         linesChanged       = 1 << 6,  // bass line / melody: generated line settings or notes written by hand
         melodyChanged      = 1 << 7,  // melody of the harmonisation tab
         tensionChanged     = 1 << 8,  // target tension curve or its settings
+        exploredChanged    = 1 << 9,  // scale opened in the scale explorer from a chord (chord-scale)
         allChanged         = 0xffff
     };
 
@@ -139,6 +141,21 @@ public:
     /** Sets the key; the tonic is converted to the current tuning if needed. */
     void setKey (theory::PitchClass tonic, const theory::ScaleType& type);
     void setKey (const theory::Scale& newKey) { setKey (newKey.tonic(), newKey.type()); }
+
+    // -- Explored scale ------------------------------------------------------
+
+    /**
+        A scale opened in "Modes et gammes" without changing the key: the
+        chord-scale of a chord of the composition (G Mixolydian over G7 in C).
+        nullopt: the explorer shows the key. Not saved with the project;
+        cleared when the tuning changes.
+    */
+    const std::optional<theory::Scale>& getExploredScale() const noexcept { return exploredScale; }
+
+    /** Where the explored scale comes from: "G7 (V7 -> C)". */
+    const std::string& getExploredCaption() const noexcept { return exploredCaption; }
+
+    void setExploredScale (std::optional<theory::Scale> scale, std::string caption = {});
 
     // -- Progression ---------------------------------------------------------
 
@@ -249,6 +266,8 @@ private:
 
     theory::Tuning tuning;
     theory::Scale key;
+    std::optional<theory::Scale> exploredScale;
+    std::string exploredCaption;
     std::vector<ProgressionChord> progression;
     int selectedIndex = -1;
     GeneratedLineSettings bassLine, counterLine;

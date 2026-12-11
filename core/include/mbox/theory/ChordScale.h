@@ -98,7 +98,7 @@ std::vector<ChordScale> chordScales (const Chord& chord, const ChordScaleContext
 struct ChordScaleChoice
 {
     ChordScaleContext context;
-    std::string contextLabel;        // "ii7 de do majeur", "V7/ii → ré mineur", "emprunt à do mineur"
+    std::string contextLabel;        // "ii7 de Do majeur", "V7/ii → Dm", "iv emprunté à Do mineur"
     std::string referenceLabel;      // the scale the notes are compared with: "do majeur", "ré mineur harmonique"
     std::vector<ChordScale> scales;
 };

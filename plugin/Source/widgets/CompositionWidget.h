@@ -2,6 +2,7 @@
 
 #include "SoundSupport.h"
 #include "Widget.h"
+#include "composition/ChordScalePanel.h"
 #include "composition/MotifVariationsPanel.h"
 #include "composition/NextChordPanel.h"
 #include "composition/ReharmPanel.h"
@@ -38,6 +39,9 @@ namespace mbox
     "Prochain accord" (bottom) suggests the chord to insert after the selected
     one, ranked (cadences, secondary dominants, tritone substitutions, pivot
     chords): a click plays it after the current chord, "+" inserts it.
+    "Réharmoniser" proposes substitutions for the selected chord, and
+    "Gammes" (composition::ChordScalePanel) the scales to play over each
+    chord, with their tensions and avoid notes, to open in "Modes et gammes".
 
     "Fautes" checks the voice leading of what is written (theory::checkVoiceLeading):
     parallel fifths / octaves, hidden fifths / octaves, overlaps, unresolved
@@ -194,9 +198,10 @@ private:
     composition::NextChordPanel suggestions { state };
     composition::TensionPanel tensionPanel { state };
     composition::ReharmPanel reharmPanel { state };
-    // Which panel sits under the score: the next chord or the reharmonisations of the selected chord.
-    juce::TextButton nextChordTab { "Prochain accord" }, reharmTab { juce::String::fromUTF8 ("R\xc3\xa9harmoniser") };
-    void showReharmPanel (bool reharm);
+    composition::ChordScalePanel scalesPanel { state };
+    // Which panel sits under the score: the next chord, the reharmonisations or the scales of the selected chord.
+    juce::TextButton nextChordTab { "Prochain accord" }, reharmTab { juce::String::fromUTF8 ("R\xc3\xa9harmoniser") }, scalesTab { "Gammes" };
+    void showBottomPanel();
     composition::MotifVariationsPanel motifPanel { state };
 
     juce::Label reductionLabel;

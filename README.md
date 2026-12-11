@@ -18,6 +18,7 @@ mbox2/
 │   │   ├── Tuning.h      # tempéraments : N-TET, tables de cents, fréquences, noms de notes
 │   │   ├── Scale.h       # gammes et modes, degrés, quantification
 │   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
+│   │   ├── ChordScale.h  # gammes d'accord : quelle gamme jouer sur chaque accord, notes à éviter
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
@@ -150,6 +151,40 @@ la mélodie) ; « Avant » et « Après » jouent une seule version ; « + » ou
 double-clic remplace les accords dans la progression, avec une conduite des
 voix proche : les notes écrites à la main restent à leur place dans le temps
 et passent à l'accord qui sonne sous elles.
+
+### Gammes d'accord (onglet « Composition », bouton « Gammes »)
+
+Sous la portée, « Gammes » montre **quelle gamme jouer sur chaque accord** de
+la progression (`mbox::theory::progressionChordScales`,
+`core/include/mbox/theory/ChordScale.h`). Une gamme d'accord est une gamme sur
+la fondamentale qui contient toutes les notes de l'accord (ré dorien sur Dm7,
+sol mixolydien sur G7) ; ses autres notes sont :
+
+- des **tensions disponibles** (9, 11, 13 et leurs altérations), en vert ;
+- des **notes à éviter**, en rouge barré : un demi-ton au-dessus d'une note de
+  l'accord (la 4 de l'ionien sur la tierce, la b6 de l'éolien sur la quinte,
+  la b2 du phrygien et du locrien sur la fondamentale). Sur une dominante, b9
+  et b13 restent des tensions.
+
+Les gammes sont classées selon le contexte donné par l'analyse fonctionnelle :
+un accord diatonique préfère le mode de sa tonalité locale (iii en do : mi
+phrygien) ; une dominante prend la gamme de la tonalité qu'elle annonce (A7 →
+Dm : ré mineur harmonique, donc la phrygien dominant ; l'altéré, la diminuée
+demi-ton/ton et le lydien dominant suivent) ; une substitution tritonique
+prend le lydien dominant ; un emprunt prend le mode homonyme (Fm en do : fa
+dorien). Les notes de la mélodie écrite à la main sur l'accord doivent être
+dans la gamme. Toutes les gammes du tempérament sont candidates (celles du
+19-TET et du 31-TET comprises).
+
+La bande du haut résume la progression (chaque accord et sa première gamme,
+clic : sélectionner l'accord). Les cartes de l'accord sélectionné montrent le
+nom de la gamme, la gamme dont elle est un mode (« mode V de do majeur »),
+ses notes en pastilles (notes de l'accord pleines, note caractéristique
+cerclée d'orange, notes de la mélodie pointées) ; le survol explique le choix.
+Un clic joue l'accord puis la gamme par-dessus ; « ↗ » ouvre la gamme dans
+« Modes et gammes » **sans changer la tonalité** : l'en-tête indique l'accord
+d'origine, « Revenir à la tonalité » ramène la tonalité de l'éditeur et « En
+faire la tonalité » adopte la gamme.
 
 ### Widget « Piano / guitare »
 
