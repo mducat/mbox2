@@ -76,6 +76,7 @@ private:
     juce::ComboBox meterBox, swingUnitBox, grooveBox;
     juce::Slider swingSlider { juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight };
     juce::ToggleButton followButton { "Suivre la progression" };
+    juce::ToggleButton compositionButton { juce::String::fromUTF8 ("Jouer avec la composition") };
     juce::TextButton addButton { "+ Voix" };
     juce::Label tempoLabel, meterLabel, swingLabel, chordLabel;
 

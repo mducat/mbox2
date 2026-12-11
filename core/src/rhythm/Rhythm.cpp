@@ -20,10 +20,10 @@ std::vector<int> Meter::groups() const
 
     if (numerator <= 0)
         return {};
-    if (denominator <= 4)
-        return std::vector<int> (static_cast<std::size_t> (numerator), 1);
     if (isCompound())
         return std::vector<int> (static_cast<std::size_t> (numerator / 3), 3);
+    if (denominator <= 4)
+        return std::vector<int> (static_cast<std::size_t> (numerator), 1);
     if (numerator <= 3)
         return { numerator };
 
@@ -127,6 +127,8 @@ const std::vector<Meter>& commonMeters()
         { 3, 4, {} },
         { 2, 4, {} },
         { 5, 4, {} },
+        { 2, 2, {} },
+        { 3, 8, {} },
         { 6, 8, {} },
         { 9, 8, {} },
         { 12, 8, {} },
@@ -475,6 +477,83 @@ std::vector<Hit> barHits (const Section& section)
     }
     std::stable_sort (hits.begin(), hits.end(), [] (const Hit& a, const Hit& b) { return a.time < b.time; });
     return hits;
+}
+
+std::vector<TimedEvent> realise (const Section& section, double total, const std::vector<ChordSpan>& chords)
+{
+    std::vector<TimedEvent> events;
+    const double bar = section.meter.quarterNotes();
+    if (bar <= 0.0 || total <= 0.0)
+        return events;
+
+    const auto hits = barHits (section);
+    auto chordAt = [&] (double q) -> const ChordSpan*
+    {
+        for (const auto& c : chords)
+            if (q >= c.start - 1.0e-9 && q < c.start + c.length - 1.0e-9)
+                return &c;
+        return nullptr;
+    };
+
+    for (int b = 0; static_cast<double> (b) * bar < total - 1.0e-9; ++b)
+        for (const auto& h : hits)
+        {
+            const double q = b * bar + h.time;
+            if (q >= total - 1.0e-9)
+                continue;
+            const auto& v = section.voices[static_cast<std::size_t> (h.voice)];
+
+            TimedEvent e;
+            e.voice = h.voice;
+            e.start = q;
+            e.velocity = h.velocity;
+            if (v.sound.kind == VoiceSound::Kind::drum)
+            {
+                e.isDrum = true;
+                e.drum = v.sound.drum;
+                e.length = bar / std::max (1, v.steps());
+                events.push_back (std::move (e));
+                continue;
+            }
+
+            // Until the next hit of the voice (swing included).
+            const int n = v.steps();
+            int gap = 1;
+            while (gap < n && ! isOnset (v.pattern[static_cast<std::size_t> ((h.step + gap) % n)]))
+                ++gap;
+            const int nextStep = h.step + gap;
+            double end = b * bar + (nextStep >= n ? bar + stepTime (section, n, nextStep - n) : stepTime (section, n, nextStep));
+            end = std::min (end, total);
+
+            const auto* chord = chordAt (q);
+            e.guitar = v.sound.guitar;
+            switch (v.sound.kind)
+            {
+                case VoiceSound::Kind::note:
+                    e.notes = { v.sound.note };
+                    break;
+                case VoiceSound::Kind::chordRoot:
+                    if (chord != nullptr)
+                        e.notes = { chord->bass };
+                    break;
+                case VoiceSound::Kind::chord:
+                    if (chord != nullptr)
+                        e.notes = chord->voicing;
+                    break;
+                case VoiceSound::Kind::drum:
+                    break;
+            }
+            if (chord != nullptr && v.sound.kind != VoiceSound::Kind::note)
+                end = std::min (end, chord->start + chord->length);
+            if (e.notes.empty() || end <= q)
+                continue;
+            std::sort (e.notes.begin(), e.notes.end());
+            e.length = end - q;
+            events.push_back (std::move (e));
+        }
+
+    std::stable_sort (events.begin(), events.end(), [] (const TimedEvent& a, const TimedEvent& c) { return a.start < c.start; });
+    return events;
 }
 
 namespace

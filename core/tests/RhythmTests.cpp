@@ -247,3 +247,55 @@ TEST_CASE ("Percussion voices", "[rhythm][sound]")
         kit.render (buf.data(), 256);
     CHECK (kit.numActiveVoices() == 0);
 }
+
+TEST_CASE ("Section laid over the chords of a piece", "[rhythm]")
+{
+    CHECK (Meter { 6, 4, {} }.groups() == std::vector<int> { 3, 3 });
+    CHECK (Meter { 2, 2, {} }.defaultSteps() == 16);
+
+    Section s;
+    auto kick = makeVoice (s.meter, { VoiceSound::Kind::drum, mbox::sound::Drum::kick, false, 60 }, "kick");
+    kick.pattern = parsePattern ("x.......x.......");
+    auto bass = makeVoice (s.meter, { VoiceSound::Kind::chordRoot, mbox::sound::Drum::kick, false, 60 }, "bass");
+    bass.pattern = parsePattern ("x.....x.........");
+    auto comp = makeVoice (s.meter, { VoiceSound::Kind::chord, mbox::sound::Drum::kick, true, 60 }, "comp");
+    comp.pattern = parsePattern ("....x.......x...");
+    s.voices = { kick, bass, comp };
+
+    // Two chords: C for a bar and a half, G for half a bar.
+    const std::vector<ChordSpan> chords { { 0.0, 6.0, { 60, 64, 67 }, 36 }, { 6.0, 2.0, { 59, 62, 67 }, 43 } };
+    const auto events = realise (s, 8.0, chords);
+
+    int kicks = 0;
+    for (const auto& e : events)
+        if (e.isDrum)
+            ++kicks;
+    CHECK (kicks == 4);
+    CHECK (std::is_sorted (events.begin(), events.end(), [] (const TimedEvent& a, const TimedEvent& b) { return a.start < b.start; }));
+
+    // Bass of bar 2: on beat 1 (C, cut at the chord change? no: lasts to its next hit at 1.5) and at 1.5 beats (C until the change at 6).
+    std::vector<TimedEvent> basses;
+    for (const auto& e : events)
+        if (! e.isDrum && e.voice == 1)
+            basses.push_back (e);
+    REQUIRE (basses.size() == 4);
+    CHECK (basses[0].notes == std::vector<int> { 36 });
+    CHECK (basses[0].length == Approx (1.5));
+    CHECK (basses[1].length == Approx (2.5));          // 1.5 -> 4 (next hit)
+    CHECK (basses[2].start == Approx (4.0));
+    CHECK (basses[3].start == Approx (5.5));
+    CHECK (basses[3].length == Approx (0.5));          // cut at the chord change (6)
+
+    // Comping on beats 2 and 4: beat 4 of bar 2 (q = 7) is on G, guitar.
+    const auto last = std::find_if (events.rbegin(), events.rend(), [] (const TimedEvent& e) { return e.voice == 2; });
+    REQUIRE (last != events.rend());
+    CHECK (last->start == Approx (7.0));
+    CHECK (last->notes == std::vector<int> { 59, 62, 67 });
+    CHECK (last->guitar);
+    CHECK (last->length == Approx (1.0)); // end of the piece
+
+    // No chord: pitched chord voices stay silent, drums still play.
+    const auto bare = realise (s, 4.0, {});
+    CHECK (std::all_of (bare.begin(), bare.end(), [] (const TimedEvent& e) { return e.isDrum; }));
+    CHECK (bare.size() == 2);
+}
