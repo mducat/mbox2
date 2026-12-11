@@ -1445,6 +1445,8 @@ void CompositionWidget::exportMidi()
         song.title = "Music Box 2 - composition";
         song.tempoBpm = tempoSlider.getValue();
         song.tuning = state.getTuning();
+        song.numerator = state.getTimeSignature().numerator;
+        song.denominator = state.getTimeSignature().denominator;
 
         // Start of every chord, in beats; the lines are timed from the start of their chord.
         std::vector<double> chordStart;
@@ -1452,23 +1454,31 @@ void CompositionWidget::exportMidi()
         for (const auto& c : progression)
         {
             chordStart.push_back (beat);
-            beat += c.beats;
+            beat += c.beats();
         }
 
         midiexport::Track chords { "Accords", 1, {} }, melody { "Melodie", 2, {} }, bass { "Basse", 3, {} };
         for (std::size_t i = 0; i < progression.size(); ++i)
             for (const int note : progression[i].notes)
-                chords.notes.push_back ({ note, chordStart[i], chordStart[i] + progression[i].beats, 0.6f });
+                chords.notes.push_back ({ note, chordStart[i], chordStart[i] + progression[i].beats(), 0.6f });
 
         constexpr double tickBeats = 1.0 / WrittenNote::kTicksPerBeat;
         auto addLine = [&] (const std::vector<ShownLineNote>& line, midiexport::Track& track, float velocity)
         {
+            bool tiedFromPrevious = false;
             for (const auto& s : line)
             {
                 if (! juce::isPositiveAndBelow (s.note.chordIndex, static_cast<int> (chordStart.size())))
                     continue;
                 const double start = chordStart[static_cast<std::size_t> (s.note.chordIndex)] + s.note.start * tickBeats;
-                track.notes.push_back ({ s.note.note, start, start + s.note.length * tickBeats, velocity });
+                const double end = start + s.note.length * tickBeats;
+                // A tied note is heard as one note: lengthen the note it is tied from.
+                if (tiedFromPrevious && ! track.notes.empty() && track.notes.back().note == s.note.note
+                    && std::abs (track.notes.back().end - start) < 1.0e-9)
+                    track.notes.back().end = end;
+                else
+                    track.notes.push_back ({ s.note.note, start, end, velocity });
+                tiedFromPrevious = s.note.tie;
             }
         };
         addLine (counterLine, melody, 0.8f);
