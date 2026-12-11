@@ -113,6 +113,13 @@ namespace
     }
 } // namespace
 
+CompositionWidget::~CompositionWidget()
+{
+    // The window's callbacks point to this widget.
+    if (chordTextWindow != nullptr)
+        delete chordTextWindow.getComponent();
+}
+
 CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
 {
     title.setText ("Composition", juce::dontSendNotification);
@@ -264,6 +271,10 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
                                                    "étudier un morceau existant), ou exporter la composition en .mid"));
     midiButton.onClick = [this] { showMidiMenu(); };
     addAndMakeVisible (midiButton);
+
+    typeChordsButton.setTooltip (juce::String::fromUTF8 ("Saisir une progression en texte (Ebm7 Em7 GbM7 Bb7sus4) et l'insérer dans la composition"));
+    typeChordsButton.onClick = [this] { showChordTextDialog(); };
+    addAndMakeVisible (typeChordsButton);
 
     for (std::size_t i = 0; i < std::size (theory::kAccompanimentStyles); ++i)
         accompanimentBox.addItem (juce::String::fromUTF8 (std::string (theory::accompanimentName (theory::kAccompanimentStyles[i])).c_str()),
@@ -1715,6 +1726,25 @@ void CompositionWidget::showMidiMenu()
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&midiButton));
 }
 
+void CompositionWidget::showChordTextDialog()
+{
+    if (chordTextWindow != nullptr)
+    {
+        chordTextWindow->toFront (true);
+        return;
+    }
+
+    auto dialog = std::make_unique<composition::ChordTextDialog> (state, lastChordText, lastChordPlacement);
+    dialog->beforeInsert = [this] { stopPlayback(); };
+    dialog->onInserted = [this] (const juce::String& text, composition::ChordTextPlacement placement, const juce::String& summary)
+    {
+        lastChordText = text;
+        lastChordPlacement = placement;
+        notice.setText (summary, juce::dontSendNotification);
+    };
+    chordTextWindow = composition::ChordTextDialog::launch (*this, std::move (dialog));
+}
+
 void CompositionWidget::importMidi (bool replace)
 {
     const auto start = lastImport != juce::File() ? lastImport : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
@@ -1832,10 +1862,18 @@ void CompositionWidget::refreshScore()
         c.inversion = inversionOf (pc.chord, pc.notes, n);
         c.roman = pc.degree;
         c.ticks = pc.ticks;
-        // The chord symbol is recomputed from the spelling so it matches the staff (Db, not C#).
+        // The chord symbol is recomputed from the spelling so it matches the staff (Db, not C#),
+        // unless the stored symbol says more than the chord's quality: an extended chord
+        // ("Dm9") or a symbol typed by hand ("Bb7sus4", "C6/9", "GbM7"), shown as written.
+        if (const auto written = pc.symbol.substr (0, pc.symbol.find ('/'));
+            ! written.empty() && written != pc.chord.symbol (false) && written != pc.chord.symbol (true))
+            c.symbol = pc.symbol;
 
-        // Tablature in the real tuning: N-TET frets.
-        for (const auto p : pc.chord.pitchClasses().toVector())
+        // Tablature in the real tuning: N-TET frets, with the notes the voicing adds to the chord (9th, 11th...).
+        auto tabSet = pc.chord.pitchClasses();
+        for (const int note : pc.notes)
+            tabSet.insert (theory::PitchClass::fromNote (note, n));
+        for (const auto p : tabSet.toVector())
             c.tabClasses.push_back (p.value());
         if (! pc.notes.empty())
             c.tabBass = theory::PitchClass::fromNote (pc.notes.front(), n).value();
@@ -2412,7 +2450,7 @@ void CompositionWidget::paint (juce::Graphics& g)
     {
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (14.0f));
-        g.drawText (juce::String::fromUTF8 ("Ajoute des accords depuis la carte tonale pour les voir sur la portée."),
+        g.drawText (juce::String::fromUTF8 ("Ajoute des accords depuis la carte tonale, ou tape-les avec « Saisir… », pour les voir sur la portée."),
                     viewport.getBounds().removeFromTop (40), juce::Justification::centred);
     }
 }
@@ -2445,6 +2483,8 @@ void CompositionWidget::resized()
     soundBox.setBounds (transport.removeFromLeft (140).reduced (0, 2));
     transport.removeFromLeft (8);
     midiButton.setBounds (transport.removeFromLeft (70).reduced (0, 1));
+    transport.removeFromLeft (4);
+    typeChordsButton.setBounds (transport.removeFromLeft (70).reduced (0, 1));
     transport.removeFromLeft (8);
     const int accompanimentX = transport.getX(); // after the chord controls on the right: it takes what they leave
 

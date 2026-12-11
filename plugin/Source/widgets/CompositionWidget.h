@@ -5,6 +5,7 @@
 #include "Widget.h"
 #include "composition/FormPanel.h"
 #include "composition/ChordScalePanel.h"
+#include "composition/ChordTextDialog.h"
 #include "composition/MotifVariationsPanel.h"
 #include "composition/NextChordPanel.h"
 #include "composition/ReharmPanel.h"
@@ -66,6 +67,12 @@ namespace mbox
     Alberti bass, bass and chords ("pompe"), jazz comping (Charleston) or
     guitar strumming (down and up strokes). Changing it while playing
     restarts from the current chord.
+
+    "Saisir…" opens a window (composition::ChordTextDialog) where a
+    progression is typed as chord symbols ("Ebm7 Em7 GbM7 Bb7sus4", bar lines
+    for several chords per bar), read live (theory::parseChordProgression)
+    and inserted at the end, after the selected chord or in place of the
+    progression, voiced like the other chords.
 
     "MIDI…" opens a menu to import or export a standard MIDI file.
 
@@ -133,6 +140,7 @@ class CompositionWidget final : public Widget,
 {
 public:
     explicit CompositionWidget (AppState&);
+    ~CompositionWidget() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -202,6 +210,7 @@ private:
     bool showsReduction() const;
 
     void showMidiMenu();
+    void showChordTextDialog();
     void exportMidi();
     void importMidi (bool replace);
 
@@ -229,6 +238,10 @@ private:
     juce::TextButton midiButton { juce::String::fromUTF8 ("MIDI\xe2\x80\xa6") };
     std::unique_ptr<juce::FileChooser> exportChooser, importChooser;
     juce::File lastExport, lastImport;
+    juce::TextButton typeChordsButton { juce::String::fromUTF8 ("Saisir\xe2\x80\xa6") };
+    juce::Component::SafePointer<juce::DialogWindow> chordTextWindow;
+    juce::String lastChordText;
+    composition::ChordTextPlacement lastChordPlacement = composition::ChordTextPlacement::append;
     analysis::ChordRhythm importRhythm = analysis::ChordRhythm::automatic;
     bool importApplyKey = true;
     juce::ComboBox accompanimentBox;

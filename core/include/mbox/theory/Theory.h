@@ -8,6 +8,7 @@
 #include "mbox/theory/Scale.h"
 #include "mbox/theory/Modes.h"
 #include "mbox/theory/Chord.h"
+#include "mbox/theory/ChordSymbol.h"
 #include "mbox/theory/Harmony.h"
 #include "mbox/theory/Progressions.h"
 #include "mbox/theory/Modulation.h"
