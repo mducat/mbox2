@@ -3,6 +3,7 @@
 #include "mbox/theory/Chord.h"
 #include "mbox/theory/Spelling.h"
 
+#include <optional>
 #include <vector>
 
 namespace mbox::theory
@@ -72,5 +73,18 @@ std::vector<std::vector<int>> keyboardVoicings (const Chord& chord, int bassNote
 
 /** Index in `voicings` of the voicing closest to `notes` (same notes first, else least total movement), or -1 if empty. */
 int closestVoicingIndex (const std::vector<std::vector<int>>& voicings, const std::vector<int>& notes);
+
+/**
+    Octave roll ("roulement d'octave") of a voicing, in an N-division tuning
+    (octave = N steps; MIDI notes in 12-TET):
+      - direction > 0: the lowest note goes up an octave,
+      - direction < 0: the highest note goes down an octave.
+    Repeated, it walks the voicing through its inversions. Every note is kept:
+    if the moved note would land on a note already there (a doubled tone), it
+    goes one more octave. Returns the new voicing, ascending, or nothing when
+    there are fewer than two notes or the result would leave the piano range
+    (A0..C8, scaled to N).
+*/
+std::optional<std::vector<int>> rollVoicing (const std::vector<int>& notes, int direction, int divisions);
 
 } // namespace mbox::theory

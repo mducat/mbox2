@@ -6,6 +6,7 @@
 #include "../state/MidiImport.h"
 
 #include <algorithm>
+#include <cctype>
 #include <map>
 #include <numeric>
 
@@ -300,6 +301,12 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     nextVoicing.onClick = [this] { cycleVoicing (1); };
     addAndMakeVisible (previousVoicing);
     addAndMakeVisible (nextVoicing);
+    rollDown.setTooltip (juce::String::fromUTF8 ("Roulement d'octave : la note la plus haute de l'accord sélectionné descend d'une octave"));
+    rollUp.setTooltip (juce::String::fromUTF8 ("Roulement d'octave : la note la plus basse de l'accord sélectionné monte d'une octave"));
+    rollDown.onClick = [this] { rollSelectedVoicing (-1); };
+    rollUp.onClick = [this] { rollSelectedVoicing (1); };
+    addAndMakeVisible (rollDown);
+    addAndMakeVisible (rollUp);
 
     durationLabel.setText (juce::String::fromUTF8 ("Durée"), juce::dontSendNotification);
     durationLabel.setColour (juce::Label::textColourId, colours::textDim);
@@ -1465,6 +1472,12 @@ void CompositionWidget::updateVoicingControls()
                                  : (hasChord ? juce::String() : juce::String::fromUTF8 ("Sélectionne un accord sur la portée")));
     previousVoicing.setEnabled (enabled);
     nextVoicing.setEnabled (enabled);
+
+    const int n = state.getDivisions();
+    const bool canRoll = hasChord && ! voiceLeadingToggle.getToggleState();
+    const auto& notes = canRoll ? progression[static_cast<std::size_t> (index)].notes : std::vector<int> {};
+    rollDown.setEnabled (canRoll && theory::rollVoicing (notes, -1, n).has_value());
+    rollUp.setEnabled (canRoll && theory::rollVoicing (notes, 1, n).has_value());
 }
 
 void CompositionWidget::cycleVoicing (int delta)
@@ -1489,6 +1502,36 @@ void CompositionWidget::cycleVoicing (int delta)
     const int next = voicings[static_cast<std::size_t> (current)] == chord.notes ? (current + delta + count) % count : current;
 
     chord.notes = voicings[static_cast<std::size_t> (next)];
+    state.replaceChord (index, chord);
+    playNotes (*this, state, chord.notes, std::nullopt, 0.75f, 0.0, 2.0);
+}
+
+void CompositionWidget::rollSelectedVoicing (int direction)
+{
+    const auto& progression = state.getProgression();
+    const int index = state.getSelectedChordIndex();
+    if (! juce::isPositiveAndBelow (index, static_cast<int> (progression.size())))
+        return;
+
+    auto chord = progression[static_cast<std::size_t> (index)];
+    const int n = state.getDivisions();
+    const auto rolled = theory::rollVoicing (chord.notes, direction, n);
+    if (! rolled)
+        return;
+
+    // Every note is kept (the 9th of a C6/9 too): only the octave of one note changes.
+    chord.notes = *rolled;
+
+    // The bass may have changed: a slash bass in the symbol ("C/E", not the "/9" of "C6/9") follows it.
+    auto symbol = chord.symbol.empty() ? chord.chord.symbol() : chord.symbol;
+    if (const auto slash = symbol.rfind ('/');
+        slash != std::string::npos && slash + 1 < symbol.size() && ! std::isdigit (static_cast<unsigned char> (symbol[slash + 1])))
+        symbol.erase (slash);
+    const auto bass = theory::PitchClass::fromNote (chord.notes.front(), n);
+    if (bass != chord.chord.root())
+        symbol += "/" + bass.name (symbol.size() > 1 && symbol[1] == 'b'); // flats when the root has one (Eb/Bb)
+    chord.symbol = symbol;
+
     state.replaceChord (index, chord);
     playNotes (*this, state, chord.notes, std::nullopt, 0.75f, 0.0, 2.0);
 }
@@ -2488,6 +2531,9 @@ void CompositionWidget::resized()
     transport.removeFromLeft (8);
     const int accompanimentX = transport.getX(); // after the chord controls on the right: it takes what they leave
 
+    rollUp.setBounds (transport.removeFromRight (30).reduced (0, 1));
+    rollDown.setBounds (transport.removeFromRight (30).reduced (0, 1));
+    transport.removeFromRight (6);
     nextVoicing.setBounds (transport.removeFromRight (28).reduced (0, 1));
     voicingLabel.setBounds (transport.removeFromRight (100));
     previousVoicing.setBounds (transport.removeFromRight (28).reduced (0, 1));

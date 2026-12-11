@@ -210,4 +210,28 @@ int closestVoicingIndex (const std::vector<std::vector<int>>& voicings, const st
     return best;
 }
 
+std::optional<std::vector<int>> rollVoicing (const std::vector<int>& notes, int direction, int divisions)
+{
+    if (notes.size() < 2 || direction == 0 || divisions <= 0)
+        return std::nullopt;
+
+    auto v = notes;
+    std::sort (v.begin(), v.end());
+
+    const int step = direction > 0 ? divisions : -divisions;
+    int moved = direction > 0 ? v.front() : v.back();
+    v.erase (direction > 0 ? v.begin() : v.end() - 1);
+    do
+        moved += step;
+    while (std::find (v.begin(), v.end(), moved) != v.end());
+
+    const int low = static_cast<int> (std::lround (21 * divisions / 12.0));   // A0
+    const int high = static_cast<int> (std::lround (108 * divisions / 12.0)); // C8
+    if (moved < low || moved > high)
+        return std::nullopt;
+
+    v.insert (std::upper_bound (v.begin(), v.end(), moved), moved);
+    return v;
+}
+
 } // namespace mbox::theory

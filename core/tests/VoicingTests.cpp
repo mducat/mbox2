@@ -108,3 +108,41 @@ TEST_CASE ("keyboardVoicings: sevenths get drop 2 / drop 3, and N-TET works")
     CHECK (closestVoicingIndex (g7, g7[3]) == 3);
     CHECK (closestVoicingIndex ({}, { 1, 2 }) == -1);
 }
+
+TEST_CASE ("rollVoicing walks a voicing through its inversions")
+{
+    // C E G: lowest up -> E G C -> G C E; highest down undoes it.
+    CHECK (rollVoicing ({ 60, 64, 67 }, 1, 12) == std::vector<int> { 64, 67, 72 });
+    CHECK (rollVoicing ({ 64, 67, 72 }, 1, 12) == std::vector<int> { 67, 72, 76 });
+    CHECK (rollVoicing ({ 67, 72, 76 }, -1, 12) == std::vector<int> { 64, 67, 72 });
+    CHECK (rollVoicing ({ 60, 64, 67 }, -1, 12) == std::vector<int> { 55, 60, 64 });
+
+    // C6/9 (C E A D G... voiced C E A D): no note is lost.
+    const std::vector<int> sixNine { 48, 52, 57, 62, 67 };
+    const auto up = rollVoicing (sixNine, 1, 12);
+    REQUIRE (up.has_value());
+    CHECK (*up == std::vector<int> { 52, 57, 60, 62, 67 });
+    const auto down = rollVoicing (sixNine, -1, 12);
+    REQUIRE (down.has_value());
+    CHECK (*down == std::vector<int> { 48, 52, 55, 57, 62 });
+}
+
+TEST_CASE ("rollVoicing keeps doubled tones and the piano range")
+{
+    // Doubled bass: C3 goes up past C4 to C5 instead of merging with it.
+    CHECK (rollVoicing ({ 48, 60, 64, 67 }, 1, 12) == std::vector<int> { 60, 64, 67, 72 });
+    CHECK (rollVoicing ({ 48, 60, 64, 72 }, -1, 12) == std::vector<int> { 36, 48, 60, 64 });
+
+    CHECK_FALSE (rollVoicing ({ 60 }, 1, 12).has_value());
+    CHECK_FALSE (rollVoicing ({ 22, 30 }, -1, 12).has_value()); // 30 - 12 = 18 < A0
+    CHECK_FALSE (rollVoicing ({ 100, 104 }, 1, 12).has_value()); // 112 > C8
+}
+
+TEST_CASE ("rollVoicing in N-TET moves by N steps")
+{
+    // 19-TET C major: C = 76 (octave 4), E = 82, G = 87.
+    CHECK (rollVoicing ({ 76, 82, 87 }, 1, 19) == std::vector<int> { 82, 87, 95 });
+    CHECK (rollVoicing ({ 76, 82, 87 }, -1, 19) == std::vector<int> { 68, 76, 82 });
+    // 31-TET: octave = 31 steps.
+    CHECK (rollVoicing ({ 124, 134, 142 }, 1, 31) == std::vector<int> { 134, 142, 155 });
+}

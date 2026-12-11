@@ -155,6 +155,8 @@ private:
     void updateScoreSize();
 
     void cycleVoicing (int delta);
+    /** Octave roll of the selected chord: > 0 lowest note up an octave, < 0 highest note down (N steps in N-TET). */
+    void rollSelectedVoicing (int direction);
 
     void writeLines();
     void updateLineControls();
@@ -261,6 +263,7 @@ private:
     int lineAnchor = -1;        // other end of a selected motif (Shift + click), into the same line
 
     juce::TextButton previousVoicing { juce::String::fromUTF8 ("\xe2\x80\xb9") }, nextVoicing { juce::String::fromUTF8 ("\xe2\x80\xba") };
+    juce::TextButton rollDown { juce::String::fromUTF8 ("8\xe2\x86\x93") }, rollUp { juce::String::fromUTF8 ("8\xe2\x86\x91") };
     bool playing = false;
     double playStartMs = 0.0;
     std::vector<double> playEnds; // end of each scheduled chord, in seconds from the start
