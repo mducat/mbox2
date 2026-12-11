@@ -4,6 +4,7 @@ add_library(mbox_theory STATIC
     src/Scale.cpp
     src/Modes.cpp
     src/Chord.cpp
+    src/ChordSymbol.cpp
     src/Tuning.cpp
     src/Meter.cpp
     src/Scala.cpp
