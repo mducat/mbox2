@@ -37,6 +37,27 @@ struct ScoreBracket
     std::string label;
 };
 
+/**
+    A section of the form (A, B, pont...): a rehearsal mark over its first
+    chord, a double bar line before it, repeat signs around it when it is
+    played more than once.
+*/
+struct ScoreSection
+{
+    int first = 0, last = 0;  // chord indices, inclusive
+    std::string label;
+    int repeats = 1;
+    std::uint32_t colour = 0; // ARGB of the mark (0 = default)
+};
+
+/** A phrase: a bracket over its chords, under the section marks, with a short label (length, cadence). */
+struct ScorePhrase
+{
+    int first = 0, last = 0;  // chord indices, inclusive
+    std::string label;
+    bool regular = true;      // false: drawn in the warning colour (not 4 or 8 bars)
+};
+
 /** Ticks per quarter note (12: eighths, sixteenths and triplets are whole numbers). */
 inline constexpr int kTicksPerBeat = theory::kTicksPerQuarter;
 
@@ -60,6 +81,10 @@ struct ScoreInput
     bool approximated = false; // notation rounded to 12-TET
     bool analysis = false;     // reserve the rows of the functional analysis (notes and brackets)
     std::vector<ScoreBracket> brackets;
+
+    // Form: section marks and phrase brackets in a band above the system.
+    std::vector<ScoreSection> sections;
+    std::vector<ScorePhrase> phrases;
 
     // Melody / bass line: the melody (or counter-melody) gets a treble staff
     // above the grand staff, the bass line a bass staff under it. A staff is

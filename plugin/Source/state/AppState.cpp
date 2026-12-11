@@ -46,6 +46,12 @@ namespace
         const juce::Identifier curve { "curve" };
         const juce::Identifier sensoryWeight { "sensoryWeight" };
         const juce::Identifier accompaniment { "accompaniment" };
+        const juce::Identifier form { "Form" };
+        const juce::Identifier section { "Section" };
+        const juce::Identifier label { "label" };
+        const juce::Identifier first { "first" };
+        const juce::Identifier repeats { "repeats" };
+        const juce::Identifier phraseBars { "phraseBars" };
     } // namespace ids
 
     juce::ValueTree lineToTree (const juce::Identifier& type, const GeneratedLineSettings& l, const std::vector<WrittenNote>& notes)
@@ -289,8 +295,11 @@ void AppState::insertChord (int index, ProgressionChord chord)
     index = juce::jlimit (0, static_cast<int> (progression.size()), index);
     progression.insert (progression.begin() + index, normalised (std::move (chord)));
     remapWrittenLines ([index] (int i) { return i >= index ? i + 1 : i; });
-
+    // At the start of a section, the new chord ends the section before it (except at the very start).
     int changes = progressionChanged;
+    if (remapSections ([index] (int i) { return i > index || (i == index && i > 0) ? i + 1 : i; }))
+        changes |= formChanged;
+
     if (selectedIndex >= index)
     {
         ++selectedIndex;
@@ -316,6 +325,8 @@ void AppState::removeChord (int index)
     remapWrittenLines ([index] (int i) { return i == index ? -1 : (i > index ? i - 1 : i); });
 
     int changes = progressionChanged;
+    if (remapSections ([index] (int i) { return i > index ? i - 1 : i; }))
+        changes |= formChanged;
     if (selectedIndex == index)
     {
         selectedIndex = -1;
@@ -392,6 +403,14 @@ void AppState::replaceChords (int first, int last, std::vector<ProgressionChord>
     cleanUpWrittenLines();
 
     int changes = progressionChanged;
+    const int added = static_cast<int> (chords.size());
+    if (remapSections ([first, last, delta, added] (int i)
+                       {
+                           if (i <= first) return i;
+                           if (i > last) return i + delta;
+                           return first + juce::jmin (i - first, added - 1);
+                       }))
+        changes |= formChanged;
     if (selectedIndex >= first && selectedIndex <= last && selectedIndex != first)
     {
         selectedIndex = first;
@@ -446,9 +465,11 @@ void AppState::clearProgression()
     progression.clear();
     writtenMelody.clear();
     writtenBass.clear();
+    const bool hadSections = ! sections.empty();
+    sections.clear();
     const bool hadSelection = selectedIndex >= 0;
     selectedIndex = -1;
-    notify (progressionChanged | (hadSelection ? selectionChanged : 0));
+    notify (progressionChanged | (hadSelection ? selectionChanged : 0) | (hadSections ? formChanged : 0));
 }
 
 void AppState::setSelectedChordIndex (int index)
@@ -638,6 +659,35 @@ void AppState::setWrittenLine (WrittenVoice voice, std::vector<WrittenNote> note
     notify (linesChanged);
 }
 
+bool AppState::remapSections (const std::function<int (int)>& newFirstChord)
+{
+    if (sections.empty())
+        return false;
+    auto remapped = theory::remapSections (sections, static_cast<int> (progression.size()), newFirstChord);
+    if (remapped == sections)
+        return false;
+    sections = std::move (remapped);
+    return true;
+}
+
+void AppState::setSections (std::vector<theory::FormSection> newSections)
+{
+    newSections = theory::normaliseSections (std::move (newSections), static_cast<int> (progression.size()));
+    if (newSections == sections)
+        return;
+    sections = std::move (newSections);
+    notify (formChanged);
+}
+
+void AppState::setPhraseBars (int bars)
+{
+    bars = bars >= 8 ? 8 : 4;
+    if (bars == phraseBars)
+        return;
+    phraseBars = bars;
+    notify (formChanged);
+}
+
 void AppState::setTensionCurve (theory::TensionCurve curve)
 {
     for (auto& v : curve.values)
@@ -718,6 +768,18 @@ juce::ValueTree AppState::toValueTree() const
 
     root.setProperty (ids::meter, juce::String (timeSignature.text()), nullptr);
     root.setProperty (ids::accompaniment, juce::String (std::string (theory::accompanimentId (accompaniment))), nullptr);
+    juce::ValueTree form (ids::form);
+    form.setProperty (ids::phraseBars, phraseBars, nullptr);
+    for (const auto& section : sections)
+    {
+        juce::ValueTree st (ids::section);
+        st.setProperty (ids::label, juce::String::fromUTF8 (section.label.c_str()), nullptr);
+        st.setProperty (ids::first, section.first, nullptr);
+        st.setProperty (ids::repeats, section.repeats, nullptr);
+        form.appendChild (st, nullptr);
+    }
+    root.appendChild (form, nullptr);
+
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
     return root;
@@ -816,6 +878,19 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
     }
 
     accompaniment = theory::accompanimentFromId (tree.getProperty (ids::accompaniment, "block").toString().toStdString());
+    sections.clear();
+    phraseBars = 4;
+    if (const auto form = tree.getChildWithName (ids::form); form.isValid())
+    {
+        phraseBars = static_cast<int> (form.getProperty (ids::phraseBars, 4)) >= 8 ? 8 : 4;
+        std::vector<theory::FormSection> restored;
+        for (const auto& st : form)
+            if (st.hasType (ids::section))
+                restored.push_back ({ st.getProperty (ids::label).toString().toStdString(),
+                                      static_cast<int> (st.getProperty (ids::first, 0)),
+                                      static_cast<int> (st.getProperty (ids::repeats, 1)) });
+        sections = theory::normaliseSections (std::move (restored), static_cast<int> (progression.size()));
+    }
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
     sortUnique (manualNotes);

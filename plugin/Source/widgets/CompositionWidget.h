@@ -3,6 +3,7 @@
 #include "SoundSupport.h"
 #include <mbox/analysis/MidiImport.h>
 #include "Widget.h"
+#include "composition/FormPanel.h"
 #include "composition/MotifVariationsPanel.h"
 #include "composition/NextChordPanel.h"
 #include "composition/ReharmPanel.h"
@@ -105,6 +106,16 @@ namespace mbox
     accord") offers its inversion, retrograde, augmentation, sequences...
     to hear and to write in place of the motif or after it.
 
+    "Forme" structures the piece in sections (composition::FormPanel): A, B,
+    A', pont, couplet, refrain... started on the selected chord (or from the
+    chord's right-click menu), played 1 to 4 times (repeat signs, and the
+    playback repeats them), duplicated at the end to build an AABA. The
+    sections are marked above the staff (coloured rehearsal marks, double
+    bar lines); with "Forme" on, the phrases (4 or 8 bars, adjusted to the
+    cadences) are bracketed with their cadence, and the panel names the form
+    and analyses every section (theory::analyseForm): phrases, periods,
+    keys, how it ends, what it repeats.
+
     "Schenker" shows a simplified Schenkerian reduction of the melody (or,
     without one, of the top voice of the chords), theory::analyseSchenker:
     the Urlinie beamed above the staff with its degrees (^3 ^2 ^1), the
@@ -125,7 +136,10 @@ public:
 private:
     void appStateChanged (AppState&, int changes) override;
     void refreshScore();
-    void applyAnalysis (composition::ScoreInput&) const;
+    void applyAnalysis (composition::ScoreInput&, const theory::FunctionalAnalysis&) const;
+    theory::FunctionalAnalysis functionalAnalysis() const;
+    void applyForm (composition::ScoreInput&, const theory::FunctionalAnalysis&);
+    void startSectionAt (int chord, const std::string& label);
     void updateScoreSize();
 
     void cycleVoicing (int delta);
@@ -199,6 +213,7 @@ private:
 
     juce::ToggleButton checkToggle { "Fautes" };
     juce::ToggleButton tensionToggle { "Tension" };
+    juce::ToggleButton formToggle { "Forme" };
     juce::ComboBox tuningBox;
 
     juce::TextButton playButton { "Play" };
@@ -231,6 +246,7 @@ private:
     bool playing = false;
     double playStartMs = 0.0;
     std::vector<double> playEnds; // end of each scheduled chord, in seconds from the start
+    std::vector<int> playChords;  // chord played at each step (sections repeated)
     int playStartIndex = 0, playingIndex = -1;
     juce::Viewport viewport;
     composition::ScoreComponent score;
@@ -245,6 +261,8 @@ private:
     juce::Label reductionLabel;
     juce::ComboBox reductionBox;
     composition::SchenkerPanel schenkerPanel;
+
+    composition::FormPanel formPanel { state };
 
     composition::VoiceLeadingPanel voiceLeadingPanel;
     std::vector<theory::VoiceLeadingIssue> voiceLeadingIssues;

@@ -24,6 +24,7 @@ mbox2/
 │   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
 │   │   ├── Tension.h     # tension des accords (rugosité + fonction), courbe de tension, suggestions qui la suivent
 │   │   ├── Schenker.h    # analyse schenkérienne simplifiée (Urlinie, Bassbrechung, niveaux de réduction)
+│   │   ├── Form.h        # forme : sections (A, B, pont...), reprises, phrases et cadences par section
 │   │   ├── MotifVariations.h # variations d'un motif : renversement, rétrograde, séquences...
 │   │   └── NeoRiemannian.h # transformations P, L, R (et N, S, H), chemins, Tonnetz
 │   ├── include/mbox/analysis/
@@ -107,6 +108,38 @@ Chaque carte montre l'accord, son degré et la raison (survol) ; un clic fait
 entendre l'accord courant puis la suggestion, « + » ou un double-clic
 l'insère avec une conduite des voix proche du précédent et la sélectionne,
 pour enchaîner les suggestions.
+
+### Forme : sections, reprises et phrases (onglet « Composition », case « Forme »)
+
+Le morceau se découpe en **sections** (`mbox::theory::FormSection`,
+`core/include/mbox/theory/Form.h`) : A, B, A', pont, intro, couplet, refrain,
+coda... Une section commence sur un accord et va jusqu'à la suivante ; elle
+suit les accords quand on en insère ou en supprime (un accord inséré au début
+d'une section termine la précédente).
+
+- **Nouvelle section** (panneau « Forme », ou clic droit sur un accord →
+  « Commencer une section ici ») : la lettre suivante est proposée, la case
+  renomme la section de l'accord sélectionné ;
+- **Jouée 1 à 4 fois** : barres de reprise sur la portée, et la lecture
+  (« Play ») répète la section ;
+- **Dupliquer** : copie les accords de la section (et les notes écrites
+  dessus) à la fin du morceau, comme une nouvelle section du même nom, pour
+  construire un AABA à partir d'un A ;
+- **Retirer** : enlève la séparation, les accords restent.
+
+Sur la portée : un repère coloré au début de chaque section, une double barre
+entre les sections. Avec « Forme » cochée, les **phrases** de 4 ou 8 mesures
+(au choix) sont marquées au-dessus des accords avec leur cadence ; le
+découpage s'ajuste aux cadences proches (`mbox::theory::analyseForm`).
+
+Le panneau nomme la forme (AABA « chanson », ternaire ABA, binaire, rondo,
+couplet–refrain, avec introduction / coda), compte les mesures avec les
+reprises, et analyse chaque section : mesures, tonalités (et modulation),
+phrases et cadences, **périodes** (antécédent sur une demi-cadence,
+conséquent sur la cadence parfaite ; parallèle ou contrastante), section
+close ou suspendue, longueur qui n'est pas un multiple de 4 mesures, et
+ressemblance avec les sections précédentes (« Reprend A à 75 % », ou une
+section identique à une autre qui porte une autre lettre).
 
 ### Tension et rugosité (onglet « Composition », case « Tension »)
 

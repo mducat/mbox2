@@ -158,6 +158,18 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (tensionToggle);
 
+    formToggle.setTooltip (juce::String::fromUTF8 ("Forme du morceau : sections (A, B, pont, couplet, refrain...), reprises, "
+                                                   "phrases de 4 ou 8 mesures et leurs cadences, analyse de chaque section"));
+    formToggle.setColour (juce::ToggleButton::textColourId, colours::text);
+    formToggle.onClick = [this]
+    {
+        refreshScore();
+        resized();
+    };
+    addAndMakeVisible (formToggle);
+    formPanel.onWillEdit = [this] { stopPlayback(); };
+    addChildComponent (formPanel);
+
     voiceLeadingPanel.onIssueClicked = [this] (int index)
     {
         if (! juce::isPositiveAndBelow (index, static_cast<int> (voiceLeadingIssues.size())))
@@ -481,10 +493,16 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
             startPlayback();
         }
     }
+    if ((changes & AppState::formChanged) != 0)
+    {
+        stopPlayback(); // the repeats changed
+        refreshScore();
+    }
     if ((changes & AppState::selectionChanged) != 0)
     {
         score.setSelectedIndex (state.getSelectedChordIndex());
         updateIssueMarks();
+        formPanel.updateControls();
     }
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
                     | AppState::keyChanged | AppState::notationChanged | AppState::tensionChanged)) != 0)
@@ -1348,9 +1366,47 @@ void CompositionWidget::showChordMenu (int index)
     for (const auto& [ticks, label] : durationChoices (state.getTimeSignature()))
         menu.addItem (label, true, ticks == current, [this, index, t = ticks] { setChordTicks (index, t); });
     menu.addSeparator();
+    {
+        // Form: start a section on this chord.
+        const auto& sections = state.getSections();
+        const int section = theory::sectionOf (sections, index);
+        const bool startsHere = section >= 0 && sections[static_cast<std::size_t> (section)].first == index;
+        juce::PopupMenu labels;
+        const auto suggested = theory::suggestSectionLabel (sections, index);
+        labels.addItem (juce::String::fromUTF8 (suggested.c_str()) + juce::String::fromUTF8 (" (suivante)"),
+                        [this, index, suggested] { startSectionAt (index, suggested); });
+        labels.addSeparator();
+        for (const auto& label : theory::sectionLabels())
+            labels.addItem (juce::String::fromUTF8 (label.c_str()), true,
+                            startsHere && sections[static_cast<std::size_t> (section)].label == label,
+                            [this, index, label] { startSectionAt (index, label); });
+        menu.addSubMenu (startsHere ? juce::String::fromUTF8 ("Renommer la section") : juce::String::fromUTF8 ("Commencer une section ici"), labels);
+        if (startsHere)
+            menu.addItem (juce::String::fromUTF8 ("Retirer la section"), [this, index]
+            {
+                auto s = state.getSections();
+                std::erase_if (s, [index] (const theory::FormSection& f) { return f.first == index; });
+                state.setSections (std::move (s));
+            });
+    }
+    menu.addSeparator();
     menu.addItem (juce::String::fromUTF8 ("Supprimer l'accord"), [this, index] { deleteChord (index); });
 
     menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
+}
+
+void CompositionWidget::startSectionAt (int chord, const std::string& label)
+{
+    auto sections = state.getSections();
+    std::erase_if (sections, [chord] (const theory::FormSection& f) { return f.first == chord; });
+    sections.push_back ({ label, chord, 1 });
+    state.setSections (std::move (sections));
+    if (! formToggle.getToggleState())
+    {
+        formToggle.setToggleState (true, juce::dontSendNotification);
+        refreshScore();
+        resized();
+    }
 }
 
 void CompositionWidget::updateVoicingControls()
@@ -1424,31 +1480,49 @@ void CompositionWidget::startPlayback()
 
     stopAllNotes (*this);
 
+    // The chords in playing order: repeated sections come back.
+    const auto order = theory::playOrder (state.getSections(), static_cast<int> (progression.size()));
     const int selected = state.getSelectedChordIndex();
-    playStartIndex = juce::isPositiveAndBelow (selected, static_cast<int> (progression.size())) && selected < static_cast<int> (progression.size()) - 1 ? selected : 0;
-    const double tickSeconds = secondsPerQuarter() / WrittenNote::kTicksPerBeat;
+    playStartIndex = 0;
+    if (juce::isPositiveAndBelow (selected, static_cast<int> (progression.size())) && selected < static_cast<int> (progression.size()) - 1)
+        playStartIndex = static_cast<int> (std::find (order.begin(), order.end(), selected) - order.begin());
+    const double beatSeconds = secondsPerQuarter();
+    const double tickSeconds = beatSeconds / WrittenNote::kTicksPerBeat;
+
+    // The lines, tied notes held as one, grouped by the chord they start in (timed from its start).
+    struct LineNote { HeardNote heard; float velocity; };
+    const auto starts = chordStartTicks();
+    std::vector<std::vector<LineNote>> heardByChord (progression.size());
+    for (const auto* line : { &bassLine, &counterLine })
+        for (auto h : heardNotes (*line, starts, [] (const ShownLineNote& s) -> const WrittenNote& { return s.note; }))
+        {
+            const auto c = static_cast<std::size_t> (std::upper_bound (starts.begin(), starts.end(), h.start) - starts.begin() - 1);
+            if (c < progression.size())
+            {
+                h.start -= starts[c];
+                heardByChord[c].push_back ({ h, line == &bassLine ? 0.8f : 0.75f });
+            }
+        }
 
     // Everything is scheduled now, sample-accurately, on the audio thread.
     playEnds.clear();
-    const auto starts = chordStartTicks();
-    const int origin = starts[static_cast<std::size_t> (playStartIndex)];
-    for (std::size_t i = static_cast<std::size_t> (playStartIndex); i < progression.size(); ++i)
+    playChords.clear();
+    double start = 0.0;
+    for (std::size_t step = static_cast<std::size_t> (playStartIndex); step < order.size(); ++step)
     {
-        const double start = (starts[i] - origin) * tickSeconds;
+        const auto i = static_cast<std::size_t> (order[step]);
+        playChords.push_back (static_cast<int> (i));
         const double length = progression[i].ticks * tickSeconds;
-        const double beatSeconds = secondsPerQuarter();
         for (const auto& e : theory::realiseAccompaniment (progression[i].notes, progression[i].beats(),
                                                            state.getAccompaniment(), state.getDivisions()))
             playNotes (*this, state, e.notes, std::nullopt, e.velocity, start + e.start * beatSeconds,
                        e.length * beatSeconds * 0.97, e.upStroke);
-        playEnds.push_back (start + length);
+        for (const auto& [h, velocity] : heardByChord[i])
+            playNotes (*this, state, { h.note }, std::nullopt, velocity,
+                       start + h.start * tickSeconds, h.length * tickSeconds * 0.95);
+        start += length;
+        playEnds.push_back (start);
     }
-    // The lines, tied notes held as one.
-    for (const auto* line : { &bassLine, &counterLine })
-        for (const auto& h : heardNotes (*line, starts, [] (const ShownLineNote& s) -> const WrittenNote& { return s.note; }))
-            if (h.start >= origin)
-                playNotes (*this, state, { h.note }, std::nullopt, line == &bassLine ? 0.8f : 0.75f,
-                           (h.start - origin) * tickSeconds, h.length * tickSeconds * 0.95);
 
     playing = true;
     playingIndex = -1;
@@ -1656,7 +1730,7 @@ void CompositionWidget::timerCallback()
     if (step != playingIndex)
     {
         playingIndex = step;
-        state.setSelectedChordIndex (playStartIndex + step); // the other widgets follow along
+        state.setSelectedChordIndex (playChords[static_cast<std::size_t> (step)]); // the other widgets follow along
     }
 }
 
@@ -1693,8 +1767,11 @@ void CompositionWidget::refreshScore()
         in.chords.push_back (std::move (c));
     }
 
+    const bool needsFunctions = analysisToggle.getToggleState() || formToggle.getToggleState();
+    const auto functions = needsFunctions && ! state.getProgression().empty() ? functionalAnalysis() : theory::FunctionalAnalysis {};
     if (analysisToggle.getToggleState())
-        applyAnalysis (in);
+        applyAnalysis (in, functions);
+    applyForm (in, functions);
     writeLines();
     for (const auto& [from, to] : { std::pair { &bassLine, &in.bassLine }, std::pair { &counterLine, &in.counterLine } })
         for (const auto& s : *from)
@@ -1716,29 +1793,70 @@ void CompositionWidget::refreshScore()
     updateVoiceLeadingCheck();
     updateReduction();
     if (voiceLeadingPanel.isVisible() != (checkToggle.getToggleState() && ! state.getProgression().empty())
-        || schenkerPanel.isVisible() != showsReduction())
+        || schenkerPanel.isVisible() != showsReduction()
+        || formPanel.isVisible() != (formToggle.getToggleState() && ! state.getProgression().empty()))
         resized(); // a panel appears / disappears
     updateScoreSize();
     viewport.setViewPosition (viewPosition);
     repaint();
 }
 
-void CompositionWidget::applyAnalysis (composition::ScoreInput& in) const
+theory::FunctionalAnalysis CompositionWidget::functionalAnalysis() const
 {
-    const auto& progression = state.getProgression();
     const int n = state.getDivisions();
-
     std::vector<theory::AnalysisChord> chords;
-    for (const auto& pc : progression)
+    for (const auto& pc : state.getProgression())
     {
         std::optional<theory::PitchClass> bass;
         if (! pc.notes.empty())
             bass = theory::PitchClass::fromNote (pc.notes.front(), n);
         chords.push_back ({ pc.chord, bass });
     }
+    return theory::analyseFunctions (chords, TonalMapWidget::keyFromScale (state.getKey()));
+}
 
+void CompositionWidget::applyForm (composition::ScoreInput& in, const theory::FunctionalAnalysis& functions)
+{
+    const auto& progression = state.getProgression();
+    const auto& sections = state.getSections();
+    const int numChords = static_cast<int> (progression.size());
+
+    // Section marks and repeat signs: always (they are part of the score).
+    for (std::size_t i = 0; i < sections.size(); ++i)
+        in.sections.push_back ({ sections[i].first, theory::sectionLast (sections, i, numChords), sections[i].label, sections[i].repeats,
+                                 composition::sectionColour (sections[i].label).getARGB() });
+
+    if (! formToggle.getToggleState() || numChords == 0 || functions.chords.size() != progression.size())
+        return;
+
+    std::vector<theory::Chord> chords;
+    std::vector<int> ticks;
+    for (const auto& pc : progression)
+    {
+        chords.push_back (pc.chord);
+        ticks.push_back (pc.ticks);
+    }
+    // Durations in ticks, so that bars of any time signature (3/4, 6/8, 7/8...) are counted right.
+    auto form = theory::analyseForm (chords, ticks, functions, sections, state.getPhraseBars(), state.getTimeSignature().barTicks());
+
+    // Phrases: "4 mes. · demi-cadence".
+    for (const auto& section : form.sections)
+        for (const auto& p : section.phrases)
+        {
+            const auto halves = static_cast<int> (std::lround (p.bars * 2.0));
+            auto label = juce::String (halves / 2) + (halves % 2 != 0 ? ",5" : "")
+                       + juce::String::fromUTF8 (" mes. \xc2\xb7 ")
+                       + (p.cadence ? juce::String (theory::cadenceName (*p.cadence)) : juce::String ("ouverte"));
+            if (! p.role.empty())
+                label = juce::String::fromUTF8 (p.role.c_str()) + juce::String::fromUTF8 (" \xc2\xb7 ") + label;
+            in.phrases.push_back ({ p.first, p.last, label.toStdString(), p.regular });
+        }
+    formPanel.setAnalysis (std::move (form));
+}
+
+void CompositionWidget::applyAnalysis (composition::ScoreInput& in, const theory::FunctionalAnalysis& analysis) const
+{
     const auto home = TonalMapWidget::keyFromScale (state.getKey());
-    const auto analysis = theory::analyseFunctions (chords, home);
     if (analysis.chords.size() != in.chords.size())
         return;
 
@@ -2235,6 +2353,7 @@ void CompositionWidget::resized()
     voiceLeadingToggle.setBounds (header.removeFromRight (160));
     checkToggle.setBounds (header.removeFromRight (80));
     tensionToggle.setBounds (header.removeFromRight (84));
+    formToggle.setBounds (header.removeFromRight (76));
     notice.setBounds (header);
 
     area.removeFromTop (4);
@@ -2326,15 +2445,26 @@ void CompositionWidget::resized()
     area.removeFromTop (4);
     const bool showPanel = checkToggle.getToggleState() && ! state.getProgression().empty();
     const bool showReduction = showsReduction();
+    const bool showForm = formToggle.getToggleState() && ! state.getProgression().empty();
     voiceLeadingPanel.setVisible (showPanel);
     schenkerPanel.setVisible (showReduction);
-    if (showPanel || showReduction)
+    formPanel.setVisible (showForm);
+    if (showPanel || showReduction || showForm)
     {
         // Smaller while a line is written by hand: the staves need the room.
         const bool writing = (state.getBassLine().enabled && state.getBassLine().written)
                           || (state.getCounterLine().enabled && state.getCounterLine().written);
-        auto panels = area.removeFromBottom (juce::jlimit (writing ? 60 : 70, 220, area.getHeight() / (writing ? 4 : 3)));
+        const int minimum = showForm ? 120 : (writing ? 60 : 70);
+        auto panels = area.removeFromBottom (juce::jlimit (minimum, 220, area.getHeight() / (writing ? 4 : 3)));
         area.removeFromBottom (4);
+        // The form on the left of the others.
+        if (showForm)
+        {
+            const int others = (showPanel ? 1 : 0) + (showReduction ? 1 : 0);
+            formPanel.setBounds (others == 0 ? panels : panels.removeFromLeft ((panels.getWidth() - 6 * others) / (others + 1)));
+            if (others > 0)
+                panels.removeFromLeft (6);
+        }
         // Both: side by side, the reduction on the right.
         if (showPanel && showReduction)
         {

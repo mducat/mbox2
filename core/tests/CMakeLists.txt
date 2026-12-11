@@ -25,6 +25,7 @@ add_executable(mbox_theory_tests
     ProgressionTests.cpp
     ModulationTests.cpp
     FunctionalAnalysisTests.cpp
+    FormTests.cpp
     NextChordTests.cpp
     TensionTests.cpp
     ExtensionTests.cpp

@@ -25,6 +25,7 @@ namespace
         const juce::Colour bassInk    { 0xffffb74d }; // generated bass line
         const juce::Colour ursatz     { 0xffce93d8 }; // Schenkerian reduction: Urlinie and Bassbrechung
         const juce::Colour zug        { 0xff80cbc4 }; // linear progressions
+        const juce::Colour warning    { 0xffffb74d }; // irregular phrase
     } // namespace colours
 
     // Room made above and under the system for the beams of a Schenkerian reduction, in staff spaces.
@@ -41,6 +42,10 @@ namespace
     constexpr int kFlatSteps[]  { 4, 7, 3, 6, 2, 5, 1 };
 
     constexpr int kWhole = 4 * kTicksPerBeat;
+
+    // Rows of the form band, in staff spaces.
+    constexpr float kSectionRow = 2.6f;
+    constexpr float kPhraseRow = 2.4f;
 
     // Slot width in staff spaces: longer chords get more room, a whole note keeps the classic 11.
     float slotWidthFor (int ticks) noexcept
@@ -359,7 +364,11 @@ ScoreComponent::Metrics ScoreComponent::metrics() const
     m.sp = staffSpace;
     m.hasCounter = input.counterStaff || ! input.counterLine.empty();
     m.hasBassLine = input.bassLineStaff || ! input.bassLine.empty();
-    m.systemTop = 6.0f * m.sp;
+    // Form band above the chord symbols: a row of section marks, a row of phrase brackets.
+    m.sectionTop = 0.6f * m.sp;
+    m.phraseTop = m.sectionTop + (input.sections.empty() ? 0.0f : kSectionRow * m.sp);
+    const float formBand = m.phraseTop - m.sectionTop + (input.phrases.empty() ? 0.0f : kPhraseRow * m.sp);
+    m.systemTop = 6.0f * m.sp + formBand;
     const float above = reduction ? kReductionAbove * m.sp : 0.0f;
     const float below = reduction ? kReductionBelow * m.sp : 0.0f;
     m.counterTop = m.systemTop + above;
@@ -874,6 +883,122 @@ void ScoreComponent::drawBrackets (juce::Graphics& g, const Metrics& m) const
         g.setFont (juce::FontOptions (1.15f * m.sp));
         g.drawFittedText (juce::String::fromUTF8 (b.label.c_str()),
                           juce::Rectangle<float> (x1, y + 0.2f * m.sp, x2 - x1, 1.4f * m.sp).toNearestInt(),
+                          juce::Justification::centred, 1, 0.6f);
+    }
+}
+
+void ScoreComponent::drawSectionBarLines (juce::Graphics& g, const Metrics& m) const
+{
+    if (input.sections.empty())
+        return;
+
+    const float thin = juce::jmax (1.0f, 0.16f * m.sp);
+    const float thick = 0.5f * m.sp;
+    const float barTop = m.counterTop, barHeight = m.systemBottom - barTop;
+    const int size = static_cast<int> (engraved.size());
+
+    // The two dots of a repeat sign, in the middle spaces of every staff.
+    std::vector<float> staffTops { m.trebleTop, m.bassTop };
+    if (m.hasCounter)
+        staffTops.push_back (m.counterTop);
+    if (m.hasBassLine)
+        staffTops.push_back (m.bassLineTop);
+    const auto dots = [&] (float x)
+    {
+        const float r = 0.25f * m.sp;
+        for (const float top : staffTops)
+            for (const float y : { top + 1.5f * m.sp, top + 2.5f * m.sp })
+                g.fillEllipse (x - r, y - r, 2.0f * r, 2.0f * r);
+    };
+
+    g.setColour (colours::lines);
+    for (std::size_t i = 0; i < input.sections.size(); ++i)
+    {
+        const auto& s = input.sections[i];
+        if (s.first < 0 || s.last < s.first || s.last >= size)
+            continue;
+        const auto& first = engraved[static_cast<std::size_t> (s.first)];
+        const auto& last = engraved[static_cast<std::size_t> (s.last)];
+        const float start = m.slotX (first);
+        const float end = m.slotX (last) + m.slotWidth (last);
+        const bool previousRepeated = i > 0 && input.sections[i - 1].repeats > 1 && input.sections[i - 1].last == s.first - 1;
+
+        if (s.repeats > 1)
+        {
+            // Start repeat: thick, thin, dots (after the bar line of the bar before).
+            g.fillRect (juce::Rectangle<float> (start + 0.15f * m.sp, barTop, thick, barHeight));
+            g.fillRect (juce::Rectangle<float> (start + 0.95f * m.sp, barTop, thin, barHeight));
+            dots (start + 1.55f * m.sp);
+            // End repeat: dots, thin, thick.
+            g.fillRect (juce::Rectangle<float> (end - thick, barTop, thick, barHeight));
+            g.fillRect (juce::Rectangle<float> (end - 0.9f * m.sp - thin, barTop, thin, barHeight));
+            dots (end - 1.5f * m.sp);
+        }
+        else if (s.first > 0 && ! previousRepeated)
+        {
+            // Double bar line between two sections.
+            g.fillRect (juce::Rectangle<float> (start - thin, barTop, thin, barHeight));
+            g.fillRect (juce::Rectangle<float> (start - 0.55f * m.sp - thin, barTop, thin, barHeight));
+        }
+    }
+}
+
+void ScoreComponent::drawForm (juce::Graphics& g, const Metrics& m) const
+{
+    const int size = static_cast<int> (engraved.size());
+    const float thin = juce::jmax (1.0f, 0.12f * m.sp);
+
+    for (const auto& s : input.sections)
+    {
+        if (s.first < 0 || s.last < s.first || s.last >= size)
+            continue;
+        const auto& first = engraved[static_cast<std::size_t> (s.first)];
+        const auto& last = engraved[static_cast<std::size_t> (s.last)];
+        const float x1 = m.slotX (first) + 0.3f * m.sp;
+        const float x2 = m.slotX (last) + m.slotWidth (last) - 0.3f * m.sp;
+        const auto colour = s.colour != 0 ? juce::Colour (s.colour) : colours::accent;
+
+        auto label = juce::String::fromUTF8 (s.label.c_str());
+        if (s.repeats > 1)
+            label << juce::String::fromUTF8 (" \xc3\x97") << s.repeats;
+        const juce::Font font (juce::FontOptions (1.5f * m.sp, juce::Font::bold));
+        const float boxWidth = juce::jmin (x2 - x1, juce::GlyphArrangement::getStringWidth (font, label) + 1.2f * m.sp);
+        const juce::Rectangle<float> box (x1, m.sectionTop, boxWidth, 2.0f * m.sp);
+
+        // Line over the whole section, from the mark to its last chord.
+        g.setColour (colour.withAlpha (0.55f));
+        g.fillRect (juce::Rectangle<float> (box.getRight(), box.getCentreY() - thin * 0.5f, juce::jmax (0.0f, x2 - box.getRight()), thin));
+        g.fillRect (juce::Rectangle<float> (x2 - thin, box.getCentreY(), thin, 0.7f * m.sp));
+
+        g.setColour (colour.withAlpha (0.25f));
+        g.fillRoundedRectangle (box, 0.35f * m.sp);
+        g.setColour (colour);
+        g.drawRoundedRectangle (box, 0.35f * m.sp, thin);
+        g.setFont (font);
+        g.drawFittedText (label, box.toNearestInt(), juce::Justification::centred, 1, 0.5f);
+    }
+
+    for (const auto& p : input.phrases)
+    {
+        if (p.first < 0 || p.last < p.first || p.last >= size)
+            continue;
+        const auto& first = engraved[static_cast<std::size_t> (p.first)];
+        const auto& last = engraved[static_cast<std::size_t> (p.last)];
+        const float x1 = m.slotX (first) + 0.6f * m.sp;
+        const float x2 = m.slotX (last) + m.slotWidth (last) - 0.6f * m.sp;
+        const float y = m.phraseTop + 1.7f * m.sp;
+        const auto colour = p.regular ? colours::secondary : colours::warning;
+
+        // ⌐¬-shaped: ticks down towards the chord symbols, label above.
+        g.setColour (colour.withAlpha (0.8f));
+        g.fillRect (juce::Rectangle<float> (x1, y, x2 - x1, thin));
+        g.fillRect (juce::Rectangle<float> (x1, y, thin, 0.5f * m.sp));
+        g.fillRect (juce::Rectangle<float> (x2 - thin, y, thin, 0.5f * m.sp));
+
+        g.setColour (colour);
+        g.setFont (juce::FontOptions (1.1f * m.sp));
+        g.drawFittedText (juce::String::fromUTF8 (p.label.c_str()),
+                          juce::Rectangle<float> (x1, y - 1.45f * m.sp, x2 - x1, 1.3f * m.sp).toNearestInt(),
                           juce::Justification::centred, 1, 0.6f);
     }
 }
@@ -1412,6 +1537,8 @@ void ScoreComponent::paint (juce::Graphics& g)
         }
     }
 
+    drawSectionBarLines (g, m);
+
     // Clefs and key signatures
     g.setColour (colours::ink);
     font.draw (g, smufl::gClef, m.clefX, trebleBottom - 1.0f * m.sp, m.sp); // on the G line
@@ -1490,6 +1617,7 @@ void ScoreComponent::paint (juce::Graphics& g)
 
     if (input.analysis)
         drawBrackets (g, m);
+    drawForm (g, m);
     drawReduction (g, m);
     drawIssueMarks (g, m);
     drawLineGhost (g, m);

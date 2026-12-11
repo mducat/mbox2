@@ -22,6 +22,11 @@ namespace mbox::composition
     duration that no single value writes (or that crosses a bar line) is written as tied notes.
     The component sizes its own width to the content.
 
+    The form of the piece is drawn above the system: a coloured rehearsal
+    mark at the start of each section with a line over the section, double
+    bar lines between sections, repeat signs around a repeated section, and
+    the phrases as brackets with their length and cadence.
+
     The melody (or counter-melody) and the bass line get staves of their own,
     in colour: a treble staff above the grand staff, a bass staff under it.
     A slot widens when a line has several notes in it. Notes go from the
@@ -206,7 +211,7 @@ private:
 
     struct Metrics
     {
-        float sp, systemTop, counterTop, trebleTop, bassTop, bassLineTop, systemBottom, romanBaseline, noteBaseline, bracketTop, bracketRowHeight, tabTop, tabLineGap, height;
+        float sp, sectionTop, phraseTop, systemTop, counterTop, trebleTop, bassTop, bassLineTop, systemBottom, romanBaseline, noteBaseline, bracketTop, bracketRowHeight, tabTop, tabLineGap, height;
         bool hasCounter, hasBassLine;
         float staffLeft, clefX, keySigX, timeSigX, firstBarX, right;
 
@@ -247,6 +252,8 @@ private:
     void rebuildFretboard();
     void drawTablature (juce::Graphics&, const Metrics&) const;
     void drawBrackets (juce::Graphics&, const Metrics&) const;
+    void drawForm (juce::Graphics&, const Metrics&) const;
+    void drawSectionBarLines (juce::Graphics&, const Metrics&) const;
     std::optional<juce::Point<float>> noteCentre (const Metrics&, const NoteRef&) const;
     void drawIssueMarks (juce::Graphics&, const Metrics&) const;
     void drawReduction (juce::Graphics&, const Metrics&) const;
