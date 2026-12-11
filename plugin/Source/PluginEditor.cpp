@@ -1,5 +1,7 @@
 #include "PluginEditor.h"
 
+#include <mbox/theory/Scala.h>
+
 namespace theory = mbox::theory;
 
 namespace
@@ -18,7 +20,8 @@ namespace
 
 MusicBox2Editor::MusicBox2Editor (MusicBox2Processor& p)
     : AudioProcessorEditor (&p), processor (p), state (p.getAppState()),
-      tuningPresets (theory::tunings::presets())
+      tuningPresets (theory::tunings::presets()),
+      builtInTunings (tuningPresets.size())
 {
     // Tuning
     for (int i = 0; i < static_cast<int> (tuningPresets.size()); ++i)
@@ -27,9 +30,17 @@ MusicBox2Editor::MusicBox2Editor (MusicBox2Processor& p)
     tuningBox.onChange = [this]
     {
         const int i = tuningBox.getSelectedItemIndex();
-        if (juce::isPositiveAndBelow (i, static_cast<int> (tuningPresets.size())))
-            state.setTuning (tuningPresets[static_cast<std::size_t> (i)].withConcertA (state.getTuning().concertA()));
+        if (! juce::isPositiveAndBelow (i, static_cast<int> (tuningPresets.size())))
+            return;
+        const auto& chosen = tuningPresets[static_cast<std::size_t> (i)];
+        // Presets keep the current A4; an imported tuning brings its own reference (.kbm).
+        state.setTuning (static_cast<std::size_t> (i) < builtInTunings ? chosen.withConcertA (presetConcertA) : chosen);
     };
+
+    scalaButton.setTooltip (juce::String::fromUTF8 ("Importer une gamme Scala (.scl, .kbm) ou exporter le temp\xc3\xa9rament courant"));
+    scalaButton.onClick = [this] { showScalaMenu(); };
+    addAndMakeVisible (scalaButton);
+    scalaFolder = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory);
 
     // Key
     // Scale ids = index in scales::all() + 1; the list is rebuilt for each tuning (populateScales).
@@ -226,15 +237,11 @@ void MusicBox2Editor::refreshHeader()
 
     namingBox.setSelectedId (state.getNoteNaming() == theory::NoteNaming::Solfege ? 2 : 1, juce::dontSendNotification);
 
-    int tuningIndex = -1;
-    for (int i = 0; i < static_cast<int> (tuningPresets.size()); ++i)
-        if (tuningPresets[static_cast<std::size_t> (i)].divisions() == tuning.divisions()
-            && tuningPresets[static_cast<std::size_t> (i)].isEqual() == tuning.isEqual())
-            tuningIndex = i;
-    if (tuningIndex >= 0)
-        tuningBox.setSelectedItemIndex (tuningIndex, juce::dontSendNotification);
-    else
-        tuningBox.setText (juce::String (tuning.name()), juce::dontSendNotification);
+    // A tuning restored with the project or imported from Scala joins the list.
+    const int tuningIndex = addTuning (tuning);
+    tuningBox.setSelectedItemIndex (tuningIndex, juce::dontSendNotification);
+    if (static_cast<std::size_t> (tuningIndex) < builtInTunings)
+        presetConcertA = tuning.concertA();
 
     const auto& key = state.getKey();
     tonicBox.setSelectedItemIndex (key.tonic().value(), juce::dontSendNotification);
@@ -254,6 +261,177 @@ void MusicBox2Editor::refreshHeader()
     chordLabel.setText (text, juce::dontSendNotification);
 }
 
+// ---------------------------------------------------------------------------
+// Scala files
+
+int MusicBox2Editor::findTuning (const theory::Tuning& tuning) const
+{
+    // Same steps and period: the name and A4 do not matter.
+    for (std::size_t i = 0; i < tuningPresets.size(); ++i)
+    {
+        const auto& t = tuningPresets[i];
+        if (t.divisions() != tuning.divisions() || t.isEqual() != tuning.isEqual()
+            || std::abs (t.periodCents() - tuning.periodCents()) > 1e-6)
+            continue;
+        bool same = true;
+        for (int s = 1; same && s < t.divisions(); ++s)
+            same = std::abs (t.stepCents (s) - tuning.stepCents (s)) < 1e-6;
+        if (same)
+            return static_cast<int> (i);
+    }
+    return -1;
+}
+
+int MusicBox2Editor::addTuning (const theory::Tuning& tuning)
+{
+    if (const int i = findTuning (tuning); i >= 0)
+    {
+        // An imported tuning picked up a new reference (.kbm alone): remember it.
+        if (static_cast<std::size_t> (i) >= builtInTunings)
+            tuningPresets[static_cast<std::size_t> (i)] = tuning;
+        return i;
+    }
+
+    if (tuningPresets.size() == builtInTunings)
+        tuningBox.addSectionHeading (juce::String::fromUTF8 ("Import\xc3\xa9s (Scala)"));
+    tuningPresets.push_back (tuning);
+    const int index = static_cast<int> (tuningPresets.size()) - 1;
+    tuningBox.addItem (juce::String::fromUTF8 (tuning.name().c_str()), index + 1);
+    return index;
+}
+
+void MusicBox2Editor::showScalaMenu()
+{
+    juce::PopupMenu menu;
+    menu.addItem (1, juce::String::fromUTF8 ("Importer une gamme (.scl, .kbm)\xe2\x80\xa6"));
+    menu.addItem (2, juce::String::fromUTF8 ("Exporter le temp\xc3\xa9rament courant (.scl + .kbm)\xe2\x80\xa6"));
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (scalaButton),
+                        [safe = juce::Component::SafePointer<MusicBox2Editor> (this)] (int result)
+                        {
+                            if (safe == nullptr)
+                                return;
+                            if (result == 1)
+                                safe->chooseScalaFiles();
+                            else if (result == 2)
+                                safe->exportScala();
+                        });
+}
+
+void MusicBox2Editor::chooseScalaFiles()
+{
+    scalaChooser = std::make_unique<juce::FileChooser> (
+        juce::String::fromUTF8 ("Gamme Scala (.scl), avec son mapping clavier (.kbm) si besoin"), scalaFolder, "*.scl;*.kbm");
+    scalaChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
+                                   | juce::FileBrowserComponent::canSelectMultipleItems,
+                               [this] (const juce::FileChooser& fc) { importScala (fc.getResults()); });
+}
+
+void MusicBox2Editor::importScala (const juce::Array<juce::File>& files)
+{
+    juce::File sclFile, kbmFile;
+    for (const auto& f : files)
+    {
+        if (f.hasFileExtension ("scl"))
+            sclFile = f;
+        else if (f.hasFileExtension ("kbm"))
+            kbmFile = f;
+    }
+    if (! sclFile.existsAsFile() && ! kbmFile.existsAsFile())
+        return;
+    scalaFolder = (sclFile.existsAsFile() ? sclFile : kbmFile).getParentDirectory();
+
+    auto report = [] (juce::MessageBoxIconType icon, const juce::String& title, const juce::String& text)
+    {
+        juce::AlertWindow::showMessageBoxAsync (icon, title, text);
+    };
+    auto utf8 = [] (const std::string& s) { return juce::String::fromUTF8 (s.c_str()); };
+
+    // The scale's .kbm, when it sits next to it under the same name.
+    bool foundKbm = false;
+    if (sclFile.existsAsFile() && ! kbmFile.existsAsFile())
+    {
+        const auto sibling = sclFile.withFileExtension ("kbm");
+        foundKbm = sibling.existsAsFile();
+        if (foundKbm)
+            kbmFile = sibling;
+    }
+
+    std::optional<theory::scala::KeyboardMapping> kbm;
+    if (kbmFile.existsAsFile())
+    {
+        std::string error;
+        kbm = theory::scala::parseKbm (kbmFile.loadFileAsString().toStdString(), &error);
+        if (! kbm)
+            return report (juce::MessageBoxIconType::WarningIcon, kbmFile.getFileName(), utf8 (error));
+    }
+
+    // A .kbm alone: the current tuning keeps its steps and takes the mapping's reference frequency.
+    const auto& current = state.getTuning();
+    theory::scala::ScaleFile scl;
+    std::string name = current.name();
+    if (sclFile.existsAsFile())
+    {
+        std::string error;
+        auto parsed = theory::scala::parseScl (sclFile.loadFileAsString().toStdString(), &error);
+        if (! parsed)
+            return report (juce::MessageBoxIconType::WarningIcon, sclFile.getFileName(), utf8 (error));
+        scl = std::move (*parsed);
+        name = sclFile.getFileNameWithoutExtension().toStdString();
+    }
+    else
+    {
+        for (int s = 1; s < current.divisions(); ++s)
+            scl.cents.push_back (current.stepCents (s));
+        scl.cents.push_back (current.periodCents());
+    }
+
+    auto imported = theory::scala::toTuning (scl, kbm ? &*kbm : nullptr, name);
+    if (! sclFile.existsAsFile())
+        imported.tuning = current.withConcertA (imported.tuning.concertA());
+
+    state.setTuning (imported.tuning);
+    refreshHeader();
+
+    juce::StringArray notes;
+    if (foundKbm)
+        notes.add (juce::String::fromUTF8 ("Mapping clavier trouv\xc3\xa9 \xc3\xa0 c\xc3\xb4t\xc3\xa9 : ") + kbmFile.getFileName());
+    for (const auto& w : imported.warnings)
+        notes.add (utf8 (w));
+    if (! imported.warnings.empty())
+    {
+        auto text = utf8 (scl.description).trim();
+        if (text.isNotEmpty())
+            text << "\n\n";
+        report (juce::MessageBoxIconType::InfoIcon, juce::String::fromUTF8 ("Gamme import\xc3\xa9" "e : ") + juce::String (name),
+                text + notes.joinIntoString ("\n"));
+    }
+}
+
+void MusicBox2Editor::exportScala()
+{
+    const auto tuning = state.getTuning();
+    const auto suggested = scalaFolder.getChildFile (juce::File::createLegalFileName (juce::String::fromUTF8 (tuning.name().c_str())))
+                               .withFileExtension ("scl");
+    scalaChooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Exporter le temp\xc3\xa9rament (un .kbm est \xc3\xa9" "crit \xc3\xa0 c\xc3\xb4t\xc3\xa9)"),
+                                                        suggested, "*.scl");
+    scalaChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                   | juce::FileBrowserComponent::warnAboutOverwriting,
+                               [this, tuning] (const juce::FileChooser& fc)
+                               {
+                                   const auto chosen = fc.getResult();
+                                   if (chosen == juce::File())
+                                       return;
+                                   const auto sclFile = chosen.withFileExtension ("scl");
+                                   const auto kbmFile = chosen.withFileExtension ("kbm");
+                                   scalaFolder = sclFile.getParentDirectory();
+                                   const bool ok = sclFile.replaceWithText (juce::String::fromUTF8 (theory::scala::writeScl (tuning).c_str()))
+                                                && kbmFile.replaceWithText (juce::String::fromUTF8 (theory::scala::writeKbm (tuning).c_str()));
+                                   if (! ok)
+                                       juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Scala",
+                                                                               juce::String::fromUTF8 ("\xc3\x89" "criture impossible : ") + sclFile.getFullPathName());
+                               });
+}
+
 void MusicBox2Editor::paint (juce::Graphics& g)
 {
     g.fillAll (mbox::colours::background);
@@ -271,10 +449,12 @@ void MusicBox2Editor::resized()
 
     header.removeFromLeft (160); // title
     tuningBox.setBounds (header.removeFromLeft (100));
+    header.removeFromLeft (4);
+    scalaButton.setBounds (header.removeFromLeft (48));
     header.removeFromLeft (12);
     tonicBox.setBounds (header.removeFromLeft (90));
     header.removeFromLeft (6);
-    scaleBox.setBounds (header.removeFromLeft (220));
+    scaleBox.setBounds (header.removeFromLeft (180));
     header.removeFromLeft (12);
     namingBox.setBounds (header.removeFromLeft (110));
     chordLabel.setBounds (header);
