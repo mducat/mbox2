@@ -561,6 +561,31 @@ du tempérament. En 24-TET, les quintes n'atteignent qu'un pas sur deux : deux
 familles de triades sans chemin P/L/R entre elles. Les tempéraments où M + m ≠ F
 pour les accords de la bibliothèque (22-TET...) n'ont pas de Tonnetz.
 
+### Statistiques d'un morceau (onglet « Statistiques »)
+
+Les habitudes d'écriture de la composition en cours (accords, mélodie et basse
+écrites à la main), calculées par `mbox::theory::computePieceStatistics`
+(`core/include/mbox/theory/PieceStatistics.h`) :
+
+- **habitudes** : quelques phrases qui résument ce qui ressort (mélodie
+  conjointe ou disjointe, enchaînement favori, mouvements de fondamentale,
+  part du temps passée hors de la gamme) ;
+- **hauteurs** : combien de temps sonne chaque classe de hauteur (accords,
+  mélodie, basse ou tout), dans l'ordre chromatique ou des quintes, notes de la
+  gamme en bleu, les autres en orange ; fonctionne en 19 et 31-TET ;
+- **intervalles mélodiques** de la mélodie ou de la basse (descendants à
+  gauche, montants à droite), part des mouvements conjoints, des sauts, des
+  notes répétées, ambitus. Sans ligne écrite à la main : la voix supérieure
+  (ou la plus grave) des accords ;
+- **mouvements de fondamentale** classés selon Schoenberg (forts : quinte et
+  tierce descendantes ; superforts : secondes ; faibles : quinte et tierce
+  montantes) et matrice des fonctions T / SD / D ;
+- **enchaînements fréquents** de deux et trois accords (chiffrage dans la
+  tonalité locale de l'analyse fonctionnelle) : un clic sélectionne
+  l'occurrence suivante dans la composition. Dessous : qualités d'accords,
+  origines (diatoniques, secondaires, emprunts...), renversements, rythme
+  harmonique, cadences et modulations.
+
 ### Analyse audio (onglet « Analyse audio »)
 
 Charge un enregistrement (bouton « Ouvrir un fichier… » ou glisser-déposer ;

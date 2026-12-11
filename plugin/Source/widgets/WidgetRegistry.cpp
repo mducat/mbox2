@@ -8,6 +8,7 @@
 #include "InstrumentWidget.h"
 #include "RhythmWidget.h"
 #include "ScaleExplorerWidget.h"
+#include "StatisticsWidget.h"
 #include "TonalMapWidget.h"
 #include "TonnetzWidget.h"
 #include "TriadSpaceWidget.h"
@@ -35,6 +36,7 @@ const std::vector<WidgetInfo>& allWidgets()
         make<CompositionWidget>    ("composition", "Composition"),
         make<HarmonizationWidget>  ("harmonization",    "Harmonisation"),
         make<RhythmWidget>         ("rhythm",           "Rythmes"),
+        make<StatisticsWidget>     ("statistics",       "Statistiques"),
         make<InstrumentWidget> ("instruments", "Piano / guitare"),
         make<TonnetzWidget>        ("tonnetz",          "Tonnetz"),
         make<TriadSpaceWidget>     ("triad-space",      "Espace des accords 3D"),
