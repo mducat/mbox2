@@ -27,7 +27,8 @@ mbox2/
 │   │   ├── Form.h        # forme : sections (A, B, pont...), reprises, phrases et cadences par section
 │   │   ├── ToneRow.h     # séries (dodécaphonisme généralisé à N sons) : formes P, R, I, RI, matrice
 │   │   ├── MotifVariations.h # variations d'un motif : renversement, rétrograde, séquences...
-│   │   └── NeoRiemannian.h # transformations P, L, R (et N, S, H), chemins, Tonnetz
+│   │   ├── NeoRiemannian.h # transformations P, L, R (et N, S, H), chemins, Tonnetz
+│   │   └── SetTheory.h   # théorie des ensembles : formes normale / première, numéros de Forte, vecteur d'intervalles, relation Z, Fourier (N-TET)
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
 │   │   ├── Dissonance.h  # rugosité d'un accord joué (spectres piano / guitare), courbe de dissonance
@@ -617,6 +618,38 @@ Le dodécaphonisme généralisé à n'importe quel tempérament : une série de 
 Le calcul est dans `mbox::theory::ToneRow` / `rowMatrix`
 (`core/include/mbox/theory/ToneRow.h`) et testé, y compris la recherche des
 formes qui contiennent un fragment (`formsContaining`).
+
+### Théorie des ensembles (onglet « Ensembles (Forte) »)
+
+L'onglet analyse un ensemble de classes de hauteurs : les notes jouées ou
+cliquées sur le cercle chromatique, l'accord sélectionné de la progression ou
+la gamme de la tonalité. On peut aussi taper un numéro de Forte (`4-Z15`) ou une
+liste de pas (`0 4 7`). Le cœur (`mbox::theory::sets`) calcule :
+
+- la **forme normale** et la **forme première** (convention de Rahn, et celle
+  de Forte quand elle diffère : 5-20, 6-Z29, 6-31, 7-18, 7-20, 8-26) ;
+- le **numéro de Forte** en 12-TET, avec le Z, et un nom usuel quand il y en a
+  un (4-27 : 7e de dominante / semi-diminuée, 6-34 : accord mystique, 8-28 :
+  octatonique...) ; dans les autres tempéraments, un numéro de catalogue bâti
+  de la même façon (classes d'une taille classées par forme première), avec le
+  nombre total de classes (lemme de Burnside : 12 trichordes en 12-TET, 30 en
+  19-TET, 80 en 31-TET) ;
+- le **vecteur d'intervalles** (floor(N/2) classes d'intervalles) ;
+- l'**invariance** : les Tn et TnI qui laissent l'ensemble inchangé (les axes de
+  symétrie sont tracés en pointillés sur le cercle) et le nombre d'ensembles de
+  la classe ; les Tn / TnI qui gardent le plus de notes communes ;
+- le **complément** et les partenaires de la **relation Z** (même vecteur
+  d'intervalles, autre classe), cherchés par retour arrière dans n'importe
+  quel N-TET ;
+- les **sous-ensembles** de 3 et 4 notes contenus (la gamme majeure contient
+  six accords parfaits 3-11) ;
+- les modules des **coefficients de Fourier** |f(k)| (Quinn, Amiot, Yust), en %
+  du maximum possible pour cette taille : en 12-TET f5 mesure le caractère
+  diatonique, f3 l'hexatonique, f4 l'octatonique, f6 la gamme par tons.
+
+Les boutons remplacent les notes par la forme première, le complément, le
+renversement ou un partenaire Z. En bas, chaque accord de la progression porte
+sa classe et l'opération qui mène au suivant (do → la mineur : T4I, sol → do : T5).
 
 ### Analyse audio (onglet « Analyse audio »)
 

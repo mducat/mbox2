@@ -40,6 +40,7 @@ add_executable(mbox_theory_tests
     SchenkerTests.cpp
     PieceStatisticsTests.cpp
     ToneRowTests.cpp
+    SetTheoryTests.cpp
     InstrumentTests.cpp
     NeoRiemannianTests.cpp
     TrichordSpaceTests.cpp
