@@ -146,6 +146,8 @@ public:
 
     /** Adds a chord at the end and returns its index. Empty notes -> root-position voicing around middle C. */
     int appendChord (ProgressionChord chord);
+    /** Adds chords at the end, in one change (e.g. a whole imported piece). */
+    void appendChords (std::vector<ProgressionChord> chords);
     void insertChord (int index, ProgressionChord chord);
     void replaceChord (int index, ProgressionChord chord);
     void removeChord (int index);

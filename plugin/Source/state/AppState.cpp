@@ -234,6 +234,15 @@ int AppState::appendChord (ProgressionChord chord)
     return static_cast<int> (progression.size()) - 1;
 }
 
+void AppState::appendChords (std::vector<ProgressionChord> chords)
+{
+    if (chords.empty())
+        return;
+    for (auto& c : chords)
+        progression.push_back (normalised (std::move (c)));
+    notify (progressionChanged);
+}
+
 void AppState::insertChord (int index, ProgressionChord chord)
 {
     index = juce::jlimit (0, static_cast<int> (progression.size()), index);

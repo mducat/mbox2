@@ -25,6 +25,8 @@ namespace
     constexpr double kInKeyBonus = 0.05;         // every tone belongs to the key
     constexpr double kSyncopationCost = 0.08;    // a chord starting on a weak beat (2 and 4 in 4/4)
     constexpr double kMelodyWeight = 0.5;        // melody notes carry passing notes: they count half
+    constexpr double kPresent = 0.2;             // a tone weighing less than this share of the strongest one is missing
+    constexpr double kOffBeatWeight = 0.5;       // a short note starting between two beats
     constexpr double kFullBeatWeight = 1.5;      // note-beats in a beat for it to count fully
 
     struct Candidate
@@ -38,9 +40,11 @@ namespace
     {
         using namespace theory::chords;
         if (&q == &major || &q == &minor) return 0.0;
-        if (&q == &dominant7) return -0.02;
-        if (&q == &minor7 || &q == &major7) return -0.03;
-        if (&q == &halfDiminished7) return -0.04;
+        // Sevenths only when the seventh is really there: passing notes often make one.
+        if (&q == &dominant7) return -0.03;
+        if (&q == &minor7) return -0.07;
+        if (&q == &halfDiminished7) return -0.07;
+        if (&q == &major7) return -0.1;
         if (&q == &diminished || &q == &diminished7) return -0.05;
         if (&q == &sus4) return -0.07;
         return -0.1; // augmented
@@ -325,7 +329,10 @@ ScoreImport analyseScore (std::span<const ScoreNote> input, int divisions, const
     {
         const auto& n = notes[i];
         melodyFlag[i] = isMelodyNote (n);
-        const double w = melodyFlag[i] ? kMelodyWeight : 1.0;
+        // Short notes starting off the beat are mostly passing notes: they count less.
+        const double frac = n.start - std::floor (n.start + kEpsilon);
+        const bool offBeat = frac > kEpsilon && n.end - n.start < 1.0 - kEpsilon;
+        const double w = (melodyFlag[i] ? kMelodyWeight : 1.0) * (offBeat ? kOffBeatWeight : 1.0);
         const auto pc = static_cast<std::size_t> (theory::modN (n.note, divisions));
         const double s = n.start - result.origin, e = n.end - result.origin;
         chroma[pc] += e - s;
@@ -387,7 +394,7 @@ ScoreImport analyseScore (std::span<const ScoreNote> input, int divisions, const
             {
                 const auto pc = static_cast<std::size_t> (cand.tones[t]);
                 in += w[pc];
-                if (w[pc] < 0.1 * peak)
+                if (w[pc] < kPresent * peak)
                     missing += (t == 2 && cand.tones.size() >= 3 && &cand.chord.quality() != &theory::chords::diminished
                                 && &cand.chord.quality() != &theory::chords::augmented) ? kMissingFifth : kMissingTone;
                 bassIn += bw[pc];
@@ -584,7 +591,10 @@ ScoreImport analyseScore (std::span<const ScoreNote> input, int divisions, const
         for (int b = seg.from; b < seg.from + seg.len; ++b)
             for (std::size_t i = 0; i < N; ++i)
                 bw[i] += bassWeights[static_cast<std::size_t> (b)][i];
-        const auto bassPc = static_cast<int> (std::max_element (bw.begin(), bw.end()) - bw.begin());
+        auto bassPc = static_cast<int> (std::max_element (bw.begin(), bw.end()) - bw.begin());
+        // A bass alternating root and fifth (or another tone) stays in root position.
+        if (bw[static_cast<std::size_t> (cand.tones.front())] >= 0.75 * bw[static_cast<std::size_t> (bassPc)])
+            bassPc = cand.tones.front();
         if (bw[static_cast<std::size_t> (bassPc)] > 0.0 && std::find (cand.tones.begin(), cand.tones.end(), bassPc) != cand.tones.end())
             chord.bass = theory::PitchClass (bassPc, divisions);
 

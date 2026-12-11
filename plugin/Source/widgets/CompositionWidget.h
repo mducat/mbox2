@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SoundSupport.h"
+#include <mbox/analysis/MidiImport.h>
 #include "Widget.h"
 #include "composition/MotifVariationsPanel.h"
 #include "composition/NextChordPanel.h"
@@ -55,7 +56,18 @@ namespace mbox
     tempo) with the piano or guitar of the "Son" selector, in the real tuning
     (N-TET included), following along by selecting the chord being played.
 
-    "Exporter MIDI…" writes the progression to a standard MIDI file (.mid),
+    "MIDI…" opens a menu to import or export a standard MIDI file.
+
+    Import (midiimport, analysis::analyseScore) writes an existing piece into
+    the composition to study it with every tool of the tab: the chords found
+    in the notes (harmonic rhythm automatic, or at most one chord per bar /
+    half bar / beat), the voicings as played, the melody and the bass line
+    (as lines written by hand: from the tracks named "Melodie" / "Basse",
+    else the highest and lowest monophonic parts, else the top and bottom
+    voices of a piano part), the detected key and the tempo of the file.
+    Notes (and pitch bends) are converted to the closest notes of the tuning.
+
+    "Exporter la composition en MIDI…" writes the progression to a standard MIDI file (.mid),
     to drop into the piano roll of FL Studio: one track per voice, "Accords"
     (the voicings as written), "Melodie" and "Basse" (the lines shown on their
     staves, generated or written by hand), at the tempo of the transport.
@@ -158,7 +170,9 @@ private:
     void updateReduction();
     bool showsReduction() const;
 
+    void showMidiMenu();
     void exportMidi();
+    void importMidi (bool replace);
 
     void startPlayback();
     void stopPlayback();
@@ -179,9 +193,11 @@ private:
     juce::Label tempoLabel;
     juce::ToggleButton loopToggle { "Boucle" };
     SoundSelector soundBox;
-    juce::TextButton exportButton { juce::String::fromUTF8 ("Exporter MIDI\xe2\x80\xa6") };
-    std::unique_ptr<juce::FileChooser> exportChooser;
-    juce::File lastExport;
+    juce::TextButton midiButton { juce::String::fromUTF8 ("MIDI\xe2\x80\xa6") };
+    std::unique_ptr<juce::FileChooser> exportChooser, importChooser;
+    juce::File lastExport, lastImport;
+    analysis::ChordRhythm importRhythm = analysis::ChordRhythm::automatic;
+    bool importApplyKey = true;
     juce::Label voicingLabel;
     juce::Label durationLabel;
     juce::ComboBox durationBox;

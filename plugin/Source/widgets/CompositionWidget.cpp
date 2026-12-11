@@ -3,6 +3,7 @@
 #include "TonalMapComponent.h"
 #include "TonalMapWidget.h"
 #include "../state/MidiExport.h"
+#include "../state/MidiImport.h"
 
 #include <algorithm>
 #include <map>
@@ -195,10 +196,10 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     addAndMakeVisible (loopToggle);
     addAndMakeVisible (soundBox);
 
-    exportButton.setTooltip (juce::String::fromUTF8 ("Exporte la composition en fichier MIDI (.mid) : accords, mélodie et basse "
-                                                     "sur trois pistes, au tempo choisi (à glisser dans le piano roll de FL Studio)"));
-    exportButton.onClick = [this] { exportMidi(); };
-    addAndMakeVisible (exportButton);
+    midiButton.setTooltip (juce::String::fromUTF8 ("Importer un fichier MIDI (accords, mélodie, basse et tonalité analysés pour "
+                                                   "étudier un morceau existant), ou exporter la composition en .mid"));
+    midiButton.onClick = [this] { showMidiMenu(); };
+    addAndMakeVisible (midiButton);
 
     voicingLabel.setColour (juce::Label::textColourId, colours::textDim);
     voicingLabel.setJustificationType (juce::Justification::centred);
@@ -1303,6 +1304,83 @@ void CompositionWidget::exportMidi()
     });
 }
 
+void CompositionWidget::showMidiMenu()
+{
+    using analysis::ChordRhythm;
+    juce::PopupMenu rhythm;
+    const std::pair<ChordRhythm, const char*> rhythms[] {
+        { ChordRhythm::automatic, "Automatique (selon la musique)" },
+        { ChordRhythm::bar, "Un accord par mesure" },
+        { ChordRhythm::halfBar, "Jusqu'à deux accords par mesure" },
+        { ChordRhythm::beat, "Jusqu'à un accord par temps" },
+    };
+    for (const auto& [r, label] : rhythms)
+        rhythm.addItem (juce::String::fromUTF8 (label), true, importRhythm == r, [this, r = r] { importRhythm = r; showMidiMenu(); });
+
+    juce::PopupMenu menu;
+    menu.addSectionHeader ("Importer");
+    menu.addItem (juce::String::fromUTF8 ("Importer un fichier MIDI\xe2\x80\xa6"), [this] { importMidi (true); });
+    menu.addItem (juce::String::fromUTF8 ("Importer à la suite de la progression\xe2\x80\xa6"), ! state.getProgression().empty(),
+                  false, [this] { importMidi (false); });
+    menu.addSubMenu (juce::String::fromUTF8 ("Rythme harmonique de l'import"), rhythm);
+    menu.addItem (juce::String::fromUTF8 ("Appliquer la tonalité détectée"), true, importApplyKey,
+                  [this] { importApplyKey = ! importApplyKey; showMidiMenu(); });
+    menu.addSectionHeader ("Exporter");
+    menu.addItem (juce::String::fromUTF8 ("Exporter la composition en MIDI\xe2\x80\xa6"), ! state.getProgression().empty(), false,
+                  [this] { exportMidi(); });
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&midiButton));
+}
+
+void CompositionWidget::importMidi (bool replace)
+{
+    const auto start = lastImport != juce::File() ? lastImport : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
+    importChooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Importer un fichier MIDI"), start, "*.mid;*.midi;*.kar");
+    importChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                                [this, replace] (const juce::FileChooser& fc)
+    {
+        const auto file = fc.getResult();
+        if (file == juce::File())
+            return;
+        lastImport = file;
+        stopPlayback();
+
+        const auto content = midiimport::read (file, state.getTuning());
+        if (content.error.isNotEmpty() || content.notes.empty())
+        {
+            notice.setText (content.error.isNotEmpty() ? content.error
+                                                       : juce::String::fromUTF8 ("Aucune note dans ") + file.getFileName(),
+                            juce::dontSendNotification);
+            return;
+        }
+
+        analysis::ScoreImportOptions options;
+        options.beatsPerBar = midiimport::beatsPerBar (content.numerator, content.denominator);
+        options.rhythm = importRhythm;
+        options.melodyPart = content.melodyPart;
+        options.bassPart = content.bassPart;
+        const auto analysed = analysis::analyseScore (content.notes, state.getDivisions(), options);
+
+        midiimport::ApplyOptions apply;
+        apply.replace = replace;
+        apply.applyKey = importApplyKey;
+        const auto summary = midiimport::apply (state, analysed, apply);
+        if (content.tempoBpm > 0.0)
+            tempoSlider.setValue (juce::roundToInt (content.tempoBpm), juce::dontSendNotification);
+
+        juce::String text = file.getFileNameWithoutExtension() + " : " + juce::String (summary.bars) + " mesures, "
+                          + juce::String (summary.chords) + " accords";
+        if (summary.melodyNotes > 0)
+            text << juce::String::fromUTF8 (", mélodie");
+        if (summary.bassNotes > 0)
+            text << ", basse";
+        if (options.beatsPerBar != 4)
+            text << " (" << content.numerator << "/" << content.denominator << ")";
+        if (content.approximated)
+            text << juce::String::fromUTF8 (" · notes arrondies au tempérament");
+        notice.setText (text, juce::dontSendNotification);
+    });
+}
+
 void CompositionWidget::stopPlayback()
 {
     if (! playing)
@@ -1927,7 +2005,7 @@ void CompositionWidget::resized()
     loopToggle.setBounds (transport.removeFromLeft (80));
     soundBox.setBounds (transport.removeFromLeft (140).reduced (0, 2));
     transport.removeFromLeft (8);
-    exportButton.setBounds (transport.removeFromLeft (110).reduced (0, 1));
+    midiButton.setBounds (transport.removeFromLeft (70).reduced (0, 1));
 
     nextVoicing.setBounds (transport.removeFromRight (28).reduced (0, 1));
     voicingLabel.setBounds (transport.removeFromRight (100));
