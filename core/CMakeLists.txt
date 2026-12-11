@@ -10,6 +10,7 @@ add_library(mbox_theory STATIC
     src/analysis/Interference.cpp
     src/analysis/Dissonance.cpp
     src/analysis/Transcription.cpp
+    src/analysis/MidiImport.cpp
     src/analysis/NoteModel.cpp
     src/Harmony.cpp
     src/Progressions.cpp
