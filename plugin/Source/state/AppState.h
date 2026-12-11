@@ -274,7 +274,12 @@ public:
 
     // -- Rhythm section ----------------------------------------------------------
 
-    /** Voices of the "Rythmes" tab (meter, tempo, swing, one pattern per voice). Fixed notes follow the tuning. */
+    /**
+        Voices of the "Rythmes" tab (meter, tempo, swing, one pattern per voice).
+        Fixed notes follow the tuning; the meter always has the composition's
+        time signature (setRhythm keeps only its grouping, setTimeSignature
+        moves the section to the new signature).
+    */
     const rhythm::Section& getRhythm() const noexcept { return rhythmSection; }
     void setRhythm (rhythm::Section section);
 
@@ -321,6 +326,7 @@ private:
     std::vector<WrittenNote> cleanedUp (std::vector<WrittenNote> notes) const;
     void cleanUpWrittenLines();
     void remapWrittenLines (const std::function<int (int)>& newChordIndex);
+    rhythm::Section withSignature (rhythm::Section) const;
     bool remapSections (const std::function<int (int)>& newFirstChord); // true if they changed
 
     theory::Tuning tuning;

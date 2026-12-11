@@ -209,6 +209,7 @@ private:
     void stopPlayback();
     void timerCallback() override;
     double secondsPerQuarter() const;
+    rhythm::ChordSpan rhythmSpan (const ProgressionChord& chord, double startQuarters) const;
 
     juce::Label title, notice;
     juce::ToggleButton voiceLeadingToggle { juce::String::fromUTF8 ("Conduite des voix") };

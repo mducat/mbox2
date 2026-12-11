@@ -44,7 +44,7 @@ juce::MidiFile build (const Song& song, bool* approximated)
         seq.addEvent (juce::MidiMessage::textMetaEvent (3, track.name), 0.0);
         for (const auto& n : track.notes)
         {
-            const auto note = toMidi (n.note);
+            const auto note = track.midiNotes ? juce::jlimit (0, 127, n.note) : toMidi (n.note);
             const double on = ticks (n.start);
             // Released a tick early, so that a repeated note never overlaps itself.
             const double off = juce::jmax (on + 1.0, ticks (n.end) - 1.0);

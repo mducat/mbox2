@@ -55,6 +55,9 @@ void playNotes (const juce::Component& from, const AppState& state, std::vector<
                 float velocity = 0.8f, double delaySeconds = 0.0, double lengthSeconds = 0.0,
                 bool strumUp = false);
 
+/** A percussion hit (rhythm tab voices), silent when the sound is muted or the widget is not on screen. */
+void playDrum (const juce::Component& from, sound::Drum drum, float velocity, double delaySeconds = 0.0);
+
 /** Cancels everything scheduled from the widgets (e.g. "Stop" of the composition). */
 void stopAllNotes (const juce::Component& from);
 

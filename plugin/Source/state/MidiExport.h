@@ -24,6 +24,7 @@ struct Track
     juce::String name;
     int channel = 1; // 1-16
     std::vector<Note> notes;
+    bool midiNotes = false; // notes are MIDI numbers already (General MIDI drums on channel 10), not notes of the tuning
 };
 
 struct Song

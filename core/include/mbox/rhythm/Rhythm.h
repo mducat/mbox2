@@ -49,7 +49,7 @@ struct Meter
     /** Steps per bar of the usual grid: sixteenth notes (12 in 6/8, 16 in 4/4, 14 in 7/8). */
     int defaultSteps() const noexcept { return numerator * (16 / denominator > 0 ? 16 / denominator : 1); }
 
-    bool isCompound() const noexcept { return denominator >= 8 && numerator > 3 && numerator % 3 == 0; }
+    bool isCompound() const noexcept { return denominator >= 4 && numerator > 3 && numerator % 3 == 0; }
 
     /** "4/4", "7/8 (2+2+3)" */
     std::string name() const;
@@ -234,6 +234,7 @@ struct Section
     double swing = 0.5;    // see applySwing
     SwingUnit swingUnit = SwingUnit::sixteenth;
     std::vector<Voice> voices;
+    bool withComposition = false; // played (and exported) with the composition, over its chords
 
     static constexpr int kMinSteps = 2, kMaxSteps = 32, kMaxVoices = 12;
 
@@ -257,6 +258,37 @@ std::vector<Hit> barHits (const Section& section);
 
 /** Start of step `step` of a voice of `steps` steps in quarter notes, swing applied. */
 double stepTime (const Section& section, int steps, int step) noexcept;
+
+/** One chord of the piece the section is laid over (see realise). */
+struct ChordSpan
+{
+    double start = 0.0;  // quarter notes from the start of the piece
+    double length = 4.0; // quarter notes
+    std::vector<int> voicing; // note numbers, ascending
+    int bass = 48;       // note played by the "basse" voices: the root, low
+};
+
+/** One note (or drum hit) of the section laid over a piece. */
+struct TimedEvent
+{
+    int voice = 0;
+    double start = 0.0, length = 0.0; // quarter notes
+    float velocity = 0.8f;
+    bool isDrum = false;
+    sound::Drum drum = sound::Drum::kick; // isDrum
+    bool guitar = false;                 // pitched: guitar rather than piano
+    std::vector<int> notes;              // pitched: note numbers, ascending
+};
+
+/**
+    The section repeated bar after bar over `totalQuarterNotes` (from 0), with
+    its swing: drums as they are, "note" voices on their note, "basse" voices
+    on the bass of the chord sounding and "accords" voices on its voicing.
+    A pitched note lasts until the next hit of its voice, and never past the
+    end of its chord or of the piece. Inaudible voices are left out; where no
+    chord sounds, pitched chord / bass voices are silent. Sorted by start.
+*/
+std::vector<TimedEvent> realise (const Section& section, double totalQuarterNotes, const std::vector<ChordSpan>& chords);
 
 /** A preset that fills several voices at once (rock, bossa nova, son...). */
 struct Groove

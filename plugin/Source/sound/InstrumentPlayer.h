@@ -46,6 +46,9 @@ public:
     void playAt (double frequencyHz, Instrument instrument, float velocity, std::int64_t atSample, double lengthSeconds = 0.0);
     void playDrumAt (Drum drum, float velocity, std::int64_t atSample);
 
+    /** A drum hit `delaySeconds` from now (as play()). */
+    void playDrum (Drum drum, float velocity, double delaySeconds = 0.0);
+
     /** Samples rendered by the audio thread so far (the clock of playAt). */
     std::int64_t getSamplePosition() const noexcept { return position.load(); }
     double getSampleRate() const noexcept { return sampleRate.load(); }
