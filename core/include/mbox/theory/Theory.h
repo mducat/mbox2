@@ -26,5 +26,6 @@
 #include "mbox/theory/VoiceLeadingCheck.h"
 #include "mbox/theory/Schenker.h"
 #include "mbox/theory/PieceStatistics.h"
+#include "mbox/theory/ChordScale.h"
 #include "mbox/theory/NeoRiemannian.h"
 #include "mbox/theory/SetTheory.h"

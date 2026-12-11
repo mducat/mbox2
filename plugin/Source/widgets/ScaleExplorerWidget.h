@@ -29,6 +29,11 @@ namespace mbox
       darkest: click one to switch to it (Lydian -> Ionian -> ... -> Locrian).
     - Triads or seventh chords on each degree: click to hear one and add it
       to the progression.
+
+    From the composition ("Gammes"), a chord-scale can be opened here without
+    touching the key (AppState::getExploredScale): the header then says which
+    chord it comes from, the list and the modes change that scale, "Revenir
+    à la tonalité" goes back to the key and "En faire la tonalité" keeps it.
 */
 class ScaleExplorerWidget final : public Widget
 {
@@ -92,6 +97,7 @@ private:
     std::unique_ptr<Content> content;   // declared before the controls it holds
     juce::Viewport contentViewport;
     juce::TextButton playButton, triadsButton, seventhsButton;
+    juce::TextButton backButton, keyButton; // shown while a chord-scale is explored
     SoundSelector soundBox;
     int chordSize = 3;
 

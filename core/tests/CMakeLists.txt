@@ -41,6 +41,7 @@ add_executable(mbox_theory_tests
     PieceStatisticsTests.cpp
     ToneRowTests.cpp
     SetTheoryTests.cpp
+    ChordScaleTests.cpp
     InstrumentTests.cpp
     NeoRiemannianTests.cpp
     TrichordSpaceTests.cpp

@@ -190,6 +190,9 @@ void AppState::setTuning (theory::Tuning newTuning)
         note = tuning.convertNote (note, old);
     sortUnique (heldNotes);
 
+    exploredScale.reset();
+    exploredCaption.clear();
+
     notify (allChanged);
 }
 
@@ -211,6 +214,22 @@ void AppState::setKey (theory::PitchClass tonic, const theory::ScaleType& type)
 
     key = newKey;
     notify (keyChanged);
+}
+
+// ---------------------------------------------------------------------------
+void AppState::setExploredScale (std::optional<theory::Scale> scale, std::string caption)
+{
+    if (scale)
+        scale = theory::Scale (scale->tonic().convertedTo (tuning.divisions()), scale->type());
+    else
+        caption.clear();
+    const bool same = scale.has_value() == exploredScale.has_value()
+                   && (! scale || (scale->tonic() == exploredScale->tonic() && &scale->type() == &exploredScale->type()));
+    if (same && caption == exploredCaption)
+        return;
+    exploredScale = std::move (scale);
+    exploredCaption = std::move (caption);
+    notify (exploredChanged);
 }
 
 // ---------------------------------------------------------------------------

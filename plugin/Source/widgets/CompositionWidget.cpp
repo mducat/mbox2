@@ -431,11 +431,17 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     reharmPanel.melodyShown = [this] { return state.getCounterLine().enabled && state.getCounterLine().written; };
     addChildComponent (reharmPanel);
 
-    for (auto* tab : { &nextChordTab, &reharmTab })
+    scalesPanel.onWillPlay = [this] { stopPlayback(); };
+    scalesPanel.melodyShown = [this] { return state.getCounterLine().enabled && state.getCounterLine().written; };
+    addChildComponent (scalesPanel);
+
+    for (auto* tab : { &nextChordTab, &reharmTab, &scalesTab })
     {
         tab->setClickingTogglesState (true);
         tab->setRadioGroupId (0x5eba);
-        tab->setConnectedEdges (tab == &nextChordTab ? juce::Button::ConnectedOnBottom : juce::Button::ConnectedOnTop);
+        tab->setConnectedEdges (tab == &nextChordTab ? juce::Button::ConnectedOnBottom
+                                : tab == &scalesTab  ? juce::Button::ConnectedOnTop
+                                                     : juce::Button::ConnectedOnTop | juce::Button::ConnectedOnBottom);
         tab->setColour (juce::TextButton::buttonOnColourId, colours::accent.withAlpha (0.35f));
         addAndMakeVisible (*tab);
     }
@@ -443,8 +449,11 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     reharmTab.setTooltip (juce::String::fromUTF8 ("Réharmoniser l'accord sélectionné : substitution tritonique, ii – V, diminués de passage, "
                                                   "emprunts, médiantes, pédales, Coltrane… avec écoute avant / après"));
     nextChordTab.setToggleState (true, juce::dontSendNotification);
-    nextChordTab.onClick = [this] { showReharmPanel (false); };
-    reharmTab.onClick = [this] { showReharmPanel (true); };
+    scalesTab.setTooltip (juce::String::fromUTF8 ("Quelle gamme jouer sur chaque accord : modes, tensions disponibles et notes \xc3\xa0 \xc3\xa9viter, "
+                                                  "selon la tonalit\xc3\xa9 locale et la m\xc3\xa9lodie \xc3\xa9" "crite"));
+    nextChordTab.onClick = [this] { showBottomPanel(); };
+    reharmTab.onClick = [this] { showBottomPanel(); };
+    scalesTab.onClick = [this] { showBottomPanel(); };
 
     // Motifs: Shift + click selects several notes of a line, the panel varies them.
     score.onLineNoteShiftClicked = [this] (bool bass, int index) { extendLineSelection (bass, index); };
@@ -515,6 +524,11 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
                     | AppState::keyChanged | AppState::notationChanged | AppState::linesChanged)) != 0
         && reharmTab.getToggleState())
         reharmPanel.refresh();
+    if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
+                    | AppState::keyChanged | AppState::notationChanged | AppState::linesChanged
+                    | AppState::meterChanged)) != 0
+        && scalesTab.getToggleState())
+        scalesPanel.refresh();
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged | AppState::meterChanged)) != 0)
     {
         updateVoicingControls();
@@ -1298,11 +1312,14 @@ void CompositionWidget::harmonizeMelody()
                 tabs->setCurrentTabIndex (i);
 }
 
-void CompositionWidget::showReharmPanel (bool reharm)
+void CompositionWidget::showBottomPanel()
 {
     resized(); // shows the panel of the chosen tab
-    if (reharm)
-        reharmPanel.refresh(); // not kept up to date while hidden
+    // The reharmonisations and the scales are not kept up to date while hidden.
+    if (reharmTab.getToggleState())
+        reharmPanel.refresh();
+    if (scalesTab.getToggleState())
+        scalesPanel.refresh();
 }
 
 void CompositionWidget::updateEditControls()
@@ -2387,26 +2404,36 @@ void CompositionWidget::resized()
     // While a motif is selected, its variations take the place of the chord panels.
     const bool motifShown = motifPanel.isVisible();
     const bool reharmShown = reharmTab.getToggleState();
+    const bool scalesShown = scalesTab.getToggleState();
     const bool reharmWasVisible = reharmPanel.isVisible();
-    suggestions.setVisible (! motifShown && ! reharmShown);
+    const bool scalesWereVisible = scalesPanel.isVisible();
+    suggestions.setVisible (! motifShown && ! reharmShown && ! scalesShown);
     reharmPanel.setVisible (! motifShown && reharmShown);
+    scalesPanel.setVisible (! motifShown && scalesShown);
     nextChordTab.setVisible (! motifShown);
     reharmTab.setVisible (! motifShown);
+    scalesTab.setVisible (! motifShown);
     if (motifShown)
     {
         motifPanel.setBounds (area.removeFromBottom (juce::jlimit (150, 190, area.getHeight() / 3)));
     }
     else
     {
-        auto bottom = area.removeFromBottom (112);
+        auto bottom = area.removeFromBottom (scalesShown ? 158 : 112);
         auto tabs = bottom.removeFromLeft (118).withTrimmedTop (4).withTrimmedBottom (14);
-        nextChordTab.setBounds (tabs.removeFromTop (tabs.getHeight() / 2));
-        reharmTab.setBounds (tabs);
+        const int tabHeight = juce::jmin (32, tabs.getHeight() / 3);
+        nextChordTab.setBounds (tabs.removeFromTop (tabHeight));
+        reharmTab.setBounds (tabs.removeFromTop (tabHeight));
+        scalesTab.setBounds (tabs.removeFromTop (tabHeight));
         bottom.removeFromLeft (8);
         suggestions.setBounds (bottom);
         reharmPanel.setBounds (bottom);
+        scalesPanel.setBounds (bottom);
+        // Not kept up to date while hidden (e.g. behind the motif panel).
         if (reharmShown && ! reharmWasVisible)
-            reharmPanel.refresh(); // not kept up to date while hidden (e.g. behind the motif panel)
+            reharmPanel.refresh();
+        if (scalesShown && ! scalesWereVisible)
+            scalesPanel.refresh();
     }
     area.removeFromBottom (6);
     if (tensionPanel.isVisible())
