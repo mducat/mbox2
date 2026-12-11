@@ -2,6 +2,7 @@
 
 #include "TonalMapComponent.h"
 #include "TonalMapWidget.h"
+#include "../state/MidiExport.h"
 
 #include <algorithm>
 #include <map>
@@ -193,6 +194,11 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     loopToggle.setColour (juce::ToggleButton::textColourId, colours::text);
     addAndMakeVisible (loopToggle);
     addAndMakeVisible (soundBox);
+
+    exportButton.setTooltip (juce::String::fromUTF8 ("Exporte la composition en fichier MIDI (.mid) : accords, mélodie et basse "
+                                                     "sur trois pistes, au tempo choisi (à glisser dans le piano roll de FL Studio)"));
+    exportButton.onClick = [this] { exportMidi(); };
+    addAndMakeVisible (exportButton);
 
     voicingLabel.setColour (juce::Label::textColourId, colours::textDim);
     voicingLabel.setJustificationType (juce::Justification::centred);
@@ -1228,6 +1234,75 @@ void CompositionWidget::startPlayback()
     timerCallback();
 }
 
+void CompositionWidget::exportMidi()
+{
+    if (state.getProgression().empty())
+    {
+        notice.setText (juce::String::fromUTF8 ("Rien à exporter : la progression est vide."), juce::dontSendNotification);
+        return;
+    }
+
+    const auto suggested = lastExport != juce::File() ? lastExport
+                                                      : juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("composition.mid");
+    exportChooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Exporter la composition en MIDI"), suggested, "*.mid");
+    exportChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                    | juce::FileBrowserComponent::warnAboutOverwriting,
+                                [this] (const juce::FileChooser& fc)
+    {
+        const auto file = midiexport::withMidiExtension (fc.getResult());
+        const auto& progression = state.getProgression();
+        if (file == juce::File() || progression.empty())
+            return;
+
+        midiexport::Song song;
+        song.title = "Music Box 2 - composition";
+        song.tempoBpm = tempoSlider.getValue();
+        song.tuning = state.getTuning();
+
+        // Start of every chord, in beats; the lines are timed from the start of their chord.
+        std::vector<double> chordStart;
+        double beat = 0.0;
+        for (const auto& c : progression)
+        {
+            chordStart.push_back (beat);
+            beat += c.beats;
+        }
+
+        midiexport::Track chords { "Accords", 1, {} }, melody { "Melodie", 2, {} }, bass { "Basse", 3, {} };
+        for (std::size_t i = 0; i < progression.size(); ++i)
+            for (const int note : progression[i].notes)
+                chords.notes.push_back ({ note, chordStart[i], chordStart[i] + progression[i].beats, 0.6f });
+
+        constexpr double tickBeats = 1.0 / WrittenNote::kTicksPerBeat;
+        auto addLine = [&] (const std::vector<ShownLineNote>& line, midiexport::Track& track, float velocity)
+        {
+            for (const auto& s : line)
+            {
+                if (! juce::isPositiveAndBelow (s.note.chordIndex, static_cast<int> (chordStart.size())))
+                    continue;
+                const double start = chordStart[static_cast<std::size_t> (s.note.chordIndex)] + s.note.start * tickBeats;
+                track.notes.push_back ({ s.note.note, start, start + s.note.length * tickBeats, velocity });
+            }
+        };
+        addLine (counterLine, melody, 0.8f);
+        addLine (bassLine, bass, 0.75f);
+        song.tracks = { std::move (chords), std::move (melody), std::move (bass) };
+
+        bool approximated = false;
+        if (midiexport::write (midiexport::build (song, &approximated), file))
+        {
+            lastExport = file;
+            notice.setText (juce::String::fromUTF8 ("Exporté : ") + file.getFileName()
+                                + (approximated ? juce::String::fromUTF8 (" (notes arrondies en 12-TET)") : juce::String()),
+                            juce::dontSendNotification);
+        }
+        else
+        {
+            notice.setText (juce::String::fromUTF8 ("Impossible d'écrire ") + file.getFullPathName(), juce::dontSendNotification);
+        }
+    });
+}
+
 void CompositionWidget::stopPlayback()
 {
     if (! playing)
@@ -1851,6 +1926,8 @@ void CompositionWidget::resized()
     transport.removeFromLeft (8);
     loopToggle.setBounds (transport.removeFromLeft (80));
     soundBox.setBounds (transport.removeFromLeft (140).reduced (0, 2));
+    transport.removeFromLeft (8);
+    exportButton.setBounds (transport.removeFromLeft (110).reduced (0, 1));
 
     nextVoicing.setBounds (transport.removeFromRight (28).reduced (0, 1));
     voicingLabel.setBounds (transport.removeFromRight (100));

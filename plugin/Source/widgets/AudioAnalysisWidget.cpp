@@ -1,6 +1,7 @@
 #include "../PluginProcessor.h"
 
 #include "AudioAnalysisWidget.h"
+#include "../state/MidiExport.h"
 
 #include <mbox/theory/Voicing.h>
 
@@ -803,72 +804,38 @@ void AudioAnalysisWidget::exportMidi()
                               | juce::FileBrowserComponent::warnAboutOverwriting,
                           [this] (const juce::FileChooser& fc)
     {
-        auto file = fc.getResult();
+        const auto file = midiexport::withMidiExtension (fc.getResult());
         const auto* s2 = session();
         if (file == juce::File() || s2 == nullptr || ! s2->transcription)
             return;
-        if (! file.hasFileExtension ("mid;midi"))
-            file = file.withFileExtension ("mid");
 
         const auto& tr = *s2->transcription;
-        const auto tuning = tr.divisions == state.getDivisions() ? state.getTuning() : theory::Tuning::equal (tr.divisions);
-        const theory::Tuning twelve = theory::Tuning().withConcertA (tuning.concertA());
-        auto toMidi = [&] (int note) { return juce::jlimit (0, 127, twelve.nearestNote (tuning.frequencyOf (note))); };
-
-        constexpr int ppq = 960;
-        const double tempo = tr.tempoBpm > 0.0 ? tr.tempoBpm : 120.0;
-        // Bar lines of the file on the detected bars: tick 0 is a downbeat, at most one beat
-        // after the start of the recording (a shorter lead-in is cut rather than adding a bar).
+        // Bar lines of the file on the detected bars: beat 0 is a downbeat, at most one beat
+        // before the start of the recording (a shorter lead-in is cut rather than adding a bar).
         double origin = tr.firstDownbeat;
         while (origin - tr.beatPosition (0.0) > 1.0)
             origin -= 4.0;
-        auto ticks = [&] (double seconds) { return juce::jmax (0.0, (tr.beatPosition (seconds) - origin) * ppq); };
+        auto beats = [&] (double seconds) { return tr.beatPosition (seconds) - origin; };
 
-        juce::MidiFile midi;
-        midi.setTicksPerQuarterNote (ppq);
+        midiexport::Song song;
+        song.title = "Music Box 2 - analyse audio";
+        song.tempoBpm = tr.tempoBpm > 0.0 ? tr.tempoBpm : 120.0;
+        song.tuning = tr.divisions == state.getDivisions() ? state.getTuning() : theory::Tuning::equal (tr.divisions);
 
-        juce::MidiMessageSequence conductor;
-        conductor.addEvent (juce::MidiMessage::textMetaEvent (3, "Music Box 2 - analyse audio"), 0.0);
-        conductor.addEvent (juce::MidiMessage::tempoMetaEvent (juce::roundToInt (60000000.0 / tempo)), 0.0);
-        conductor.addEvent (juce::MidiMessage::timeSignatureMetaEvent (4, 4), 0.0);
-        midi.addTrack (conductor);
+        midiexport::Track chords { "Accords", 1, {} }, melody { "Melodie", 2, {} }, bass { "Basse", 3, {} };
+        for (std::size_t i = 0; i < tr.chords.size() && i < chordVoicings.size(); ++i)
+            for (const int note : chordVoicings[i])
+                chords.notes.push_back ({ note, beats (tr.chords[i].start), beats (tr.chords[i].end), 0.6f });
+        for (const auto& n : tr.melody)
+            melody.notes.push_back ({ n.note, beats (n.start), beats (n.end), 0.8f });
+        for (const auto& n : tr.bass)
+            bass.notes.push_back ({ n.note, beats (n.start), beats (n.end), 0.75f });
+        song.tracks = { std::move (chords), std::move (melody), std::move (bass) };
 
-        auto addTrack = [&] (const juce::String& name, int channel, auto&& fill)
-        {
-            juce::MidiMessageSequence seq;
-            seq.addEvent (juce::MidiMessage::textMetaEvent (3, name), 0.0);
-            fill ([&] (int note, double start, double end, float velocity)
-            {
-                const auto n = toMidi (note);
-                seq.addEvent (juce::MidiMessage::noteOn (channel, n, velocity), ticks (start));
-                seq.addEvent (juce::MidiMessage::noteOff (channel, n), juce::jmax (ticks (start) + 1.0, ticks (end) - 1.0));
-            });
-            seq.updateMatchedPairs();
-            midi.addTrack (seq);
-        };
-
-        addTrack ("Accords", 1, [&] (auto&& add)
-        {
-            for (std::size_t i = 0; i < tr.chords.size() && i < chordVoicings.size(); ++i)
-                for (const int note : chordVoicings[i])
-                    add (note, tr.chords[i].start, tr.chords[i].end, 0.6f);
-        });
-        addTrack ("Melodie", 2, [&] (auto&& add)
-        {
-            for (const auto& n : tr.melody)
-                add (n.note, n.start, n.end, 0.8f);
-        });
-        addTrack ("Basse", 3, [&] (auto&& add)
-        {
-            for (const auto& n : tr.bass)
-                add (n.note, n.start, n.end, 0.75f);
-        });
-
-        file.deleteFile();
-        juce::FileOutputStream out (file);
-        if (out.openedOk() && midi.writeTo (out))
+        bool approximated = false;
+        if (midiexport::write (midiexport::build (song, &approximated), file))
             statusLabel.setText (juce::String::fromUTF8 ("Exporté : ") + file.getFileName()
-                                     + (tr.divisions != 12 ? juce::String::fromUTF8 (" (notes arrondies en 12-TET)") : juce::String()),
+                                     + (approximated ? juce::String::fromUTF8 (" (notes arrondies en 12-TET)") : juce::String()),
                                  juce::dontSendNotification);
         else
             statusLabel.setText (juce::String::fromUTF8 ("Impossible d'écrire ") + file.getFullPathName(), juce::dontSendNotification);
