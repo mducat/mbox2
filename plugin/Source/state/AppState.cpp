@@ -32,6 +32,7 @@ namespace
         const juce::Identifier symbol { "symbol" };
         const juce::Identifier beats { "beats" }; // before time signatures: duration in quarter notes
         const juce::Identifier ticks { "ticks" };
+        const juce::Identifier omitted { "omitted" }; // chord tones left out, steps above the root
         const juce::Identifier meter { "meter" };
         const juce::Identifier tickUnit { "ticksPerQuarter" }; // of the written notes (absent: 2, eighth notes)
         const juce::Identifier manualNotes { "manualNotes" };
@@ -171,6 +172,8 @@ void AppState::setTuning (theory::Tuning newTuning)
         for (auto& note : p.notes)
             note = tuning.convertNote (note, old);
         sortUnique (p.notes);
+        for (auto& step : p.omitted)
+            step = theory::edo::convert (step, old.divisions(), n);
     }
 
     for (auto& m : melody)
@@ -786,6 +789,8 @@ juce::ValueTree AppState::toValueTree() const
         ct.setProperty (ids::degree, juce::String (c.degree), nullptr);
         ct.setProperty (ids::symbol, juce::String (c.symbol), nullptr);
         ct.setProperty (ids::ticks, c.ticks, nullptr);
+        if (! c.omitted.empty())
+            ct.setProperty (ids::omitted, intsToString (c.omitted), nullptr);
         p.appendChild (ct, nullptr);
     }
     root.appendChild (p, nullptr);
@@ -885,7 +890,8 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
                                  ct.getProperty (ids::degree).toString().toStdString(),
                                  ct.getProperty (ids::symbol).toString().toStdString(),
                                  ct.hasProperty (ids::ticks) ? static_cast<int> (ct.getProperty (ids::ticks))
-                                                             : static_cast<int> (ct.getProperty (ids::beats, 4)) * ProgressionChord::kTicksPerQuarter };
+                                                             : static_cast<int> (ct.getProperty (ids::beats, 4)) * ProgressionChord::kTicksPerQuarter,
+                                 intsFromString (ct.getProperty (ids::omitted).toString()) };
             progression.push_back (normalised (std::move (c)));
         }
 

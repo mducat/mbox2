@@ -15,6 +15,42 @@ namespace mbox
 
 namespace
 {
+    // Position of the slash bass of a chord symbol ("C/E", "C(no5)/E"; not the "/9" of "C6/9"), or npos.
+    std::size_t slashBassPosition (const std::string& symbol)
+    {
+        const auto slash = symbol.rfind ('/');
+        if (slash != std::string::npos && slash + 1 < symbol.size() && ! std::isdigit (static_cast<unsigned char> (symbol[slash + 1])))
+            return slash;
+        return std::string::npos;
+    }
+
+    // The symbol with a slash bass that follows the bass of the voicing. A rootless voicing keeps
+    // the plain name: the root is left to the bass (player), as in jazz.
+    std::string withSlashBass (std::string symbol, const ProgressionChord& c, int divisions)
+    {
+        if (const auto slash = slashBassPosition (symbol); slash != std::string::npos)
+            symbol.erase (slash);
+        if (c.notes.empty())
+            return symbol;
+
+        const auto root = c.chord.root();
+        const bool rootless = std::none_of (c.notes.begin(), c.notes.end(), [&] (int note)
+                                            { return theory::PitchClass::fromNote (note, divisions) == root; });
+        const auto bass = theory::PitchClass::fromNote (c.notes.front(), divisions);
+        if (! rootless && bass != root)
+            symbol += "/" + bass.name (symbol.size() > 1 && symbol[1] == 'b'); // flats when the root has one (Eb/Bb)
+        return symbol;
+    }
+
+    const std::string noFifth = "(no5)";
+
+    std::string withoutNoFifth (std::string symbol)
+    {
+        if (const auto at = symbol.find (noFifth); at != std::string::npos)
+            symbol.erase (at, noFifth.size());
+        return symbol;
+    }
+
     // Chord tone sitting in the bass of `notes` (0 = root), or 0 if the bass is not a chord tone.
     int inversionOf (const theory::Chord& chord, const std::vector<int>& notes, int divisions)
     {
@@ -307,6 +343,10 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     rollUp.onClick = [this] { rollSelectedVoicing (1); };
     addAndMakeVisible (rollDown);
     addAndMakeVisible (rollUp);
+    chordTonesButton.setTooltip (juce::String::fromUTF8 ("Notes de l'accord sélectionné : retirer ou remettre les notes optionnelles "
+                                                         "(quinte, fondamentale, 9e / 11e d'un accord de 13e…), avec la raison pour chacune"));
+    chordTonesButton.onClick = [this] { showChordTones(); };
+    addAndMakeVisible (chordTonesButton);
 
     durationLabel.setText (juce::String::fromUTF8 ("Durée"), juce::dontSendNotification);
     durationLabel.setColour (juce::Label::textColourId, colours::textDim);
@@ -1478,6 +1518,7 @@ void CompositionWidget::updateVoicingControls()
     const auto& notes = canRoll ? progression[static_cast<std::size_t> (index)].notes : std::vector<int> {};
     rollDown.setEnabled (canRoll && theory::rollVoicing (notes, -1, n).has_value());
     rollUp.setEnabled (canRoll && theory::rollVoicing (notes, 1, n).has_value());
+    chordTonesButton.setEnabled (canRoll);
 }
 
 void CompositionWidget::cycleVoicing (int delta)
@@ -1502,6 +1543,8 @@ void CompositionWidget::cycleVoicing (int delta)
     const int next = voicings[static_cast<std::size_t> (current)] == chord.notes ? (current + delta + count) % count : current;
 
     chord.notes = voicings[static_cast<std::size_t> (next)];
+    chord.omitted.clear(); // the voicings take every tone of the chord again
+    chord.symbol = withoutNoFifth (chord.symbol);
     state.replaceChord (index, chord);
     playNotes (*this, state, chord.notes, std::nullopt, 0.75f, 0.0, 2.0);
 }
@@ -1523,15 +1566,67 @@ void CompositionWidget::rollSelectedVoicing (int direction)
     chord.notes = *rolled;
 
     // The bass may have changed: a slash bass in the symbol ("C/E", not the "/9" of "C6/9") follows it.
-    auto symbol = chord.symbol.empty() ? chord.chord.symbol() : chord.symbol;
-    if (const auto slash = symbol.rfind ('/');
-        slash != std::string::npos && slash + 1 < symbol.size() && ! std::isdigit (static_cast<unsigned char> (symbol[slash + 1])))
-        symbol.erase (slash);
-    const auto bass = theory::PitchClass::fromNote (chord.notes.front(), n);
-    if (bass != chord.chord.root())
-        symbol += "/" + bass.name (symbol.size() > 1 && symbol[1] == 'b'); // flats when the root has one (Eb/Bb)
-    chord.symbol = symbol;
+    chord.symbol = withSlashBass (chord.symbol.empty() ? chord.chord.symbol() : chord.symbol, chord, n);
 
+    state.replaceChord (index, chord);
+    playNotes (*this, state, chord.notes, std::nullopt, 0.75f, 0.0, 2.0);
+}
+
+void CompositionWidget::showChordTones()
+{
+    auto panel = std::make_unique<composition::ChordTonesPanel> (state);
+    panel->onToneToggled = [this] (int step, bool putBack) { setSelectedChordTone (step, putBack); };
+    // Inside the editor (a plugin window may not host desktop pop-ups well).
+    auto* top = getTopLevelComponent();
+    juce::CallOutBox::launchAsynchronously (std::move (panel), top->getLocalArea (&chordTonesButton, chordTonesButton.getLocalBounds()), top);
+}
+
+void CompositionWidget::setSelectedChordTone (int step, bool putBack)
+{
+    const auto& progression = state.getProgression();
+    const int index = state.getSelectedChordIndex();
+    if (! juce::isPositiveAndBelow (index, static_cast<int> (progression.size())))
+        return;
+
+    auto chord = progression[static_cast<std::size_t> (index)];
+    const int n = state.getDivisions();
+    const auto tones = theory::chordTones (chord.chord, chord.notes, chord.omitted);
+    const auto tone = std::find_if (tones.begin(), tones.end(), [step] (const theory::ChordTone& t) { return t.step == step; });
+    if (tone == tones.end())
+        return;
+
+    auto symbol = chord.symbol.empty() ? chord.chord.symbol() : chord.symbol;
+    if (putBack)
+    {
+        const auto notes = theory::withChordTone (chord.chord, chord.notes, step);
+        if (! notes)
+            return;
+        chord.notes = *notes;
+        std::erase (chord.omitted, step);
+        if (tone->role == theory::ToneRole::Fifth)
+            symbol = withoutNoFifth (symbol);
+    }
+    else
+    {
+        if (! tone->optional)
+            return;
+        const auto notes = theory::withoutChordTone (chord.chord, chord.notes, step);
+        if (! notes)
+            return;
+        chord.notes = *notes;
+        if (std::find (chord.omitted.begin(), chord.omitted.end(), step) == chord.omitted.end())
+            chord.omitted.push_back (step);
+
+        // A triad without its fifth is ambiguous: "C(no5)". A larger chord keeps its name.
+        if (tone->role == theory::ToneRole::Fifth && tones.size() == 3 && symbol.find (noFifth) == std::string::npos)
+        {
+            const auto slash = slashBassPosition (symbol);
+            symbol.insert (slash == std::string::npos ? symbol.size() : slash, noFifth);
+        }
+    }
+
+    // Leaving out (or putting back) the bass note changes the bass: a slash bass follows it.
+    chord.symbol = withSlashBass (symbol, chord, n);
     state.replaceChord (index, chord);
     playNotes (*this, state, chord.notes, std::nullopt, 0.75f, 0.0, 2.0);
 }
@@ -2531,6 +2626,8 @@ void CompositionWidget::resized()
     transport.removeFromLeft (8);
     const int accompanimentX = transport.getX(); // after the chord controls on the right: it takes what they leave
 
+    chordTonesButton.setBounds (transport.removeFromRight (58).reduced (0, 1));
+    transport.removeFromRight (4);
     rollUp.setBounds (transport.removeFromRight (30).reduced (0, 1));
     rollDown.setBounds (transport.removeFromRight (30).reduced (0, 1));
     transport.removeFromRight (6);

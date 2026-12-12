@@ -25,6 +25,7 @@ struct ProgressionChord
     std::string degree;       // roman numeral label in the current key: "V7/V", "ii°7", "i6/4" (may be empty)
     std::string symbol;       // chord symbol: "D7", "Bdim7/Ab"... (chord.symbol() if left empty)
     int ticks = 0;            // duration in ticks (theory::kTicksPerQuarter per quarter note); 0 = one bar of the time signature
+    std::vector<int> omitted; // chord tones the user left out (steps above the root, current tuning), to put them back (theory::chordTones)
 
     static constexpr int kTicksPerQuarter = theory::kTicksPerQuarter;
     static constexpr int kMinTicks = kTicksPerQuarter / 2;  // an eighth note
@@ -36,7 +37,7 @@ struct ProgressionChord
     friend bool operator== (const ProgressionChord& a, const ProgressionChord& b)
     {
         return a.chord == b.chord && a.notes == b.notes && a.degree == b.degree && a.symbol == b.symbol
-            && a.ticks == b.ticks;
+            && a.ticks == b.ticks && a.omitted == b.omitted;
     }
 };
 

@@ -5,6 +5,7 @@
 #include "Widget.h"
 #include "composition/FormPanel.h"
 #include "composition/ChordScalePanel.h"
+#include "composition/ChordTonesPanel.h"
 #include "composition/ChordTextDialog.h"
 #include "composition/MotifVariationsPanel.h"
 #include "composition/NextChordPanel.h"
@@ -157,6 +158,10 @@ private:
     void cycleVoicing (int delta);
     /** Octave roll of the selected chord: > 0 lowest note up an octave, < 0 highest note down (N steps in N-TET). */
     void rollSelectedVoicing (int direction);
+    /** Opens "Notes de l'accord" (optional chord tones of the selected chord) under the "Notes…" button. */
+    void showChordTones();
+    /** Leaves out (putBack false) or puts back the tone `step` above the root of the selected chord. */
+    void setSelectedChordTone (int step, bool putBack);
 
     void writeLines();
     void updateLineControls();
@@ -264,6 +269,7 @@ private:
 
     juce::TextButton previousVoicing { juce::String::fromUTF8 ("\xe2\x80\xb9") }, nextVoicing { juce::String::fromUTF8 ("\xe2\x80\xba") };
     juce::TextButton rollDown { juce::String::fromUTF8 ("8\xe2\x86\x93") }, rollUp { juce::String::fromUTF8 ("8\xe2\x86\x91") };
+    juce::TextButton chordTonesButton { juce::String::fromUTF8 ("Notes\xe2\x80\xa6") };
     bool playing = false;
     double playStartMs = 0.0;
     std::vector<double> playEnds; // end of each scheduled chord, in seconds from the start

@@ -27,6 +27,7 @@ add_library(mbox_theory STATIC
     src/Substitutions.cpp
     src/Spelling.cpp
     src/Voicing.cpp
+    src/ChordTones.cpp
     src/LineWriter.cpp
     src/Accompaniment.cpp
     src/MotifVariations.cpp
