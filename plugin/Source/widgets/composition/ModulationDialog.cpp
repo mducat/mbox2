@@ -100,6 +100,7 @@ int insertModulationPlan (AppState& state, const theory::ModulationPlan& plan, C
     }
 
     const int count = static_cast<int> (chords.size());
+    const AppState::NamedUndoStep step (state, "ins\xc3\xa9rer une modulation");
     if (placement == ChordTextPlacement::replace)
     {
         state.clearProgression();

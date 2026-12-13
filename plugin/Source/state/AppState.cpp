@@ -169,7 +169,9 @@ void AppState::notify (int changes, const char* what)
             }
             auto& step = undoSteps.back();
             step.changes |= changes & ~historyChanged;
-            if (step.what.empty() && what != nullptr)
+            if (step.what.empty() && ! namedStep.empty())
+                step.what = namedStep;
+            else if (step.what.empty() && what != nullptr)
                 step.what = what;
             stepTimer.startTimer (250); // restarted by each change of a burst
         }
@@ -240,10 +242,28 @@ void AppState::closeUndoStep()
     committed = capture();
 }
 
+AppState::NamedUndoStep::NamedUndoStep (AppState& s, std::string what) : state (s)
+{
+    if (state.namedStepDepth++ == 0)
+    {
+        state.closeUndoStep();
+        state.namedStep = std::move (what);
+    }
+}
+
+AppState::NamedUndoStep::~NamedUndoStep()
+{
+    if (--state.namedStepDepth == 0)
+    {
+        state.closeUndoStep();
+        state.namedStep.clear();
+    }
+}
+
 void AppState::stepTimerTick()
 {
-    if (isGestureInProgress && isGestureInProgress())
-        return; // still dragging: wait for the release
+    if (namedStepDepth > 0 || (isGestureInProgress && isGestureInProgress()))
+        return; // still in the action or dragging: wait for its end
     closeUndoStep();
 }
 

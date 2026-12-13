@@ -353,6 +353,27 @@ public:
     /** Forgets every step (a project was loaded). */
     void clearUndoHistory();
 
+    /**
+        Makes every change done while it lives one step of the history, named
+        `what` ("écrire le choral"), e.g. an action that calls several setters:
+
+            const AppState::NamedUndoStep step (state, "ins\xc3\xa9rer une modulation");
+            state.clearProgression();
+            state.appendChords (chords);
+
+        The step before it is closed first, and the step ends with it. Nested
+        scopes join the outermost one.
+    */
+    class NamedUndoStep
+    {
+    public:
+        NamedUndoStep (AppState&, std::string what);
+        ~NamedUndoStep();
+    private:
+        AppState& state;
+        JUCE_DECLARE_NON_COPYABLE (NamedUndoStep)
+    };
+
     /** Optional: true while a gesture is going on (a mouse button held), so that its changes make one step. */
     std::function<bool()> isGestureInProgress;
 
@@ -430,6 +451,8 @@ private:
     std::vector<UndoStep> undoSteps, redoSteps; // most recent last
     std::optional<Document> committed;          // the piece when the last step closed
     bool stepOpen = false, restoring = false;
+    std::string namedStep; // name of the step of the NamedUndoStep alive (empty if none)
+    int namedStepDepth = 0;
     juce::TimedCallback stepTimer { [this] { stepTimerTick(); } };
 
     juce::ListenerList<Listener> listeners;

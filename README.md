@@ -79,7 +79,13 @@ mélodie écrites ou générées, mélodie de l'harmonisation, courbe de tension
 accompagnement, forme et rythmes. Un **clic droit** sur une flèche liste les
 étapes (« insérer un accord », « changer de tonalité »...) pour revenir
 plusieurs pas en arrière d'un coup. Un glisser (une note, un accord, un
-curseur) compte pour une seule étape. L'accord sélectionné, les notes jouées
+curseur) compte pour une seule étape, tout comme une action qui change
+plusieurs choses à la fois : « écrire la mélodie générée » (onglet Mélodie),
+« écrire le choral » (onglet Choral), « insérer une modulation » (Moduler…),
+« changer de tempérament » (onglet Tempéraments) s'annulent d'un seul Ctrl+Z
+(`AppState::NamedUndoStep`). Les exercices des onglets Contrepoint et
+Oreille, et les réglages de la sortie MIDI, ne font pas partie du morceau ni
+de l'historique. L'accord sélectionné, les notes jouées
 et la notation (C D E / Do Ré Mi) ne font pas partie de l'historique, qui
 repart de zéro au chargement d'un projet (`AppState::undo`, `AppState::redo`).
 

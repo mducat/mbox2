@@ -460,6 +460,7 @@ void FourPartPanel::write (int index)
     }
     const int last = static_cast<int> (chords.size()) - 1; // not in the call: the vector is moved from
     const int selected = state.getSelectedChordIndex();
+    const AppState::NamedUndoStep step (state, "\xc3\xa9" "crire le choral");
     state.replaceChords (0, last, std::move (chords));
     state.setSelectedChordIndex (selected);
     if (onWritten)
@@ -478,6 +479,7 @@ void FourPartPanel::restore()
     writtenNotes.clear();
     const int last = static_cast<int> (chords.size()) - 1;
     const int selected = state.getSelectedChordIndex();
+    const AppState::NamedUndoStep step (state, "remettre les voicings d'avant le choral");
     state.replaceChords (0, last, std::move (chords));
     state.setSelectedChordIndex (selected);
 }

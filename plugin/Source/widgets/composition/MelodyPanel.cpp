@@ -283,6 +283,7 @@ void MelodyPanel::write (int index)
     std::sort (notes.begin(), notes.end(), [] (const WrittenNote& a, const WrittenNote& b)
                { return a.chordIndex != b.chordIndex ? a.chordIndex < b.chordIndex : a.start < b.start; });
 
+    const AppState::NamedUndoStep step (state, "\xc3\xa9" "crire la m\xc3\xa9lodie g\xc3\xa9n\xc3\xa9r\xc3\xa9" "e");
     state.setWrittenLine (WrittenVoice::melody, std::move (notes));
     auto settings = state.getCounterLine();
     settings.enabled = settings.written = true;
