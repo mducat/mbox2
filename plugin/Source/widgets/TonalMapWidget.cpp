@@ -1,4 +1,5 @@
 #include "TonalMapWidget.h"
+#include "composition/ModulationDialog.h"
 
 namespace mbox
 {
@@ -31,6 +32,14 @@ TonalMapWidget::TonalMapWidget (AppState& s) : Widget (s), strip (s)
 
     map.onKeyRequested = [this] (const theory::Key& k) { requestKey (k); };
 
+    map.onModulationPlanRequested = [this] (std::optional<theory::Key> target)
+    {
+        if (modulationWindow != nullptr)
+            delete modulationWindow.getComponent();
+        modulationWindow = composition::ModulationDialog::launch (
+            *this, std::make_unique<composition::ModulationDialog> (state, target, composition::ChordTextPlacement::append, 1));
+    };
+
     strip.onZoneClicked = [this] (int zone)
     {
         if (zone >= 0 && zone < static_cast<int> (zoneKeys.size()))
@@ -51,6 +60,12 @@ TonalMapWidget::TonalMapWidget (AppState& s) : Widget (s), strip (s)
     addAndMakeVisible (soundBox); // over the right end of the map's toolbar
 
     syncKey();
+}
+
+TonalMapWidget::~TonalMapWidget()
+{
+    if (modulationWindow != nullptr)
+        delete modulationWindow.getComponent();
 }
 
 void TonalMapWidget::requestKey (const theory::Key& k)

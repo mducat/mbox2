@@ -21,6 +21,8 @@ namespace mbox
     - Progressions picked on the map ("Enchaînement") can be played or
       appended to the progression in one click; so can a modulation to a
       related key, and "Recentrer" switches the app to the new key.
+      "Plan détaillé, autre tonalité…" opens the modulation planner of the
+      composition (composition::ModulationDialog): every way to reach any key.
     - The progression is analysed into keys (theory::analyseKeys): when it
       modulates, the strip shows the key regions, the pivot chords, and each
       chord's numeral in its own key; clicking a region recentres on its key.
@@ -29,6 +31,7 @@ class TonalMapWidget final : public Widget
 {
 public:
     explicit TonalMapWidget (AppState&);
+    ~TonalMapWidget() override;
 
     void resized() override;
     void paint (juce::Graphics&) override;
@@ -47,6 +50,8 @@ private:
 
     /** Map chord matching a progression chord (same chord and numeral in the current key), if any. */
     std::optional<theory::RomanChord> findInKey (const ProgressionChord&) const;
+
+    juce::Component::SafePointer<juce::DialogWindow> modulationWindow; // "Plan détaillé…" (composition::ModulationDialog)
 
     TonalMapComponent map;
     ProgressionStrip strip;

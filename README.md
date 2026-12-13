@@ -26,6 +26,7 @@ mbox2/
 │   │   ├── MelodyGenerator.h # mélodie générée sur la grille : contour, densité, sauts, courbe de tension
 │   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
 │   │   ├── FourPartWriting.h # harmonisation à quatre voix (SATB) : redoublements, tessitures, conduite des voix sans fautes
+│   │   ├── Modulation.h  # tonalités voisines, accords pivots, plans de modulation (pivot, emprunt, enharmonie, chromatisme...)
 │   │   ├── Tension.h     # tension des accords (rugosité + fonction), courbe de tension, suggestions qui la suivent
 │   │   ├── Schenker.h    # analyse schenkérienne simplifiée (Urlinie, Bassbrechung, niveaux de réduction)
 │   │   ├── Form.h        # forme : sections (A, B, pont...), reprises, phrases et cadences par section
@@ -133,6 +134,46 @@ Chaque carte montre l'accord, son degré et la raison (survol) ; un clic fait
 entendre l'accord courant puis la suggestion, « + » ou un double-clic
 l'insère avec une conduite des voix proche du précédent et la sélectionne,
 pour enchaîner les suggestions.
+
+### Planifier une modulation (onglet « Composition », bouton « Moduler… »)
+
+La fenêtre « Planifier une modulation » trace le chemin d'une tonalité à une
+autre et l'écrit dans la composition (`mbox::theory::modulationPlans`,
+`core/include/mbox/theory/Modulation.h`). Elle s'ouvre aussi depuis la carte
+tonale (« Moduler vers… » → « Plan détaillé, autre tonalité… »).
+
+- **De** : la tonalité qu'on entend à l'endroit de l'insertion (analyse des
+  tonalités de la progression jusque-là), **vers** : n'importe laquelle des
+  24 tonalités, les voisines en tête.
+- Les plans proposés, du plus doux au plus radical (deux par technique au
+  plus), partent tous de la tonique et finissent par V7 - I dans la nouvelle
+  tonalité :
+  - **accord pivot** : un accord diatonique dans les deux tonalités (la mineur
+    = vi de do = ii de sol) ;
+  - **pivot chromatique** : un accord commun emprunté, appliqué ou napolitain
+    d'un côté (fa mineur, iv emprunté de do = ii de mi♭) ;
+  - **enharmonie** : les mêmes notes réécrites, septième diminuée (vii°7 d'une
+    tonalité = vii°7 d'une autre) ou sixte allemande = septième de dominante
+    (la♭7, Ger+6 de do = V7 de ré♭) ;
+  - **glissement chromatique** : pas d'accord commun, une voix monte ou
+    descend d'un demi-ton chromatique vers un accord de la nouvelle tonalité ;
+  - **médiante chromatique** : les toniques à distance de tierce, reliées par
+    leur note commune ;
+  - **chaîne de dominantes** le long du cercle des quintes ;
+  - **par une tonalité voisine** (deux pivots) quand il n'y a pas d'accord
+    commun simple, et la **modulation directe** (de phrase) en dernier recours.
+- Chaque plan est montré accord par accord sous les tonalités auxquelles il
+  appartient (le pivot sous les deux, avec ses deux degrés), avec une
+  explication. Un clic sur un accord le joue, « Écouter » joue tout le plan,
+  « Insérer » l'écrit à la fin, après l'accord sélectionné ou à la place de la
+  progression, un ou deux accords par mesure (la tonique de départ est sautée
+  si l'accord précédent l'est déjà).
+- **N-TET** : les accords sont voicés avec une conduite des voix douce et
+  chaque note est placée selon son nom sur la chaîne de quintes du tempérament
+  (sol♯ et la♭ sont deux notes en 19 ou 31-TET). L'enharmonie n'existe qu'en
+  12-TET : en 31-TET la sixte allemande (fa♯) et la septième de dominante
+  (sol♭) diffèrent d'un diésis, donc l'accord pivot est écrit deux fois et la
+  voix glisse d'un pas, ce que la fenêtre explique.
 
 ### Forme : sections, reprises et phrases (onglet « Composition », case « Forme »)
 
