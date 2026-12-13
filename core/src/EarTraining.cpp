@@ -31,7 +31,7 @@ namespace
 
     std::string stepsText (int steps)
     {
-        return std::to_string (steps) + (steps > 1 ? " pas" : " pas");
+        return std::to_string (steps) + " pas";
     }
 
     void addUnique (std::vector<int>& list, int value)
