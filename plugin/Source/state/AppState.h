@@ -123,6 +123,7 @@ public:
         rhythmChanged      = 1 << 12, // rhythm section of the "Rythmes" tab
         exploredChanged    = 1 << 13, // scale opened in the scale explorer from a chord (chord-scale)
         historyChanged     = 1 << 14, // what undo / redo would do (see canUndo)
+        patternsChanged    = 1 << 15, // library of melodic blocks (MelodyPatternWidget)
         allChanged         = 0xffff
     };
 
@@ -285,6 +286,18 @@ public:
     const rhythm::Section& getRhythm() const noexcept { return rhythmSection; }
     void setRhythm (rhythm::Section section);
 
+    // -- Melodic blocks ----------------------------------------------------------
+
+    /**
+        Library of reusable blocks of notes (theory::MelodyPattern), made in the
+        "Blocs mélodiques" tab and pasted on the melody or the bass. Their notes
+        follow the tuning; saved with the project and part of the history.
+    */
+    const std::vector<theory::MelodyPattern>& getPatterns() const noexcept { return patterns; }
+
+    /** Replaces the library; `what` names the step for the history ("créer un bloc"). */
+    void setPatterns (std::vector<theory::MelodyPattern> newPatterns, const char* what = nullptr);
+
     // -- Note naming -----------------------------------------------------------
 
     /** English (C D E...) or solfege (Do Re Mi...) names, used by every widget (process-wide, see theory::NoteNaming). */
@@ -379,7 +392,8 @@ public:
 
     /** Changes that are recorded in the history. */
     static constexpr int undoableChanges = tuningChanged | keyChanged | progressionChanged | linesChanged | melodyChanged
-                                         | tensionChanged | meterChanged | accompanimentChanged | formChanged | rhythmChanged;
+                                         | tensionChanged | meterChanged | accompanimentChanged | formChanged | rhythmChanged
+                                         | patternsChanged;
 
     static constexpr std::size_t maxUndoSteps = 200;
 
@@ -406,6 +420,7 @@ private:
         std::vector<theory::FormSection> sections;
         int phraseBars;
         rhythm::Section rhythmSection;
+        std::vector<theory::MelodyPattern> patterns;
         theory::NoteNaming naming; // the stored chord symbols are written in it
     };
 
@@ -447,6 +462,7 @@ private:
     std::vector<theory::FormSection> sections;
     int phraseBars = 4;
     rhythm::Section rhythmSection = rhythm::defaultSection();
+    std::vector<theory::MelodyPattern> patterns;
 
     std::vector<UndoStep> undoSteps, redoSteps; // most recent last
     std::optional<Document> committed;          // the piece when the last step closed

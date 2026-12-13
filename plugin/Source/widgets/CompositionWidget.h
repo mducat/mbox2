@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../state/CompositionLines.h"
 #include "SoundSupport.h"
 #include <mbox/analysis/MidiImport.h>
 #include "Toolbar.h"
@@ -194,11 +195,7 @@ private:
     void nextLineVariant (bool counter);
 
     // Lines written by hand (`bass` false: the melody).
-    struct ShownLineNote
-    {
-        WrittenNote note;
-        bool chordTone = true;
-    };
+    using ShownLineNote = mbox::ShownLineNote;
     std::vector<ShownLineNote>& shownLine (bool bass) { return bass ? bassLine : counterLine; }
     std::vector<WrittenNote> lineForEditing (bool bass) const;
     void commitLine (bool bass, std::vector<WrittenNote> notes, std::optional<WrittenNote> select = std::nullopt);

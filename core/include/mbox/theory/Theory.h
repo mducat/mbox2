@@ -25,6 +25,7 @@
 #include "mbox/theory/LineWriter.h"
 #include "mbox/theory/Accompaniment.h"
 #include "mbox/theory/MotifVariations.h"
+#include "mbox/theory/MelodyPattern.h"
 #include "mbox/theory/VoiceLeadingCheck.h"
 #include "mbox/theory/FourPartWriting.h"
 #include "mbox/theory/SpeciesCounterpoint.h"

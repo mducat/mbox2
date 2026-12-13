@@ -33,6 +33,7 @@ add_library(mbox_theory STATIC
     src/MelodyGenerator.cpp
     src/Accompaniment.cpp
     src/MotifVariations.cpp
+    src/MelodyPattern.cpp
     src/VoiceLeadingCheck.cpp
     src/FourPartWriting.cpp
     src/SpeciesCounterpoint.cpp

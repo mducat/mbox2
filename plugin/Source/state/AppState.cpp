@@ -55,6 +55,11 @@ namespace
         const juce::Identifier first { "first" };
         const juce::Identifier repeats { "repeats" };
         const juce::Identifier phraseBars { "phraseBars" };
+        const juce::Identifier patterns { "Patterns" };
+        const juce::Identifier pattern { "Pattern" };
+        const juce::Identifier length { "length" };
+        const juce::Identifier chordRoot { "chordRoot" };
+        const juce::Identifier bass { "bass" };
     } // namespace ids
 
     juce::ValueTree lineToTree (const juce::Identifier& type, const GeneratedLineSettings& l, const std::vector<WrittenNote>& notes)
@@ -191,7 +196,7 @@ AppState::Document AppState::capture() const
 {
     return { tuning, key, timeSignature, progression, selectedIndex, bassLine, counterLine, writtenMelody, writtenBass,
              melody, tensionCurve, tensionSensoryWeight, accompaniment, sections, phraseBars, rhythmSection,
-             theory::noteNaming() };
+             patterns, theory::noteNaming() };
 }
 
 void AppState::apply (const Document& d)
@@ -213,6 +218,7 @@ void AppState::apply (const Document& d)
     sections = d.sections;
     phraseBars = d.phraseBars;
     rhythmSection = d.rhythmSection;
+    patterns = d.patterns;
 
     // The note naming is not undone: the symbols follow the current one.
     if (const auto naming = theory::noteNaming(); naming != d.naming)
@@ -333,7 +339,8 @@ std::string AppState::describe (const UndoStep& step)
         { keyChanged, "changer de tonalit\xc3\xa9" }, { progressionChanged, "modifier les accords" },
         { formChanged, "modifier la forme" }, { linesChanged, "modifier la basse ou la m\xc3\xa9lodie" },
         { melodyChanged, "modifier la m\xc3\xa9lodie \xc3\xa0 harmoniser" }, { tensionChanged, "modifier la courbe de tension" },
-        { accompanimentChanged, "changer d'accompagnement" }, { rhythmChanged, "modifier les rythmes" } };
+        { accompanimentChanged, "changer d'accompagnement" }, { rhythmChanged, "modifier les rythmes" },
+        { patternsChanged, "modifier les blocs" } };
     for (const auto& n : names)
         if ((step.changes & n.change) != 0)
             return n.text;
@@ -396,6 +403,14 @@ void AppState::setTuning (theory::Tuning newTuning)
     for (auto& v : rhythmSection.voices)
         v.sound.note = tuning.convertNote (v.sound.note, old);
 
+    for (auto& p : patterns)
+    {
+        for (auto& note : p.notes)
+            note.note = tuning.convertNote (note.note, old);
+        if (p.chordRoot)
+            p.chordRoot = p.chordRoot->convertedTo (n);
+    }
+
     for (auto& note : heldNotes)
         note = tuning.convertNote (note, old);
     sortUnique (heldNotes);
@@ -422,6 +437,21 @@ void AppState::setRhythm (rhythm::Section section)
         return;
     rhythmSection = std::move (section);
     notify (rhythmChanged, "modifier les rythmes");
+}
+
+// ---------------------------------------------------------------------------
+void AppState::setPatterns (std::vector<theory::MelodyPattern> newPatterns, const char* what)
+{
+    for (auto& p : newPatterns)
+    {
+        std::erase_if (p.notes, [] (const theory::MotifNote& m) { return m.length <= 0 || m.start < 0; });
+        std::stable_sort (p.notes.begin(), p.notes.end(), [] (const auto& a, const auto& b) { return a.start < b.start; });
+        p.length = juce::jmax (1, p.length, p.span());
+    }
+    if (newPatterns == patterns)
+        return;
+    patterns = std::move (newPatterns);
+    notify (patternsChanged, what != nullptr ? what : "modifier les blocs");
 }
 
 // ---------------------------------------------------------------------------
@@ -1036,6 +1066,23 @@ juce::ValueTree AppState::toValueTree() const
     root.appendChild (form, nullptr);
     root.appendChild (rhythmToTree (rhythmSection), nullptr);
 
+    juce::ValueTree library (ids::patterns);
+    for (const auto& pattern : patterns)
+    {
+        juce::ValueTree pt (ids::pattern);
+        pt.setProperty (ids::name, juce::String::fromUTF8 (pattern.name.c_str()), nullptr);
+        juce::StringArray tokens; // note:start:length
+        for (const auto& note : pattern.notes)
+            tokens.add (juce::String (note.note) + ":" + juce::String (note.start) + ":" + juce::String (note.length));
+        pt.setProperty (ids::notes, tokens.joinIntoString (" "), nullptr);
+        pt.setProperty (ids::length, pattern.length, nullptr);
+        if (pattern.chordRoot)
+            pt.setProperty (ids::chordRoot, pattern.chordRoot->value(), nullptr);
+        pt.setProperty (ids::bass, pattern.bass, nullptr);
+        library.appendChild (pt, nullptr);
+    }
+    root.appendChild (library, nullptr);
+
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
     return root;
@@ -1149,6 +1196,27 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
         sections = theory::normaliseSections (std::move (restored), static_cast<int> (progression.size()));
     }
     rhythmSection = withSignature (rhythmFromTree (tree.getChildWithName ("Rhythm")));
+
+    patterns.clear();
+    for (const auto& pt : tree.getChildWithName (ids::patterns))
+    {
+        if (! pt.hasType (ids::pattern))
+            continue;
+        theory::MelodyPattern pattern;
+        pattern.name = pt.getProperty (ids::name).toString().toStdString();
+        for (const auto& token : juce::StringArray::fromTokens (pt.getProperty (ids::notes).toString(), " ", ""))
+        {
+            const auto parts = juce::StringArray::fromTokens (token, ":", "");
+            if (parts.size() == 3 && parts[2].getIntValue() > 0)
+                pattern.notes.push_back ({ parts[0].getIntValue(), juce::jmax (0, parts[1].getIntValue()), parts[2].getIntValue() });
+        }
+        std::stable_sort (pattern.notes.begin(), pattern.notes.end(), [] (const auto& a, const auto& b) { return a.start < b.start; });
+        pattern.length = juce::jmax (1, static_cast<int> (pt.getProperty (ids::length, 0)), pattern.span());
+        if (pt.hasProperty (ids::chordRoot))
+            pattern.chordRoot = theory::PitchClass (static_cast<int> (pt.getProperty (ids::chordRoot)), n);
+        pattern.bass = pt.getProperty (ids::bass, false);
+        patterns.push_back (std::move (pattern));
+    }
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
     sortUnique (manualNotes);

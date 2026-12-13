@@ -735,62 +735,9 @@ void CompositionWidget::nextLineVariant (bool counter)
 
 void CompositionWidget::writeLines()
 {
-    bassLine.clear();
-    counterLine.clear();
-
-    const auto& bassSettings = state.getBassLine();
-    const auto& counterSettings = state.getCounterLine();
-    if (! bassSettings.enabled && ! counterSettings.enabled)
-        return;
-
-    const auto& progression = state.getProgression();
-    const int n = state.getDivisions();
-
-    // The line writer counts in whole "beats": the beat of the time signature (a dotted quarter in 6/8),
-    // or a shorter common unit when a chord does not last a whole number of beats.
-    int tpb = state.getTimeSignature().beatTicks();
-    for (const auto& pc : progression)
-        tpb = std::gcd (tpb, pc.ticks);
-    tpb = juce::jmax (1, tpb);
-    std::vector<theory::LineChord> chords;
-    for (const auto& pc : progression)
-        chords.push_back ({ pc.chord, pc.notes, juce::jmax (1, pc.ticks / tpb) });
-    const auto written = [&] (bool bass)
-    {
-        std::vector<ShownLineNote> shown;
-        for (const auto& w : state.getWrittenLine (voiceOf (bass)))
-            shown.push_back ({ w, progression[static_cast<std::size_t> (w.chordIndex)].chord.pitchClasses().contains (theory::PitchClass::fromNote (w.note, n)) });
-        return shown;
-    };
-    // A line on the beat grid of the line writer, to write another line against it.
-    const auto onBeats = [tpb] (const std::vector<ShownLineNote>& line)
-    {
-        std::vector<theory::LineNote> notes;
-        for (const auto& s : line)
-        {
-            const int beat = s.note.start / tpb;
-            notes.push_back ({ s.note.note, s.note.chordIndex, beat, juce::jmax (1, (s.note.end() + tpb - 1) / tpb - beat), s.chordTone });
-        }
-        return notes;
-    };
-    const auto generated = [&] (theory::LineRole role, const GeneratedLineSettings& settings, const std::vector<ShownLineNote>& against)
-    {
-        std::vector<ShownLineNote> shown;
-        for (const auto& l : theory::writeLine (chords, state.getKey(), { role, settings.rhythm, settings.variant }, onBeats (against)))
-            shown.push_back ({ { l.note, l.chordIndex, l.beat * tpb, l.beats * tpb }, l.chordTone });
-        return shown;
-    };
-
-    // Lines written by hand first, then the generated ones against them; the bass
-    // before the counter-melody, which is written against it.
-    if (bassSettings.enabled && bassSettings.written)
-        bassLine = written (true);
-    if (counterSettings.enabled && counterSettings.written)
-        counterLine = written (false);
-    if (bassSettings.enabled && ! bassSettings.written)
-        bassLine = generated (theory::LineRole::bass, bassSettings, counterLine);
-    if (counterSettings.enabled && ! counterSettings.written)
-        counterLine = generated (theory::LineRole::counterMelody, counterSettings, bassLine);
+    auto lines = computeShownLines (state);
+    bassLine = std::move (lines.bass);
+    counterLine = std::move (lines.melody);
 }
 
 // ---------------------------------------------------------------------------

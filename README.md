@@ -72,12 +72,12 @@ mbox2/
 
 ### Navigation : groupes et onglets
 
-Les 17 onglets sont rangés en cinq groupes, choisis sur la première ligne
+Les 18 onglets sont rangés en cinq groupes, choisis sur la première ligne
 sous l'en-tête ; la seconde ligne montre les onglets du groupe :
 
 | Groupe | Onglets |
 |---|---|
-| **Composer** | Composition, Harmonisation, Contrepoint, Rythmes |
+| **Composer** | Composition, Blocs mélodiques, Harmonisation, Contrepoint, Rythmes |
 | **Harmonie** | Carte tonale, Cercle des quintes, Tonnetz, Espace des accords 3D |
 | **Gammes et tempéraments** | Modes et gammes, Tempéraments, Spectre harmonique |
 | **Analyser** | Statistiques, Ensembles (Forte), Matrice sérielle, Analyse audio |
@@ -100,7 +100,7 @@ Cmd sur macOS) annulent et rétablissent toute modification du morceau, quel
 que soit l'onglet qui l'a faite : tempérament, tonalité, mesure, accords
 (ajout, suppression, déplacement, voicing, réharmonisation...), basse et
 mélodie écrites ou générées, mélodie de l'harmonisation, courbe de tension,
-accompagnement, forme et rythmes. Un **clic droit** sur une flèche liste les
+accompagnement, forme, rythmes et blocs mélodiques. Un **clic droit** sur une flèche liste les
 étapes (« insérer un accord », « changer de tonalité »...) pour revenir
 plusieurs pas en arrière d'un coup. Un glisser (une note, un accord, un
 curseur) compte pour une seule étape, tout comme une action qui change
@@ -376,6 +376,41 @@ la mélodie) ; « Avant » et « Après » jouent une seule version ; « + » ou
 double-clic remplace les accords dans la progression, avec une conduite des
 voix proche : les notes écrites à la main restent à leur place dans le temps
 et passent à l'accord qui sonne sous elles.
+
+### Blocs mélodiques (onglet « Blocs mélodiques »)
+
+Un rouleau de piano, comme celui de l'onglet Harmonisation, pour écrire la
+**mélodie** ou la **basse** de la composition sur ses accords (la ligne de la
+portée écrite à la main ; une ligne générée devient écrite dès qu'on la
+retouche), avec l'autre ligne en gris. On y construit une **bibliothèque de
+blocs** réutilisables (`mbox::theory::MelodyPattern`,
+`core/include/mbox/theory/MelodyPattern.h`) :
+
+- **écrire** : clic dans la grille pour une note (la ligne reste monophonique),
+  glisser une note pour la déplacer avec la sélection, glisser son bord droit
+  pour sa durée, clic sur une note pour l'effacer ; glisser dans le vide
+  sélectionne (Maj+clic ajoute), Suppr efface la sélection, ↑ ↓ la montent ou
+  la descendent d'un degré (Maj : un pas du tempérament, Ctrl : une octave) ;
+- **créer un bloc** avec les notes sélectionnées (ou clic droit) : il retient
+  l'accord sur lequel il a été pris ; « Nouveau » fait un bloc vide d'une
+  mesure, pensé sur la tonique, à écrire dans le petit rouleau de la
+  bibliothèque (nom, longueur en temps, écoute, dupliquer, supprimer) ;
+- **coller** : un clic sur un bloc l'arme, ses notes suivent la souris au-dessus
+  du rouleau (le moment et la hauteur de départ) et chaque clic le colle ;
+  Échap ou clic droit arrête. Un double-clic ou « Coller à la fin » le pose
+  après la dernière note. Le bloc remplace ce qu'il recouvre, sur toute sa
+  longueur ; ce qui dépasse la fin de la progression est signalé ;
+- **transposition** au collage : *suit l'accord* (le bloc garde son rôle :
+  un arpège de do collé sur fa devient un arpège de fa, par degrés de la
+  gamme, à l'octave la plus proche de la souris ; une fondamentale hors de la
+  gamme, comme la♭, prend l'intervalle exact), *dans la gamme*
+  (transposition tonale), *intervalles exacts* (réelle) ou *hauteurs
+  exactes* ; « Ajuster aux accords » amène sur la note de l'accord la plus
+  proche les notes du bloc qui tombent sur un temps hors de l'accord.
+
+Chaque écriture, chaque collage et chaque changement de la bibliothèque est
+une étape d'annuler / rétablir. Les blocs sont sauvegardés avec le projet et
+suivent le tempérament (19-TET, 31-TET... : tout est compté en pas).
 
 ### Rythmes (onglet « Rythmes »)
 
