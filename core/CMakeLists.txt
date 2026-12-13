@@ -36,6 +36,7 @@ add_library(mbox_theory STATIC
     src/PieceStatistics.cpp
     src/ToneRow.cpp
     src/SetTheory.cpp
+    src/EarTraining.cpp
     src/ChordScale.cpp
     src/instrument/Keyboard.cpp
     src/instrument/Fretboard.cpp

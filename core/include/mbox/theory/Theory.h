@@ -30,3 +30,4 @@
 #include "mbox/theory/ChordScale.h"
 #include "mbox/theory/NeoRiemannian.h"
 #include "mbox/theory/SetTheory.h"
+#include "mbox/theory/EarTraining.h"

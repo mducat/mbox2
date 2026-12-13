@@ -3,6 +3,7 @@
 #include "AudioAnalysisWidget.h"
 #include "CircleOfFifthsWidget.h"
 #include "CompositionWidget.h"
+#include "EarTrainingWidget.h"
 #include "HarmonicSpectrumWidget.h"
 #include "HarmonizationWidget.h"
 #include "InstrumentWidget.h"
@@ -44,6 +45,7 @@ const std::vector<WidgetInfo>& allWidgets()
         make<TriadSpaceWidget>     ("triad-space",      "Espace des accords 3D"),
         make<ToneRowWidget>        ("tone-row",         "Matrice sérielle"),
         make<SetTheoryWidget>      ("set-theory",       "Ensembles (Forte)"),
+        make<EarTrainingWidget>    ("ear-training",     "Oreille"),
         make<HarmonicSpectrumWidget> ("harmonic-spectrum", "Spectre harmonique"),
         make<AudioAnalysisWidget>  ("audio-analysis",   "Analyse audio"),
     };
