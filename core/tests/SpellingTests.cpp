@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "mbox/theory/Spelling.h"
+#include "mbox/theory/Harmony.h"
 
 using namespace mbox::theory;
 
@@ -106,4 +107,16 @@ TEST_CASE ("Augmented sixth chords spell the augmented sixth")
     const auto C = SpelledKey::fromPitchClass (PitchClass (0), false);
     CHECK (names (spellChord (Chord (PitchClass (8), german), C)) == "Ab C Eb F#");
     CHECK (names (spellChord (Chord (PitchClass (8), french), C)) == "Ab C D F#");
+}
+
+TEST_CASE ("spellChord spells the augmented sixths of the tonal map with their sixth")
+{
+    // Ger+6 of C major (Ab C Eb F#), not Ab7 (Ab C Eb Gb).
+    const auto tones = spellChord (Chord (PitchClass (8), chords::germanSixth), SpelledPitchClass { Letter::A, -1 });
+    REQUIRE (tones.size() == 4);
+    CHECK (tones[3].name() == "F#");
+    const auto french = spellChord (Chord (PitchClass (8), chords::frenchSixth), SpelledPitchClass { Letter::A, -1 });
+    REQUIRE (french.size() == 4);
+    CHECK (french[2].name() == "D");
+    CHECK (french[3].name() == "F#");
 }

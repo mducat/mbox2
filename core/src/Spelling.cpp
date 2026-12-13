@@ -165,7 +165,7 @@ int genericInterval (const ChordQuality& quality, int intervalIndex) noexcept
 
     // Augmented sixth chords (It+6, Fr+6, Ger+6, rooted on b6): 10 semitones is an
     // augmented sixth (Ab-F#), and the French tritone an augmented fourth (Ab-D).
-    if (quality.symbol.find ("+6") != std::string_view::npos)
+    if (quality.symbol.find ("+6") != std::string_view::npos || quality.name.find ("augmented sixth") != std::string_view::npos)
     {
         if (mod12 (semis) == 10) generic = 5;
         if (mod12 (semis) == 6)  generic = 3;

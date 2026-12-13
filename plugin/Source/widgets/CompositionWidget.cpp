@@ -155,6 +155,8 @@ CompositionWidget::~CompositionWidget()
     // The window's callbacks point to this widget.
     if (chordTextWindow != nullptr)
         delete chordTextWindow.getComponent();
+    if (modulationWindow != nullptr)
+        delete modulationWindow.getComponent();
 }
 
 CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
@@ -312,6 +314,11 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     typeChordsButton.setTooltip (juce::String::fromUTF8 ("Saisir une progression en texte (Ebm7 Em7 GbM7 Bb7sus4) et l'insérer dans la composition"));
     typeChordsButton.onClick = [this] { showChordTextDialog(); };
     addAndMakeVisible (typeChordsButton);
+
+    modulateButton.setTooltip (juce::String::fromUTF8 ("Planifier une modulation vers une autre tonalité (accord pivot, enharmonie, "
+                                                       "chromatisme...) et l'insérer dans la composition"));
+    modulateButton.onClick = [this] { showModulationDialog(); };
+    addAndMakeVisible (modulateButton);
 
     for (std::size_t i = 0; i < std::size (theory::kAccompanimentStyles); ++i)
         accompanimentBox.addItem (juce::String::fromUTF8 (std::string (theory::accompanimentName (theory::kAccompanimentStyles[i])).c_str()),
@@ -1883,6 +1890,26 @@ void CompositionWidget::showChordTextDialog()
     chordTextWindow = composition::ChordTextDialog::launch (*this, std::move (dialog));
 }
 
+void CompositionWidget::showModulationDialog()
+{
+    if (modulationWindow != nullptr)
+    {
+        modulationWindow->toFront (true);
+        return;
+    }
+
+    auto dialog = std::make_unique<composition::ModulationDialog> (state, lastModulationTarget, lastModulationPlacement, lastModulationRhythm);
+    dialog->beforeInsert = [this] { stopPlayback(); };
+    dialog->onInserted = [this] (const theory::Key& target, composition::ChordTextPlacement placement, int rhythm, const juce::String& summary)
+    {
+        lastModulationTarget = target;
+        lastModulationPlacement = placement;
+        lastModulationRhythm = rhythm;
+        notice.setText (summary, juce::dontSendNotification);
+    };
+    modulationWindow = composition::ModulationDialog::launch (*this, std::move (dialog));
+}
+
 void CompositionWidget::importMidi (bool replace)
 {
     const auto start = lastImport != juce::File() ? lastImport : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
@@ -2623,6 +2650,8 @@ void CompositionWidget::resized()
     midiButton.setBounds (transport.removeFromLeft (70).reduced (0, 1));
     transport.removeFromLeft (4);
     typeChordsButton.setBounds (transport.removeFromLeft (70).reduced (0, 1));
+    transport.removeFromLeft (4);
+    modulateButton.setBounds (transport.removeFromLeft (78).reduced (0, 1));
     transport.removeFromLeft (8);
     const int accompanimentX = transport.getX(); // after the chord controls on the right: it takes what they leave
 

@@ -190,6 +190,7 @@ namespace
         return outer + kCrownGap + kPillWidth * 0.5f * std::abs (std::cos (a)) + kPillHeight * 0.5f * std::abs (std::sin (a));
     }
     constexpr int kNoModulationId = 1;
+    constexpr int kModulationPlanId = 99; // "Plan détaillé…": opens the modulation planner
 
     /** Where a related key sits on the crown (relatedKeys() order), and its colour. */
     float crownAngle (theory::Mode mode, std::size_t index)
@@ -700,7 +701,8 @@ TonalMapComponent::TonalMapComponent()
     addAndMakeVisible (patternBox);
 
     modulationBox.setTextWhenNothingSelected (juce::String::fromUTF8 ("Moduler vers..."));
-    modulationBox.setTooltip (juce::String::fromUTF8 ("Montrer une modulation vers une tonalité voisine : accords pivots et chemin pivot - V7 - nouvelle tonique"));
+    modulationBox.setTooltip (juce::String::fromUTF8 ("Montrer une modulation vers une tonalité voisine : accords pivots et chemin pivot - V7 - nouvelle tonique. "
+                                                      "« Plan détaillé » : toutes les façons de moduler, vers n'importe quelle tonalité"));
     modulationBox.onChange = [this] { modulationChanged(); };
     addAndMakeVisible (modulationBox);
 
@@ -860,6 +862,8 @@ void TonalMapComponent::rebuild()
         if (modulation && modulation->to == r.key)
             modulationBox.setSelectedId (static_cast<int> (i) + 2, juce::dontSendNotification);
     }
+    modulationBox.addSeparator();
+    modulationBox.addItem (juce::String::fromUTF8 ("Plan détaillé, autre tonalité\xe2\x80\xa6"), kModulationPlanId);
     if (modulation && modulationBox.getSelectedId() < 2)
         modulation.reset(); // the target is not related to the new key
     overlay->toFront (false);
@@ -918,6 +922,15 @@ void TonalMapComponent::patternChanged()
 void TonalMapComponent::modulationChanged()
 {
     const int id = modulationBox.getSelectedId();
+    if (id == kModulationPlanId)
+    {
+        // Not a target: open the planner, and put the picker back where it was.
+        const auto target = modulation ? std::optional<theory::Key> (modulation->to) : std::nullopt;
+        setModulationTarget (target);
+        if (onModulationPlanRequested)
+            onModulationPlanRequested (target);
+        return;
+    }
     const auto index = static_cast<std::size_t> (id - 2);
     setModulationTarget (id >= 2 && index < related.size() ? std::optional<theory::Key> (related[index].key) : std::nullopt);
 }

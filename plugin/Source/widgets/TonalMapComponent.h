@@ -58,6 +58,9 @@ public:
     /** "Recentrer" after a modulation: the host should switch to this key (then call setKey). */
     std::function<void (const theory::Key&)> onKeyRequested;
 
+    /** "Plan détaillé…" of the modulation picker: the host opens the modulation planner (toward the target shown, if any). */
+    std::function<void (std::optional<theory::Key> target)> onModulationPlanRequested;
+
     void setKey (const theory::Key& key);
     const theory::Key& getKey() const noexcept { return key; }
 

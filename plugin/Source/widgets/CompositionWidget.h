@@ -7,6 +7,7 @@
 #include "composition/ChordScalePanel.h"
 #include "composition/ChordTonesPanel.h"
 #include "composition/ChordTextDialog.h"
+#include "composition/ModulationDialog.h"
 #include "composition/MotifVariationsPanel.h"
 #include "composition/NextChordPanel.h"
 #include "composition/ReharmPanel.h"
@@ -74,6 +75,16 @@ namespace mbox
     for several chords per bar), read live (theory::parseChordProgression)
     and inserted at the end, after the selected chord or in place of the
     progression, voiced like the other chords.
+
+    "Moduler…" opens a window (composition::ModulationDialog) that plans a
+    modulation from the key heard at the insertion point to any key
+    (theory::modulationPlans): common-chord pivot, borrowed or applied
+    pivot, enharmonic respelling (diminished seventh, German sixth = V7),
+    chromatic slide, chromatic mediant, chain of dominants, detour through a
+    related key or direct modulation, each explained, shown as chords under
+    the two keys, played, and inserted at the end, after the selected chord
+    or in place of the progression. In 19-TET or 31-TET the enharmonic
+    pivot is written twice, since its two spellings differ there.
 
     "MIDI…" opens a menu to import or export a standard MIDI file.
 
@@ -218,6 +229,7 @@ private:
 
     void showMidiMenu();
     void showChordTextDialog();
+    void showModulationDialog();
     void exportMidi();
     void importMidi (bool replace);
 
@@ -249,6 +261,11 @@ private:
     juce::Component::SafePointer<juce::DialogWindow> chordTextWindow;
     juce::String lastChordText;
     composition::ChordTextPlacement lastChordPlacement = composition::ChordTextPlacement::append;
+    juce::TextButton modulateButton { juce::String::fromUTF8 ("Moduler\xe2\x80\xa6") };
+    juce::Component::SafePointer<juce::DialogWindow> modulationWindow;
+    std::optional<theory::Key> lastModulationTarget;
+    composition::ChordTextPlacement lastModulationPlacement = composition::ChordTextPlacement::append;
+    int lastModulationRhythm = 1;
     analysis::ChordRhythm importRhythm = analysis::ChordRhythm::automatic;
     bool importApplyKey = true;
     juce::ComboBox accompanimentBox;
