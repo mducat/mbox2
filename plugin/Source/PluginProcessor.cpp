@@ -65,38 +65,41 @@ void MusicBox2Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     spectrumEngine.process (buffer, getTotalNumInputChannels(), midi);
 
     // MIDI is passed through unchanged for now (it stays in `midi`).
-    // Notes switched on by hand in the widgets are added to the output.
-    uiNoteFifo.read (uiNoteFifo.getNumReady()).forEach ([&] (int index)
+    // Notes switched on by hand in the widgets are added to the output
+    // (already encoded for the microtonal output mode: bends, MPE, SysEx...).
+    uiMidiFifo.read (uiMidiFifo.getNumReady()).forEach ([&] (int index)
     {
-        const int code = uiNotes[static_cast<std::size_t> (index)];
-        if (code >= 0)
-            midi.addEvent (juce::MidiMessage::noteOn (1, code, static_cast<juce::uint8> (100)), 0);
-        else
-            midi.addEvent (juce::MidiMessage::noteOff (1, -code - 1), 0);
+        const auto& m = uiMessages[static_cast<std::size_t> (index)];
+        midi.addEvent (m.bytes.data(), m.size, 0);
     });
 }
 
-void MusicBox2Processor::queueUiNote (int note, bool on) noexcept
+void MusicBox2Processor::queueUiMessage (const mbox::midi::Message& message) noexcept
 {
-    if (note < 0 || note > 127)
+    if (message.empty() || message.size() > kMaxUiMessageBytes)
         return;
 
     // If the queue is full (audio not running) the event is dropped.
-    uiNoteFifo.write (1).forEach ([&] (int index)
+    uiMidiFifo.write (1).forEach ([&] (int index)
     {
-        uiNotes[static_cast<std::size_t> (index)] = static_cast<std::int16_t> (on ? note : -note - 1);
+        auto& slot = uiMessages[static_cast<std::size_t> (index)];
+        slot.size = static_cast<std::uint8_t> (message.size());
+        std::copy (message.begin(), message.end(), slot.bytes.begin());
     });
 }
 
 void MusicBox2Processor::applyPendingState()
 {
-    juce::ValueTree app;
+    juce::ValueTree app, midiOutput;
     {
         const juce::SpinLock::ScopedLockType lock (pendingStateLock);
         std::swap (app, pendingState);
+        std::swap (midiOutput, pendingMidiOutput);
     }
     if (app.isValid())
         appState.restoreFromValueTree (app);
+    if (midiOutput.isValid())
+        manualNoteOutput.restoreFromValueTree (midiOutput);
 }
 
 juce::AudioProcessorEditor* MusicBox2Processor::createEditor()
@@ -122,6 +125,8 @@ void MusicBox2Processor::getStateInformation (juce::MemoryBlock& destData)
     spectrum.setProperty ("synthAudible", spectrumEngine.synthAudible.load(), nullptr);
     spectrum.setProperty ("numPartials", spectrumEngine.getSynth().settings().numPartials.load(), nullptr);
     state.appendChild (spectrum, nullptr);
+
+    state.appendChild (manualNoteOutput.toValueTree(), nullptr);
 
     // AppState is a message-thread object; hosts call this from the message thread in practice.
     state.appendChild (appState.toValueTree(), nullptr);
@@ -163,6 +168,7 @@ void MusicBox2Processor::setStateInformation (const void* data, int sizeInBytes)
     if (juce::MessageManager::existsAndIsCurrentThread())
     {
         appState.restoreFromValueTree (app);
+        manualNoteOutput.restoreFromValueTree (state.getChildWithName ("MidiOutput"));
     }
     else
     {
@@ -170,6 +176,7 @@ void MusicBox2Processor::setStateInformation (const void* data, int sizeInBytes)
         // the message thread (applied by the editor / applyPendingState()).
         const juce::SpinLock::ScopedLockType lock (pendingStateLock);
         pendingState = app.createCopy();
+        pendingMidiOutput = state.getChildWithName ("MidiOutput").createCopy();
     }
 }
 

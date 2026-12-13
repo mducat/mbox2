@@ -1,5 +1,6 @@
 #include "CompositionWidget.h"
 
+#include "MidiOutputLookup.h"
 #include "TonalMapComponent.h"
 #include "TonalMapWidget.h"
 #include "../state/MidiExport.h"
@@ -1890,12 +1891,13 @@ void CompositionWidget::exportMidi()
                 song.tracks.push_back (std::move (t));
         }
 
+        song.output = midiExportSettings (*this);
         bool approximated = false;
         if (midiexport::write (midiexport::build (song, &approximated), file))
         {
             lastExport = file;
             notice.setText (juce::String::fromUTF8 ("Exporté : ") + file.getFileName()
-                                + (approximated ? juce::String::fromUTF8 (" (notes arrondies en 12-TET)") : juce::String()),
+                                + midiexport::exportRemark (song.output, song.tuning, approximated),
                             juce::dontSendNotification);
         }
         else

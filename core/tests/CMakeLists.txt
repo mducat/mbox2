@@ -22,6 +22,7 @@ add_executable(mbox_theory_tests
     InterferenceTests.cpp
     TranscriptionTests.cpp
     MidiImportTests.cpp
+    MicrotonalOutputTests.cpp
     HarmonyTests.cpp
     ProgressionTests.cpp
     ModulationTests.cpp

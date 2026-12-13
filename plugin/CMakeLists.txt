@@ -55,6 +55,32 @@ target_compile_definitions(MusicBox2 PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0)
 
+# ---------------------------------------------------------------------------
+# MTS-ESP (ODDSound, 0BSD-style licence): the plugin can be the session's
+# tuning master. Only the small master API is compiled in; it loads the
+# libMTS system library at run time, when the user has installed it.
+# ---------------------------------------------------------------------------
+option(MBOX_WITH_MTS_ESP "Act as an MTS-ESP tuning master (fetches the MTS-ESP SDK)" ON)
+if(MBOX_WITH_MTS_ESP)
+    # The repository has no CMakeLists.txt: MakeAvailable only downloads it.
+    FetchContent_Declare(mtsesp
+        GIT_REPOSITORY https://github.com/ODDSound/MTS-ESP.git
+        GIT_TAG        f214739b8832e7f297cb9970d0c0efbf783f1462)
+    FetchContent_MakeAvailable(mtsesp)
+    target_sources(MusicBox2 PRIVATE ${mtsesp_SOURCE_DIR}/Master/libMTSMaster.cpp)
+    # Third-party code: not held to JUCE's recommended warnings.
+    if(NOT MSVC)
+        set_source_files_properties(${mtsesp_SOURCE_DIR}/Master/libMTSMaster.cpp PROPERTIES COMPILE_OPTIONS "-w")
+    endif()
+    target_include_directories(MusicBox2 PRIVATE ${mtsesp_SOURCE_DIR}/Master)
+    target_compile_definitions(MusicBox2 PRIVATE MBOX_WITH_MTS_ESP=1)
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(MusicBox2 PRIVATE ${CMAKE_DL_LIBS})
+    endif()
+else()
+    target_compile_definitions(MusicBox2 PRIVATE MBOX_WITH_MTS_ESP=0)
+endif()
+
 target_link_libraries(MusicBox2
     PRIVATE
         mbox::theory

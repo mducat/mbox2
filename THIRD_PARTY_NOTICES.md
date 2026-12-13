@@ -17,3 +17,16 @@ Multipitch Estimation*, ICASSP 2022.
 
 Changes: the model is re-implemented in plain C++ (constant-Q transform,
 harmonic stacking, convolutions); only the note output is computed.
+
+## MTS-ESP (master API)
+
+`build/_deps/mtsesp-src/Master/libMTSMaster.cpp` is fetched at configure time
+(option `MBOX_WITH_MTS_ESP`) and compiled into the plugin, which can then act
+as an MTS-ESP tuning master. It loads ODDSound's `libMTS` system library at
+run time when installed; the library itself is not distributed.
+
+- Project: https://github.com/ODDSound/MTS-ESP
+- Copyright (C) 2021 by ODDSound Ltd.
+- Licence: "Permission to use, copy, modify, and/or distribute this software
+  for any purpose with or without fee is hereby granted." (0BSD-style, see
+  the repository's LICENSE).
