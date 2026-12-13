@@ -3,6 +3,7 @@
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_core/juce_core.h>
 
+#include <mbox/midi/MicrotonalOutput.h>
 #include <mbox/theory/Tuning.h>
 
 #include <vector>
@@ -34,16 +35,32 @@ struct Song
     int numerator = 4, denominator = 4; // time signature
     theory::Tuning tuning;             // tuning of the note numbers
     std::vector<Track> tracks;
+
+    /**
+        How notes of the tuning become MIDI (mbox::midi): rounded to 12-TET
+        (default), pitch bend per channel, MPE, MTS SysEx or mapped keys.
+        Each pitched track is encoded on its own: with pitch bend or MPE it
+        uses the whole channel range (route each track to its own synth);
+        with the single-channel modes it stays on its channel.
+    */
+    midi::OutputSettings output;
 };
 
 /**
     A standard MIDI file (type 1, 960 ticks per quarter note): a conductor
     track (title, tempo, time signature), then one track per non-empty
-    Song::track, named. Notes of another tuning than 12-TET are rounded to the
-    nearest MIDI note (same concert A); `approximated` (if given) tells whether
-    any note moved.
+    Song::track, named. Notes are encoded as Song::output says; rounded to
+    12-TET, a note of another tuning goes to the nearest MIDI note (same
+    concert A). `approximated` (if given) tells whether any note is more than
+    a cent off its pitch.
 */
 juce::MidiFile build (const Song&, bool* approximated = nullptr);
+
+/**
+    What to add to an "Exported: file.mid" message: the encoding when it is
+    not plain MIDI notes, and whether notes were approximated.
+*/
+juce::String exportRemark (const midi::OutputSettings&, const theory::Tuning&, bool approximated);
 
 /** Writes the file (replacing it). False if it could not be written. */
 bool write (const juce::MidiFile&, const juce::File&);

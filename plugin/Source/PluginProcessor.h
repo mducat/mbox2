@@ -62,10 +62,11 @@ public:
     mbox::ManualNoteOutput& getManualNoteOutput() noexcept { return manualNoteOutput; }
 
     /**
-        Queues a note-on/off from the UI; it is sent on the MIDI output at the
+        Queues a raw MIDI message from the UI (short message or SysEx of at
+        most kMaxUiMessageBytes bytes); it is sent on the MIDI output at the
         start of the next audio block. Message thread only (single producer).
     */
-    void queueUiNote (int note, bool on) noexcept;
+    void queueUiMessage (const mbox::midi::Message&) noexcept;
 
     /**
         Sound of the widgets' piano / guitar previews, shared by every selector
@@ -91,14 +92,20 @@ private:
     mbox::spectrum::SpectrumEngine spectrumEngine;
     mbox::spectrum::SpectrumStateSync spectrumSync { appState, spectrumEngine };
 
-    // UI -> audio thread note queue (lock-free, single producer / single consumer).
-    juce::AbstractFifo uiNoteFifo { 512 };
-    std::array<std::int16_t, 512> uiNotes {}; // note number for note-on, -(note + 1) for note-off
-    mbox::ManualNoteOutput manualNoteOutput { appState, [this] (int note, bool on) { queueUiNote (note, on); } };
+    // UI -> audio thread MIDI queue (lock-free, single producer / single consumer).
+    static constexpr int kMaxUiMessageBytes = 15; // an MTS single note tuning change is 12
+    struct UiMessage
+    {
+        std::uint8_t size = 0;
+        std::array<std::uint8_t, kMaxUiMessageBytes> bytes {};
+    };
+    juce::AbstractFifo uiMidiFifo { 1024 };
+    std::array<UiMessage, 1024> uiMessages {};
+    mbox::ManualNoteOutput manualNoteOutput { appState, [this] (const mbox::midi::Message& m) { queueUiMessage (m); } };
     juce::Value soundChoice { juce::var (1) };
     mbox::AudioAnalysisSession audioAnalysis;
     juce::SpinLock pendingStateLock;
-    juce::ValueTree pendingState;
+    juce::ValueTree pendingState, pendingMidiOutput;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MusicBox2Processor)
 };

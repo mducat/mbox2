@@ -1,6 +1,7 @@
 #include "../PluginProcessor.h"
 
 #include "AudioAnalysisWidget.h"
+#include "MidiOutputLookup.h"
 #include "../state/MidiExport.h"
 
 #include <mbox/theory/Voicing.h>
@@ -832,10 +833,11 @@ void AudioAnalysisWidget::exportMidi()
             bass.notes.push_back ({ n.note, beats (n.start), beats (n.end), 0.75f });
         song.tracks = { std::move (chords), std::move (melody), std::move (bass) };
 
+        song.output = midiExportSettings (*this);
         bool approximated = false;
         if (midiexport::write (midiexport::build (song, &approximated), file))
             statusLabel.setText (juce::String::fromUTF8 ("Exporté : ") + file.getFileName()
-                                     + (approximated ? juce::String::fromUTF8 (" (notes arrondies en 12-TET)") : juce::String()),
+                                     + midiexport::exportRemark (song.output, song.tuning, approximated),
                                  juce::dontSendNotification);
         else
             statusLabel.setText (juce::String::fromUTF8 ("Impossible d'écrire ") + file.getFullPathName(), juce::dontSendNotification);

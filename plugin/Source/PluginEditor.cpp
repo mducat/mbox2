@@ -2,6 +2,8 @@
 
 #include <mbox/theory/Scala.h>
 
+#include "widgets/MidiOutputPanel.h"
+
 namespace theory = mbox::theory;
 
 namespace
@@ -41,6 +43,10 @@ MusicBox2Editor::MusicBox2Editor (MusicBox2Processor& p)
     scalaButton.onClick = [this] { showScalaMenu(); };
     addAndMakeVisible (scalaButton);
     scalaFolder = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory);
+
+    midiButton.setTooltip (juce::String::fromUTF8 ("Sortie MIDI microtonale : jouer le temp\xc3\xa9rament sur un synth\xc3\xa9 externe (pitch bend, MPE, MTS SysEx, MTS-ESP)"));
+    midiButton.onClick = [this] { showMidiOutputPanel(); };
+    addAndMakeVisible (midiButton);
 
     // Key
     // Scale ids = index in scales::all() + 1; the list is rebuilt for each tuning (populateScales).
@@ -432,6 +438,12 @@ void MusicBox2Editor::exportScala()
                                });
 }
 
+void MusicBox2Editor::showMidiOutputPanel()
+{
+    auto panel = std::make_unique<mbox::MidiOutputPanel> (processor.getManualNoteOutput(), state);
+    juce::CallOutBox::launchAsynchronously (std::move (panel), getLocalArea (&midiButton, midiButton.getLocalBounds()), this);
+}
+
 void MusicBox2Editor::paint (juce::Graphics& g)
 {
     g.fillAll (mbox::colours::background);
@@ -451,6 +463,8 @@ void MusicBox2Editor::resized()
     tuningBox.setBounds (header.removeFromLeft (100));
     header.removeFromLeft (4);
     scalaButton.setBounds (header.removeFromLeft (48));
+    header.removeFromLeft (4);
+    midiButton.setBounds (header.removeFromLeft (44));
     header.removeFromLeft (12);
     tonicBox.setBounds (header.removeFromLeft (90));
     header.removeFromLeft (6);

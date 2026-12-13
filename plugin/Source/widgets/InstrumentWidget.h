@@ -31,10 +31,12 @@ class ManualNoteOutput;
     Everything works in note numbers of the current tuning, so both instruments
     re-lay themselves out for any N-TET (N frets and N keys per octave).
 */
-class InstrumentWidget final : public Widget
+class InstrumentWidget final : public Widget,
+                               private juce::ChangeListener
 {
 public:
     explicit InstrumentWidget (AppState&);
+    ~InstrumentWidget() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -44,6 +46,7 @@ private:
     enum class ViewMode { both = 1, piano, guitar };
 
     void appStateChanged (AppState&, int changes) override;
+    void changeListenerCallback (juce::ChangeBroadcaster*) override; // MIDI output switched elsewhere
 
     void togglePitch (int note);
     void togglePosition (instrument::FretPosition pos);
@@ -75,6 +78,7 @@ private:
     juce::TextButton prevVoicing { "<" }, nextVoicing { ">" }, clearButton { juce::String::fromUTF8 ("Effacer") };
     juce::Label voicingLabel;
     juce::ToggleButton midiOutButton { "MIDI out" };
+    ManualNoteOutput* listenedOutput = nullptr;
     juce::ToggleButton scaleButton { "Gamme" };
     SoundSelector soundBox;
     PianoView piano;

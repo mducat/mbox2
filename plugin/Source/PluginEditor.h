@@ -46,6 +46,7 @@ private:
     void exportScala();
     int findTuning (const mbox::theory::Tuning&) const; // index in tuningPresets, -1 if absent
     int addTuning (const mbox::theory::Tuning&);         // adds it to the list if absent
+    void showMidiOutputPanel(); // microtonal MIDI output settings, in a call-out
     void populateTonics();
     void populateScales();
 
@@ -61,6 +62,7 @@ private:
     std::size_t builtInTunings = 0;
     double presetConcertA = 440.0; // A4 of the last N-TET preset used (an imported .kbm must not move it)
     juce::TextButton scalaButton { "Scala" };
+    juce::TextButton midiButton { "MIDI" };
     std::unique_ptr<juce::FileChooser> scalaChooser;
     juce::File scalaFolder;
 

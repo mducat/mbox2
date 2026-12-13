@@ -42,6 +42,8 @@ mbox2/
 │   ├── include/mbox/sound/
 │   │   ├── Instruments.h # piano (modal) et guitare (Karplus-Strong) sans échantillons, polyphonie
 │   │   └── Percussion.h  # percussions synthétisées (grosse caisse, caisse claire, charleston, clave...)
+│   ├── include/mbox/midi/
+│   │   └── MicrotonalOutput.h # sortie MIDI microtonale : pitch bend multicanal, MPE, MTS SysEx, touches mappées
 │   ├── include/mbox/rhythm/
 │   │   └── Rhythm.h      # mesures, poids métriques, euclidiens, claves, syncope, swing, section multi-voix
 │   ├── include/mbox/geometry/
@@ -92,6 +94,38 @@ octaviantes...) et exporte le tempérament courant
 - **export** : écrit le `.scl` (intervalles justes en rapports `3/2`, le reste
   en cents) et un `.kbm` linéaire à côté (degré 0 sur MIDI 60, à la fréquence
   du do central), pour un synthé qui lit Scala.
+
+### Sortie MIDI microtonale (bouton « MIDI »)
+
+Le bouton **MIDI**, à côté de Scala, règle comment les notes du tempérament
+(19-TET, 31-TET, intonation juste...) partent vers un synthé externe, qui ne
+connaît que 128 touches au demi-ton (`mbox::midi`,
+`core/include/mbox/midi/MicrotonalOutput.h`). Le réglage vaut pour les notes
+cliquées dans les onglets **et** pour les exports MIDI (Composition, Analyse
+audio), et il est sauvegardé avec le projet :
+
+| Mode | Ce qui est envoyé | Côté synthé | Précision |
+|------|-------------------|-------------|-----------|
+| **12-TET arrondi** | la touche la plus proche (comportement d'avant) | n'importe lequel | jusqu'à ±50 cents |
+| **Pitch bend multicanal** | touche la plus proche + pitch bend, un canal par note (canaux au choix, le 10 des percussions est sauté) | multitimbral, même son sur ces canaux, plage de bend réglée (envoyée par RPN 0) | 0,01 cent à ±2 demi-tons |
+| **MPE** | zone basse : maître 1, notes sur 2..16, plage ±48 annoncée (MCM + RPN 0) | synthé MPE (Surge XT, Vital, Pigments, Equator, Kontakt...) | 0,3 cent |
+| **MTS SysEx** | un canal ; avant chaque note, un *single note tuning change* temps réel réaccorde la touche choisie | synthés qui lisent le MIDI Tuning Standard (Surge XT, Pianoteq, matériel) ; l'hôte doit transmettre les SysEx | 0,003 cent |
+| **Touches mappées** | une touche par note : do central sur 60, N touches par octave | accordé par **MTS-ESP** (le plugin devient le maître de la session) ou par l'export Scala `.scl` + `.kbm` | exacte |
+
+- Les canaux ne sont partagés que par des notes de même bend ; quand ils sont
+  tous pris, la note la plus ancienne est relâchée. En MTS SysEx, une touche
+  déjà accordée sur la bonne hauteur est réutilisée sans nouveau message.
+- **MTS-ESP** : la bibliothèque `libMTS` d'ODDSound (gratuite, installée avec
+  MTS-ESP Mini ou leurs installeurs) est chargée à l'exécution ; sans elle, ou
+  si un autre maître est déjà actif, le panneau le dit et l'export Scala prend
+  le relais. Option CMake `MBOX_WITH_MTS_ESP` (activée par défaut).
+- Le panneau indique ce qu'il faut régler sur le synthé et la précision obtenue
+  dans le tempérament courant ; « Renvoyer la configuration » renvoie les
+  plages de bend et la zone MPE (après avoir chargé le synthé).
+- À l'export, chaque piste est encodée seule (en pitch bend ou MPE elle utilise
+  toute la plage de canaux : une piste = un synthé). L'**import MIDI** relit
+  ces fichiers : plage de bend (RPN 0), zone MPE, accords MTS et pistes à
+  touches mappées sont reconnus, et les notes retrouvent le tempérament.
 
 ### Prochain accord (onglet « Composition »)
 
@@ -300,7 +334,7 @@ case active/désactive une note (une case par corde, comme sur une vraie
 guitare). Les boutons `<` `>` parcourent les doigtés jouables de l'accord
 courant (ou de l'accord sélectionné dans la progression si rien ne joue). Les
 notes activées à la main sont jouées sur la sortie MIDI (case « Sortie MIDI »,
-12-TET seulement pour l'instant). Les deux instruments se redessinent pour le
+dans n'importe quel tempérament : voir « Sortie MIDI microtonale »). Les deux instruments se redessinent pour le
 tempérament choisi : N touches et N frettes par octave.
 
 ### Son piano / guitare
@@ -822,6 +856,7 @@ ctest --test-dir build-core -C Release
 | `MBOX_BUILD_TESTS`  | `ON`   | Tests unitaires de `core/`                            |
 | `MBOX_BUILD_BENCHMARK` | `ON` | Outil `mbox_chord_bench` (mesure des accords, `benchmark/`) |
 | `MBOX_BUILD_CLAP`   | `OFF`  | Version CLAP en plus, via `clap-juce-extensions`      |
+| `MBOX_WITH_MTS_ESP` | `ON`   | Maître MTS-ESP (télécharge le SDK MTS-ESP d'ODDSound)  |
 
 Pour utiliser une copie locale de JUCE au lieu du téléchargement :
 `-DFETCHCONTENT_SOURCE_DIR_JUCE=C:/chemin/vers/JUCE`.
@@ -839,6 +874,9 @@ Pour utiliser une copie locale de JUCE au lieu du téléchargement :
    wrapper, onglet *Settings* (icône engrenage), donnez un numéro de **port de
    sortie MIDI**, puis mettez le même numéro comme **port d'entrée MIDI** dans
    les réglages du wrapper de l'instrument cible.
+5. En 19 ou 31-TET, choisissez le mode de sortie avec le bouton **MIDI** :
+   « Touches mappées » + MTS-ESP est le plus simple avec un synthé compatible
+   (Surge XT, Vital...), sinon MPE ou pitch bend multicanal.
 
 Astuce de développement : la version Standalone permet de tester l'interface
 avec un clavier MIDI sans lancer FL Studio (*Options → Audio/MIDI settings*).

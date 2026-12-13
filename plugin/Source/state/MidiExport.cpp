@@ -1,13 +1,60 @@
 #include "MidiExport.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <vector>
 
 namespace mbox::midiexport
 {
 
-juce::MidiFile build (const Song& song, bool* approximated)
+namespace
 {
     constexpr int ppq = 960;
+
+    double ticks (double beats) { return juce::jmax (0.0, std::round (beats * ppq)); }
+
+    juce::MidiMessage toJuce (const midi::Message& m, double time)
+    {
+        return juce::MidiMessage (m.data(), static_cast<int> (m.size()), time);
+    }
+} // namespace
+
+juce::MidiFile build (const Song& song, bool* approximated)
+{
+    // A track through the microtonal encoder: its setup at the start, then the
+    // notes in time order (releases before attacks at the same tick).
+    // True when some note is off its pitch.
+    auto encodeMicrotonal = [] (juce::MidiMessageSequence& seq, const Track& track, const Song& s, int channel)
+    {
+        auto settings = s.output;
+        settings.channel = channel;
+        midi::MicrotonalEncoder encoder (settings, s.tuning);
+
+        struct Event { std::int64_t tick; bool on; int note; int velocity; };
+        std::vector<Event> events;
+        for (const auto& n : track.notes)
+        {
+            const double on = ticks (n.start);
+            const double off = juce::jmax (on + 1.0, ticks (n.end) - 1.0);
+            events.push_back ({ static_cast<std::int64_t> (on), true, n.note, juce::jlimit (1, 127, juce::roundToInt (n.velocity * 127.0f)) });
+            events.push_back ({ static_cast<std::int64_t> (off), false, n.note, 0 });
+        }
+        std::stable_sort (events.begin(), events.end(), [] (const Event& a, const Event& b)
+        {
+            return a.tick < b.tick || (a.tick == b.tick && ! a.on && b.on);
+        });
+
+        if (settings.mode == midi::OutputMode::mappedKeys)
+            seq.addEvent (juce::MidiMessage::textMetaEvent (1, midi::kMappedKeysMarker), 0.0);
+        for (const auto& m : encoder.start())
+            seq.addEvent (toJuce (m, 0.0));
+        for (const auto& e : events)
+            for (const auto& m : e.on ? encoder.noteOn (e.note, e.velocity) : encoder.noteOff (e.note))
+                seq.addEvent (toJuce (m, static_cast<double> (e.tick)));
+        return encoder.approximated();
+    };
+
     const theory::Tuning twelve = theory::Tuning().withConcertA (song.tuning.concertA());
     const bool isTwelve = song.tuning.divisions() == 12;
     bool moved = false;
@@ -22,7 +69,6 @@ juce::MidiFile build (const Song& song, bool* approximated)
             moved = true;
         return juce::jlimit (0, 127, n);
     };
-    auto ticks = [] (double beats) { return juce::jmax (0.0, std::round (beats * ppq)); };
 
     juce::MidiFile midi;
     midi.setTicksPerQuarterNote (ppq);
@@ -42,6 +88,16 @@ juce::MidiFile build (const Song& song, bool* approximated)
         const int channel = juce::jlimit (1, 16, track.channel);
         juce::MidiMessageSequence seq;
         seq.addEvent (juce::MidiMessage::textMetaEvent (3, track.name), 0.0);
+
+        if (! track.midiNotes && song.output.mode != midi::OutputMode::nearest12)
+        {
+            if (encodeMicrotonal (seq, track, song, channel))
+                moved = true;
+            seq.updateMatchedPairs();
+            midi.addTrack (seq);
+            continue;
+        }
+
         for (const auto& n : track.notes)
         {
             const auto note = track.midiNotes ? juce::jlimit (0, 127, n.note) : toMidi (n.note);
@@ -58,6 +114,18 @@ juce::MidiFile build (const Song& song, bool* approximated)
     if (approximated != nullptr)
         *approximated = moved;
     return midi;
+}
+
+juce::String exportRemark (const midi::OutputSettings& output, const theory::Tuning& tuning, bool approximated)
+{
+    if (output.mode == midi::OutputMode::nearest12)
+        return approximated ? juce::String::fromUTF8 (" (notes arrondies en 12-TET)") : juce::String();
+    if (tuning.isTwelveTet() && output.mode != midi::OutputMode::mappedKeys)
+        return {};
+    auto text = juce::String::fromUTF8 (", encod\xc3\xa9 en ") + juce::String::fromUTF8 (midi::modeName (output.mode).c_str());
+    if (approximated)
+        text << juce::String::fromUTF8 (" (notes hors de port\xc3\xa9" "e approch\xc3\xa9" "es)");
+    return text;
 }
 
 bool write (const juce::MidiFile& midi, const juce::File& file)

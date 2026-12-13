@@ -45,6 +45,7 @@ add_library(mbox_theory STATIC
     src/sound/Instruments.cpp
     src/sound/Percussion.cpp
     src/rhythm/Rhythm.cpp
+    src/midi/MicrotonalOutput.cpp
 )
 add_library(mbox::theory ALIAS mbox_theory)
 

@@ -1,6 +1,7 @@
 #include "MidiImport.h"
 
 #include <mbox/analysis/Transcription.h>
+#include <mbox/midi/MicrotonalOutput.h>
 #include <mbox/theory/Voicing.h>
 
 #include <algorithm>
@@ -110,7 +111,18 @@ FileContent read (const juce::File& file, const theory::Tuning& tuning)
         track.updateMatchedPairs();
 
         Role role = Role::none;
-        std::array<double, 17> bend {}; // current pitch bend of each channel, in semitones
+        std::array<double, 17> bend {};  // current pitch bend of each channel, in semitones
+        std::array<bool, 17> bent {};    // the channel's bend is off centre
+        std::array<double, 17> range {}; // bend range of each channel (RPN 0), in semitones
+        range.fill (kBendRangeSemitones);
+        std::array<int, 17> rpn {};      // selected RPN of each channel (MSB * 128 + LSB)
+        rpn.fill (0x3fff);
+        std::array<double, 128> keyPitch {}; // MIDI pitch of each key (MTS single note tuning changes)
+        std::array<bool, 128> retuned {};
+        bool mpe = false;        // an MPE zone was announced: channel 10 is a member channel, not drums
+        bool mappedKeys = false; // exported with one key per note (key 60 = middle C)
+        for (int k = 0; k < 128; ++k)
+            keyPitch[static_cast<std::size_t> (k)] = k;
 
         for (int i = 0; i < track.getNumEvents(); ++i)
         {
@@ -118,10 +130,52 @@ FileContent read (const juce::File& file, const theory::Tuning& tuning)
             const auto& m = event->message;
             if (m.isTrackNameEvent())
                 role = roleOfTrackName (m.getTextFromTextMetaEvent());
+            else if (m.isTextMetaEvent() && m.getTextFromTextMetaEvent() == midi::kMappedKeysMarker)
+                mappedKeys = true;
             else if (m.isPitchWheel())
-                bend[static_cast<std::size_t> (m.getChannel())] = (m.getPitchWheelValue() - 8192) / 8192.0 * kBendRangeSemitones;
+            {
+                const auto c = static_cast<std::size_t> (m.getChannel());
+                bend[c] = (m.getPitchWheelValue() - 8192) / 8192.0 * range[c];
+                bent[c] = m.getPitchWheelValue() != 8192;
+            }
+            else if (m.isController())
+            {
+                // Pitch bend sensitivity (RPN 0), as written by the microtonal exports (pitch bend, MPE).
+                auto& selected = rpn[static_cast<std::size_t> (m.getChannel())];
+                auto& r = range[static_cast<std::size_t> (m.getChannel())];
+                const int value = m.getControllerValue();
+                switch (m.getControllerNumber())
+                {
+                    case 101: selected = (value << 7) | (selected & 0x7f); break;
+                    case 100: selected = (selected & 0x3f80) | value; break;
+                    case 6:
+                        if (selected == 0)
+                            r = value;
+                        else if (selected == 6 && m.getChannel() == 1 && value > 0)
+                            mpe = true; // MPE configuration message (lower zone)
+                        break;
+                    case 38:  if (selected == 0) r = std::floor (r) + value / 100.0; break;
+                    default:  break;
+                }
+            }
+            else if (m.isSysEx())
+            {
+                // MIDI Tuning Standard, real-time single note tuning change: 7F dev 08 02 program n [key xx yy zz]...
+                const auto* d = m.getSysExData();
+                const int size = m.getSysExDataSize();
+                if (size >= 6 && d[0] == 0x7f && d[2] == 0x08 && d[3] == 0x02)
+                    for (int k = 0; k < d[5] && 6 + 4 * k + 3 < size; ++k)
+                    {
+                        const auto* e = d + 6 + 4 * k;
+                        if (e[0] < 128 && ! (e[1] == 0x7f && e[2] == 0x7f && e[3] == 0x7f))
+                        {
+                            keyPitch[e[0]] = midi::mtsPitch (e[1], e[2], e[3]);
+                            retuned[e[0]] = true;
+                        }
+                    }
+            }
 
-            if (! m.isNoteOn() || m.getChannel() == kDrumChannel)
+            if (! m.isNoteOn() || (m.getChannel() == kDrumChannel && ! mpe))
                 continue;
 
             const double start = beatOf (m.getTimeStamp());
@@ -129,11 +183,15 @@ FileContent read (const juce::File& file, const theory::Tuning& tuning)
             if (end <= start)
                 continue;
 
-            // 12-TET note (+ pitch bend) -> closest note of the tuning.
+            // 12-TET note (+ pitch bend, or retuned key) -> closest note of the tuning. A plain key
+            // keeps the tuning's concert A; a bent or retuned one is an absolute pitch (A4 = 440 Hz).
             const double semitones = bend[static_cast<std::size_t> (m.getChannel())];
-            const double hz = twelve.frequencyOf (m.getNoteNumber()) * std::pow (2.0, semitones / 12.0);
+            const auto key = static_cast<std::size_t> (m.getNoteNumber());
+            const double hz = ! bent[static_cast<std::size_t> (m.getChannel())] && ! retuned[key]
+                                ? twelve.frequencyOf (m.getNoteNumber())
+                                : 440.0 * std::pow (2.0, (keyPitch[key] + semitones - 69.0) / 12.0);
             double cents = 0.0;
-            const int note = tuning.nearestNote (hz, &cents);
+            const int note = mappedKeys ? m.getNoteNumber() - 60 + tuning.middleC() : tuning.nearestNote (hz, &cents);
             if (std::abs (cents) > 5.0)
                 content.approximated = true;
 

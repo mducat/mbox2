@@ -55,7 +55,7 @@ InstrumentWidget::InstrumentWidget (AppState& s) : Widget (s)
 
     midiOutButton.setButtonText ("Sortie MIDI");
     midiOutButton.setToggleState (true, juce::dontSendNotification);
-    midiOutButton.setTooltip (juce::String::fromUTF8 ("Joue les notes activées à la main sur la sortie MIDI du plugin"));
+    midiOutButton.setTooltip (juce::String::fromUTF8 ("Joue les notes activées à la main sur la sortie MIDI du plugin (microtonal : bouton MIDI en haut)"));
     midiOutButton.setColour (juce::ToggleButton::textColourId, text);
     midiOutButton.onClick = [this]
     {
@@ -88,10 +88,30 @@ ManualNoteOutput* InstrumentWidget::findMidiOutput() const
     return nullptr;
 }
 
+InstrumentWidget::~InstrumentWidget()
+{
+    if (listenedOutput != nullptr)
+        listenedOutput->removeChangeListener (this);
+}
+
+void InstrumentWidget::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    if (listenedOutput != nullptr)
+        midiOutButton.setToggleState (listenedOutput->isEnabled(), juce::dontSendNotification);
+}
+
 void InstrumentWidget::parentHierarchyChanged()
 {
     // The output's flag is shared by every editor instance: show its real state.
-    const auto* out = findMidiOutput();
+    auto* out = findMidiOutput();
+    if (out != listenedOutput)
+    {
+        if (listenedOutput != nullptr)
+            listenedOutput->removeChangeListener (this);
+        listenedOutput = out;
+        if (out != nullptr)
+            out->addChangeListener (this);
+    }
     midiOutButton.setEnabled (out != nullptr);
     if (out != nullptr)
         midiOutButton.setToggleState (out->isEnabled(), juce::dontSendNotification);
