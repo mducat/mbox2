@@ -59,6 +59,20 @@ mbox2/
 └── CMakeLists.txt
 ```
 
+### Annuler / rétablir (tous les onglets)
+
+Les flèches ↶ ↷ de l'en-tête, **Ctrl+Z** et **Ctrl+Y** (ou **Ctrl+Maj+Z** ;
+Cmd sur macOS) annulent et rétablissent toute modification du morceau, quel
+que soit l'onglet qui l'a faite : tempérament, tonalité, mesure, accords
+(ajout, suppression, déplacement, voicing, réharmonisation...), basse et
+mélodie écrites ou générées, mélodie de l'harmonisation, courbe de tension,
+accompagnement, forme et rythmes. Un **clic droit** sur une flèche liste les
+étapes (« insérer un accord », « changer de tonalité »...) pour revenir
+plusieurs pas en arrière d'un coup. Un glisser (une note, un accord, un
+curseur) compte pour une seule étape. L'accord sélectionné, les notes jouées
+et la notation (C D E / Do Ré Mi) ne font pas partie de l'historique, qui
+repart de zéro au chargement d'un projet (`AppState::undo`, `AppState::redo`).
+
 ### Tempéraments (microtonal)
 
 Le cœur ne suppose plus 12 notes par octave. Une `PitchClass` est un pas

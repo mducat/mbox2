@@ -64,6 +64,18 @@ MusicBox2Editor::MusicBox2Editor (MusicBox2Processor& p)
         state.setNoteNaming (namingBox.getSelectedId() == 2 ? theory::NoteNaming::Solfege : theory::NoteNaming::English);
     };
 
+    // Undo / redo: every change to the piece, whichever tab made it (AppState keeps the history).
+    undoButton.onClick = [this] { state.undo(); };
+    redoButton.onClick = [this] { state.redo(); };
+    undoButton.onRightClick = [this] { showHistoryMenu (false); };
+    redoButton.onRightClick = [this] { showHistoryMenu (true); };
+    addAndMakeVisible (undoButton);
+    addAndMakeVisible (redoButton);
+    // A drag (a note, a chord, a slider) makes one step, however many changes it sends.
+    state.isGestureInProgress = [] { return juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown(); };
+    // Clicking anywhere gives the editor the keyboard focus, so that Ctrl+Z reaches it.
+    setWantsKeyboardFocus (true);
+
     chordLabel.setJustificationType (juce::Justification::centredRight);
     chordLabel.setFont (juce::FontOptions (24.0f, juce::Font::bold));
     chordLabel.setColour (juce::Label::textColourId, mbox::colours::text);
@@ -82,6 +94,7 @@ MusicBox2Editor::MusicBox2Editor (MusicBox2Processor& p)
 
     state.addListener (this);
     refreshHeader();
+    refreshHistoryButtons();
 
     setResizable (true, true);
     // No real upper bound, so that the standalone window can be maximised or go full screen.
@@ -106,6 +119,7 @@ MusicBox2Editor::~MusicBox2Editor()
             juce::Desktop::getInstance().setKioskModeComponent (nullptr);
         hostWindow->removeKeyListener (&fullScreenKeys);
     }
+    state.isGestureInProgress = nullptr;
     state.removeListener (this);
 }
 
@@ -156,6 +170,8 @@ void MusicBox2Editor::setFullScreen (bool shouldBeFullScreen)
 
 bool MusicBox2Editor::FullScreenKeys::keyPressed (const juce::KeyPress& key, juce::Component*)
 {
+    if (editor.handleHistoryKey (key))
+        return true;
     if (key == juce::KeyPress (juce::KeyPress::F11Key))
     {
         editor.setFullScreen (! editor.isFullScreen());
@@ -167,6 +183,123 @@ bool MusicBox2Editor::FullScreenKeys::keyPressed (const juce::KeyPress& key, juc
         return true;
     }
     return false;
+}
+
+// ---------------------------------------------------------------------------
+// Undo / redo
+
+MusicBox2Editor::HistoryButton::HistoryButton (bool isRedo)
+    : juce::Button (isRedo ? juce::String::fromUTF8 ("R\xc3\xa9tablir") : juce::String ("Annuler")), redo (isRedo)
+{
+}
+
+void MusicBox2Editor::HistoryButton::paintButton (juce::Graphics& g, bool highlighted, bool down)
+{
+    auto r = getLocalBounds().toFloat().reduced (1.0f);
+    const bool enabled = isEnabled();
+    g.setColour (mbox::colours::text.withAlpha (down ? 0.22f : (highlighted && enabled ? 0.12f : 0.05f)));
+    g.fillRoundedRectangle (r, 4.0f);
+
+    // A curved arrow: an arc over the top, its head pointing down on the left (undo) or the right (redo).
+    const auto c = r.getCentre();
+    const float rad = juce::jmin (r.getWidth(), r.getHeight()) * 0.26f;
+    juce::Path arc;
+    arc.addCentredArc (c.x, c.y + rad * 0.35f, rad, rad, 0.0f, -juce::MathConstants<float>::halfPi * 1.15f,
+                       juce::MathConstants<float>::halfPi * 1.15f, true);
+    const float sign = redo ? 1.0f : -1.0f;
+    const float angle = juce::MathConstants<float>::halfPi * 1.15f;
+    const juce::Point<float> tip (c.x + sign * rad * std::sin (angle), c.y + rad * 0.35f - rad * std::cos (angle));
+    juce::Path head;
+    const float h = rad * 0.75f;
+    head.addTriangle (tip.x - h * 0.75f, tip.y - h * 0.35f, tip.x + h * 0.75f, tip.y - h * 0.35f, tip.x, tip.y + h * 0.8f);
+
+    g.setColour (mbox::colours::text.withAlpha (enabled ? 0.95f : 0.3f));
+    g.strokePath (arc, juce::PathStrokeType (juce::jmax (1.6f, rad * 0.22f), juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.fillPath (head);
+}
+
+void MusicBox2Editor::HistoryButton::mouseDown (const juce::MouseEvent& e)
+{
+    if (e.mods.isPopupMenu())
+    {
+        if (onRightClick)
+            onRightClick();
+        return;
+    }
+    juce::Button::mouseDown (e);
+}
+
+bool MusicBox2Editor::keyPressed (const juce::KeyPress& key)
+{
+    return handleHistoryKey (key);
+}
+
+bool MusicBox2Editor::handleHistoryKey (const juce::KeyPress& key)
+{
+    const auto mods = key.getModifiers();
+    if (! mods.isCommandDown() || mods.isAltDown())
+        return false;
+    const int code = juce::CharacterFunctions::toUpperCase (static_cast<juce::juce_wchar> (key.getKeyCode()));
+    if (code == 'Z' && ! mods.isShiftDown())
+    {
+        state.undo();
+        return true;
+    }
+    if ((code == 'Z' && mods.isShiftDown()) || (code == 'Y' && ! mods.isShiftDown()))
+    {
+        state.redo();
+        return true;
+    }
+    return false;
+}
+
+void MusicBox2Editor::showHistoryMenu (bool redo)
+{
+    const auto steps = redo ? state.getRedoDescriptions() : state.getUndoDescriptions();
+    if (steps.empty())
+        return;
+
+    juce::PopupMenu menu;
+    menu.addSectionHeader (redo ? juce::String::fromUTF8 ("R\xc3\xa9tablir jusqu'\xc3\xa0...") : juce::String::fromUTF8 ("Annuler jusqu'\xc3\xa0..."));
+    constexpr int kShown = 25;
+    for (int i = 0; i < juce::jmin (kShown, static_cast<int> (steps.size())); ++i)
+        menu.addItem (i + 1, juce::String (i + 1) + ". " + juce::String::fromUTF8 (steps[static_cast<std::size_t> (i)].c_str()));
+    if (static_cast<int> (steps.size()) > kShown)
+        menu.addItem (-1, "... (" + juce::String (static_cast<int> (steps.size()) - kShown) + " de plus)", false);
+
+    auto& button = redo ? redoButton : undoButton;
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&button),
+                        [safe = juce::Component::SafePointer<MusicBox2Editor> (this), redo] (int chosen)
+                        {
+                            if (safe == nullptr || chosen <= 0)
+                                return;
+                            if (redo)
+                                safe->state.redo (chosen);
+                            else
+                                safe->state.undo (chosen);
+                        });
+}
+
+void MusicBox2Editor::refreshHistoryButtons()
+{
+    const auto shortcut = [] (const char* keys)
+    {
+       #if JUCE_MAC
+        return juce::String (keys).replace ("Ctrl", "Cmd");
+       #else
+        return juce::String (keys);
+       #endif
+    };
+    const auto tip = [] (const juce::String& verb, const std::string& what, const juce::String& keys)
+    {
+        return what.empty() ? verb + " (" + keys + ")"
+                            : verb + " : " + juce::String::fromUTF8 (what.c_str()) + " (" + keys + ")"
+                                  + juce::String::fromUTF8 ("\nClic droit : historique");
+    };
+    undoButton.setEnabled (state.canUndo());
+    redoButton.setEnabled (state.canRedo());
+    undoButton.setTooltip (tip ("Annuler", state.getUndoDescription(), shortcut ("Ctrl+Z")));
+    redoButton.setTooltip (tip (juce::String::fromUTF8 ("R\xc3\xa9tablir"), state.getRedoDescription(), shortcut ("Ctrl+Y")));
 }
 
 void MusicBox2Editor::timerCallback()
@@ -195,6 +328,8 @@ void MusicBox2Editor::appStateChanged (mbox::AppState&, int changes)
         };
         repaintTree (tabs);
     }
+    if ((changes & mbox::AppState::historyChanged) != 0)
+        refreshHistoryButtons();
     refreshHeader();
 }
 
@@ -447,14 +582,19 @@ void MusicBox2Editor::resized()
     auto area = getLocalBounds();
     auto header = area.removeFromTop (kHeaderHeight).reduced (16, 12);
 
-    header.removeFromLeft (160); // title
+    header.removeFromLeft (128); // title
+    undoButton.setBounds (header.removeFromLeft (30));
+    header.removeFromLeft (2);
+    redoButton.setBounds (header.removeFromLeft (30));
+    header.removeFromLeft (14);
     tuningBox.setBounds (header.removeFromLeft (100));
     header.removeFromLeft (4);
     scalaButton.setBounds (header.removeFromLeft (48));
     header.removeFromLeft (12);
     tonicBox.setBounds (header.removeFromLeft (90));
     header.removeFromLeft (6);
-    scaleBox.setBounds (header.removeFromLeft (180));
+    // The scale list gives up some width in a narrow window, so that the naming stays visible.
+    scaleBox.setBounds (header.removeFromLeft (juce::jlimit (130, 180, header.getWidth() - 12 - 110)));
     header.removeFromLeft (12);
     namingBox.setBounds (header.removeFromLeft (110));
     chordLabel.setBounds (header);

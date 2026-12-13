@@ -144,12 +144,199 @@ namespace
 AppState::AppState()
     : key (theory::PitchClass (0), theory::scales::major)
 {
+    committed = capture();
 }
 
-void AppState::notify (int changes)
+void AppState::notify (int changes, const char* what)
 {
     JUCE_ASSERT_MESSAGE_THREAD
+
+    if (! restoring)
+    {
+        if ((changes & undoableChanges) != 0)
+        {
+            if (! stepOpen)
+            {
+                // The piece as it was before this change is what undo brings back.
+                jassert (committed.has_value());
+                undoSteps.push_back ({ committed ? std::move (*committed) : capture(), 0, {} });
+                committed.reset();
+                if (undoSteps.size() > maxUndoSteps)
+                    undoSteps.erase (undoSteps.begin());
+                redoSteps.clear();
+                stepOpen = true;
+                changes |= historyChanged;
+            }
+            auto& step = undoSteps.back();
+            step.changes |= changes & ~historyChanged;
+            if (step.what.empty() && what != nullptr)
+                step.what = what;
+            stepTimer.startTimer (250); // restarted by each change of a burst
+        }
+        else if (! stepOpen && (changes & selectionChanged) != 0 && committed)
+        {
+            committed->selectedIndex = selectedIndex; // undo keeps the chord selected now
+        }
+    }
+
     listeners.call ([this, changes] (Listener& l) { l.appStateChanged (*this, changes); });
+}
+
+// ---------------------------------------------------------------------------
+// Undo / redo
+
+AppState::Document AppState::capture() const
+{
+    return { tuning, key, timeSignature, progression, selectedIndex, bassLine, counterLine, writtenMelody, writtenBass,
+             melody, tensionCurve, tensionSensoryWeight, accompaniment, sections, phraseBars, rhythmSection,
+             theory::noteNaming() };
+}
+
+void AppState::apply (const Document& d)
+{
+    const auto old = tuning;
+    tuning = d.tuning;
+    key = d.key;
+    timeSignature = d.timeSignature;
+    progression = d.progression;
+    selectedIndex = juce::isPositiveAndBelow (d.selectedIndex, static_cast<int> (progression.size())) ? d.selectedIndex : -1;
+    bassLine = d.bassLine;
+    counterLine = d.counterLine;
+    writtenMelody = d.writtenMelody;
+    writtenBass = d.writtenBass;
+    melody = d.melody;
+    tensionCurve = d.tensionCurve;
+    tensionSensoryWeight = d.tensionSensoryWeight;
+    accompaniment = d.accompaniment;
+    sections = d.sections;
+    phraseBars = d.phraseBars;
+    rhythmSection = d.rhythmSection;
+
+    // The note naming is not undone: the symbols follow the current one.
+    if (const auto naming = theory::noteNaming(); naming != d.naming)
+        for (auto& c : progression)
+            c.symbol = theory::convertNoteNames (c.symbol, d.naming, naming);
+
+    // The notes being played stay, in the restored tuning.
+    if (! (old == tuning))
+    {
+        for (auto* notes : { &manualNotes, &heldNotes })
+        {
+            for (auto& note : *notes)
+                note = tuning.convertNote (note, old);
+            sortUnique (*notes);
+        }
+        exploredScale.reset();
+        exploredCaption.clear();
+    }
+}
+
+void AppState::closeUndoStep()
+{
+    stepTimer.stopTimer();
+    if (! stepOpen)
+        return;
+    stepOpen = false;
+    committed = capture();
+}
+
+void AppState::stepTimerTick()
+{
+    if (isGestureInProgress && isGestureInProgress())
+        return; // still dragging: wait for the release
+    closeUndoStep();
+}
+
+void AppState::restoreStep (std::vector<UndoStep>& from, std::vector<UndoStep>& to)
+{
+    auto step = std::move (from.back());
+    from.pop_back();
+
+    // The other stack gets the piece as it is now, to come back to it.
+    to.push_back ({ std::move (*committed), step.changes, step.what });
+
+    int changes = step.changes | selectionChanged | historyChanged;
+    if ((changes & tuningChanged) != 0)
+        changes = allChanged;
+
+    {
+        const juce::ScopedValueSetter<bool> guard (restoring, true);
+        apply (step.document);
+        notify (changes);
+    }
+    // Listeners may have adjusted something while catching up: start from what is there.
+    committed = capture();
+}
+
+bool AppState::undo (int steps)
+{
+    closeUndoStep();
+    if (undoSteps.empty())
+        return false;
+    for (; steps > 0 && ! undoSteps.empty(); --steps)
+        restoreStep (undoSteps, redoSteps);
+    return true;
+}
+
+bool AppState::redo (int steps)
+{
+    closeUndoStep();
+    if (redoSteps.empty())
+        return false;
+    for (; steps > 0 && ! redoSteps.empty(); --steps)
+        restoreStep (redoSteps, undoSteps);
+    return true;
+}
+
+void AppState::clearUndoHistory()
+{
+    stepTimer.stopTimer();
+    stepOpen = false;
+    const bool had = ! undoSteps.empty() || ! redoSteps.empty();
+    undoSteps.clear();
+    redoSteps.clear();
+    committed = capture();
+    if (had)
+    {
+        const juce::ScopedValueSetter<bool> guard (restoring, true);
+        notify (historyChanged);
+    }
+}
+
+std::string AppState::describe (const UndoStep& step)
+{
+    if (! step.what.empty())
+        return step.what;
+    struct Name { int change; const char* text; };
+    static constexpr Name names[] = {
+        { tuningChanged, "changer de temp\xc3\xa9rament" }, { meterChanged, "changer de mesure" },
+        { keyChanged, "changer de tonalit\xc3\xa9" }, { progressionChanged, "modifier les accords" },
+        { formChanged, "modifier la forme" }, { linesChanged, "modifier la basse ou la m\xc3\xa9lodie" },
+        { melodyChanged, "modifier la m\xc3\xa9lodie \xc3\xa0 harmoniser" }, { tensionChanged, "modifier la courbe de tension" },
+        { accompanimentChanged, "changer d'accompagnement" }, { rhythmChanged, "modifier les rythmes" } };
+    for (const auto& n : names)
+        if ((step.changes & n.change) != 0)
+            return n.text;
+    return "modification";
+}
+
+std::string AppState::getUndoDescription() const { return undoSteps.empty() ? std::string() : describe (undoSteps.back()); }
+std::string AppState::getRedoDescription() const { return redoSteps.empty() ? std::string() : describe (redoSteps.back()); }
+
+std::vector<std::string> AppState::getUndoDescriptions() const
+{
+    std::vector<std::string> result;
+    for (auto it = undoSteps.rbegin(); it != undoSteps.rend(); ++it)
+        result.push_back (describe (*it));
+    return result;
+}
+
+std::vector<std::string> AppState::getRedoDescriptions() const
+{
+    std::vector<std::string> result;
+    for (auto it = redoSteps.rbegin(); it != redoSteps.rend(); ++it)
+        result.push_back (describe (*it));
+    return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -196,7 +383,7 @@ void AppState::setTuning (theory::Tuning newTuning)
     exploredScale.reset();
     exploredCaption.clear();
 
-    notify (allChanged);
+    notify (allChanged, "changer de temp\xc3\xa9rament");
 }
 
 // ---------------------------------------------------------------------------
@@ -214,7 +401,7 @@ void AppState::setRhythm (rhythm::Section section)
     if (section == rhythmSection)
         return;
     rhythmSection = std::move (section);
-    notify (rhythmChanged);
+    notify (rhythmChanged, "modifier les rythmes");
 }
 
 // ---------------------------------------------------------------------------
@@ -225,7 +412,7 @@ void AppState::setKey (theory::PitchClass tonic, const theory::ScaleType& type)
         return;
 
     key = newKey;
-    notify (keyChanged);
+    notify (keyChanged, "changer de tonalit\xc3\xa9");
 }
 
 // ---------------------------------------------------------------------------
@@ -252,7 +439,7 @@ void AppState::setMelody (std::vector<theory::MelodyNote> notes)
     if (notes == melody)
         return;
     melody = std::move (notes);
-    notify (melodyChanged);
+    notify (melodyChanged, "modifier la m\xc3\xa9lodie \xc3\xa0 harmoniser");
 }
 
 // ---------------------------------------------------------------------------
@@ -309,7 +496,7 @@ void AppState::setTimeSignature (theory::TimeSignature meter)
         }
     if (resized)
         cleanUpWrittenLines();
-    notify (meterChanged | rhythmChanged | (resized ? progressionChanged | linesChanged : 0));
+    notify (meterChanged | rhythmChanged | (resized ? progressionChanged | linesChanged : 0), "changer de mesure");
 }
 
 std::vector<int> AppState::chordStartTicks() const
@@ -323,7 +510,7 @@ std::vector<int> AppState::chordStartTicks() const
 int AppState::appendChord (ProgressionChord chord)
 {
     progression.push_back (normalised (std::move (chord)));
-    notify (progressionChanged);
+    notify (progressionChanged, "ajouter un accord");
     return static_cast<int> (progression.size()) - 1;
 }
 
@@ -333,7 +520,7 @@ void AppState::appendChords (std::vector<ProgressionChord> chords)
         return;
     for (auto& c : chords)
         progression.push_back (normalised (std::move (c)));
-    notify (progressionChanged);
+    notify (progressionChanged, "ajouter des accords");
 }
 
 void AppState::insertChord (int index, ProgressionChord chord)
@@ -351,7 +538,7 @@ void AppState::insertChord (int index, ProgressionChord chord)
         ++selectedIndex;
         changes |= selectionChanged;
     }
-    notify (changes);
+    notify (changes, "ins\xc3\xa9rer un accord");
 }
 
 void AppState::replaceChord (int index, ProgressionChord chord)
@@ -360,7 +547,7 @@ void AppState::replaceChord (int index, ProgressionChord chord)
         return;
     progression[static_cast<std::size_t> (index)] = normalised (std::move (chord));
     cleanUpWrittenLines(); // a shorter chord cuts its notes
-    notify (progressionChanged);
+    notify (progressionChanged, "modifier un accord");
 }
 
 void AppState::removeChord (int index)
@@ -383,7 +570,7 @@ void AppState::removeChord (int index)
         --selectedIndex;
         changes |= selectionChanged;
     }
-    notify (changes);
+    notify (changes, "supprimer un accord");
 }
 
 void AppState::replaceChords (int first, int last, std::vector<ProgressionChord> chords)
@@ -467,7 +654,7 @@ void AppState::replaceChords (int first, int last, std::vector<ProgressionChord>
         selectedIndex += delta;
         changes |= selectionChanged;
     }
-    notify (changes);
+    notify (changes, "remplacer des accords");
 }
 
 void AppState::moveChord (int fromIndex, int toIndex)
@@ -501,7 +688,7 @@ void AppState::moveChord (int fromIndex, int toIndex)
         if (before != selectedIndex)
             changes |= selectionChanged;
     }
-    notify (changes);
+    notify (changes, "d\xc3\xa9placer un accord");
 }
 
 void AppState::clearProgression()
@@ -515,7 +702,7 @@ void AppState::clearProgression()
     sections.clear();
     const bool hadSelection = selectedIndex >= 0;
     selectedIndex = -1;
-    notify (progressionChanged | (hadSelection ? selectionChanged : 0) | (hadSections ? formChanged : 0));
+    notify (progressionChanged | (hadSelection ? selectionChanged : 0) | (hadSections ? formChanged : 0), "effacer la progression");
 }
 
 void AppState::setSelectedChordIndex (int index)
@@ -611,7 +798,7 @@ void AppState::setBassLine (GeneratedLineSettings settings)
     if (settings == bassLine)
         return;
     bassLine = settings;
-    notify (linesChanged);
+    notify (linesChanged, "r\xc3\xa9gler la ligne de basse");
 }
 
 void AppState::setCounterLine (GeneratedLineSettings settings)
@@ -619,7 +806,7 @@ void AppState::setCounterLine (GeneratedLineSettings settings)
     if (settings == counterLine)
         return;
     counterLine = settings;
-    notify (linesChanged);
+    notify (linesChanged, "r\xc3\xa9gler le contrechant");
 }
 
 void AppState::setAccompaniment (theory::AccompanimentStyle style)
@@ -627,7 +814,7 @@ void AppState::setAccompaniment (theory::AccompanimentStyle style)
     if (style == accompaniment)
         return;
     accompaniment = style;
-    notify (accompanimentChanged);
+    notify (accompanimentChanged, "changer d'accompagnement");
 }
 
 // ---------------------------------------------------------------------------
@@ -702,7 +889,7 @@ void AppState::setWrittenLine (WrittenVoice voice, std::vector<WrittenNote> note
     if (notes == line)
         return;
     line = std::move (notes);
-    notify (linesChanged);
+    notify (linesChanged, "\xc3\xa9" "crire des notes");
 }
 
 bool AppState::remapSections (const std::function<int (int)>& newFirstChord)
@@ -722,7 +909,7 @@ void AppState::setSections (std::vector<theory::FormSection> newSections)
     if (newSections == sections)
         return;
     sections = std::move (newSections);
-    notify (formChanged);
+    notify (formChanged, "modifier les sections");
 }
 
 void AppState::setPhraseBars (int bars)
@@ -731,7 +918,7 @@ void AppState::setPhraseBars (int bars)
     if (bars == phraseBars)
         return;
     phraseBars = bars;
-    notify (formChanged);
+    notify (formChanged, "changer la longueur des phrases");
 }
 
 void AppState::setTensionCurve (theory::TensionCurve curve)
@@ -741,7 +928,7 @@ void AppState::setTensionCurve (theory::TensionCurve curve)
     if (curve.values == tensionCurve.values)
         return;
     tensionCurve = std::move (curve);
-    notify (tensionChanged);
+    notify (tensionChanged, "dessiner la courbe de tension");
 }
 
 void AppState::setTensionSensoryWeight (double weight)
@@ -750,7 +937,7 @@ void AppState::setTensionSensoryWeight (double weight)
     if (juce::approximatelyEqual (weight, tensionSensoryWeight))
         return;
     tensionSensoryWeight = weight;
-    notify (tensionChanged);
+    notify (tensionChanged, "r\xc3\xa9gler la tension");
 }
 
 // ---------------------------------------------------------------------------
@@ -947,7 +1134,16 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
     sortUnique (manualNotes);
     heldNotes.clear();
 
-    notify (allChanged);
+    // A loaded project starts a new history.
+    stepTimer.stopTimer();
+    stepOpen = false;
+    undoSteps.clear();
+    redoSteps.clear();
+    {
+        const juce::ScopedValueSetter<bool> guard (restoring, true);
+        notify (allChanged);
+    }
+    committed = capture();
 }
 
 } // namespace mbox

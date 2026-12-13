@@ -122,6 +122,7 @@ public:
         formChanged        = 1 << 11, // sections of the form (A, B, pont...) or the phrase length
         rhythmChanged      = 1 << 12, // rhythm section of the "Rythmes" tab
         exploredChanged    = 1 << 13, // scale opened in the scale explorer from a chord (chord-scale)
+        historyChanged     = 1 << 14, // what undo / redo would do (see canUndo)
         allChanged         = 0xffff
     };
 
@@ -316,13 +317,91 @@ public:
     /** Best-effort name of the active notes, even when no chord is recognised (empty if none). */
     std::string describeActiveChord() const;
 
+    // -- Undo / redo -------------------------------------------------------------
+
+    /**
+        Every change to the piece (tuning, key, time signature, chords, lines
+        written by hand, melody, tension curve, accompaniment, form, rhythms)
+        can be undone, whichever tab made it. The selected chord, the notes
+        played and the note naming are not part of the history.
+
+        Changes made together form one step: the changes of one action, and
+        every change made while a gesture lasts (isGestureInProgress, e.g. a
+        mouse button held during a drag) or in a quick burst (the mouse wheel
+        on a slider). Listeners get historyChanged when canUndo / canRedo or
+        the descriptions change.
+    */
+    bool canUndo() const noexcept { return ! undoSteps.empty(); }
+    bool canRedo() const noexcept { return ! redoSteps.empty(); }
+
+    /** What undo / redo would take back, in French ("ajouter un accord"), empty if nothing. */
+    std::string getUndoDescription() const;
+    std::string getRedoDescription() const;
+
+    /** Descriptions of the steps that can be undone, the most recent first. */
+    std::vector<std::string> getUndoDescriptions() const;
+    std::vector<std::string> getRedoDescriptions() const;
+
+    /** Takes back the last `steps` steps (or as many as there are); returns false if there was nothing to undo. */
+    bool undo (int steps = 1);
+    /** Puts back the last `steps` undone steps; returns false if there was nothing to redo. */
+    bool redo (int steps = 1);
+
+    /** Ends the current step now: the next change starts a new one. */
+    void closeUndoStep();
+
+    /** Forgets every step (a project was loaded). */
+    void clearUndoHistory();
+
+    /** Optional: true while a gesture is going on (a mouse button held), so that its changes make one step. */
+    std::function<bool()> isGestureInProgress;
+
+    /** Changes that are recorded in the history. */
+    static constexpr int undoableChanges = tuningChanged | keyChanged | progressionChanged | linesChanged | melodyChanged
+                                         | tensionChanged | meterChanged | accompanimentChanged | formChanged | rhythmChanged;
+
+    static constexpr std::size_t maxUndoSteps = 200;
+
     // -- Persistence ---------------------------------------------------------
 
     juce::ValueTree toValueTree() const;
     void restoreFromValueTree (const juce::ValueTree& tree);
 
 private:
-    void notify (int changes);
+    /** Everything the history restores. */
+    struct Document
+    {
+        theory::Tuning tuning;
+        theory::Scale key;
+        theory::TimeSignature timeSignature;
+        std::vector<ProgressionChord> progression;
+        int selectedIndex;
+        GeneratedLineSettings bassLine, counterLine;
+        std::vector<WrittenNote> writtenMelody, writtenBass;
+        std::vector<theory::MelodyNote> melody;
+        theory::TensionCurve tensionCurve;
+        double tensionSensoryWeight;
+        theory::AccompanimentStyle accompaniment;
+        std::vector<theory::FormSection> sections;
+        int phraseBars;
+        rhythm::Section rhythmSection;
+        theory::NoteNaming naming; // the stored chord symbols are written in it
+    };
+
+    struct UndoStep
+    {
+        Document document;   // the piece before the step (undo stack) or after it (redo stack)
+        int changes = 0;     // Change bits of the step
+        std::string what;    // description ("ajouter un accord"), empty = made from the changes
+    };
+
+    /** `what`: description of the change for the history (first one of a step wins). */
+    void notify (int changes, const char* what = nullptr);
+    Document capture() const;
+    void apply (const Document&); // without notifying
+    void restoreStep (std::vector<UndoStep>& from, std::vector<UndoStep>& to);
+    void stepTimerTick();
+    static std::string describe (const UndoStep&);
     ProgressionChord normalised (ProgressionChord c) const;
     std::vector<WrittenNote> cleanedUp (std::vector<WrittenNote> notes) const;
     void cleanUpWrittenLines();
@@ -347,6 +426,11 @@ private:
     std::vector<theory::FormSection> sections;
     int phraseBars = 4;
     rhythm::Section rhythmSection = rhythm::defaultSection();
+
+    std::vector<UndoStep> undoSteps, redoSteps; // most recent last
+    std::optional<Document> committed;          // the piece when the last step closed
+    bool stepOpen = false, restoring = false;
+    juce::TimedCallback stepTimer { [this] { stepTimerTick(); } };
 
     juce::ListenerList<Listener> listeners;
 

@@ -20,6 +20,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void parentHierarchyChanged() override;
+    bool keyPressed (const juce::KeyPress&) override;
 
 private:
     /** In the standalone app: F11 toggles full screen, Escape leaves it. */
@@ -29,6 +30,21 @@ private:
         bool keyPressed (const juce::KeyPress&, juce::Component*) override;
         MusicBox2Editor& editor;
     };
+
+    /** Undo / redo arrow of the header; a right click lists the steps. */
+    struct HistoryButton final : public juce::Button
+    {
+        explicit HistoryButton (bool isRedo);
+        void paintButton (juce::Graphics&, bool highlighted, bool down) override;
+        void mouseDown (const juce::MouseEvent&) override;
+        std::function<void()> onRightClick;
+        const bool redo;
+    };
+
+    /** Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z (Cmd on macOS); true if the key was one of them. */
+    bool handleHistoryKey (const juce::KeyPress&);
+    void showHistoryMenu (bool redo);
+    void refreshHistoryButtons();
 
     void attachToStandaloneWindow();
     void setFullScreen (bool shouldBeFullScreen);
@@ -61,6 +77,7 @@ private:
     std::size_t builtInTunings = 0;
     double presetConcertA = 440.0; // A4 of the last N-TET preset used (an imported .kbm must not move it)
     juce::TextButton scalaButton { "Scala" };
+    HistoryButton undoButton { false }, redoButton { true };
     std::unique_ptr<juce::FileChooser> scalaChooser;
     juce::File scalaFolder;
 
