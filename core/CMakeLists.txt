@@ -6,6 +6,7 @@ add_library(mbox_theory STATIC
     src/Chord.cpp
     src/ChordSymbol.cpp
     src/Tuning.cpp
+    src/JustIntonation.cpp
     src/Meter.cpp
     src/Scala.cpp
     src/analysis/Harmonics.cpp

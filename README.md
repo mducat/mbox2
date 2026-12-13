@@ -16,6 +16,7 @@ mbox2/
 │   ├── include/mbox/theory/
 │   │   ├── PitchClass.h  # classes de hauteur sur N pas par octave, ensembles, cercle des quintes
 │   │   ├── Tuning.h      # tempéraments : N-TET, tables de cents, fréquences, noms de notes
+│   │   ├── JustIntonation.h # rapports justes, écarts des tempéraments, commas, cohérence, treillis, dérive des progressions
 │   │   ├── Scala.h       # import / export des fichiers Scala (.scl, .kbm)
 │   │   ├── Scale.h       # gammes et modes, degrés, quantification
 │   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
@@ -694,6 +695,41 @@ liste de pas (`0 4 7`). Le cœur (`mbox::theory::sets`) calcule :
 Les boutons remplacent les notes par la forme première, le complément, le
 renversement ou un partenaire Z. En bas, chaque accord de la progression porte
 sa classe et l'opération qui mène au suivant (do → la mineur : T4I, sol → do : T5).
+
+### Tempéraments et intonation juste (onglet « Tempéraments »)
+
+Deux vues, sur la **limite** choisie à côté (3 = pythagoricien, 5 = tierces
+justes 5/4, 7 = septième harmonique 7/4, 11 = intervalles neutres 11/9, 13)
+(`mbox::theory::ji`, `core/include/mbox/theory/JustIntonation.h`) :
+
+- **Comparer** : un tableau donne l'écart en cents de chaque tempérament
+  (le courant, marqué « * », puis 12, 17, 19, 22, 24, 31, 41, 53 et 72-TET)
+  sur chaque intervalle juste de la limite, du vert (juste) au rouge (30 c et
+  plus). Un clic sur une case fait entendre l'intervalle juste puis tempéré ;
+  un clic sur un en-tête détaille le tempérament : pas, écart moyen et
+  maximal, meilleur et pire intervalle, **cohérence** (limite impaire jusqu'à
+  laquelle les meilleures approximations s'additionnent : 5/4 × 6/5 = 3/2) et
+  **commas tempérés**, avec ce qui disparaît (81/80 : quatre quintes font une
+  tierce majeure, tempérament mésotonique ; 128/125, 225/224, 243/242...).
+  « Utiliser » passe tout l'éditeur dans ce tempérament. En bas, l'écart
+  moyen de chaque N-TET de 5 à 72, en % d'un pas : les divisions qui
+  ressortent (sous 20 %, quand une division prise au hasard tourne autour de
+  25 %) sont en bleu (12, 19, 22, 31, 41, 53, 72...). Clic : ajoute la
+  colonne, double-clic : l'utilise.
+- **Treillis juste** : le plan des hauteurs justes autour de la tonique
+  (quintes vers la droite, tierces majeures en haut, tierces mineures en bas ;
+  7, 11 et 13 en pas de côté), chaque nœud nommé à la manière de Ben Johnston
+  (mi⁻ = 5/4, un comma syntonique sous le mi pythagoricien ; sib⁷ = 7/4) avec
+  son rapport. L'accord analysé (accord sélectionné, notes jouées, gamme de
+  la tonalité, ou toute la progression) y est placé dans sa lecture juste la
+  plus simple : une forme compacte, ses rapports (do mi sol sib = **4:5:6:7**,
+  la mineur = 10:12:15 = 1/6 : 1/5 : 1/4, série sous-harmonique), la
+  fondamentale commune et l'écart de chaque note tempérée. Avec
+  « Progression », chaque accord garde les notes communes avec le précédent et
+  la **dérive** apparaît : I – vi – ii – V – I revient un comma syntonique
+  (21,5 c) plus bas. « Écouter juste » joue la progression avec sa dérive,
+  « Juste puis tempéré » enchaîne les deux. Un clic sur un nœud ajoute ou
+  retire la note (notes jouées).
 
 ### Analyse audio (onglet « Analyse audio »)
 
