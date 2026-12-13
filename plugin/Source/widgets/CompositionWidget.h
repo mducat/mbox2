@@ -219,6 +219,7 @@ private:
     void showMidiMenu();
     void showChordTextDialog();
     void exportMidi();
+    void exportMusicXml();
     void importMidi (bool replace);
 
     void startPlayback();
@@ -244,7 +245,8 @@ private:
     SoundSelector soundBox;
     juce::TextButton midiButton { juce::String::fromUTF8 ("MIDI\xe2\x80\xa6") };
     std::unique_ptr<juce::FileChooser> exportChooser, importChooser;
-    juce::File lastExport, lastImport;
+    juce::File lastExport, lastImport, lastMusicXmlExport;
+    bool musicXmlExactPitches = false; // N-TET: decimal <alter> (exact, Dorico / Finale) instead of 12-TET notation + cents
     juce::TextButton typeChordsButton { juce::String::fromUTF8 ("Saisir\xe2\x80\xa6") };
     juce::Component::SafePointer<juce::DialogWindow> chordTextWindow;
     juce::String lastChordText;

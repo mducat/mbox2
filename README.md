@@ -44,6 +44,8 @@ mbox2/
 │   │   └── Percussion.h  # percussions synthétisées (grosse caisse, caisse claire, charleston, clave...)
 │   ├── include/mbox/rhythm/
 │   │   └── Rhythm.h      # mesures, poids métriques, euclidiens, claves, syncope, swing, section multi-voix
+│   ├── include/mbox/notation/
+│   │   └── MusicXml.h    # export de la partition en MusicXML 4.0 (MuseScore, Dorico, Finale...)
 │   ├── include/mbox/geometry/
 │   │   └── TrichordSpace.h  # espace des accords de 3 notes (orbifold de Tymoczko), conduites de voix
 │   ├── src/
@@ -694,6 +696,41 @@ liste de pas (`0 4 7`). Le cœur (`mbox::theory::sets`) calcule :
 Les boutons remplacent les notes par la forme première, le complément, le
 renversement ou un partenaire Z. En bas, chaque accord de la progression porte
 sa classe et l'opération qui mène au suivant (do → la mineur : T4I, sol → do : T5).
+
+### Exporter la partition en MusicXML (onglet « Composition », bouton « MIDI »)
+
+« Exporter la partition en MusicXML… » écrit un fichier `.musicxml`
+(MusicXML 4.0, validé par le schéma officiel) pour reprendre la composition
+dans MuseScore, Dorico, Finale ou Sibelius :
+
+- **Parties** : « Mélodie » (clé de sol, si une mélodie est écrite ou
+  générée), « Accords » (piano, grand portée : le voicing de chaque accord,
+  les notes sous le do central en clé de fa) et « Basse » (clé de fa, si une
+  ligne de basse est affichée).
+- **Accords** : chaque accord devient un symbole d'accord (`<harmony>`, au
+  dessus de la partie du haut : racine, qualité, basse en renversement ; un
+  symbole tapé à la main comme `Bb7sus4/Ab` ou `C6/9` est gardé tel quel) ;
+  les chiffres romains sont écrits en paroles sous les portées d'accords.
+- **Mesures** : armure, chiffrage (3/4, 6/8, 7/8...), tempo (la noire pointée
+  en 6/8). Les durées sont coupées aux barres de mesure et liées comme sur la
+  portée de l'application ; triolets, liaisons de la mélodie, silences et
+  pauses de mesure entière sont écrits.
+- **Forme** : un repère (A, B, Pont...) au début de chaque section, une double
+  barre avant elle, des barres de reprise quand elle est jouée plusieurs fois
+  (si elle commence et finit sur une barre de mesure ; sinon « A (×2) »).
+- **Orthographe** : les notes des accords comme dans l'accord (Cb dans Db7),
+  les autres par leur degré dans la tonalité, les notes de passage vers la
+  note suivante (do# qui monte au ré).
+- **Tempéraments** : en 19, 31-TET... chaque note est écrite par la note
+  12-TET la plus proche (un quart de ton avec une altération de quart de ton),
+  l'écart en cents sous les notes de la mélodie et de la basse (« -21 »), et
+  le nom du tempérament au début. MuseScore (3 et 4) ne lit pas les
+  altérations décimales du standard : la case « MusicXML : hauteurs exactes »
+  les écrit quand même (`<alter>-0.211</alter>`) pour Dorico ou Finale.
+
+Les percussions de l'onglet « Rythmes » ne sont pas exportées (l'export MIDI
+les contient). Le format est écrit par `mbox::notation::writeMusicXml` dans
+`core/` (testé dans `MusicXmlTests.cpp`).
 
 ### Analyse audio (onglet « Analyse audio »)
 

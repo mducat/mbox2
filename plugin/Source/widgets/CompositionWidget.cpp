@@ -4,6 +4,7 @@
 #include "TonalMapWidget.h"
 #include "../state/MidiExport.h"
 #include "../state/MidiImport.h"
+#include <mbox/notation/MusicXml.h>
 
 #include <algorithm>
 #include <cctype>
@@ -305,7 +306,8 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     addAndMakeVisible (soundBox);
 
     midiButton.setTooltip (juce::String::fromUTF8 ("Importer un fichier MIDI (accords, mélodie, basse et tonalité analysés pour "
-                                                   "étudier un morceau existant), ou exporter la composition en .mid"));
+                                                   "étudier un morceau existant), ou exporter la composition en .mid ou en "
+                                                   "partition MusicXML (MuseScore, Dorico, Finale...)"));
     midiButton.onClick = [this] { showMidiMenu(); };
     addAndMakeVisible (midiButton);
 
@@ -1837,6 +1839,74 @@ void CompositionWidget::exportMidi()
     });
 }
 
+void CompositionWidget::exportMusicXml()
+{
+    if (state.getProgression().empty())
+    {
+        notice.setText (juce::String::fromUTF8 ("Rien à exporter : la progression est vide."), juce::dontSendNotification);
+        return;
+    }
+
+    const auto suggested = lastMusicXmlExport != juce::File()
+                             ? lastMusicXmlExport
+                             : juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("composition.musicxml");
+    exportChooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Exporter la partition en MusicXML"), suggested,
+                                                         "*.musicxml;*.xml");
+    exportChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                    | juce::FileBrowserComponent::warnAboutOverwriting,
+                                [this] (const juce::FileChooser& fc)
+    {
+        auto file = fc.getResult();
+        const auto& progression = state.getProgression();
+        if (file == juce::File() || progression.empty())
+            return;
+        if (! file.hasFileExtension ("musicxml;xml"))
+            file = file.withFileExtension ("musicxml");
+
+        notation::MusicXmlScore piece;
+        piece.title = file.getFileNameWithoutExtension().toStdString();
+        piece.tempoBpm = tempoSlider.getValue();
+        piece.meter = state.getTimeSignature();
+        piece.key = theory::SpelledKey::fromScale (state.getKey());
+        piece.tuning = state.getTuning();
+        piece.sections = state.getSections();
+        piece.exactAlter = musicXmlExactPitches;
+
+        for (const auto& pc : progression)
+        {
+            notation::MusicXmlChord c { pc.chord, pc.notes, {}, pc.degree, pc.ticks };
+            // Like the staff: the symbol is rebuilt from the spelling (Db, not C#), unless the stored one
+            // says more than the chord's quality (an extended chord, a symbol typed by hand).
+            if (const auto written = pc.symbol.substr (0, pc.symbol.find ('/'));
+                ! written.empty() && written != pc.chord.symbol (false) && written != pc.chord.symbol (true))
+                c.symbol = pc.symbol;
+            piece.chords.push_back (std::move (c));
+        }
+
+        // The lines as shown on the staves (kept up to date with the progression by refreshScore).
+        for (const auto& [from, to] : { std::pair { &counterLine, &piece.melody }, std::pair { &bassLine, &piece.bass } })
+            for (const auto& s : *from)
+                to->push_back ({ s.note.note, s.note.chordIndex, s.note.start, s.note.length, s.note.tie, s.chordTone });
+
+        notation::MusicXmlInfo info;
+        const auto xml = notation::writeMusicXml (piece, &info);
+        if (file.replaceWithText (juce::String::fromUTF8 (xml.c_str()), false, false, "\n"))
+        {
+            lastMusicXmlExport = file;
+            auto text = juce::String::fromUTF8 ("Exporté : ") + file.getFileName() + " (" + juce::String (info.measures)
+                      + juce::String::fromUTF8 (" mesures)");
+            if (info.microtonal)
+                text << (musicXmlExactPitches ? juce::String::fromUTF8 (" · hauteurs exactes en altérations décimales")
+                                              : juce::String::fromUTF8 (" · notes approchées en 12-TET, écarts en cents sous la mélodie et la basse"));
+            notice.setText (text, juce::dontSendNotification);
+        }
+        else
+        {
+            notice.setText (juce::String::fromUTF8 ("Impossible d'écrire ") + file.getFullPathName(), juce::dontSendNotification);
+        }
+    });
+}
+
 void CompositionWidget::showMidiMenu()
 {
     using analysis::ChordRhythm;
@@ -1861,6 +1931,11 @@ void CompositionWidget::showMidiMenu()
     menu.addSectionHeader ("Exporter");
     menu.addItem (juce::String::fromUTF8 ("Exporter la composition en MIDI\xe2\x80\xa6"), ! state.getProgression().empty(), false,
                   [this] { exportMidi(); });
+    menu.addItem (juce::String::fromUTF8 ("Exporter la partition en MusicXML\xe2\x80\xa6"), ! state.getProgression().empty(), false,
+                  [this] { exportMusicXml(); });
+    if (! state.getTuning().isTwelveTet())
+        menu.addItem (juce::String::fromUTF8 ("MusicXML : hauteurs exactes (altérations décimales, pas pour MuseScore)"), true,
+                      musicXmlExactPitches, [this] { musicXmlExactPitches = ! musicXmlExactPitches; showMidiMenu(); });
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&midiButton));
 }
 
