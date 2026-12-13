@@ -2,6 +2,8 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "Toolbar.h"
+
 #include <mbox/theory/Harmony.h>
 #include <mbox/theory/Progressions.h>
 #include <mbox/theory/Modulation.h>
@@ -82,7 +84,7 @@ public:
 
     /** Width kept free at the right of the first toolbar row (for a host control). */
     static constexpr int kToolbarReserve = 140;
-    static constexpr int kToolbarRowHeight = 32;
+    static constexpr int kToolbarRowHeight = ToolGroup::kRowHeight;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -148,10 +150,13 @@ private:
     juce::ComboBox extensionBox;
 
     juce::Label keyLabel;
-    juce::TextButton radialButton, columnsButton;
-    juce::TextButton seventhsToggle, secondaryToggle, borrowedToggle, chromaticToggle, motionsToggle;
+    ToolGroup layoutGroup { "Disposition" }, chordsGroup { juce::String::fromUTF8 ("Accords affichés") },
+              motionsGroup { "Guide" }, patternGroup { juce::String::fromUTF8 ("Enchaînements et modulations") };
+    ToolButton radialButton { Icon::radial, "Cible", true }, columnsButton { Icon::columns, "Colonnes", true };
+    ToolButton seventhsToggle { Icon::none, {}, true }, secondaryToggle { Icon::none, {}, true }, borrowedToggle { Icon::none, {}, true },
+               chromaticToggle { Icon::none, {}, true }, motionsToggle { Icon::motions, {}, true };
     juce::ComboBox patternBox, modulationBox;
-    juce::TextButton playPatternButton, addPatternButton, recentreButton;
+    ToolButton playPatternButton { Icon::play, {} }, addPatternButton { Icon::plus, {} }, recentreButton { Icon::recentre, {} };
     std::vector<theory::RelatedKey> related;          // modulationBox ids 2.. and the pills, same order
     std::optional<theory::Modulation> modulation;     // set while a modulation is shown
     std::vector<std::unique_ptr<KeyPill>> keyPills;   // crown around the target (radial layout)

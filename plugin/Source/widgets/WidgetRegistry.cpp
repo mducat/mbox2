@@ -25,35 +25,75 @@ namespace mbox
 namespace
 {
     template <typename W>
-    WidgetInfo make (const char* id, const char* title)
+    WidgetInfo make (const char* id, const char* title, const char* group)
     {
-        return { id, juce::String::fromUTF8 (title), [] (AppState& s) { return std::make_unique<W> (s); } };
+        return { id, juce::String::fromUTF8 (title), group, [] (AppState& s) { return std::make_unique<W> (s); } };
     }
 } // namespace
 
-const std::vector<WidgetInfo>& allWidgets()
+const std::vector<WidgetGroup>& allWidgetGroups()
 {
-    // One line per widget, in tab order.
-    static const std::vector<WidgetInfo> list {
-        make<CircleOfFifthsWidget> ("circle-of-fifths", "Cercle des quintes"),
-        make<ScaleExplorerWidget>  ("scale-explorer",   "Modes et gammes"),
-        make<TonalMapWidget>       ("tonal-map",        "Carte tonale"),
-        make<CompositionWidget>    ("composition", "Composition"),
-        make<HarmonizationWidget>  ("harmonization",    "Harmonisation"),
-        make<CounterpointWidget>   ("counterpoint",     "Contrepoint"),
-        make<RhythmWidget>         ("rhythm",           "Rythmes"),
-        make<StatisticsWidget>     ("statistics",       "Statistiques"),
-        make<InstrumentWidget> ("instruments", "Piano / guitare"),
-        make<TonnetzWidget>        ("tonnetz",          "Tonnetz"),
-        make<TriadSpaceWidget>     ("triad-space",      "Espace des accords 3D"),
-        make<ToneRowWidget>        ("tone-row",         "Matrice sérielle"),
-        make<SetTheoryWidget>      ("set-theory",       "Ensembles (Forte)"),
-        make<EarTrainingWidget>    ("ear-training",     "Oreille"),
-        make<TemperamentWidget>    ("temperaments",     "Tempéraments"),
-        make<HarmonicSpectrumWidget> ("harmonic-spectrum", "Spectre harmonique"),
-        make<AudioAnalysisWidget>  ("audio-analysis",   "Analyse audio"),
+    static const std::vector<WidgetGroup> list {
+        { "compose", juce::String::fromUTF8 ("Composer"), Icon::compose,
+          juce::String::fromUTF8 ("Écrire le morceau : progression, mélodie, harmonisation, contrepoint, rythmes") },
+        { "harmony", juce::String::fromUTF8 ("Harmonie"), Icon::harmony,
+          juce::String::fromUTF8 ("Cartes des accords et des tonalités : carte tonale, cercle des quintes, Tonnetz, espace 3D") },
+        { "scales", juce::String::fromUTF8 ("Gammes et tempéraments"), Icon::scales,
+          juce::String::fromUTF8 ("Modes et gammes, tempéraments, spectre harmonique") },
+        { "analyse", juce::String::fromUTF8 ("Analyser"), Icon::analyse,
+          juce::String::fromUTF8 ("Statistiques du morceau, ensembles de Forte, matrice sérielle, analyse audio") },
+        { "practice", juce::String::fromUTF8 ("Pratiquer"), Icon::practice,
+          juce::String::fromUTF8 ("Piano et guitare, entraînement de l'oreille") },
     };
     return list;
+}
+
+const std::vector<WidgetInfo>& allWidgets()
+{
+    // One line per widget, in tab order, group by group.
+    static const std::vector<WidgetInfo> list {
+        make<CompositionWidget>      ("composition",       "Composition",            "compose"),
+        make<HarmonizationWidget>    ("harmonization",     "Harmonisation",          "compose"),
+        make<CounterpointWidget>     ("counterpoint",      "Contrepoint",            "compose"),
+        make<RhythmWidget>           ("rhythm",            "Rythmes",                "compose"),
+
+        make<TonalMapWidget>         ("tonal-map",         "Carte tonale",           "harmony"),
+        make<CircleOfFifthsWidget>   ("circle-of-fifths",  "Cercle des quintes",     "harmony"),
+        make<TonnetzWidget>          ("tonnetz",           "Tonnetz",                "harmony"),
+        make<TriadSpaceWidget>       ("triad-space",       "Espace des accords 3D",  "harmony"),
+
+        make<ScaleExplorerWidget>    ("scale-explorer",    "Modes et gammes",        "scales"),
+        make<TemperamentWidget>      ("temperaments",      "Tempéraments",           "scales"),
+        make<HarmonicSpectrumWidget> ("harmonic-spectrum", "Spectre harmonique",     "scales"),
+
+        make<StatisticsWidget>       ("statistics",        "Statistiques",           "analyse"),
+        make<SetTheoryWidget>        ("set-theory",        "Ensembles (Forte)",      "analyse"),
+        make<ToneRowWidget>          ("tone-row",          "Matrice sérielle",       "analyse"),
+        make<AudioAnalysisWidget>    ("audio-analysis",    "Analyse audio",          "analyse"),
+
+        make<InstrumentWidget>       ("instruments",       "Piano / guitare",        "practice"),
+        make<EarTrainingWidget>      ("ear-training",      "Oreille",                "practice"),
+    };
+    return list;
+}
+
+int findWidget (const juce::String& id)
+{
+    const auto& list = allWidgets();
+    for (int i = 0; i < static_cast<int> (list.size()); ++i)
+        if (list[static_cast<std::size_t> (i)].id == id)
+            return i;
+    return -1;
+}
+
+const juce::StringArray& legacyWidgetOrder()
+{
+    static const juce::StringArray ids {
+        "circle-of-fifths", "scale-explorer", "tonal-map", "composition", "harmonization", "counterpoint",
+        "rhythm", "statistics", "instruments", "tonnetz", "triad-space", "tone-row", "set-theory",
+        "ear-training", "temperaments", "harmonic-spectrum", "audio-analysis",
+    };
+    return ids;
 }
 
 } // namespace mbox

@@ -61,13 +61,37 @@ mbox2/
 ├── plugin/               # Plugin JUCE qui utilise mbox::theory
 │   └── Source/
 │       ├── PluginProcessor.*  # MIDI + état sauvegardé avec le projet
-│       ├── PluginEditor.*     # fenêtre : en-tête (tempérament, tonalité) + un onglet par widget
+│       ├── PluginEditor.*     # fenêtre : en-tête (tempérament, tonalité) + navigation groupes / onglets
 │       ├── state/AppState.*   # état partagé par les widgets
 │       ├── spectrum/          # synthé additif, entrée sidechain et FFT du spectrogramme
 │       ├── sound/             # InstrumentPlayer : notes piano / guitare jouées depuis les widgets
-│       └── widgets/           # Widget.h (classe de base), WidgetRegistry.cpp (liste), widgets
+│       └── widgets/           # Widget.h (classe de base), WidgetRegistry.cpp (liste et groupes),
+│                              # TabNavigator (navigation), Toolbar (icônes, boutons, groupes), widgets
 └── CMakeLists.txt
 ```
+
+### Navigation : groupes et onglets
+
+Les 17 onglets sont rangés en cinq groupes, choisis sur la première ligne
+sous l'en-tête ; la seconde ligne montre les onglets du groupe :
+
+| Groupe | Onglets |
+|---|---|
+| **Composer** | Composition, Harmonisation, Contrepoint, Rythmes |
+| **Harmonie** | Carte tonale, Cercle des quintes, Tonnetz, Espace des accords 3D |
+| **Gammes et tempéraments** | Modes et gammes, Tempéraments, Spectre harmonique |
+| **Analyser** | Statistiques, Ensembles (Forte), Matrice sérielle, Analyse audio |
+| **Pratiquer** | Piano / guitare, Oreille |
+
+Chaque groupe retient son dernier onglet : y revenir rouvre cet onglet.
+Les onglets gardent leur état en changeant de groupe, et l'onglet courant
+est sauvegardé avec le projet (par son identifiant ; un projet enregistré
+avec l'ancienne barre d'onglets rouvre le même onglet).
+
+Les barres d'outils chargées (Composition, Carte tonale, Harmonisation)
+rangent leurs boutons en groupes titrés (Lecture, Écrire, Accord sélectionné,
+Affichage...) avec des icônes ; dans une fenêtre étroite, certains boutons
+ne gardent que leur icône (le nom et l'explication restent dans l'info-bulle).
 
 ### Annuler / rétablir (tous les onglets)
 
@@ -218,7 +242,7 @@ tonale (« Moduler vers… » → « Plan détaillé, autre tonalité… »).
   (sol♭) diffèrent d'un diésis, donc l'accord pivot est écrit deux fois et la
   voix glisse d'un pas, ce que la fenêtre explique.
 
-### Forme : sections, reprises et phrases (onglet « Composition », case « Forme »)
+### Forme : sections, reprises et phrases (onglet « Composition », bouton « Forme »)
 
 Le morceau se découpe en **sections** (`mbox::theory::FormSection`,
 `core/include/mbox/theory/Form.h`) : A, B, A', pont, intro, couplet, refrain,
@@ -250,7 +274,7 @@ close ou suspendue, longueur qui n'est pas un multiple de 4 mesures, et
 ressemblance avec les sections précédentes (« Reprend A à 75 % », ou une
 section identique à une autre qui porte une autre lettre).
 
-### Tension et rugosité (onglet « Composition », case « Tension »)
+### Tension et rugosité (onglet « Composition », bouton « Tension »)
 
 Une bande au-dessus des suggestions montre la **tension de chaque accord** de
 la progression (`mbox::theory::progressionTension`,
@@ -659,7 +683,7 @@ réduction plausible, à discuter. Le moteur est dans `core/`
 
 ### Fautes de conduite des voix (onglet « Composition »)
 
-La case « Fautes » vérifie la conduite des voix de la progression, telle
+Le bouton « Fautes » (groupe Affichage) vérifie la conduite des voix de la progression, telle
 qu'elle est écrite sur la portée (avec « Conduite des voix », les voicings
 recalculés ; sinon ceux de la progression, dans le vrai tempérament). Les
 notes en cause sont entourées et reliées d'un accord à l'autre (rouge :
@@ -1017,7 +1041,8 @@ pour le télécharger et lancer `mbox_chord_bench`.
 1. Créer `plugin/Source/widgets/MonWidget.{h,cpp}` dérivant de `mbox::Widget`
    (qui donne accès à `state`, l'`AppState` partagé, et repeint à chaque
    changement). Les nouveaux `.cpp` sont compilés automatiquement.
-2. Ajouter une ligne dans la liste de `WidgetRegistry.cpp`.
+2. Ajouter une ligne dans la liste de `WidgetRegistry.cpp`, avec le groupe
+   où il apparaît (`compose`, `harmony`, `scales`, `analyse`, `practice`).
 
 `AppState` contient le tempérament courant, la tonalité, la progression
 d'accords (avec un accord sélectionné) et les notes actives (MIDI + notes

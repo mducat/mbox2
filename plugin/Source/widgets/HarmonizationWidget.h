@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SoundSupport.h"
+#include "Toolbar.h"
 #include "Widget.h"
 #include "harmonization/MelodyRoll.h"
 
@@ -69,18 +70,20 @@ private:
 
     juce::Label title, keyLabel, durationLabel, rhythmLabel, tempoLabel, info;
     juce::ComboBox durationBox, rhythmBox;
-    juce::TextButton detectKeyButton { juce::String::fromUTF8 ("Détecter") };
-    juce::ToggleButton stepInputToggle { juce::String::fromUTF8 ("Saisie MIDI") };
-    juce::TextButton undoButton { juce::String::fromUTF8 ("\xe2\x8c\xab") };
-    juce::TextButton clearButton { "Effacer" };
+    ToolGroup keyGroup { juce::String::fromUTF8 ("Tonalité") }, inputGroup { juce::String::fromUTF8 ("Saisie de la mélodie") },
+              rhythmGroup { "Harmonisation" }, playGroup { juce::String::fromUTF8 ("Écoute") };
+    ToolButton detectKeyButton { Icon::detect, juce::String::fromUTF8 ("Détecter") };
+    ToolButton stepInputToggle { Icon::midiIn, juce::String::fromUTF8 ("Saisie MIDI"), true };
+    ToolButton undoButton { Icon::backspace, juce::String::fromUTF8 ("Retirer la dernière note") };
+    ToolButton clearButton { Icon::eraser, "Effacer" };
     SoundSelector soundBox;
 
-    juce::TextButton playButton { "Play" };
+    ToolButton playButton { Icon::play, "Play" };
     juce::Slider tempoSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
-    juce::ToggleButton melodyToggle { juce::String::fromUTF8 ("Mélodie") };
-    juce::ToggleButton chordsToggle { "Accords" };
-    juce::ToggleButton loopToggle { "Boucle" };
-    juce::TextButton insertButton { juce::String::fromUTF8 ("Insérer dans la progression…") };
+    ToolButton melodyToggle { Icon::melody, juce::String::fromUTF8 ("Mélodie"), true };
+    ToolButton chordsToggle { Icon::chords, "Accords", true };
+    ToolButton loopToggle { Icon::loop, "Boucle", true };
+    ToolButton insertButton { Icon::insert, juce::String::fromUTF8 ("Insérer dans la progression…") };
 
     harmonization::MelodyRoll roll;
     juce::ListBox proposals { "Harmonisations" };

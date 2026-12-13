@@ -50,7 +50,12 @@ HarmonizationWidget::HarmonizationWidget (AppState& s) : Widget (s)
     title.setText ("Harmonisation", juce::dontSendNotification);
     title.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     title.setColour (juce::Label::textColourId, colours::text);
-    addAndMakeVisible (title);
+    addChildComponent (title); // the tab bar names the tab
+
+    // Toolbar group frames first, so that they sit behind their controls.
+    for (auto* g : { &keyGroup, &inputGroup, &rhythmGroup, &playGroup })
+        addAndMakeVisible (g);
+    undoButton.setIconOnly (true);
 
     auto setupLabel = [this] (juce::Label& l, const char* text)
     {
@@ -466,6 +471,7 @@ void HarmonizationWidget::startPlayback()
     playing = true;
     playStartMs = juce::Time::getMillisecondCounterHiRes();
     playButton.setButtonText ("Stop");
+    playButton.setIcon (Icon::stop);
     tempoSlider.setEnabled (false);
     startTimerHz (30);
 }
@@ -479,6 +485,7 @@ void HarmonizationWidget::stopPlayback()
     stopAllNotes (*this);
     roll.setPlayhead (-1.0);
     playButton.setButtonText ("Play");
+    playButton.setIcon (Icon::play);
     tempoSlider.setEnabled (true);
 }
 
@@ -491,6 +498,7 @@ void HarmonizationWidget::timerCallback()
         stopTimer();
         roll.setPlayhead (-1.0);
         playButton.setButtonText ("Play");
+        playButton.setIcon (Icon::play);
         tempoSlider.setEnabled (true);
         if (loopToggle.getToggleState())
             startPlayback();
@@ -569,32 +577,28 @@ void HarmonizationWidget::resized()
 {
     auto area = getLocalBounds().reduced (10, 8);
 
-    auto row1 = area.removeFromTop (28);
-    title.setBounds (row1.removeFromLeft (120));
-    keyLabel.setBounds (row1.removeFromLeft (170));
-    detectKeyButton.setBounds (row1.removeFromLeft (80).reduced (0, 2));
-    row1.removeFromLeft (8);
-    durationLabel.setBounds (row1.removeFromLeft (40));
-    durationBox.setBounds (row1.removeFromLeft (130).reduced (2, 2));
-    stepInputToggle.setBounds (row1.removeFromLeft (100));
-    undoButton.setBounds (row1.removeFromLeft (34).reduced (0, 2));
-    row1.removeFromLeft (4);
-    clearButton.setBounds (row1.removeFromLeft (70).reduced (0, 2));
-    soundBox.setBounds (row1.removeFromRight (110).reduced (0, 2));
+    using Item = ToolGroup::Item;
+    constexpr int groupGap = 8;
 
-    area.removeFromTop (4);
-    auto row2 = area.removeFromTop (28);
-    rhythmLabel.setBounds (row2.removeFromLeft (56));
-    rhythmBox.setBounds (row2.removeFromLeft (180).reduced (2, 2));
-    row2.removeFromLeft (10);
-    playButton.setBounds (row2.removeFromLeft (60).reduced (0, 2));
-    tempoLabel.setBounds (row2.removeFromLeft (54));
-    tempoSlider.setBounds (row2.removeFromLeft (140).reduced (0, 2));
-    row2.removeFromLeft (6);
-    melodyToggle.setBounds (row2.removeFromLeft (86));
-    chordsToggle.setBounds (row2.removeFromLeft (84));
-    loopToggle.setBounds (row2.removeFromLeft (76));
-    insertButton.setBounds (row2.removeFromRight (220).reduced (0, 2));
+    // Row 1: the key, then writing the melody; the sound on the right.
+    auto row1 = area.removeFromTop (ToolGroup::kRowHeight);
+    soundBox.setBounds (toolbarControlsArea (row1.removeFromRight (120)).reduced (0, 1));
+    row1.removeFromRight (groupGap);
+    keyGroup.layout (row1, { Item { &keyLabel, 150 }, Item { &detectKeyButton } });
+    row1.removeFromLeft (groupGap);
+    inputGroup.layout (row1, { Item { &durationLabel, 40 }, Item { &durationBox, 124 }, Item { &stepInputToggle, 0, 6 },
+                               Item { &undoButton, 0, 4 }, Item { &clearButton } });
+
+    // Row 2: how often the chords change, the playback, and the way out to the progression.
+    area.removeFromTop (2);
+    auto row2 = area.removeFromTop (ToolGroup::kRowHeight);
+    insertButton.setButtonText (juce::String::fromUTF8 (row2.getWidth() >= 1000 ? "Insérer dans la progression…" : "Insérer…"));
+    insertButton.setBounds (toolbarControlsArea (row2.removeFromRight (insertButton.getIdealWidth (true))).reduced (0, 1));
+    row2.removeFromRight (groupGap);
+    rhythmGroup.layout (row2, { Item { &rhythmLabel, 52 }, Item { &rhythmBox, 170 } });
+    row2.removeFromLeft (groupGap);
+    playGroup.layout (row2, { Item { &playButton }, Item { &tempoLabel, 50, 4 }, Item { &tempoSlider, 140 },
+                              Item { &melodyToggle, 0, 6 }, Item { &chordsToggle }, Item { &loopToggle } });
 
     area.removeFromTop (4);
     info.setBounds (area.removeFromTop (20));

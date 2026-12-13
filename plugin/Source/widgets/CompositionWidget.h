@@ -2,6 +2,7 @@
 
 #include "SoundSupport.h"
 #include <mbox/analysis/MidiImport.h>
+#include "Toolbar.h"
 #include "Widget.h"
 #include "composition/FormPanel.h"
 #include "composition/MelodyPanel.h"
@@ -254,29 +255,34 @@ private:
     rhythm::ChordSpan rhythmSpan (const ProgressionChord& chord, double startQuarters) const;
 
     juce::Label title, notice;
-    juce::ToggleButton voiceLeadingToggle { juce::String::fromUTF8 ("Conduite des voix") };
-    juce::ToggleButton tabToggle { "Tablature" };
-    juce::ToggleButton analysisToggle { "Analyse" };
+    // Toolbar groups (frames with a caption), laid out in resized().
+    ToolGroup playGroup { "Lecture" }, writeGroup { juce::String::fromUTF8 ("Écrire") },
+              chordGroup { juce::String::fromUTF8 ("Accord sélectionné") }, viewGroup { "Affichage" },
+              linesGroup { "Basse et contrechant" }, reductionGroup { "Schenker" };
 
-    juce::ToggleButton checkToggle { "Fautes" };
-    juce::ToggleButton tensionToggle { "Tension" };
-    juce::ToggleButton formToggle { "Forme" };
+    ToolButton voiceLeadingToggle { Icon::voiceLeading, "Voix", true }; // conduite des voix
+    ToolButton tabToggle { Icon::tablature, "Tablature", true };
+    ToolButton analysisToggle { Icon::analysis, "Analyse", true };
+
+    ToolButton checkToggle { Icon::warning, "Fautes", true };
+    ToolButton tensionToggle { Icon::tension, "Tension", true };
+    ToolButton formToggle { Icon::form, "Forme", true };
     juce::ComboBox tuningBox;
 
-    juce::TextButton playButton { "Play" };
+    ToolButton playButton { Icon::play, "Play" };
     juce::Slider tempoSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
     juce::Label tempoLabel;
-    juce::ToggleButton loopToggle { "Boucle" };
+    ToolButton loopToggle { Icon::loop, "Boucle", true };
     SoundSelector soundBox;
-    juce::TextButton midiButton { juce::String::fromUTF8 ("MIDI\xe2\x80\xa6") };
+    ToolButton midiButton { Icon::file, juce::String::fromUTF8 ("MIDI\xe2\x80\xa6") };
     std::unique_ptr<juce::FileChooser> exportChooser, importChooser;
     juce::File lastExport, lastImport, lastMusicXmlExport;
     bool musicXmlExactPitches = false; // N-TET: decimal <alter> (exact, Dorico / Finale) instead of 12-TET notation + cents
-    juce::TextButton typeChordsButton { juce::String::fromUTF8 ("Saisir\xe2\x80\xa6") };
+    ToolButton typeChordsButton { Icon::keyboard, juce::String::fromUTF8 ("Saisir\xe2\x80\xa6") };
     juce::Component::SafePointer<juce::DialogWindow> chordTextWindow;
     juce::String lastChordText;
     composition::ChordTextPlacement lastChordPlacement = composition::ChordTextPlacement::append;
-    juce::TextButton modulateButton { juce::String::fromUTF8 ("Moduler\xe2\x80\xa6") };
+    ToolButton modulateButton { Icon::modulate, juce::String::fromUTF8 ("Moduler\xe2\x80\xa6") };
     juce::Component::SafePointer<juce::DialogWindow> modulationWindow;
     std::optional<theory::Key> lastModulationTarget;
     composition::ChordTextPlacement lastModulationPlacement = composition::ChordTextPlacement::append;
@@ -289,19 +295,19 @@ private:
     juce::Label durationLabel;
     juce::ComboBox durationBox;
     juce::ComboBox meterBox;
-    juce::TextButton deleteButton { "Supprimer" };
+    ToolButton deleteButton { Icon::trash, "Supprimer" };
     juce::Label bassLabel, counterLabel, valueLabel;
     juce::ComboBox bassBox, counterBox, valueBox;
-    juce::TextButton bassAgain { juce::String::fromUTF8 ("\xe2\x86\xbb") }, counterAgain { juce::String::fromUTF8 ("\xe2\x86\xbb") };
-    juce::TextButton harmonizeButton { juce::String::fromUTF8 ("Harmoniser\xe2\x80\xa6") };
+    ToolButton bassAgain { Icon::refresh, "Autre basse" }, counterAgain { Icon::refresh, "Autre contrechant" };
+    ToolButton harmonizeButton { Icon::harmonize, juce::String::fromUTF8 ("Harmoniser\xe2\x80\xa6") };
     std::vector<ShownLineNote> bassLine, counterLine; // shown on the staves (generated or written), current tuning
     bool selectedLineBass = false;
     int selectedLineIndex = -1; // into bassLine / counterLine
     int lineAnchor = -1;        // other end of a selected motif (Shift + click), into the same line
 
-    juce::TextButton previousVoicing { juce::String::fromUTF8 ("\xe2\x80\xb9") }, nextVoicing { juce::String::fromUTF8 ("\xe2\x80\xba") };
-    juce::TextButton rollDown { juce::String::fromUTF8 ("8\xe2\x86\x93") }, rollUp { juce::String::fromUTF8 ("8\xe2\x86\x91") };
-    juce::TextButton chordTonesButton { juce::String::fromUTF8 ("Notes\xe2\x80\xa6") };
+    ToolButton previousVoicing { Icon::previous, juce::String::fromUTF8 ("Voicing précédent") }, nextVoicing { Icon::next, "Voicing suivant" };
+    ToolButton rollDown { Icon::octaveDown, "Roulement vers le bas" }, rollUp { Icon::octaveUp, "Roulement vers le haut" };
+    ToolButton chordTonesButton { Icon::chordNotes, juce::String::fromUTF8 ("Notes\xe2\x80\xa6") };
     bool playing = false;
     double playStartMs = 0.0;
     std::vector<double> playEnds; // end of each scheduled chord, in seconds from the start

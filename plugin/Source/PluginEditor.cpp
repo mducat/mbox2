@@ -91,11 +91,17 @@ MusicBox2Editor::MusicBox2Editor (MusicBox2Processor& p)
     addAndMakeVisible (chordLabel);
 
     // Widgets
-    tabs.setTabBarDepth (30);
+    // Widgets: all in one TabbedComponent (widgets switch tab by name through it), shown by the navigator.
+    tabs.setTabBarDepth (0);
+    tabs.getTabbedButtonBar().setVisible (false);
     tabs.setOutline (0);
     for (const auto& info : mbox::allWidgets())
         tabs.addTab (info.title, mbox::colours::background, info.create (state).release(), true);
-    tabs.setCurrentTabIndex (juce::jlimit (0, juce::jmax (0, tabs.getNumTabs() - 1), processor.lastTabIndex));
+    tabs.onChange = [this] (int index) { navigator.setCurrentTab (index); };
+    navigator.onTabChosen = [this] (int index) { tabs.setCurrentTabIndex (index); };
+    tabs.setCurrentTabIndex (juce::jmax (0, mbox::findWidget (processor.lastTabId)));
+    navigator.setCurrentTab (tabs.getCurrentTabIndex());
+    addAndMakeVisible (navigator);
     addAndMakeVisible (tabs);
 
     state.addListener (this);
@@ -111,7 +117,8 @@ MusicBox2Editor::MusicBox2Editor (MusicBox2Processor& p)
 
 MusicBox2Editor::~MusicBox2Editor()
 {
-    processor.lastTabIndex = tabs.getCurrentTabIndex();
+    if (const int tab = tabs.getCurrentTabIndex(); juce::isPositiveAndBelow (tab, static_cast<int> (mbox::allWidgets().size())))
+        processor.lastTabId = mbox::allWidgets()[static_cast<std::size_t> (tab)].id;
     // Remember the windowed size, not the size of the whole screen.
     const bool fillsScreen = isFullScreen() || (hostWindow != nullptr && hostWindow->isFullScreen());
     if (! fillsScreen)
@@ -613,5 +620,6 @@ void MusicBox2Editor::resized()
     namingBox.setBounds (header.removeFromLeft (110));
     chordLabel.setBounds (header);
 
+    navigator.setBounds (area.removeFromTop (mbox::TabNavigator::kHeight));
     tabs.setBounds (area);
 }

@@ -114,7 +114,9 @@ void MusicBox2Processor::getStateInformation (juce::MemoryBlock& destData)
     state.setProperty ("version", JucePlugin_VersionString, nullptr);
 
     juce::ValueTree editor ("Editor");
-    editor.setProperty ("tab", lastTabIndex, nullptr);
+    editor.setProperty ("tabId", lastTabId, nullptr);
+    // Index in the tab order of earlier versions, which only read this.
+    editor.setProperty ("tab", juce::jmax (0, mbox::legacyWidgetOrder().indexOf (lastTabId)), nullptr);
     editor.setProperty ("width", lastEditorWidth, nullptr);
     editor.setProperty ("height", lastEditorHeight, nullptr);
     editor.setProperty ("sound", static_cast<int> (soundChoice.getValue()), nullptr);
@@ -147,7 +149,9 @@ void MusicBox2Processor::setStateInformation (const void* data, int sizeInBytes)
 
     if (const auto editor = state.getChildWithName ("Editor"); editor.isValid())
     {
-        lastTabIndex = editor.getProperty ("tab", 0);
+        lastTabId = editor.getProperty ("tabId", juce::String()).toString();
+        if (lastTabId.isEmpty()) // saved before the tabs were grouped: an index in their old order
+            lastTabId = mbox::legacyWidgetOrder()[static_cast<int> (editor.getProperty ("tab", 0))];
         lastEditorWidth = editor.getProperty ("width", 900);
         lastEditorHeight = editor.getProperty ("height", 640);
         const int sound = editor.getProperty ("sound", 1);
