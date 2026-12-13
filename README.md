@@ -23,6 +23,7 @@ mbox2/
 │   │   ├── ChordTones.h  # notes optionnelles d'un accord (quinte, fondamentale, 9e/11e d'un 13e) : les retirer, les remettre, pourquoi
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
+│   │   ├── MelodyGenerator.h # mélodie générée sur la grille : contour, densité, sauts, courbe de tension
 │   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
 │   │   ├── Tension.h     # tension des accords (rugosité + fonction), courbe de tension, suggestions qui la suivent
 │   │   ├── Schenker.h    # analyse schenkérienne simplifiée (Urlinie, Bassbrechung, niveaux de réduction)
@@ -180,6 +181,44 @@ deux vagues). Elle est sauvegardée avec le projet. Avec une courbe :
 - « Compléter » écrit des accords après la fin de la progression jusqu'au
   bout de la courbe, en la suivant et en revenant à la tonique
   (`theory::completeAlongCurve`, recherche en faisceau sur les suggestions).
+
+### Générer une mélodie (onglet « Composition », bouton « Mélodie »)
+
+Sous la portée, l'onglet « Mélodie » écrit des mélodies sur la grille
+d'accords (`mbox::theory::generateMelody`,
+`core/include/mbox/theory/MelodyGenerator.h`). Réglages :
+
+- **contour** : arc (climax aux 2/3), montée, descente, vallée, une vague par
+  phrase, ou libre ;
+- **densité** : des blanches et des rondes jusqu'aux croches et doubles
+  croches (cellules rythmiques choisies mesure par mesure, pointées et
+  triolets compris, en 4/4, 3/4, 6/8, 7/8...) ;
+- **sauts** : mélodie conjointe ou arpèges et grands sauts (toujours rattrapés
+  par un degré en sens inverse, jamais de septième ni de triton) ;
+- **registre** (grave, médium, aigu) ;
+- **Tension** : le registre, la densité et la dissonance suivent la courbe de
+  tension (bande « Tension ») : la mélodie monte, se resserre et ose des
+  appoggiatures où la courbe est haute. Sans courbe dessinée, elle suit la
+  tension mesurée des accords ;
+- **Motif** : le rythme et la forme des premières mesures reviennent dans la
+  phrase (mesures 1-2-1'-cadence, séquences tonales) et d'une phrase à l'autre ;
+- **sur** : toute la grille, de l'accord sélectionné à la fin, ou seulement
+  les accords qui n'ont pas encore de mélodie.
+
+Les hauteurs sont le chemin le moins coûteux parmi les notes de la gamme et
+de chaque accord (programmation dynamique sur les paires de notes) : notes de
+l'accord aux changements d'accord et sur les temps forts, notes de passage et
+broderies sur les temps faibles, sensible qui monte, note longue et respiration
+à chaque fin de phrase, tonique à la fin. La mélodie reste au-dessus des
+voicings, sans quintes ni octaves parallèles avec leurs voix. Tout est compté
+en pas du tempérament : 19-TET et 31-TET compris.
+
+Quatre propositions s'affichent en petits rouleaux de piano (changements
+d'accord, courbe de tension en jaune, point jaune sur le climax). Un clic en
+joue une avec les accords ; un double-clic ou « Écrire » la pose sur la portée
+de la mélodie comme une ligne écrite à la main, à retoucher note par note
+(« Fautes » la vérifie, « Harmoniser… » peut la réharmoniser) ; « ↻ » propose
+quatre autres mélodies.
 
 ### Réharmoniser (onglet « Composition »)
 

@@ -36,6 +36,7 @@ add_executable(mbox_theory_tests
     VoicingTests.cpp
     ChordToneTests.cpp
     LineWriterTests.cpp
+    MelodyGeneratorTests.cpp
     AccompanimentTests.cpp
     MotifVariationTests.cpp
     VoiceLeadingCheckTests.cpp

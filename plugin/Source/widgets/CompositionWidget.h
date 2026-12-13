@@ -4,6 +4,7 @@
 #include <mbox/analysis/MidiImport.h>
 #include "Widget.h"
 #include "composition/FormPanel.h"
+#include "composition/MelodyPanel.h"
 #include "composition/ChordScalePanel.h"
 #include "composition/ChordTonesPanel.h"
 #include "composition/ChordTextDialog.h"
@@ -117,6 +118,12 @@ namespace mbox
     du motif" (composition::MotifVariationsPanel, in place of "Prochain
     accord") offers its inversion, retrograde, augmentation, sequences...
     to hear and to write in place of the motif or after it.
+
+    The "Mélodie" tab under the score (composition::MelodyPanel) generates
+    melodies over the chords (theory::generateMelody): contour, density,
+    leaps, register, following the tension curve or not, a motif repeated in
+    each phrase; four proposals to hear with the chords, the chosen one
+    written on the melody staff as a line written by hand.
 
     "Forme" structures the piece in sections (composition::FormPanel): A, B,
     A', pont, couplet, refrain... started on the selected chord (or from the
@@ -281,8 +288,11 @@ private:
     composition::TensionPanel tensionPanel { state };
     composition::ReharmPanel reharmPanel { state };
     composition::ChordScalePanel scalesPanel { state };
-    // Which panel sits under the score: the next chord, the reharmonisations or the scales of the selected chord.
+    composition::MelodyPanel melodyPanel { state };
+    // Which panel sits under the score: the next chord, the reharmonisations, the scales of the selected chord
+    // or the melody generator.
     juce::TextButton nextChordTab { "Prochain accord" }, reharmTab { juce::String::fromUTF8 ("R\xc3\xa9harmoniser") }, scalesTab { "Gammes" };
+    juce::TextButton melodyTab { juce::String::fromUTF8 ("M\xc3\xa9lodie") };
     void showBottomPanel();
     composition::MotifVariationsPanel motifPanel { state };
 
