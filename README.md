@@ -25,6 +25,7 @@ mbox2/
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   ├── MelodyGenerator.h # mélodie générée sur la grille : contour, densité, sauts, courbe de tension
 │   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
+│   │   ├── FourPartWriting.h # harmonisation à quatre voix (SATB) : redoublements, tessitures, conduite des voix sans fautes
 │   │   ├── Tension.h     # tension des accords (rugosité + fonction), courbe de tension, suggestions qui la suivent
 │   │   ├── Schenker.h    # analyse schenkérienne simplifiée (Urlinie, Bassbrechung, niveaux de réduction)
 │   │   ├── Form.h        # forme : sections (A, B, pont...), reprises, phrases et cadences par section

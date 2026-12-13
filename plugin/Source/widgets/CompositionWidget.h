@@ -5,6 +5,7 @@
 #include "Widget.h"
 #include "composition/FormPanel.h"
 #include "composition/MelodyPanel.h"
+#include "composition/FourPartPanel.h"
 #include "composition/ChordScalePanel.h"
 #include "composition/ChordTonesPanel.h"
 #include "composition/ChordTextDialog.h"
@@ -48,6 +49,11 @@ namespace mbox
     "Réharmoniser" proposes substitutions for the selected chord, and
     "Gammes" (composition::ChordScalePanel) the scales to play over each
     chord, with their tensions and avoid notes, to open in "Modes et gammes".
+    "Choral" (composition::FourPartPanel) writes the whole progression for
+    four voices (soprano, alto, tenor, bass) in the classical chorale style,
+    without the faults that "Fautes" looks for, the soprano free or kept on
+    the melody: a click plays a realisation, "Écrire" puts its voicings in
+    the progression.
 
     "Fautes" checks the voice leading of what is written (theory::checkVoiceLeading):
     parallel fifths / octaves, hidden fifths / octaves, overlaps, unresolved
@@ -291,10 +297,13 @@ private:
     composition::ReharmPanel reharmPanel { state };
     composition::ChordScalePanel scalesPanel { state };
     composition::MelodyPanel melodyPanel { state };
-    // Which panel sits under the score: the next chord, the reharmonisations, the scales of the selected chord
-    // or the melody generator.
-    juce::TextButton nextChordTab { "Prochain accord" }, reharmTab { juce::String::fromUTF8 ("R\xc3\xa9harmoniser") }, scalesTab { "Gammes" };
+    // Which panel sits under the score: the next chord, the reharmonisations, the scales of the selected chord,
+    // the melody generator or the four-part chorale.
+    composition::FourPartPanel choralPanel { state };
+    juce::TextButton nextChordTab { "Prochain accord" }, reharmTab { juce::String::fromUTF8 ("R\xc3\xa9harmoniser") }, scalesTab { "Gammes" },
+                     choralTab { "Choral" };
     juce::TextButton melodyTab { juce::String::fromUTF8 ("M\xc3\xa9lodie") };
+    std::vector<std::optional<int>> melodyOverChords() const; // first melody note of each chord (current tuning)
     void showBottomPanel();
     composition::MotifVariationsPanel motifPanel { state };
 

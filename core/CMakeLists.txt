@@ -33,6 +33,7 @@ add_library(mbox_theory STATIC
     src/Accompaniment.cpp
     src/MotifVariations.cpp
     src/VoiceLeadingCheck.cpp
+    src/FourPartWriting.cpp
     src/Schenker.cpp
     src/PieceStatistics.cpp
     src/ToneRow.cpp

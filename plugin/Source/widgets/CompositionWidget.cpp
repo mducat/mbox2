@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <limits>
 #include <map>
 #include <numeric>
 
@@ -500,12 +501,25 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     melodyPanel.onPlay = [this] (const theory::Motif& notes, bool withChords) { playMotif (notes, withChords); };
     addChildComponent (melodyPanel);
 
-    for (auto* tab : { &nextChordTab, &reharmTab, &scalesTab, &melodyTab })
+    choralPanel.onWillPlay = [this] { stopPlayback(); };
+    choralPanel.secondsPerBeat = [this] { return secondsPerQuarter(); };
+    choralPanel.melodyNotes = [this] { return melodyOverChords(); };
+    choralPanel.onWritten = [this]
+    {
+        // Show the voicings as written (not re-voiced) and what the check finds in them.
+        if (voiceLeadingToggle.getToggleState())
+            voiceLeadingToggle.setToggleState (false, juce::sendNotificationSync);
+        if (! checkToggle.getToggleState())
+            checkToggle.setToggleState (true, juce::sendNotificationSync);
+    };
+    addChildComponent (choralPanel);
+
+    for (auto* tab : { &nextChordTab, &reharmTab, &scalesTab, &melodyTab, &choralTab })
     {
         tab->setClickingTogglesState (true);
         tab->setRadioGroupId (0x5eba);
         tab->setConnectedEdges (tab == &nextChordTab ? juce::Button::ConnectedOnBottom
-                                : tab == &melodyTab  ? juce::Button::ConnectedOnTop
+                                : tab == &choralTab  ? juce::Button::ConnectedOnTop
                                                      : juce::Button::ConnectedOnTop | juce::Button::ConnectedOnBottom);
         tab->setColour (juce::TextButton::buttonOnColourId, colours::accent.withAlpha (0.35f));
         addAndMakeVisible (*tab);
@@ -516,12 +530,16 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     nextChordTab.setToggleState (true, juce::dontSendNotification);
     scalesTab.setTooltip (juce::String::fromUTF8 ("Quelle gamme jouer sur chaque accord : modes, tensions disponibles et notes \xc3\xa0 \xc3\xa9viter, "
                                                   "selon la tonalit\xc3\xa9 locale et la m\xc3\xa9lodie \xc3\xa9" "crite"));
+    choralTab.setTooltip (juce::String::fromUTF8 ("\xc3\x89" "crire la progression \xc3\xa0 quatre voix (soprano, alto, t\xc3\xa9nor, basse) "
+                                                  "selon les r\xc3\xa8gles de l'harmonie classique, sans quintes ni octaves parall\xc3\xa8les, "
+                                                  "le soprano libre ou sur la m\xc3\xa9lodie"));
     nextChordTab.onClick = [this] { showBottomPanel(); };
     reharmTab.onClick = [this] { showBottomPanel(); };
     scalesTab.onClick = [this] { showBottomPanel(); };
     melodyTab.setTooltip (juce::String::fromUTF8 ("G\xc3\xa9n\xc3\xa9rer une m\xc3\xa9lodie sur la grille d'accords : contour, densit\xc3\xa9, sauts, registre, "
                                                   "en suivant la courbe de tension ou non"));
     melodyTab.onClick = [this] { showBottomPanel(); };
+    choralTab.onClick = [this] { showBottomPanel(); };
 
     // Motifs: Shift + click selects several notes of a line, the panel varies them.
     score.onLineNoteShiftClicked = [this] (bool bass, int index) { extendLineSelection (bass, index); };
@@ -601,6 +619,10 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
                     | AppState::keyChanged | AppState::linesChanged | AppState::meterChanged | AppState::tensionChanged)) != 0
         && melodyTab.getToggleState())
         melodyPanel.refresh();
+    if ((changes & (AppState::progressionChanged | AppState::tuningChanged | AppState::keyChanged
+                    | AppState::notationChanged | AppState::linesChanged | AppState::meterChanged)) != 0
+        && choralTab.getToggleState())
+        choralPanel.refresh();
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged | AppState::meterChanged)) != 0)
     {
         updateVoicingControls();
@@ -1394,6 +1416,29 @@ void CompositionWidget::showBottomPanel()
         scalesPanel.refresh();
     if (melodyTab.getToggleState())
         melodyPanel.refresh();
+    if (choralTab.getToggleState())
+        choralPanel.refresh();
+}
+
+std::vector<std::optional<int>> CompositionWidget::melodyOverChords() const
+{
+    std::vector<std::optional<int>> notes (state.getProgression().size());
+    std::vector<int> firstTick (notes.size(), std::numeric_limits<int>::max());
+    if (! state.getCounterLine().enabled)
+        return notes;
+    for (const auto& shown : counterLine)
+    {
+        const auto& n = shown.note;
+        if (! juce::isPositiveAndBelow (n.chordIndex, static_cast<int> (notes.size())))
+            continue;
+        const auto k = static_cast<std::size_t> (n.chordIndex);
+        if (n.start < firstTick[k])
+        {
+            firstTick[k] = n.start;
+            notes[k] = n.note;
+        }
+    }
+    return notes;
 }
 
 void CompositionWidget::updateEditControls()
@@ -2736,36 +2781,42 @@ void CompositionWidget::resized()
     const bool motifShown = motifPanel.isVisible();
     const bool reharmShown = reharmTab.getToggleState();
     const bool scalesShown = scalesTab.getToggleState();
+    const bool choralShown = choralTab.getToggleState();
     const bool reharmWasVisible = reharmPanel.isVisible();
     const bool scalesWereVisible = scalesPanel.isVisible();
     const bool melodyShown = melodyTab.getToggleState();
     const bool melodyWasVisible = melodyPanel.isVisible();
-    suggestions.setVisible (! motifShown && ! reharmShown && ! scalesShown && ! melodyShown);
+    const bool choralWasVisible = choralPanel.isVisible();
+    suggestions.setVisible (! motifShown && ! reharmShown && ! scalesShown && ! melodyShown && ! choralShown);
     reharmPanel.setVisible (! motifShown && reharmShown);
     scalesPanel.setVisible (! motifShown && scalesShown);
     melodyPanel.setVisible (! motifShown && melodyShown);
+    choralPanel.setVisible (! motifShown && choralShown);
     nextChordTab.setVisible (! motifShown);
     reharmTab.setVisible (! motifShown);
     scalesTab.setVisible (! motifShown);
     melodyTab.setVisible (! motifShown);
+    choralTab.setVisible (! motifShown);
     if (motifShown)
     {
         motifPanel.setBounds (area.removeFromBottom (juce::jlimit (150, 190, area.getHeight() / 3)));
     }
     else
     {
-        auto bottom = area.removeFromBottom (scalesShown || melodyShown ? 158 : 124);
+        auto bottom = area.removeFromBottom (scalesShown || melodyShown || choralShown ? 158 : 144);
         auto tabs = bottom.removeFromLeft (118).withTrimmedTop (4).withTrimmedBottom (14);
-        const int tabHeight = juce::jmin (32, tabs.getHeight() / 4);
+        const int tabHeight = juce::jmin (32, tabs.getHeight() / 5);
         nextChordTab.setBounds (tabs.removeFromTop (tabHeight));
         reharmTab.setBounds (tabs.removeFromTop (tabHeight));
         scalesTab.setBounds (tabs.removeFromTop (tabHeight));
         melodyTab.setBounds (tabs.removeFromTop (tabHeight));
+        choralTab.setBounds (tabs.removeFromTop (tabHeight));
         bottom.removeFromLeft (8);
         suggestions.setBounds (bottom);
         reharmPanel.setBounds (bottom);
         scalesPanel.setBounds (bottom);
         melodyPanel.setBounds (bottom);
+        choralPanel.setBounds (bottom);
         // Not kept up to date while hidden (e.g. behind the motif panel).
         if (reharmShown && ! reharmWasVisible)
             reharmPanel.refresh();
@@ -2773,6 +2824,8 @@ void CompositionWidget::resized()
             scalesPanel.refresh();
         if (melodyShown && ! melodyWasVisible)
             melodyPanel.refresh();
+        if (choralShown && ! choralWasVisible)
+            choralPanel.refresh();
     }
     area.removeFromBottom (6);
     if (tensionPanel.isVisible())
