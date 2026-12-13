@@ -34,6 +34,7 @@ add_library(mbox_theory STATIC
     src/MotifVariations.cpp
     src/VoiceLeadingCheck.cpp
     src/FourPartWriting.cpp
+    src/SpeciesCounterpoint.cpp
     src/Schenker.cpp
     src/PieceStatistics.cpp
     src/ToneRow.cpp

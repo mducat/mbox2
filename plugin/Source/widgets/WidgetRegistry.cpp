@@ -3,6 +3,7 @@
 #include "AudioAnalysisWidget.h"
 #include "CircleOfFifthsWidget.h"
 #include "CompositionWidget.h"
+#include "CounterpointWidget.h"
 #include "HarmonicSpectrumWidget.h"
 #include "HarmonizationWidget.h"
 #include "InstrumentWidget.h"
@@ -37,6 +38,7 @@ const std::vector<WidgetInfo>& allWidgets()
         make<TonalMapWidget>       ("tonal-map",        "Carte tonale"),
         make<CompositionWidget>    ("composition", "Composition"),
         make<HarmonizationWidget>  ("harmonization",    "Harmonisation"),
+        make<CounterpointWidget>   ("counterpoint",     "Contrepoint"),
         make<RhythmWidget>         ("rhythm",           "Rythmes"),
         make<StatisticsWidget>     ("statistics",       "Statistiques"),
         make<InstrumentWidget> ("instruments", "Piano / guitare"),
