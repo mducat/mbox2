@@ -24,6 +24,7 @@ mbox2/
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
+│   │   ├── FourPartWriting.h # harmonisation à quatre voix (SATB) : redoublements, tessitures, conduite des voix sans fautes
 │   │   ├── Tension.h     # tension des accords (rugosité + fonction), courbe de tension, suggestions qui la suivent
 │   │   ├── Schenker.h    # analyse schenkérienne simplifiée (Urlinie, Bassbrechung, niveaux de réduction)
 │   │   ├── Form.h        # forme : sections (A, B, pont...), reprises, phrases et cadences par section
