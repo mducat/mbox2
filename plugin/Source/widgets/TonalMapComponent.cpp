@@ -625,7 +625,13 @@ TonalMapComponent::TonalMapComponent()
     keyLabel.setText (keyDisplayName (key), juce::dontSendNotification);
     addAndMakeVisible (keyLabel);
 
-    auto styleToggle = [this] (juce::TextButton& b, const char* text, const char* tip)
+    for (auto* g : { &layoutGroup, &chordsGroup, &motionsGroup, &patternGroup })
+    {
+        addAndMakeVisible (g);
+        g->toBack(); // behind their controls
+    }
+
+    auto styleToggle = [this] (juce::Button& b, const char* text, const char* tip)
     {
         b.setButtonText (juce::String::fromUTF8 (text));
         b.setTooltip (juce::String::fromUTF8 (tip));
@@ -638,7 +644,7 @@ TonalMapComponent::TonalMapComponent()
         addAndMakeVisible (b);
     };
 
-    auto setupFamily = [this, styleToggle] (juce::TextButton& b, const char* text, const char* tip, bool& flag)
+    auto setupFamily = [this, styleToggle] (juce::Button& b, const char* text, const char* tip, bool& flag)
     {
         styleToggle (b, text, tip);
         b.setToggleState (flag, juce::dontSendNotification);
@@ -1049,33 +1055,25 @@ void TonalMapComponent::resized()
     {
         auto row = area.removeFromTop (kToolbarRowHeight);
         row.removeFromRight (kToolbarReserve);
-        keyLabel.setBounds (row.removeFromLeft (140));
-        radialButton.setBounds (row.removeFromLeft (72).reduced (0, 3).withTrimmedLeft (2));
-        columnsButton.setBounds (row.removeFromLeft (80).reduced (0, 3).withTrimmedRight (2));
-        row.removeFromLeft (14);
-        for (auto* t : { &seventhsToggle, &secondaryToggle, &borrowedToggle, &chromaticToggle })
-        {
-            t->setBounds (row.removeFromLeft (104).reduced (2, 3));
-            row.removeFromLeft (2);
-        }
-        row.removeFromLeft (10);
-        extensionBox.setBounds (row.removeFromLeft (juce::jmin (180, row.getWidth())).reduced (2, 3));
+        keyLabel.setBounds (toolbarControlsArea (row.removeFromLeft (row.getWidth() >= 860 ? 130 : 104)));
+        layoutGroup.layout (row, { { &radialButton }, { &columnsButton, 0, -ToolGroup::kGap } });
+        row.removeFromLeft (8);
+        // The enrichment list takes what the family toggles leave.
+        const int toggles = ToolGroup::widthFor ({ { &seventhsToggle }, { &secondaryToggle }, { &borrowedToggle }, { &chromaticToggle } }, true);
+        chordsGroup.layout (row, { { &seventhsToggle }, { &secondaryToggle }, { &borrowedToggle }, { &chromaticToggle },
+                                   { &extensionBox, juce::jlimit (110, 170, row.getWidth() - toggles - ToolGroup::kGap - 4), 4 } });
     }
-    area.removeFromTop (4);
+    area.removeFromTop (2);
     {
         auto row = area.removeFromTop (kToolbarRowHeight);
-        motionsToggle.setBounds (row.removeFromLeft (110).reduced (2, 3));
-        row.removeFromLeft (10);
-        patternBox.setBounds (row.removeFromLeft (200).reduced (2, 3));
-        modulationBox.setBounds (row.removeFromLeft (230).reduced (2, 3));
-        playPatternButton.setBounds (row.removeFromLeft (80).reduced (2, 3));
-        addPatternButton.setBounds (row.removeFromLeft (80).reduced (2, 3));
-        if (recentreButton.isVisible())
-            recentreButton.setBounds (row.removeFromLeft (190).reduced (2, 3));
+        motionsGroup.layout (row, { { &motionsToggle } });
+        row.removeFromLeft (8);
+        patternGroup.layout (row, { { &patternBox, 190 }, { &modulationBox, 210 }, { &playPatternButton, 0, 4 }, { &addPatternButton },
+                                    { &recentreButton, 0, 4 } });
         row.removeFromLeft (12);
         legendArea = row;
     }
-    area.removeFromTop (6);
+    area.removeFromTop (4);
 
     viewport.setBounds (area);
 

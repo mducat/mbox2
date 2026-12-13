@@ -241,8 +241,8 @@ void TonalMapWidget::resized()
     auto area = getLocalBounds();
     strip.setBounds (area.removeFromBottom (84));
     map.setBounds (area);
-    soundBox.setBounds (area.reduced (10, 8).removeFromTop (TonalMapComponent::kToolbarRowHeight)
-                            .removeFromRight (TonalMapComponent::kToolbarReserve - 10).reduced (0, 3));
+    soundBox.setBounds (toolbarControlsArea (area.reduced (10, 8).removeFromTop (TonalMapComponent::kToolbarRowHeight))
+                            .removeFromRight (TonalMapComponent::kToolbarReserve - 10).reduced (0, 1));
 }
 
 void TonalMapWidget::paint (juce::Graphics& g)

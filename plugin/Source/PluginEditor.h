@@ -1,13 +1,15 @@
 #pragma once
 
 #include "PluginProcessor.h"
+#include "widgets/TabNavigator.h"
 #include "widgets/WidgetRegistry.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
 /**
     Main window: a header with the shared settings (tuning, key) and the
-    recognised chord, then one tab per widget of mbox::allWidgets().
+    recognised chord, then the widgets of mbox::allWidgets(), reached through a
+    two-level navigation (mbox::TabNavigator: groups, then their tabs).
 */
 class MusicBox2Editor final : public juce::AudioProcessorEditor,
                               private mbox::AppState::Listener,
@@ -73,7 +75,19 @@ private:
     juce::ComboBox tuningBox, tonicBox, scaleBox, namingBox;
     int scaleDivisions = 0; // tuning the scale list was built for
     juce::Label chordLabel;
-    juce::TabbedComponent tabs { juce::TabbedButtonBar::TabsAtTop };
+    /** Holds every widget, one tab each; its own tab bar is hidden (the navigator replaces it). */
+    struct Pages final : public juce::TabbedComponent
+    {
+        Pages() : juce::TabbedComponent (juce::TabbedButtonBar::TabsAtTop) {}
+        void currentTabChanged (int index, const juce::String&) override
+        {
+            if (onChange)
+                onChange (index);
+        }
+        std::function<void (int)> onChange;
+    };
+    Pages tabs;
+    mbox::TabNavigator navigator;
     std::vector<mbox::theory::Tuning> tuningPresets; // the N-TET presets, then the imported tunings
     std::size_t builtInTunings = 0;
     double presetConcertA = 440.0; // A4 of the last N-TET preset used (an imported .kbm must not move it)

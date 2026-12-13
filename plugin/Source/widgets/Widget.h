@@ -17,7 +17,7 @@ namespace mbox
     To add a widget:
       1. create plugin/Source/widgets/MyWidget.{h,cpp} deriving from mbox::Widget
          (new .cpp files are picked up by CMake automatically);
-      2. add one line to the list in WidgetRegistry.cpp.
+      2. add one line to the list in WidgetRegistry.cpp, with its group (allWidgetGroups()).
 */
 class Widget : public juce::Component,
                protected AppState::Listener

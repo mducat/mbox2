@@ -167,7 +167,13 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     title.setText ("Composition", juce::dontSendNotification);
     title.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     title.setColour (juce::Label::textColourId, colours::text);
-    addAndMakeVisible (title);
+    addChildComponent (title); // the tab bar names the tab
+
+    // Toolbar group frames first, so that they sit behind their controls.
+    for (auto* g : { &playGroup, &writeGroup, &chordGroup, &viewGroup, &linesGroup, &reductionGroup })
+        addAndMakeVisible (g);
+    for (auto* b : { &previousVoicing, &nextVoicing, &rollDown, &rollUp, &bassAgain, &counterAgain })
+        b->setIconOnly (true);
 
     notice.setFont (juce::FontOptions (12.0f));
     notice.setColour (juce::Label::textColourId, colours::secondary);
@@ -1793,6 +1799,7 @@ void CompositionWidget::startPlayback()
     playingIndex = -1;
     playStartMs = juce::Time::getMillisecondCounterHiRes();
     playButton.setButtonText ("Stop");
+    playButton.setIcon (Icon::stop);
     tempoSlider.setEnabled (false);
     startTimerHz (30);
     timerCallback();
@@ -2111,6 +2118,7 @@ void CompositionWidget::stopPlayback()
     stopTimer();
     stopAllNotes (*this);
     playButton.setButtonText ("Play");
+    playButton.setIcon (Icon::play);
     tempoSlider.setEnabled (true);
 }
 
@@ -2125,6 +2133,7 @@ void CompositionWidget::timerCallback()
         playing = false; // let the last chord ring
         stopTimer();
         playButton.setButtonText ("Play");
+        playButton.setIcon (Icon::play);
         tempoSlider.setEnabled (true);
         if (again)
         {
@@ -2758,55 +2767,45 @@ void CompositionWidget::paint (juce::Graphics& g)
 
 void CompositionWidget::resized()
 {
-    auto area = getLocalBounds().reduced (8);
-    auto header = area.removeFromTop (26);
-    title.setBounds (header.removeFromLeft (110));
-    tuningBox.setBounds (header.removeFromRight (170).reduced (0, 2));
-    header.removeFromRight (8);
-    tabToggle.setBounds (header.removeFromRight (100));
-    analysisToggle.setBounds (header.removeFromRight (90));
-    voiceLeadingToggle.setBounds (header.removeFromRight (160));
-    checkToggle.setBounds (header.removeFromRight (80));
-    tensionToggle.setBounds (header.removeFromRight (84));
-    formToggle.setBounds (header.removeFromRight (76));
-    notice.setBounds (header);
+    auto area = getLocalBounds().reduced (8, 4);
+    using Item = ToolGroup::Item;
+    constexpr int groupGap = 8;
 
-    area.removeFromTop (4);
-    auto transport = area.removeFromTop (26);
-    playButton.setBounds (transport.removeFromLeft (70).reduced (0, 1));
-    transport.removeFromLeft (8);
-    tempoLabel.setBounds (transport.removeFromLeft (50));
-    tempoSlider.setBounds (transport.removeFromLeft (150));
-    transport.removeFromLeft (6);
-    meterBox.setBounds (transport.removeFromLeft (66).reduced (0, 2));
-    transport.removeFromLeft (8);
-    loopToggle.setBounds (transport.removeFromLeft (80));
-    soundBox.setBounds (transport.removeFromLeft (140).reduced (0, 2));
-    transport.removeFromLeft (8);
-    midiButton.setBounds (transport.removeFromLeft (70).reduced (0, 1));
-    transport.removeFromLeft (4);
-    typeChordsButton.setBounds (transport.removeFromLeft (70).reduced (0, 1));
-    transport.removeFromLeft (4);
-    modulateButton.setBounds (transport.removeFromLeft (78).reduced (0, 1));
-    transport.removeFromLeft (8);
-    const int accompanimentX = transport.getX(); // after the chord controls on the right: it takes what they leave
+    // Row 1: playback, then the ways of writing chords.
+    {
+        auto row = area.removeFromTop (ToolGroup::kRowHeight);
+        writeGroup.layout (row, { { &typeChordsButton }, { &modulateButton }, { &midiButton } }, row.getWidth() >= 900, true);
+        row.removeFromRight (groupGap);
+        // The accompaniment takes what the fixed controls leave.
+        const int fixed = ToolGroup::widthFor ({ { &playButton }, { &tempoLabel, 44 }, { &tempoSlider, 140 }, { &meterBox, 64, 4 },
+                                                 { &loopToggle, 0, 4 }, { &soundBox, 120 } }, true);
+        const int accompanimentWidth = juce::jmin (220, row.getWidth() - fixed - ToolGroup::kGap - 4);
+        accompanimentBox.setVisible (accompanimentWidth >= 90);
+        playGroup.layout (row, { { &playButton }, { &tempoLabel, 44 }, { &tempoSlider, 140 }, { &meterBox, 64, 4 },
+                                 { &loopToggle, 0, 4 }, { &soundBox, 120 }, { &accompanimentBox, accompanimentWidth, 4 } });
+    }
 
-    chordTonesButton.setBounds (transport.removeFromRight (58).reduced (0, 1));
-    transport.removeFromRight (4);
-    rollUp.setBounds (transport.removeFromRight (30).reduced (0, 1));
-    rollDown.setBounds (transport.removeFromRight (30).reduced (0, 1));
-    transport.removeFromRight (6);
-    nextVoicing.setBounds (transport.removeFromRight (28).reduced (0, 1));
-    voicingLabel.setBounds (transport.removeFromRight (100));
-    previousVoicing.setBounds (transport.removeFromRight (28).reduced (0, 1));
-    transport.removeFromRight (12);
-    deleteButton.setBounds (transport.removeFromRight (86).reduced (0, 1));
-    transport.removeFromRight (8);
-    durationBox.setBounds (transport.removeFromRight (150).reduced (0, 2));
-    durationLabel.setBounds (transport.removeFromRight (50));
-    const int accompanimentWidth = juce::jmin (220, transport.getRight() - 12 - accompanimentX);
-    accompanimentBox.setVisible (accompanimentWidth >= 90);
-    accompanimentBox.setBounds (accompanimentX, transport.getY() + 2, juce::jmax (0, accompanimentWidth), transport.getHeight() - 4);
+    // Row 2: the selected chord, then what the score shows.
+    {
+        auto row = area.removeFromTop (ToolGroup::kRowHeight);
+        const auto chordItems = { Item { &durationLabel, 42 }, Item { &durationBox, 112 }, Item { &previousVoicing, 0, 6 },
+                                  Item { &voicingLabel, 76 }, Item { &nextVoicing }, Item { &rollDown, 0, 4 }, Item { &rollUp },
+                                  Item { &chordTonesButton, 0, 4 }, Item { &deleteButton, 0, 4 } };
+        const auto viewItems = { Item { &formToggle }, Item { &tensionToggle }, Item { &checkToggle }, Item { &voiceLeadingToggle },
+                                 Item { &analysisToggle }, Item { &tabToggle }, Item { &tuningBox, 140 } };
+        // Short of room, the chord buttons lose their texts first, then the display toggles.
+        // (The "Durée" label goes with them: the group's caption and the box's tooltip say what it is.)
+        const int room = row.getWidth() - groupGap;
+        const int wantedView = ToolGroup::widthFor (viewItems, true);
+        durationLabel.setVisible (true);
+        const bool chordTexts = ToolGroup::widthFor (chordItems, true) + wantedView <= room;
+        durationLabel.setVisible (chordTexts);
+        const bool viewTexts = chordTexts || ToolGroup::widthFor (chordItems, false) + wantedView <= room;
+        chordGroup.layout (row, chordItems, chordTexts);
+        row.removeFromLeft (groupGap);
+        viewGroup.layout (row, viewItems, viewTexts);
+    }
+    area.removeFromTop (2);
 
     // While a motif is selected, its variations take the place of the chord panels.
     const bool motifShown = motifPanel.isVisible();
@@ -2865,32 +2864,21 @@ void CompositionWidget::resized()
         area.removeFromBottom (6);
     }
 
-    area.removeFromTop (4);
-    auto lines = area.removeFromTop (26);
-    // Basse [box ↻]  Mélodie [box ↻]  Valeur [box]  [Harmoniser…]: the boxes share what the fixed parts leave.
-    const bool roomForValueLabel = lines.getWidth() >= 820;
-    const int fixed = 46 + 4 + 26 + 10 + 58 + 4 + 26 + 10 + (roomForValueLabel ? 50 : 0) + 8 + 104 + 8 + 66 + 124;
-    const int boxWidth = juce::jlimit (110, 190, (lines.getWidth() - fixed) * 10 / 33);
-    const int valueWidth = juce::jlimit (90, 130, (lines.getWidth() - fixed - 2 * boxWidth));
-    bassLabel.setBounds (lines.removeFromLeft (46));
-    lines.removeFromLeft (4);
-    bassBox.setBounds (lines.removeFromLeft (boxWidth).reduced (0, 2));
-    bassAgain.setBounds (lines.removeFromLeft (26).reduced (0, 1));
-    lines.removeFromLeft (10);
-    counterLabel.setBounds (lines.removeFromLeft (58));
-    lines.removeFromLeft (4);
-    counterBox.setBounds (lines.removeFromLeft (boxWidth).reduced (0, 2));
-    counterAgain.setBounds (lines.removeFromLeft (26).reduced (0, 1));
-    lines.removeFromLeft (10);
-    valueLabel.setVisible (roomForValueLabel);
-    if (roomForValueLabel)
-        valueLabel.setBounds (lines.removeFromLeft (50));
-    valueBox.setBounds (lines.removeFromLeft (valueWidth).reduced (0, 2));
-    lines.removeFromLeft (8);
-    harmonizeButton.setBounds (lines.removeFromLeft (juce::jmin (104, lines.getWidth())).reduced (0, 1));
-    lines.removeFromLeft (8);
-    reductionLabel.setBounds (lines.removeFromLeft (66));
-    reductionBox.setBounds (lines.removeFromLeft (juce::jmin (124, lines.getWidth())).reduced (0, 2));
+    // Row 3: the generated (or written) bass and counter-melody, and the Schenkerian reduction; then the notices.
+    {
+        auto row = area.removeFromTop (ToolGroup::kRowHeight);
+        const bool roomForValueLabel = row.getWidth() >= 900;
+        valueLabel.setVisible (roomForValueLabel);
+        reductionLabel.setVisible (false); // the group's caption names it
+        const int boxWidth = juce::jlimit (100, 180, (row.getWidth() - 640) / 3);
+        linesGroup.layout (row, { { &bassLabel, 42 }, { &bassBox, boxWidth }, { &bassAgain },
+                                  { &counterLabel, 56, 8 }, { &counterBox, boxWidth }, { &counterAgain },
+                                  { &valueLabel, 46, 8 }, { &valueBox, 100, roomForValueLabel ? 0 : 8 }, { &harmonizeButton, 0, 8 } });
+        row.removeFromLeft (groupGap);
+        reductionGroup.layout (row, { { &reductionBox, 124 } });
+        row.removeFromLeft (groupGap);
+        notice.setBounds (toolbarControlsArea (row));
+    }
 
     area.removeFromTop (4);
     const bool showPanel = checkToggle.getToggleState() && ! state.getProgression().empty();
