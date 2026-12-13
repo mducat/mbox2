@@ -25,6 +25,7 @@
 #include "mbox/theory/Accompaniment.h"
 #include "mbox/theory/MotifVariations.h"
 #include "mbox/theory/VoiceLeadingCheck.h"
+#include "mbox/theory/SpeciesCounterpoint.h"
 #include "mbox/theory/Schenker.h"
 #include "mbox/theory/PieceStatistics.h"
 #include "mbox/theory/ChordScale.h"

@@ -24,6 +24,7 @@ mbox2/
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
+│   │   ├── SpeciesCounterpoint.h # contrepoint par espèces (Fux) : vérification, indices, solutions
 │   │   ├── Tension.h     # tension des accords (rugosité + fonction), courbe de tension, suggestions qui la suivent
 │   │   ├── Schenker.h    # analyse schenkérienne simplifiée (Urlinie, Bassbrechung, niveaux de réduction)
 │   │   ├── Form.h        # forme : sections (A, B, pont...), reprises, phrases et cadences par section
@@ -546,6 +547,55 @@ est un ensemble de notes, un croisement de voix apparaît comme un
 chevauchement. Les intervalles sont comptés dans le tempérament courant (la
 quinte vaut 11 pas en 19-TET, 18 en 31-TET). Le moteur est dans `core/`
 (`mbox::theory::checkVoiceLeading`) et testé.
+
+### Contrepoint par espèces (onglet « Contrepoint »)
+
+Un exercice guidé de contrepoint à deux voix, d'après Fux (*Gradus ad
+Parnassum*) : on écrit une voix contre un cantus firmus en rondes, au-dessus
+ou au-dessous, et l'onglet corrige.
+
+- **Cantus** : les six cantus de Fux (un par mode : dorien, phrygien, lydien,
+  mixolydien, éolien, ionien) ou le sien (« Modifier le cantus » : clic après
+  la dernière note pour ajouter une ronde ; le mode est celui de la finale).
+- **Espèces** : 1re (note contre note), 2e (deux blanches, note de passage),
+  3e (quatre noires : passage, broderie, double broderie, cambiata),
+  4e (syncopes et retards 7-6, 4-3, 2-3 à la basse), 5e (contrepoint fleuri,
+  croches par paires).
+- **Écrire** : un clic sur la portée écrit la note suivante (valeur de
+  l'espèce, ou choisie en 5e espèce) ; glisser ou ↑↓ change la hauteur, `#`,
+  `b`, `n` altèrent (la sensible à la cadence), Retour arrière efface la
+  dernière note. Chaque note est jouée avec la note du cantus. Les intervalles
+  sont chiffrés entre les portées (dissonances en orange, retards entre
+  parenthèses).
+- **Indice** : des points verts montrent les hauteurs possibles pour la note
+  suivante, sans faute. **Correction en direct** signale les fautes au fil de
+  l'écriture.
+- **Vérifier** : fautes (rouge) et maladresses (orange), avec la mesure, les
+  notes, l'intervalle et une explication ; un clic sur une ligne entoure les
+  notes en cause. Note sur 20 (3 points par faute, 1 par remarque).
+- **Solution** : écrit un contrepoint sans faute (recherche avec retour
+  arrière sous les règles du vérificateur) ; un autre clic en donne un autre.
+
+Règles vérifiées : consonances (la quarte est dissonante à deux voix), début
+sur une consonance parfaite (pas de quinte sous le cantus), fin à l'unisson ou
+à l'octave, cadence par mouvement contraire conjoint (sixte majeure → octave,
+tierce mineure → unisson, sensible haussée en dorien, mixolydien et éolien),
+traitement des dissonances selon l'espèce, retards (2-1 et 7-8 à la basse
+interdits, 4-5 faible), quintes et octaves parallèles, par mouvement contraire,
+sur des temps successifs (et sur les résolutions de syncopes), quintes et
+octaves directes, unisson au milieu, croisement, écart, plus de trois tierces
+ou sixtes parallèles, notes répétées, intervalles mélodiques interdits (triton,
+seconde augmentée, septième, plus d'une octave), sauts non compensés, sauts
+successifs, triton contourné, point culminant répété, ambitus, notes étrangères
+au mode, valeurs de l'espèce.
+
+L'exercice est modal et diatonique : les notes sont épelées (une quinte
+diminuée n'est pas une quinte juste, quel que soit le tempérament). Il marche
+dans tout N-TET : les deux voix sont jouées et mesurées dans le tempérament
+courant (le panneau donne la taille de l'intervalle en cents et en pas, par
+ex. sixte majeure = 890 cents, 23 pas en 31-TET). Le moteur est dans `core/`
+(`mbox::theory::checkCounterpoint`, `writeCounterpoint`,
+`SpeciesCounterpoint.h`) et testé.
 
 ### Espace des accords de 3 notes (onglet « Espace des accords 3D »)
 

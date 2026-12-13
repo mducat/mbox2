@@ -39,6 +39,7 @@ add_executable(mbox_theory_tests
     AccompanimentTests.cpp
     MotifVariationTests.cpp
     VoiceLeadingCheckTests.cpp
+    SpeciesCounterpointTests.cpp
     SchenkerTests.cpp
     PieceStatisticsTests.cpp
     ToneRowTests.cpp
