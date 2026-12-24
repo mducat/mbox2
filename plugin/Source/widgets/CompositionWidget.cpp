@@ -1,8 +1,11 @@
 #include "CompositionWidget.h"
 
+#include "../PluginProcessor.h"
+
 #include "MidiOutputLookup.h"
 #include "TonalMapComponent.h"
 #include "TonalMapWidget.h"
+#include "../state/CompositionPerformance.h"
 #include "../state/MidiExport.h"
 #include "../state/MidiImport.h"
 #include <mbox/notation/MusicXml.h>
@@ -309,6 +312,20 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     tempoSlider.setTooltip (juce::String::fromUTF8 ("Temps par minute : la noire en 4/4 ou 3/4, la noire pointée en 6/8, la blanche en 2/2"));
     addAndMakeVisible (tempoSlider);
 
+    hostTempoLabel.setColour (juce::Label::textColourId, colours::accent);
+    hostTempoLabel.setJustificationType (juce::Justification::centred);
+    hostTempoLabel.setTooltip (juce::String::fromUTF8 ("Tempo du DAW, en noires par minute"));
+    addChildComponent (hostTempoLabel);
+    addAndMakeVisible (syncButton);
+    syncButton.setVisible (! juce::JUCEApplicationBase::isStandaloneApp());
+
+    loopToggle.setToggleState (state.getHostSync().loop, juce::dontSendNotification);
+    loopToggle.onClick = [this]
+    {
+        auto sync = state.getHostSync();
+        sync.loop = loopToggle.getToggleState();
+        state.setHostSync (sync);
+    };
     loopToggle.setColour (juce::ToggleButton::textColourId, colours::text);
     loopToggle.setTooltip (juce::String::fromUTF8 ("Boucle : reprend au début à la fin de la progression"));
     addAndMakeVisible (loopToggle);
@@ -462,7 +479,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
         clearLineSelection();
         state.setSelectedChordIndex (index);
         // Hear the chord clicked on the staff (not while the progression plays).
-        if (! playing && juce::isPositiveAndBelow (index, static_cast<int> (state.getProgression().size())))
+        if (! playing && hostChord < 0 && juce::isPositiveAndBelow (index, static_cast<int> (state.getProgression().size())))
             playNotes (*this, state, state.getProgression()[static_cast<std::size_t> (index)].notes, std::nullopt, 0.75f, 0.0, 2.0);
     };
     score.onChordMenuRequested = [this] (int index) { showChordMenu (index); };
@@ -535,6 +552,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     updateEditControls();
     updateLineControls();
     updateMenuTitles();
+    updateHostSync();
 }
 
 void CompositionWidget::buildMenu()
@@ -666,6 +684,8 @@ void CompositionWidget::updateMenuTitles()
 
 void CompositionWidget::appStateChanged (AppState&, int changes)
 {
+    if ((changes & AppState::hostSyncChanged) != 0)
+        updateHostSync();
     if ((changes & AppState::meterChanged) != 0)
     {
         updateMeterControls();
@@ -1772,10 +1792,18 @@ rhythm::ChordSpan CompositionWidget::rhythmSpan (const ProgressionChord& c, doub
     return { startQuarters, c.beats(), c.notes, 3 * n + c.chord.root().value() };
 }
 
+double CompositionWidget::tempoBpm() const
+{
+    if (syncButton.isFollowing())
+        if (const auto host = syncButton.getHost(); host.available)
+            return host.bpm * WrittenNote::kTicksPerBeat / state.getTimeSignature().beatTicks();
+    return tempoSlider.getValue();
+}
+
 double CompositionWidget::secondsPerQuarter() const
 {
     // The tempo counts the beats of the time signature (dotted quarters in 6/8).
-    const double secondsPerBeat = 60.0 / juce::jmax (1.0, tempoSlider.getValue());
+    const double secondsPerBeat = 60.0 / juce::jmax (1.0, tempoBpm());
     return secondsPerBeat * WrittenNote::kTicksPerBeat / state.getTimeSignature().beatTicks();
 }
 
@@ -1784,6 +1812,8 @@ void CompositionWidget::startPlayback()
     const auto& progression = state.getProgression();
     if (progression.empty() || ! SoundSelector::chosenInstrument (*this))
         return;
+    if (syncButton.isFollowing() && syncButton.getHost().playing)
+        return; // the DAW is playing it
 
     stopAllNotes (*this);
 
@@ -1794,65 +1824,23 @@ void CompositionWidget::startPlayback()
     if (juce::isPositiveAndBelow (selected, static_cast<int> (progression.size())) && selected < static_cast<int> (progression.size()) - 1)
         playStartIndex = static_cast<int> (std::find (order.begin(), order.end(), selected) - order.begin());
     const double beatSeconds = secondsPerQuarter();
-    const double tickSeconds = beatSeconds / WrittenNote::kTicksPerBeat;
-
-    // The lines, tied notes held as one, grouped by the chord they start in (timed from its start).
-    struct LineNote { HeardNote heard; float velocity; };
-    const auto starts = chordStartTicks();
-    std::vector<std::vector<LineNote>> heardByChord (progression.size());
-    for (const auto* line : { &bassLine, &counterLine })
-        for (auto h : heardNotes (*line, starts, [] (const ShownLineNote& s) -> const WrittenNote& { return s.note; }))
-        {
-            const auto c = static_cast<std::size_t> (std::upper_bound (starts.begin(), starts.end(), h.start) - starts.begin() - 1);
-            if (c < progression.size())
-            {
-                h.start -= starts[c];
-                heardByChord[c].push_back ({ h, line == &bassLine ? 0.8f : 0.75f });
-            }
-        }
-
-    // The voices of the "Rythmes" tab, when sent to the composition: an "accords" voice replaces the accompaniment.
-    const auto& rhythmSection = state.getRhythm();
-    const bool withRhythm = rhythmSection.withComposition;
-    bool rhythmComps = false;
-    for (int v = 0; withRhythm && v < static_cast<int> (rhythmSection.voices.size()); ++v)
-        rhythmComps = rhythmComps || (rhythmSection.isAudible (v)
-                                      && rhythmSection.voices[static_cast<std::size_t> (v)].sound.kind == rhythm::VoiceSound::Kind::chord);
-    std::vector<rhythm::ChordSpan> spans;
-    double quarters = 0.0;
+    const auto performance = performComposition (state, playStartIndex);
 
     // Everything is scheduled now, sample-accurately, on the audio thread.
     playEnds.clear();
     playChords.clear();
-    double start = 0.0;
-    for (std::size_t step = static_cast<std::size_t> (playStartIndex); step < order.size(); ++step)
+    for (const auto& step : performance.steps)
     {
-        const auto i = static_cast<std::size_t> (order[step]);
-        playChords.push_back (static_cast<int> (i));
-        const double length = progression[i].ticks * tickSeconds;
-        spans.push_back (rhythmSpan (progression[i], quarters));
-        quarters += progression[i].beats();
-        for (const auto& e : rhythmComps ? std::vector<theory::AccompanimentEvent> {}
-                                         : theory::realiseAccompaniment (progression[i].notes, progression[i].beats(),
-                                                                         state.getAccompaniment(), state.getDivisions()))
-            playNotes (*this, state, e.notes, std::nullopt, e.velocity, start + e.start * beatSeconds,
-                       e.length * beatSeconds * 0.97, e.upStroke);
-        for (const auto& [h, velocity] : heardByChord[i])
-            playNotes (*this, state, { h.note }, std::nullopt, velocity,
-                       start + h.start * tickSeconds, h.length * tickSeconds * 0.95);
-        start += length;
-        playEnds.push_back (start);
+        playChords.push_back (step.chord);
+        playEnds.push_back (step.end * beatSeconds);
     }
-
-    if (withRhythm)
-        for (const auto& e : rhythm::realise (rhythmSection, quarters, spans))
-        {
-            if (e.isDrum)
-                playDrum (*this, e.drum, e.velocity, e.start * beatSeconds);
-            else
-                playNotes (*this, state, e.notes, e.guitar ? sound::Instrument::guitar : sound::Instrument::piano,
-                           e.velocity * (e.notes.size() > 1 ? 0.7f : 0.9f), e.start * beatSeconds, e.length * beatSeconds * 0.95);
-        }
+    for (const auto& e : performance.events)
+    {
+        if (e.drum)
+            playDrum (*this, *e.drum, e.velocity, e.start * beatSeconds);
+        else
+            playNotes (*this, state, e.notes, e.instrument, e.velocity, e.start * beatSeconds, e.length * beatSeconds, e.strumUp);
+    }
 
     playing = true;
     playingIndex = -1;
@@ -1886,7 +1874,7 @@ void CompositionWidget::exportMidi()
 
         midiexport::Song song;
         song.title = "Music Box 2 - composition";
-        song.tempoBpm = tempoSlider.getValue();
+        song.tempoBpm = tempoBpm();
         song.tuning = state.getTuning();
         song.numerator = state.getTimeSignature().numerator;
         song.denominator = state.getTimeSignature().denominator;
@@ -1999,7 +1987,7 @@ void CompositionWidget::exportMusicXml()
 
         notation::MusicXmlScore piece;
         piece.title = file.getFileNameWithoutExtension().toStdString();
-        piece.tempoBpm = tempoSlider.getValue();
+        piece.tempoBpm = tempoBpm();
         piece.meter = state.getTimeSignature();
         piece.key = theory::SpelledKey::fromScale (state.getKey());
         piece.tuning = state.getTuning();
@@ -2173,27 +2161,78 @@ void CompositionWidget::stopPlayback()
 {
     if (! playing)
         return;
-    playing = false;
-    stopTimer();
+    playbackEnded();
     stopAllNotes (*this);
+}
+
+void CompositionWidget::playbackEnded()
+{
+    playing = false;
+    if (! syncButton.isFollowing())
+        stopTimer();
     playButton.setButtonText ("Play");
     playButton.setIcon (Icon::play);
     tempoSlider.setEnabled (true);
 }
 
+void CompositionWidget::updateHostSync()
+{
+    const bool following = syncButton.isFollowing();
+    loopToggle.setToggleState (state.getHostSync().loop, juce::dontSendNotification);
+    tempoSlider.setVisible (! following);
+    hostTempoLabel.setVisible (following);
+    if (following)
+    {
+        startTimerHz (30);
+        followHost();
+    }
+    else
+    {
+        if (! playing)
+            stopTimer();
+        hostChord = -1;
+        playButton.setEnabled (true);
+    }
+    resized();
+}
+
+void CompositionWidget::followHost()
+{
+    const auto host = syncButton.getHost();
+    hostTempoLabel.setText (syncButton.getTempoText(), juce::dontSendNotification);
+    playButton.setEnabled (! host.playing);
+    if (! host.playing)
+    {
+        hostChord = -1;
+        return;
+    }
+    if (playing)
+        playbackEnded(); // the DAW took over (the notes are already cut on the audio thread)
+
+    auto* processor = findProcessor (*this);
+    const int chord = processor != nullptr ? processor->getHostPlayback().getPlayingChord() : -1;
+    if (chord != hostChord)
+    {
+        hostChord = chord;
+        if (chord >= 0)
+            state.setSelectedChordIndex (chord); // the other widgets follow along
+    }
+}
+
 void CompositionWidget::timerCallback()
 {
+    if (syncButton.isFollowing())
+        followHost();
+    if (! playing)
+        return;
+
     const double elapsed = (juce::Time::getMillisecondCounterHiRes() - playStartMs) / 1000.0;
     const auto step = static_cast<int> (std::upper_bound (playEnds.begin(), playEnds.end(), elapsed) - playEnds.begin());
 
     if (step >= static_cast<int> (playEnds.size()))
     {
         const bool again = loopToggle.getToggleState();
-        playing = false; // let the last chord ring
-        stopTimer();
-        playButton.setButtonText ("Play");
-        playButton.setIcon (Icon::play);
-        tempoSlider.setEnabled (true);
+        playbackEnded(); // the last chord rings
         if (again)
         {
             state.setSelectedChordIndex (-1); // loop from the start
@@ -2846,7 +2885,13 @@ void CompositionWidget::resized()
         tempoLabel.setVisible (texts);
         if (texts)
             place (tempoLabel, 48);
+        hostTempoLabel.setBounds (row.withWidth (140)); // instead of the tempo while following the DAW
         place (tempoSlider, 140);
+        if (syncButton.isVisible())
+        {
+            syncButton.setShowsText (texts);
+            place (syncButton, syncButton.getIdealWidth (texts));
+        }
         place (meterBox, 66);
         place (loopToggle, loopToggle.getIdealWidth (false));
         place (soundBox, 120);

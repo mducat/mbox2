@@ -55,6 +55,11 @@ namespace
         const juce::Identifier first { "first" };
         const juce::Identifier repeats { "repeats" };
         const juce::Identifier phraseBars { "phraseBars" };
+        const juce::Identifier hostSync { "HostSync" };
+        const juce::Identifier source { "source" };
+        const juce::Identifier origin { "origin" };
+        const juce::Identifier loop { "loop" };
+        const juce::Identifier followsChords { "rhythmFollowsChords" };
         const juce::Identifier patterns { "Patterns" };
         const juce::Identifier pattern { "Pattern" };
         const juce::Identifier length { "length" };
@@ -859,6 +864,15 @@ void AppState::setCounterLine (GeneratedLineSettings settings)
     notify (linesChanged, "r\xc3\xa9gler le contrechant");
 }
 
+void AppState::setHostSync (HostSync settings)
+{
+    settings.origin = juce::jmax (0.0, settings.origin);
+    if (settings == hostSync)
+        return;
+    hostSync = settings;
+    notify (hostSyncChanged);
+}
+
 void AppState::setAccompaniment (theory::AccompanimentStyle style)
 {
     if (style == accompaniment)
@@ -1083,6 +1097,15 @@ juce::ValueTree AppState::toValueTree() const
     }
     root.appendChild (library, nullptr);
 
+    juce::ValueTree sync (ids::hostSync);
+    sync.setProperty (ids::source, hostSync.source == HostSync::Source::composition ? "composition"
+                                   : hostSync.source == HostSync::Source::rhythm    ? "rhythm"
+                                                                                    : "off", nullptr);
+    sync.setProperty (ids::origin, hostSync.origin, nullptr);
+    sync.setProperty (ids::loop, hostSync.loop, nullptr);
+    sync.setProperty (ids::followsChords, hostSync.rhythmFollowsChords, nullptr);
+    root.appendChild (sync, nullptr);
+
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
     return root;
@@ -1216,6 +1239,18 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
             pattern.chordRoot = theory::PitchClass (static_cast<int> (pt.getProperty (ids::chordRoot)), n);
         pattern.bass = pt.getProperty (ids::bass, false);
         patterns.push_back (std::move (pattern));
+    }
+
+    hostSync = {};
+    if (const auto sync = tree.getChildWithName (ids::hostSync); sync.isValid())
+    {
+        const auto source = sync.getProperty (ids::source).toString();
+        hostSync.source = source == "composition" ? HostSync::Source::composition
+                        : source == "rhythm"      ? HostSync::Source::rhythm
+                                                  : HostSync::Source::off;
+        hostSync.origin = juce::jmax (0.0, static_cast<double> (sync.getProperty (ids::origin, 0.0)));
+        hostSync.loop = sync.getProperty (ids::loop, false);
+        hostSync.rhythmFollowsChords = sync.getProperty (ids::followsChords, true);
     }
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());

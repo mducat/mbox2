@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../state/CompositionLines.h"
+#include "HostSyncButton.h"
 #include "SectionMenu.h"
 #include "SoundSupport.h"
 #include <mbox/analysis/MidiImport.h>
@@ -87,6 +88,10 @@ namespace mbox
     Alberti bass, bass and chords ("pompe"), jazz comping (Charleston) or
     guitar strumming (down and up strokes). Changing it while playing
     restarts from the current chord.
+
+    "DAW" (HostSyncButton) hands the playback over to the DAW: its transport
+    plays the composition at its tempo and position (sound::HostPlayback), the
+    chord heard is selected here, and "Play" only auditions while it is stopped.
 
     "Saisir…" opens a window (composition::ChordTextDialog) where a
     progression is typed as chord symbols ("Ebm7 Em7 GbM7 Bb7sus4", bar lines
@@ -256,8 +261,12 @@ private:
 
     void startPlayback();
     void stopPlayback();
+    void playbackEnded(); // the button and the tempo as before "Play"
     void timerCallback() override;
+    void updateHostSync();
+    void followHost();
     double secondsPerQuarter() const;
+    double tempoBpm() const; // beats of the time signature per minute, the DAW's while following it
     rhythm::ChordSpan rhythmSpan (const ProgressionChord& chord, double startQuarters) const;
 
     juce::Label title, notice;
@@ -272,7 +281,8 @@ private:
 
     ToolButton playButton { Icon::play, "Play" };
     juce::Slider tempoSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
-    juce::Label tempoLabel;
+    juce::Label tempoLabel, hostTempoLabel;
+    HostSyncButton syncButton { state, HostSync::Source::composition };
     ToolButton loopToggle { Icon::loop, "Boucle", true };
     SoundSelector soundBox;
     ToolButton midiButton { Icon::file, juce::String::fromUTF8 ("MIDI\xe2\x80\xa6") };
@@ -314,6 +324,7 @@ private:
     std::vector<double> playEnds; // end of each scheduled chord, in seconds from the start
     std::vector<int> playChords;  // chord played at each step (sections repeated)
     int playStartIndex = 0, playingIndex = -1;
+    int hostChord = -1; // chord last selected while following the DAW
     juce::Viewport viewport;
     composition::ScoreComponent score;
     composition::NextChordPanel suggestions { state };

@@ -63,6 +63,14 @@ public:
 
     void prepare (double sampleRate);
 
+    /**
+        Notes decided on the audio thread itself (HostPlayback), before
+        render(): cut() silences everything heard or scheduled so far,
+        playInBlock() starts a note `startSample` samples into the block.
+    */
+    void cut() noexcept;
+    void playInBlock (const NoteEvent&) noexcept;
+
     /** Adds the voices to `mono` (numSamples samples). */
     void render (float* mono, int numSamples) noexcept;
 
@@ -75,6 +83,7 @@ private:
     };
 
     void push (const Command&);
+    void takeCommands() noexcept; // audio thread: hands the UI's events over to the pool
 
     std::atomic<double> sampleRate { 44100.0 };
     std::atomic<std::int64_t> position { 0 };
