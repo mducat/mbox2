@@ -267,8 +267,9 @@ private:
     void startVoice (const NoteEvent& e) noexcept;
     void glide (int numSamples) noexcept;
 
-    std::array<Voice, kNumVoices> voices;
-    std::array<Pending, kMaxPending> pending {};
+    // Allocated once, by the constructor: together they are too large for a stack (1 MB on Windows).
+    std::vector<Voice> voices;
+    std::vector<Pending> pending;
     int numPendingEvents = 0;
     double sampleRate = 48000.0;
     double heardIntonation = 0.0; // follows `intonation`

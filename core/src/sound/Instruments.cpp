@@ -464,7 +464,7 @@ void applyIntonation (std::vector<NoteEvent>& events, double amount)
 // VoicePool
 //==============================================================================
 
-VoicePool::VoicePool() = default;
+VoicePool::VoicePool() : voices (kNumVoices), pending (kMaxPending) {}
 
 void VoicePool::prepare (double newSampleRate)
 {
