@@ -19,6 +19,7 @@
 #include "ToneRowWidget.h"
 #include "TonnetzWidget.h"
 #include "TriadSpaceWidget.h"
+#include "VideoWidget.h"
 // One #include per widget, keep alphabetical to ease merges.
 
 namespace mbox
@@ -43,7 +44,7 @@ const std::vector<WidgetGroup>& allWidgetGroups()
         { "scales", juce::String::fromUTF8 ("Gammes et tempéraments"), Icon::scales,
           juce::String::fromUTF8 ("Modes et gammes, tempéraments, spectre harmonique, gammes selon le timbre") },
         { "analyse", juce::String::fromUTF8 ("Analyser"), Icon::analyse,
-          juce::String::fromUTF8 ("Statistiques du morceau, ensembles de Forte, matrice sérielle, analyse audio") },
+          juce::String::fromUTF8 ("Statistiques du morceau, ensembles de Forte, matrice sérielle, analyse audio, vidéos dessinées par le son") },
         { "practice", juce::String::fromUTF8 ("Pratiquer"), Icon::practice,
           juce::String::fromUTF8 ("Piano et guitare, entraînement de l'oreille") },
     };
@@ -74,6 +75,7 @@ const std::vector<WidgetInfo>& allWidgets()
         make<SetTheoryWidget>        ("set-theory",        "Ensembles (Forte)",      "analyse"),
         make<ToneRowWidget>          ("tone-row",          "Matrice sérielle",       "analyse"),
         make<AudioAnalysisWidget>    ("audio-analysis",    "Analyse audio",          "analyse"),
+        make<VideoWidget>            ("video",             "Vidéo",                  "analyse"),
 
         make<InstrumentWidget>       ("instruments",       "Piano / guitare",        "practice"),
         make<EarTrainingWidget>      ("ear-training",      "Oreille",                "practice"),

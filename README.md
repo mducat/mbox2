@@ -64,12 +64,22 @@ mbox2/
 │   │   └── TrichordSpace.h  # espace des accords de 3 notes (orbifold de Tymoczko), conduites de voix
 │   ├── src/
 │   └── tests/            # tests unitaires (Catch2)
+├── video/                # Vidéos dessinées par l'analyse spectrale (sans JUCE)
+│   ├── include/mbox/video/
+│   │   ├── FeatureTrack.h  # spectre, notes et attaques d'un son, lisibles à tout instant
+│   │   ├── Canvas.h        # dessin logiciel : lumière additive, halo, sortie BGRA / NV12
+│   │   ├── Motifs.h        # bibliothèque de motifs et palettes
+│   │   ├── Mp4Writer.h     # H.264 + AAC : Media Foundation sous Windows, ffmpeg ailleurs
+│   │   └── VideoRenderer.h # rendu complet, images réparties sur les cœurs
+│   ├── tools/            # mbox_render_video : rendu en ligne de commande
+│   └── tests/
 ├── plugin/               # Plugin JUCE qui utilise mbox::theory
 │   └── Source/
 │       ├── PluginProcessor.*  # MIDI + état sauvegardé avec le projet
 │       ├── PluginEditor.*     # fenêtre : en-tête (tempérament, tonalité) + navigation groupes / onglets
 │       ├── state/AppState.*   # état partagé par les widgets
 │       ├── spectrum/          # synthé additif, entrée sidechain et FFT du spectrogramme
+│       ├── video/             # VideoStudio : son choisi, réglages et file de rendus de l'onglet Vidéo
 │       ├── sound/             # InstrumentPlayer : notes piano / guitare jouées depuis les widgets ;
 │       │                      # HostPlayback : composition / rythmes joués avec le DAW
 │       └── widgets/           # Widget.h (classe de base), WidgetRegistry.cpp (liste et groupes),
@@ -79,7 +89,7 @@ mbox2/
 
 ### Navigation : groupes et onglets
 
-Les 19 onglets sont rangés en cinq groupes, choisis sur la première ligne
+Les 20 onglets sont rangés en cinq groupes, choisis sur la première ligne
 sous l'en-tête ; la seconde ligne montre les onglets du groupe :
 
 | Groupe | Onglets |
@@ -87,7 +97,7 @@ sous l'en-tête ; la seconde ligne montre les onglets du groupe :
 | **Composer** | Composition, Blocs mélodiques, Harmonisation, Contrepoint, Rythmes |
 | **Harmonie** | Carte tonale, Cercle des quintes, Tonnetz, Espace des accords 3D |
 | **Gammes et tempéraments** | Modes et gammes, Tempéraments, Spectre harmonique, Dissonance |
-| **Analyser** | Statistiques, Ensembles (Forte), Matrice sérielle, Analyse audio |
+| **Analyser** | Statistiques, Ensembles (Forte), Matrice sérielle, Analyse audio, Vidéo |
 | **Pratiquer** | Piano / guitare, Oreille |
 
 Chaque groupe retient son dernier onglet : y revenir rouvre cet onglet.
@@ -1337,6 +1347,50 @@ La reconnaissance d'accords est mesurée sur un jeu de vrais morceaux libres de
 droit dont les accords sont connus (mixages multi-instruments AAM, guitare
 GuitarSet, voix et piano du Winterreise de Schubert) : voir [`benchmark/README.md`](benchmark/README.md)
 pour le télécharger et lancer `mbox_chord_bench`.
+
+### Vidéos dessinées par le son (onglet « Vidéo »)
+
+L'onglet transforme un son en formes animées et les écrit en **MP4** (H.264 et
+AAC, avec le son).
+
+- **Le son** : « Choisir un son… » ou un fichier glissé dans l'onglet (WAV, AIFF,
+  FLAC, OGG, MP3, 30 minutes au plus), l'enregistrement de l'onglet « Analyse
+  audio », ou la composition telle que « Play » la joue (au tempo choisi dans l'onglet ;
+  après une modification, la choisir à nouveau pour la mettre à jour).
+  Sans son choisi, quelques accords montrent ce que font les motifs.
+- **La bibliothèque**, en bas : neuf motifs, tous animés en miniature.
+
+| Motif | Ce qu'il montre |
+|---|---|
+| Halo | le spectre autour d'un cercle, son passé en ondes |
+| Spirale des octaves | un tour par octave : une note et ses octaves sur le même rayon |
+| Polygones d'accords | les notes entendues reliées sur le cercle des quintes |
+| Rosace | une roue par note : nette sur une consonance, brouillée sur un accord tendu |
+| Plaque de Chladni | les lignes immobiles d'une plaque qui vibre, un mode par zone du spectre |
+| Relief | les dernières secondes du spectre en montagnes |
+| Tunnel | le spectre en kaléidoscope, le passé au fond |
+| Tonnetz | les triangles des accords s'allument sur le réseau quintes / tierces |
+| Éclosion | une fleur par attaque, aux couleurs des notes |
+
+- **Les réglages** valent pour tous : couleurs (une par note, ou une palette),
+  réaction au son, halo, mouvement. Les notes sont celles du tempérament courant.
+- **« Lancer un rendu… »** ajoute la vidéo à une file : paysage, portrait ou
+  carré, jusqu'en 4K, à 30 ou 60 images par seconde. Les rendus passent l'un
+  après l'autre en tâche de fond et continuent si la fenêtre est fermée (pas si
+  le plugin est retiré du projet). Le fichier n'apparaît qu'une fois complet.
+
+Sous Windows, l'encodage utilise les encodeurs du système (Media Foundation) :
+rien à installer, sauf le « Media Feature Pack » sur les éditions N. Sous Linux
+et macOS, il faut la commande `ffmpeg`.
+
+Pour ajouter un motif, il suffit d'une fonction de dessin et d'une ligne dans la
+liste de `video/src/Motifs.cpp`. L'outil `mbox_render_video` permet de l'essayer
+sans le plugin :
+
+```
+mbox_render_video son.wav video.mp4 --motif spiral --size 1080x1920 --fps 60
+mbox_render_video son.wav image.ppm --motif spiral --at 12.5
+```
 
 ### Ajouter un widget
 

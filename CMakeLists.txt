@@ -12,6 +12,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(MBOX_BUILD_PLUGIN "Build the JUCE plugin (VST3 + Standalone)" ON)
 option(MBOX_BUILD_TESTS  "Build the music theory unit tests" ON)
 option(MBOX_BUILD_BENCHMARK "Build the chord recognition benchmark tool" ON)
+option(MBOX_BUILD_VIDEO_TOOL "Build the command line video renderer" ON)
 option(MBOX_BUILD_CLAP   "Also build a CLAP version (clap-juce-extensions)" OFF)
 
 # Static MSVC runtime so the VST3 does not depend on the VC++ redistributable.
@@ -30,6 +31,12 @@ if(MBOX_BUILD_TESTS)
     enable_testing()
     add_subdirectory(core/tests)
 endif()
+
+# After the tests of the core, which fetch Catch2.
+if(MBOX_BUILD_TESTS)
+    list(APPEND CMAKE_MODULE_PATH ${CMAKE_BINARY_DIR}/_deps/catch2-src/extras)
+endif()
+add_subdirectory(video)
 
 if(MBOX_BUILD_PLUGIN)
     add_subdirectory(plugin)

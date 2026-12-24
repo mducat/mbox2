@@ -7,6 +7,7 @@
 #include "state/AudioAnalysisSession.h"
 #include "state/ManualNoteOutput.h"
 #include "sound/AudioExporter.h"
+#include "video/VideoStudio.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -86,6 +87,9 @@ public:
     /** Writes the composition to a WAV file in the background. Message thread only. */
     mbox::sound::AudioExporter& getAudioExporter() noexcept { return audioExporter; }
 
+    /** Sound, settings and renders of the "Vidéo" tab (they go on while the window is closed). Message thread only. */
+    mbox::video::VideoStudio& getVideoStudio() noexcept { return videoStudio; }
+
     /** Applies a state restored off the message thread, if any. Message thread only. */
     void applyPendingState();
 
@@ -116,6 +120,7 @@ private:
     mbox::sound::HostPlayback hostPlayback { appState, soundChoice };
     mbox::AudioAnalysisSession audioAnalysis;
     mbox::sound::AudioExporter audioExporter;
+    mbox::video::VideoStudio videoStudio;
     juce::SpinLock pendingStateLock;
     juce::ValueTree pendingState, pendingMidiOutput;
     int pendingSound = 0; // SoundChoice, 0 = none
