@@ -1,6 +1,7 @@
 #include "RhythmWidget.h"
 
 #include "../PluginProcessor.h"
+#include "../state/RhythmPerformance.h"
 #include "SoundSupport.h"
 
 #include <algorithm>
@@ -57,6 +58,11 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
         setSection (std::move (sec));
     };
     addAndMakeVisible (tempoSlider);
+    setupLabel (hostTempoLabel, {}, colours::accent);
+    hostTempoLabel.setTooltip (u8 ("Tempo du DAW, en noires par minute"));
+    addChildComponent (hostTempoLabel);
+    addAndMakeVisible (hostSyncButton);
+    hostSyncButton.setVisible (! juce::JUCEApplicationBase::isStandaloneApp());
 
     setupLabel (meterLabel, "Mesure");
     addAndMakeVisible (meterLabel);
@@ -123,7 +129,13 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     followButton.setColour (juce::ToggleButton::textColourId, colours::text);
     followButton.setTooltip (u8 ("Basse et accords suivent les accords de la composition, une mesure après l'autre. "
                                  "Sinon : l'accord sélectionné, ou l'accord de tonique"));
-    followButton.setToggleState (true, juce::dontSendNotification);
+    followButton.setToggleState (state.getHostSync().rhythmFollowsChords, juce::dontSendNotification);
+    followButton.onClick = [this]
+    {
+        auto sync = state.getHostSync();
+        sync.rhythmFollowsChords = followButton.getToggleState();
+        state.setHostSync (sync);
+    };
     addAndMakeVisible (followButton);
 
     compositionButton.setColour (juce::ToggleButton::textColourId, colours::text);
@@ -282,6 +294,7 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     addAndMakeVisible (analysis);
 
     refresh();
+    updateHostSync();
 }
 
 RhythmWidget::~RhythmWidget()
@@ -295,6 +308,8 @@ void RhythmWidget::appStateChanged (AppState&, int changes)
     if ((changes & (AppState::rhythmChanged | AppState::meterChanged | AppState::tuningChanged | AppState::notationChanged
                     | AppState::progressionChanged | AppState::keyChanged)) != 0)
         refresh();
+    if ((changes & AppState::hostSyncChanged) != 0)
+        updateHostSync();
 }
 
 void RhythmWidget::setSection (rhythm::Section s)
@@ -494,8 +509,16 @@ void RhythmWidget::resized()
     auto row1 = r.removeFromTop (28);
     playButton.setBounds (row1.removeFromLeft (96).reduced (0, 1));
     row1.removeFromLeft (6);
-    tempoLabel.setBounds (row1.removeFromLeft (52));
+    const bool narrow = getWidth() < 860; // short of room: the DAW button loses its text and "Tempo" goes (the value says BPM)
+    if (hostSyncButton.isVisible())
+    {
+        hostSyncButton.setShowsText (! narrow);
+        hostSyncButton.setBounds (row1.removeFromLeft (hostSyncButton.getIdealWidth (! narrow)).reduced (0, 1));
+    }
+    tempoLabel.setVisible (! narrow);
+    tempoLabel.setBounds (row1.removeFromLeft (narrow ? 6 : 52));
     tempoSlider.setBounds (row1.removeFromLeft (136).reduced (0, 2));
+    hostTempoLabel.setBounds (tempoSlider.getBounds());
     meterLabel.setBounds (row1.removeFromLeft (58));
     meterBox.setBounds (row1.removeFromLeft (120).reduced (0, 2));
     swingLabel.setBounds (row1.removeFromLeft (52));
@@ -568,66 +591,15 @@ std::int64_t RhythmWidget::quarterToSample (double q) const
 
 double RhythmWidget::loopQuarterNotes() const
 {
-    const double bar = juce::jmax (0.25, state.getRhythm().meter.quarterNotes());
-    const auto& prog = state.getProgression();
-    if (! followButton.getToggleState() || prog.empty())
-        return bar;
-    double total = 0.0;
-    for (const auto& c : prog)
-        total += c.beats();
-    return std::ceil (total / bar - 1.0e-9) * bar;
+    return rhythmLoopQuarters (state, followButton.getToggleState());
 }
 
-std::vector<int> RhythmWidget::chordNotesAt (double q, int* chordIndex) const
+double RhythmWidget::tempoBpm() const
 {
-    const auto& prog = state.getProgression();
-    const int N = state.getDivisions();
-    int index = -1;
-
-    if (followButton.getToggleState() && ! prog.empty())
-    {
-        const double pos = std::fmod (juce::jmax (0.0, q), loopQuarterNotes());
-        double t = 0.0;
-        index = static_cast<int> (prog.size()) - 1;
-        for (std::size_t i = 0; i < prog.size(); ++i)
-        {
-            t += prog[i].beats();
-            if (pos < t - 1.0e-9)
-            {
-                index = static_cast<int> (i);
-                break;
-            }
-        }
-    }
-    else if (state.getSelectedChordIndex() >= 0)
-    {
-        index = state.getSelectedChordIndex();
-    }
-
-    if (chordIndex != nullptr)
-        *chordIndex = index;
-
-    if (juce::isPositiveAndBelow (index, static_cast<int> (prog.size())))
-    {
-        const auto& c = prog[static_cast<std::size_t> (index)];
-        auto notes = c.notes;
-        notes.insert (notes.begin(), 3 * N + c.chord.root().value()); // root in the bass, first
-        return notes;
-    }
-
-    // Tonic triad of the key.
-    const auto& key = state.getKey();
-    std::vector<int> notes { 3 * N + key.degree (0).value() };
-    int prev = -1;
-    for (const int d : { 0, 2, 4 })
-    {
-        int n = 5 * N + key.degree (d).value();
-        while (n <= prev)
-            n += N;
-        notes.push_back (n);
-        prev = n;
-    }
-    return notes;
+    if (hostSyncButton.isFollowing())
+        if (const auto host = hostSyncButton.getHost(); host.available)
+            return host.bpm;
+    return state.getRhythm().tempo;
 }
 
 void RhythmWidget::start()
@@ -636,7 +608,7 @@ void RhythmWidget::start()
     if (player == nullptr)
         return;
     sampleRate = juce::jmax (8000.0, player->getSampleRate());
-    tempoInUse = state.getRhythm().tempo;
+    tempoInUse = tempoBpm();
     anchorQ = 0.0;
     anchorSample = player->getSamplePosition() + static_cast<std::int64_t> (kStartDelaySeconds * sampleRate);
     scheduledUntil = 0.0;
@@ -648,9 +620,57 @@ void RhythmWidget::start()
 
 void RhythmWidget::stop()
 {
-    stopTimer();
     if (playing)
         stopAllNotes (*this);
+    showStopped();
+}
+
+void RhythmWidget::updateHostSync()
+{
+    const bool following = hostSyncButton.isFollowing();
+    followButton.setToggleState (state.getHostSync().rhythmFollowsChords, juce::dontSendNotification);
+    tempoSlider.setVisible (! following);
+    hostTempoLabel.setVisible (following);
+    if (following)
+    {
+        startTimerHz (60);
+        followHost();
+    }
+    else
+    {
+        playButton.setEnabled (true);
+        if (! playing)
+            showStopped();
+    }
+}
+
+void RhythmWidget::followHost()
+{
+    const auto host = hostSyncButton.getHost();
+    hostTempoLabel.setText (hostSyncButton.getTempoText(), juce::dontSendNotification);
+    playButton.setEnabled (! host.playing);
+    if (host.playing && playing)
+        showStopped(); // the DAW took over (the notes are already cut on the audio thread)
+    if (playing)
+        return;
+
+    auto* processor = findProcessor (*this);
+    const double position = processor != nullptr ? processor->getHostPlayback().getLocalPosition() : -1.0;
+    if (position >= 0.0)
+    {
+        playheadQ = position;
+        showPlayhead();
+    }
+    else if (playheadQ >= 0.0)
+    {
+        showStopped();
+    }
+}
+
+void RhythmWidget::showStopped()
+{
+    if (! hostSyncButton.isFollowing())
+        stopTimer();
     playing = false;
     playheadQ = -1.0;
     playButton.setButtonText (juce::String::fromUTF8 ("\xe2\x96\xb6 Lecture"));
@@ -661,6 +681,11 @@ void RhythmWidget::stop()
 
 void RhythmWidget::timerCallback()
 {
+    if (hostSyncButton.isFollowing())
+        followHost();
+    if (! playing)
+        return;
+
     auto* player = playerOf (*this);
     if (player == nullptr)
     {
@@ -668,13 +693,12 @@ void RhythmWidget::timerCallback()
         return;
     }
 
-    const auto& sec = state.getRhythm();
-    if (std::abs (sec.tempo - tempoInUse) > 1.0e-9)
+    if (const double tempo = tempoBpm(); std::abs (tempo - tempoInUse) > 1.0e-9)
     {
         // Keep what is already scheduled; the new tempo starts where scheduling stopped.
         anchorSample = quarterToSample (scheduledUntil);
         anchorQ = scheduledUntil;
-        tempoInUse = sec.tempo;
+        tempoInUse = tempo;
     }
 
     const auto now = player->getSamplePosition();
@@ -686,7 +710,12 @@ void RhythmWidget::timerCallback()
     }
 
     playheadQ = juce::jmax (0.0, sampleToQuarter (now));
-    const double bar = juce::jmax (0.25, sec.meter.quarterNotes());
+    showPlayhead();
+}
+
+void RhythmWidget::showPlayhead()
+{
+    const double bar = juce::jmax (0.25, state.getRhythm().meter.quarterNotes());
     const double inBar = std::fmod (playheadQ, bar);
     for (auto& l : lanes)
         l->setPlayhead (inBar);
@@ -696,7 +725,7 @@ void RhythmWidget::timerCallback()
     if (bars > 1)
         text << "Mesure " << (static_cast<int> (std::fmod (playheadQ, loopQuarterNotes()) / bar) + 1) << "/" << bars;
     int chordIndex = -1;
-    chordNotesAt (playheadQ, &chordIndex);
+    rhythmChordAt (state, followButton.getToggleState(), playheadQ, &chordIndex);
     const auto& prog = state.getProgression();
     if (juce::isPositiveAndBelow (chordIndex, static_cast<int> (prog.size())))
     {
@@ -722,11 +751,7 @@ void RhythmWidget::schedule (double fromQ, double toQ)
                 continue;
             const auto& v = sec.voices[static_cast<std::size_t> (h.voice)];
             // Pitched notes last until the next hit of their voice.
-            int gap = 1;
-            const int n = v.steps();
-            while (gap < n && ! rhythm::isOnset (v.pattern[static_cast<std::size_t> ((h.step + gap) % n)]))
-                ++gap;
-            trigger (v, q, h.velocity, bar * gap / n);
+            trigger (v, q, h.velocity, rhythmHitQuarters (sec, h));
         }
 }
 
@@ -738,35 +763,13 @@ void RhythmWidget::trigger (const rhythm::Voice& v, double q, float velocity, do
 
     const auto at = playing ? quarterToSample (q) : player->getSamplePosition();
     const double seconds = juce::jlimit (0.06, 4.0, lengthQ * 60.0 / juce::jmax (1.0, tempoInUse) * 0.92);
-    const auto inst = v.sound.guitar ? sound::Instrument::guitar : sound::Instrument::piano;
-    const auto& tuning = state.getTuning();
-
-    switch (v.sound.kind)
+    for (const auto& e : performRhythmHit (state, followButton.getToggleState(), v, q, velocity))
     {
-        case Kind::drum:
-            player->playDrumAt (v.sound.drum, velocity, at);
-            break;
-        case Kind::note:
-            player->playAt (tuning.frequencyOf (v.sound.note), inst, velocity * 0.9f, at, seconds);
-            break;
-        case Kind::chordRoot:
-        {
-            const auto notes = chordNotesAt (q);
-            if (! notes.empty())
-                player->playAt (tuning.frequencyOf (notes.front()), inst, velocity * 0.95f, at, seconds);
-            break;
-        }
-        case Kind::chord:
-        {
-            auto notes = chordNotesAt (q);
-            if (notes.size() > 1)
-                notes.erase (notes.begin()); // the voicing, without the bass root
-            const auto strum = static_cast<std::int64_t> ((v.sound.guitar ? 0.012 : 0.0) * player->getSampleRate());
-            for (std::size_t i = 0; i < notes.size(); ++i)
-                player->playAt (tuning.frequencyOf (notes[i]), inst, velocity * (0.75f - 0.03f * static_cast<float> (i)),
-                                at + strum * static_cast<std::int64_t> (i), seconds);
-            break;
-        }
+        const auto delay = static_cast<std::int64_t> (e.delaySeconds * player->getSampleRate());
+        if (e.note.instrument == sound::Instrument::drum)
+            player->playDrumAt (e.note.drum, e.note.velocity, at);
+        else
+            player->playAt (e.note.frequencyHz, e.note.instrument, e.note.velocity, at + delay, seconds);
     }
 }
 

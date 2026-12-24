@@ -62,6 +62,12 @@ namespace
                 arrowHead (s, 12.0f + 7.0f * std::sin (2.0f * pi - 0.25f), 12.0f - 7.0f * std::cos (2.0f * pi - 0.25f), -0.05f);
                 break;
 
+            case Icon::sync:
+                // Two links of a chain.
+                s.addRoundedRectangle (2.5f, 8.0f, 11.5f, 8.0f, 4.0f);
+                s.addRoundedRectangle (10.0f, 8.0f, 11.5f, 8.0f, 4.0f);
+                break;
+
             case Icon::sound:
                 f.startNewSubPath (4.0f, 9.5f);
                 f.lineTo (7.5f, 9.5f);

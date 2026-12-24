@@ -15,7 +15,7 @@ enum class Icon
 {
     none,
     // transport
-    play, stop, loop, sound,
+    play, stop, loop, sound, sync,
     // writing
     keyboard, modulate, file, trash, backspace, eraser, insert, plus, refresh, detect, midiIn,
     dragOut,

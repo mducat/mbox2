@@ -1,5 +1,6 @@
 #pragma once
 
+#include "sound/HostPlayback.h"
 #include "spectrum/SpectrumEngine.h"
 #include "spectrum/SpectrumStateSync.h"
 #include "state/AppState.h"
@@ -17,11 +18,12 @@
     chord they form). Theory logic lives in the JUCE-free mbox::theory library.
     It also owns the AppState shared by the editor's widgets, saved with the project.
 */
-class MusicBox2Processor final : public juce::AudioProcessor
+class MusicBox2Processor final : public juce::AudioProcessor,
+                                 private juce::AsyncUpdater
 {
 public:
     MusicBox2Processor();
-    ~MusicBox2Processor() override = default;
+    ~MusicBox2Processor() override { cancelPendingUpdate(); }
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -74,6 +76,9 @@ public:
     */
     juce::Value& getSoundChoice() noexcept { return soundChoice; }
 
+    /** Plays the composition or the rhythms along with the DAW (AppState::getHostSync). */
+    mbox::sound::HostPlayback& getHostPlayback() noexcept { return hostPlayback; }
+
     /** Recording and transcription of the "Analyse audio" widget (kept while the window is closed). Message thread only. */
     mbox::AudioAnalysisSession& getAudioAnalysis() noexcept { return audioAnalysis; }
 
@@ -86,6 +91,7 @@ public:
 
 private:
     void setNote (int note, bool on) noexcept;
+    void handleAsyncUpdate() override { applyPendingState(); }
 
     std::array<std::atomic<std::uint64_t>, 2> heldNotes {};
     mbox::AppState appState;
@@ -103,9 +109,11 @@ private:
     std::array<UiMessage, 1024> uiMessages {};
     mbox::ManualNoteOutput manualNoteOutput { appState, [this] (const mbox::midi::Message& m) { queueUiMessage (m); } };
     juce::Value soundChoice { juce::var (1) };
+    mbox::sound::HostPlayback hostPlayback { appState, soundChoice };
     mbox::AudioAnalysisSession audioAnalysis;
     juce::SpinLock pendingStateLock;
     juce::ValueTree pendingState, pendingMidiOutput;
+    int pendingSound = 0; // SoundChoice, 0 = none
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MusicBox2Processor)
 };

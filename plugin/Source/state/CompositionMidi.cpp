@@ -2,6 +2,7 @@
 
 #include "CompositionLines.h"
 
+#include <mbox/rhythm/Rhythm.h>
 #include <mbox/sound/Percussion.h>
 
 #include <utility>
@@ -25,13 +26,6 @@ juce::String partName (CompositionPart part)
 double quartersPerMinute (const AppState& state, double beatsPerMinute)
 {
     return beatsPerMinute * state.getTimeSignature().beatTicks() / WrittenNote::kTicksPerBeat;
-}
-
-rhythm::ChordSpan rhythmSpan (const AppState& state, const ProgressionChord& c, double startQuarters)
-{
-    // The "basse" voices of the rhythm tab play the root in the low octave (C2-B2 in 12-TET).
-    const int n = state.getDivisions();
-    return { startQuarters, c.beats(), c.notes, 3 * n + c.chord.root().value() };
 }
 
 midiexport::Song compositionSong (const AppState& state, double beatsPerMinute, CompositionPart part)
@@ -84,7 +78,8 @@ midiexport::Song compositionSong (const AppState& state, double beatsPerMinute, 
         double beat = 0.0;
         for (const auto& c : progression)
         {
-            spans.push_back (rhythmSpan (state, c, beat));
+            // The "basse" voices play the root in the low octave, as in performComposition.
+            spans.push_back ({ beat, c.beats(), c.notes, 3 * state.getDivisions() + c.chord.root().value() });
             beat += c.beats();
         }
         midiexport::Track drums { "Percussions", 10, {}, true };

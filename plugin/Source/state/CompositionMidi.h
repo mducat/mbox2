@@ -3,8 +3,6 @@
 #include "AppState.h"
 #include "MidiExport.h"
 
-#include <mbox/rhythm/Rhythm.h>
-
 namespace mbox
 {
 
@@ -32,8 +30,5 @@ midiexport::Song compositionSong (const AppState&, double beatsPerMinute, Compos
 
 /** Quarter notes per minute of a tempo counted in beats of the time signature. */
 double quartersPerMinute (const AppState&, double beatsPerMinute);
-
-/** The chord as the voices of the "Rythmes" tab play it, from `startQuarters`. */
-rhythm::ChordSpan rhythmSpan (const AppState&, const ProgressionChord&, double startQuarters);
 
 } // namespace mbox
