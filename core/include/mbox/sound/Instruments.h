@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 /**
@@ -132,6 +133,14 @@ struct NoteEvent
     std::int64_t lengthSamples = 0; // time until release; <= 0 = let it ring out
     Drum drum = Drum::kick;         // Instrument::drum only (frequencyHz is then ignored)
 };
+
+/**
+    Notes played together, `startSeconds` from now (frequencies in the order
+    they are struck). A guitar chord is strummed (strumSeconds between
+    strings), a piano chord is struck at once. lengthSeconds <= 0 lets it ring.
+*/
+std::vector<NoteEvent> chordEvents (std::span<const double> frequenciesHz, Instrument instrument, float velocity,
+                                    double startSeconds, double lengthSeconds, double sampleRate, double strumSeconds = 0.018);
 
 /**
     Polyphonic player. queue() adds events (they start after their delay),
