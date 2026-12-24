@@ -384,13 +384,16 @@ void VideoWidget::parentHierarchyChanged()
     changeListenerCallback (nullptr);
 
     if (s.sound == nullptr)
-    {
-        auto next = std::make_unique<Job> (*this, "Exemple", state.getTuning());
-        next->events = demoEvents (state.getTuning(), next->sampleRate);
-        next->isDemo = true;
-        startJob (std::move (next));
-    }
+        prepareDemo();
     startTimerHz (30);
+}
+
+void VideoWidget::prepareDemo()
+{
+    auto next = std::make_unique<Job> (*this, "Exemple", state.getTuning());
+    next->events = demoEvents (state.getTuning(), next->sampleRate);
+    next->isDemo = true;
+    startJob (std::move (next));
 }
 
 video::VideoStudio* VideoWidget::studio() const
@@ -411,8 +414,11 @@ void VideoWidget::appStateChanged (AppState&, int changes)
         return;
     const auto* s = studio();
     if (s->sound == nullptr)
-        return;
-    if (s->sound->file != juce::File())
+    {
+        if (job == nullptr || job->isDemo) // else a sound is on its way, analysed again once there
+            prepareDemo();
+    }
+    else if (s->sound->file != juce::File())
         loadFile (s->sound->file);
     else if (s->sound->name == "Composition")
         loadComposition();
@@ -512,6 +518,9 @@ void VideoWidget::soundReady (std::shared_ptr<const video::VideoSound> ready, ju
         s->sound = std::move (ready);
     refreshControls();
     updatePreview();
+    // The tuning changed during the analysis.
+    if (const auto sound = shownSound(); sound != nullptr && ! (sound->track.getTuning() == state.getTuning()))
+        appStateChanged (state, AppState::tuningChanged);
 }
 
 bool VideoWidget::isInterestedInFileDrag (const juce::StringArray& files)
@@ -766,14 +775,13 @@ void VideoWidget::resized()
     soundLabel.setBounds (top);
     area.removeFromTop (8);
 
-    // Library: thumbnails in 16:9, as many as there are motifs, over the whole width.
-    const int count = static_cast<int> (video::allMotifs().size());
-    const int thumbnail = juce::jlimit (36, 110, (area.getWidth() / count - 4) * 9 / 16);
-    library.setBounds (area.removeFromBottom (thumbnail + MotifLibrary::kCaptionHeight));
-    area.removeFromBottom (8);
-
     auto side = area.removeFromRight (juce::jlimit (220, 300, area.getWidth() * 3 / 10));
     area.removeFromRight (10);
+    // Library: two rows under the preview, in 16:9, lower in a small window so that the preview keeps its room.
+    const int thumbnail = juce::jmax (30, juce::jmin ((area.getWidth() / MotifLibrary::columns() - 4) * 9 / 16, area.getHeight() / 8));
+    library.setBounds (area.removeFromBottom (MotifLibrary::heightFor (thumbnail)));
+    area.removeFromBottom (8);
+
     auto row = [&side] (int height = 24)
     {
         const auto r = side.removeFromTop (height);

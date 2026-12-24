@@ -1358,7 +1358,7 @@ AAC, avec le son).
   audio », ou la composition telle que « Play » la joue (au tempo choisi dans l'onglet ;
   après une modification, la choisir à nouveau pour la mettre à jour).
   Sans son choisi, quelques accords montrent ce que font les motifs.
-- **La bibliothèque**, en bas : neuf motifs, tous animés en miniature.
+- **La bibliothèque**, en bas : quatorze motifs, tous animés en miniature.
 
 | Motif | Ce qu'il montre |
 |---|---|
@@ -1371,6 +1371,15 @@ AAC, avec le son).
 | Tunnel | le spectre en kaléidoscope, le passé au fond |
 | Tonnetz | les triangles des accords s'allument sur le réseau quintes / tierces |
 | Éclosion | une fleur par attaque, aux couleurs des notes |
+| Étoiles d'intervalles | chaque intervalle entendu, répété jusqu'à se refermer : `{12/4}` fait des triangles, `{31/10}` une étoile à 31 branches |
+| Mosaïque | une rosace de losanges : une tuile par paire de notes, un anneau par taille d'intervalle |
+| Quasi-cristal | une onde par note du tempérament, un ordre qui ne se répète jamais, attiré par les notes jouées |
+| Tore | les notes sur un anneau où quintes et tierces sont voisines ; les accords allument leurs triangles |
+| Fractale d'accord | l'accord multiplié par lui-même : sur chaque sommet, l'accord transposé sur cette note |
+
+Les cinq derniers tirent leur forme du tempérament lui-même : la même musique ne
+dessine pas la même chose en 12, 19 ou 31 notes, ni dans une gamme inégale
+(les directions suivent les cents réels).
 
 - **Les réglages** valent pour tous : couleurs (une par note, ou une palette),
   réaction au son, halo, mouvement. Les notes sont celles du tempérament courant.

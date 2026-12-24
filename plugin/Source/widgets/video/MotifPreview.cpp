@@ -176,8 +176,14 @@ MotifLibrary::MotifLibrary() : thumbnails (video::allMotifs().size())
 
 juce::Rectangle<int> MotifLibrary::cell (int index) const
 {
-    const int left = getWidth() * index / numMotifs(), right = getWidth() * (index + 1) / numMotifs();
-    return juce::Rectangle<int> (left, 0, right - left, getHeight()).reduced (2, 0);
+    const int column = index % columns(), height = (getHeight() - kRowGap) / 2;
+    const int left = getWidth() * column / columns(), right = getWidth() * (column + 1) / columns();
+    return juce::Rectangle<int> (left, index / columns() * (height + kRowGap), right - left, height).reduced (2, 0);
+}
+
+int MotifLibrary::columns()
+{
+    return (numMotifs() + 1) / 2;
 }
 
 juce::Point<int> MotifLibrary::thumbnailSize() const
