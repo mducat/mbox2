@@ -84,6 +84,7 @@ endif()
 target_link_libraries(MusicBox2
     PRIVATE
         mbox::theory
+        mbox::video
         MusicBox2Data
         juce::juce_audio_utils
         juce::juce_dsp
