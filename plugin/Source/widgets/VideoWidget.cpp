@@ -609,7 +609,7 @@ void VideoWidget::timerCallback()
     }
     else if (sound == demo)
     {
-        position = std::fmod (juce::Time::getMillisecondCounterHiRes() * 0.001, juce::jmax (0.1, duration));
+        position = std::fmod (juce::Time::getMillisecondCounterHiRes() * 0.001, juce::jlimit (0.1, 8.0, duration)); // without the last chord dying out
         updatePreview();
     }
 }

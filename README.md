@@ -1355,7 +1355,8 @@ AAC, avec le son).
 
 - **Le son** : « Choisir un son… » ou un fichier glissé dans l'onglet (WAV, AIFF,
   FLAC, OGG, MP3, 30 minutes au plus), l'enregistrement de l'onglet « Analyse
-  audio », ou la composition telle que « Play » la joue (à son propre tempo).
+  audio », ou la composition telle que « Play » la joue (au tempo choisi dans l'onglet ;
+  après une modification, la choisir à nouveau pour la mettre à jour).
   Sans son choisi, quelques accords montrent ce que font les motifs.
 - **La bibliothèque**, en bas : neuf motifs, tous animés en miniature.
 
