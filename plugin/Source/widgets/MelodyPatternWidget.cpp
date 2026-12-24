@@ -856,12 +856,11 @@ void MelodyPatternWidget::resized()
     side.removeFromBottom (6);
     library.setBounds (side);
 
-    editorTitle.setBounds (editorArea.removeFromTop (20));
+    auto titleRow = editorArea.removeFromTop (22);
+    dragBlockButton.setBounds (titleRow.removeFromRight (dragBlockButton.getIdealWidth (true)).withTrimmedBottom (2));
+    editorTitle.setBounds (titleRow);
     auto nameRow = editorArea.removeFromTop (24);
     playBlockButton.setBounds (nameRow.removeFromRight (playBlockButton.getIdealWidth (false) + 4));
-    nameRow.removeFromRight (2);
-    dragBlockButton.setShowsText (false);
-    dragBlockButton.setBounds (nameRow.removeFromRight (dragBlockButton.getIdealWidth (false) + 4));
     nameRow.removeFromRight (4);
     lengthBox.setBounds (nameRow.removeFromRight (88));
     lengthLabel.setBounds (nameRow.removeFromRight (62));

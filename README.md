@@ -954,8 +954,8 @@ fenêtre (Maj saute la fenêtre d'import, Alt la force).
   par ligne, avec les voix de l'onglet Rythmes envoyées à la composition),
   **Accords**, **Mélodie** ou **Basse**. Dans une fenêtre très étroite le
   groupe disparaît, mais le bouton « MIDI… » se glisse aussi (tout).
-- Onglet **Blocs mélodiques** : « Vers le DAW » glisse la ligne affichée ;
-  l'icône à côté du nom d'un bloc glisse ce bloc.
+- Onglet **Blocs mélodiques** : « Vers le DAW » glisse la ligne affichée
+  (groupe « Écrire ») ou le bloc choisi (au-dessus de son nom).
 
 Chaque ligne garde sa place depuis le début du morceau. Le tempo et la mesure
 sont dans le fichier, et une ligne seule tient en une seule piste. Les notes
