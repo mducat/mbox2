@@ -1383,6 +1383,9 @@ dessine pas la même chose en 12, 19 ou 31 notes, ni dans une gamme inégale
 
 - **Les réglages** valent pour tous : couleurs (une par note, ou une palette),
   réaction au son, halo, mouvement. Les notes sont celles du tempérament courant.
+  « Polygones d'accords » et « Fractale d'accord » dessinent l'harmonie d'environ
+  une seconde plutôt que chaque note, pour que l'œil suive ; « Mouvement » règle
+  aussi cette durée (à droite, la forme suit presque chaque note).
 - **« Lancer un rendu… »** ajoute la vidéo à une file : paysage, portrait ou
   carré, jusqu'en 4K, à 30 ou 60 images par seconde. Les rendus passent l'un
   après l'autre en tâche de fond et continuent si la fenêtre est fermée (pas si

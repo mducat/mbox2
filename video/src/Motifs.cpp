@@ -81,6 +81,39 @@ namespace
         return static_cast<float> (tuning.stepCents (step) / tuning.periodCents());
     }
 
+    /**
+        The harmony around an instant rather than the notes of that very instant:
+        their average over a second or so, so that a shape drawn from it turns from
+        one chord into the next slowly enough to be read. An arpeggio reads as its chord.
+        `speed` is the user's setting: 0 = slowest, 1 = follows nearly every note.
+    */
+    void harmony (const FeatureTrack& track, double time, float speed, std::span<float> out)
+    {
+        constexpr int kReads = 16; // on each side
+        const double reach = 3.0 * std::pow (0.1, static_cast<double> (speed)); // seconds, on each side
+        std::vector<float> chroma (out.size());
+        std::fill (out.begin(), out.end(), 0.0f);
+        float presence = 0.0f, total = 0.0f;
+        for (int i = -kReads; i <= kReads; ++i)
+        {
+            const double x = static_cast<double> (i) / (kReads + 1);
+            const double when = time + reach * x;
+            if (when < 0.0 || when > track.duration())
+                continue; // the first and last chords are not faded by the silence around
+            const auto weight = static_cast<float> (0.5 + 0.5 * std::cos (std::numbers::pi * x));
+            track.chroma (when, chroma);
+            for (std::size_t s = 0; s < out.size(); ++s)
+                out[s] += weight * chroma[s];
+            presence += weight * *std::max_element (chroma.begin(), chroma.end());
+            total += weight;
+        }
+        const float strongest = *std::max_element (out.begin(), out.end());
+        if (strongest <= 0.0f)
+            return;
+        for (auto& v : out)
+            v *= presence / (total * strongest);
+    }
+
     // -- Halo: the spectrum around a circle, its past flying outwards ----------------
     void drawHalo (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
@@ -192,7 +225,8 @@ namespace
         const auto order = circleOrder (tuning);
         const std::size_t n = order.size();
         const float turn = turnsAt (time, 0.03 * style.speed);
-        const float radius = 0.74f + 0.03f * gain * now.bass;
+        const float radius = 0.74f + 0.015f * gain * now.bass;
+        const double spacing = 0.45 - 0.3 * static_cast<double> (style.speed); // seconds between two polygons
 
         std::vector<float> chroma (n);
         std::vector<Point> corners;
@@ -200,8 +234,10 @@ namespace
         constexpr int kDepth = 14;
         for (int k = kDepth; k >= 0; --k)
         {
-            const double past = time - 0.16 * k;
-            track.chroma (past, chroma);
+            const double past = time - spacing * k;
+            if (past < 0.0)
+                continue;
+            harmony (track, past, style.speed, chroma);
             const float age = static_cast<float> (k) / kDepth;
             const float r = radius * std::pow (1.0f - 0.93f * age, 1.25f);
             const float twist = turn - 0.12f * age * (style.speed * 2.0f);
@@ -665,13 +701,9 @@ namespace
         float weight; // 0..1, comes and goes smoothly
     };
 
-    /** The strongest notes of an instant, in ascending order. */
-    std::vector<Sounding> soundingNotes (const FeatureTrack& track, double time, std::size_t most)
+    /** The strongest notes of a chroma, in ascending order. */
+    std::vector<Sounding> strongestNotes (const theory::Tuning& tuning, const std::vector<float>& chroma, std::size_t most)
     {
-        const auto& tuning = track.getTuning();
-        std::vector<float> chroma (static_cast<std::size_t> (tuning.divisions()));
-        track.chroma (time, chroma);
-
         // Measured from the first note left out, so that a note entering the list does so from zero.
         float floor = 0.22f;
         if (chroma.size() > most)
@@ -685,6 +717,14 @@ namespace
             if (chroma[s] > floor)
                 notes.push_back ({ static_cast<int> (s), positionOf (tuning, static_cast<int> (s)), std::min (1.0f, (chroma[s] - floor) * 2.5f) });
         return notes;
+    }
+
+    /** The strongest notes of an instant, in ascending order. */
+    std::vector<Sounding> soundingNotes (const FeatureTrack& track, double time, std::size_t most)
+    {
+        std::vector<float> chroma (static_cast<std::size_t> (track.divisions()));
+        track.chroma (time, chroma);
+        return strongestNotes (track.getTuning(), chroma, most);
     }
 
     // -- Stars: each interval heard, repeated until it closes on itself -------------------------
@@ -1034,10 +1074,11 @@ namespace
         const std::vector<Sounding>& notes;
         const Style& style;
         float twist, ratio, thickness;
-        int depth;
+        float depth; // fractional: the last level comes and goes by its light
 
         void draw (Point centre, float radius, float transposed, int level, float light, Colour colour) const
         {
+            light *= std::min (1.0f, depth - static_cast<float> (level));
             if (radius < 1.0f || light < 0.01f)
                 return;
             std::array<Point, 8> corners;
@@ -1051,11 +1092,11 @@ namespace
             if (level < 2)
                 canvas.fill (polygon, colour * (0.10f * light));
             canvas.polyline (polygon, thickness * std::pow (0.72f, static_cast<float> (level)), colour * light, polygon.size() > 2);
-            if (level + 1 < depth)
+            if (static_cast<float> (level + 1) < depth)
                 for (std::size_t i = 0; i < notes.size(); ++i)
                 {
                     const auto own = paletteColour (style.palette, notes[i].at);
-                    draw (corners[i], radius * ratio, transposed + notes[i].at, level + 1, light * (0.35f + 0.55f * notes[i].weight), level == 0 ? own : mix (colour, own, 0.35f));
+                    draw (corners[i], radius * ratio, transposed + notes[i].at, level + 1, light * 0.9f * std::sqrt (notes[i].weight), level == 0 ? own : mix (colour, own, 0.35f));
                 }
         }
     };
@@ -1065,8 +1106,10 @@ namespace
         const Frame f (canvas);
         const auto now = track.at (time);
         const float gain = gainOf (style.reaction);
-        const auto notes = soundingNotes (track, time, 6);
         const auto& tuning = track.getTuning();
+        std::vector<float> chroma (static_cast<std::size_t> (tuning.divisions()));
+        harmony (track, time, style.speed, chroma);
+        const auto notes = strongestNotes (tuning, chroma, 5);
         const float turn = turnsAt (time, 0.02 * style.speed);
 
         // The scale the chord is cut from.
@@ -1075,7 +1118,8 @@ namespace
             const float at = positionOf (tuning, s);
             canvas.line (f.polar (at + turn, 0.955f), f.polar (at + turn, 0.985f), f.px (0.004f), paletteColour (style.palette, at) * 0.35f);
         }
-        for (const auto& note : notes)
+        // The shape is slow; what is played right now lights up around it.
+        for (const auto& note : soundingNotes (track, time, 6))
             canvas.glow (f.polar (note.at + turn, 0.97f), f.px (0.10f), paletteColour (style.palette, note.at) * (0.6f * note.weight));
         if (notes.size() < 2)
             return;
@@ -1083,10 +1127,14 @@ namespace
         Colour tint {};
         for (const auto& note : notes)
             tint = tint + paletteColour (style.palette, note.at) * note.weight;
-        // As many levels as keeps the number of polygons reasonable.
-        const int depth = notes.size() <= 3 ? 6 : notes.size() == 4 ? 5 : 4;
-        const float ratio = 0.44f + 0.05f * gain * now.bass;
-        const float twist = 0.06f * style.speed * std::sin (kTurn * turnsAt (time, 0.04)) + 0.01f * gain * now.onset;
+        // As many levels as keeps the number of polygons reasonable, without a jump when a note comes in.
+        float count = 0.0f;
+        for (const auto& note : notes)
+            count += note.weight;
+        const float depth = std::clamp (9.0f - count, 4.0f, 6.0f);
+        // Any change here is multiplied from level to level: small ones only.
+        const float ratio = 0.44f + 0.012f * gain * now.bass;
+        const float twist = 0.05f * style.speed * std::sin (kTurn * turnsAt (time, 0.04 * style.speed));
         const Fractal fractal { canvas, notes, style, twist, ratio, f.px (0.009f), depth };
         fractal.draw (f.centre, f.px (1.10f * (1.0f - ratio)), turn, 0, 0.55f + 0.4f * std::min (1.0f, 1.4f * now.level), vivid (tint));
     }

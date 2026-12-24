@@ -319,7 +319,7 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
     const std::pair<juce::Slider*, const char*> sliders[] {
         { &reactionSlider, "Force avec laquelle le son déforme les formes" },
         { &haloSlider, "Lumière autour des traits" },
-        { &speedSlider, "Vitesse des rotations et du défilement (à gauche : immobile)" },
+        { &speedSlider, "Vitesse des rotations, du défilement et du passage d'un accord à l'autre (à gauche : le plus calme)" },
     };
     for (const auto& [slider, tip] : sliders)
     {

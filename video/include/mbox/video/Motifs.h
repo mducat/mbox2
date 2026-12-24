@@ -24,7 +24,7 @@ struct Style
     Palette palette = Palette::notes;
     float reaction = 0.5f; // 0..1: how strongly the sound deforms the shapes
     float halo = 0.5f;     // 0..1: light around the bright parts
-    float speed = 0.5f;    // 0..1: rotations and scrolling (0 = still)
+    float speed = 0.5f;    // 0..1: rotations and scrolling (0 = still), and how fast chord shapes change
 };
 
 /** Colour at `position` of the palette, cyclic with a period of 1. */
