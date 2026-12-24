@@ -136,8 +136,10 @@ namespace
                 alt -= 12;
             if (std::abs (alt) > 1)
                 continue;
-            // Natural first, then flat, then sharp.
-            const auto rank = [] (int a) { return a == 0 ? 0 : (a < 0 ? 1 : 2); };
+            // Natural first, then flat, then sharp; in minor, the raised third, sixth and seventh
+            // are "#iii", "#vi", "#vii" (not "biv", "bvii", "bi").
+            const bool raised = key.mode == Mode::Minor && (offset == 4 || offset == 9 || offset == 11);
+            const auto rank = [raised] (int a) { return a == 0 ? 0 : ((a < 0) != raised ? 1 : 2); };
             if (bestAlteration == 99 || rank (alt) < rank (bestAlteration))
             {
                 bestDegree = d;
@@ -173,14 +175,17 @@ namespace
                                               && &c.quality() != &chords::diminished7 && &c.quality() != &chords::halfDiminished7);
         return rootNumeral (key, c.root().value(), upper) + qualitySuffix (c);
     }
+} // namespace
 
-    std::string numeralIn (const Key& key, const Chord& c)
-    {
-        if (const auto rc = spellInKey (key, c))
-            return rc->numeral();
-        return genericNumeral (key, c);
-    }
+std::string numeralIn (const Key& key, const Chord& c)
+{
+    if (const auto rc = spellInKey (key, c))
+        return rc->numeral();
+    return genericNumeral (key, c);
+}
 
+namespace
+{
     /** Numeral of the chord a secondary chord points to: "ii", "V", "bVI". */
     std::string targetNumeral (const Key& key, const Chord& target)
     {

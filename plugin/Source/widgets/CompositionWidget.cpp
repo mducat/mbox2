@@ -529,6 +529,9 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     reharmPanel.secondsPerBeat = [this] { return secondsPerQuarter(); };
     reharmPanel.melodyShown = [this] { return state.getCounterLine().enabled && state.getCounterLine().written; };
 
+    negativePanel.onWillPlay = [this] { stopPlayback(); };
+    negativePanel.secondsPerBeat = [this] { return secondsPerQuarter(); };
+
     scalesPanel.onWillPlay = [this] { stopPlayback(); };
     scalesPanel.melodyShown = [this] { return state.getCounterLine().enabled && state.getCounterLine().written; };
 
@@ -657,6 +660,9 @@ void CompositionWidget::buildMenu()
     reharmSection = addPanel (Icon::refresh, "Réharmoniser",
                               "Réharmoniser l'accord sélectionné : substitution tritonique, ii – V, diminués de passage, "
                               "emprunts, médiantes, pédales, Coltrane… avec écoute avant / après", reharmPanel);
+    negativeSection = addPanel (Icon::mirror, "Harmonie négative",
+                                "Refléter la progression autour de l'axe tonique – quinte : majeur et mineur s'échangent, "
+                                "G7 → C devient Fm6 → Cm, avec écoute avant / après", negativePanel);
     scalesSection = addPanel (Icon::scales, "Gammes",
                               "Quelle gamme jouer sur chaque accord : modes, tensions disponibles et notes à éviter, "
                               "selon la tonalité locale et la mélodie écrite", scalesPanel);
@@ -759,6 +765,11 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
                     | AppState::keyChanged | AppState::notationChanged | AppState::linesChanged)) != 0
         && sideMenu.getOpenSection() == reharmSection)
         reharmPanel.refresh();
+    if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
+                    | AppState::keyChanged | AppState::notationChanged | AppState::linesChanged
+                    | AppState::formChanged)) != 0
+        && sideMenu.getOpenSection() == negativeSection)
+        negativePanel.refresh();
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
                     | AppState::keyChanged | AppState::notationChanged | AppState::linesChanged
                     | AppState::meterChanged)) != 0
@@ -1524,6 +1535,8 @@ void CompositionWidget::refreshOpenSection()
         suggestions.refresh();
     else if (section == reharmSection)
         reharmPanel.refresh();
+    else if (section == negativeSection)
+        negativePanel.refresh();
     else if (section == scalesSection)
         scalesPanel.refresh();
     else if (section == melodySection)

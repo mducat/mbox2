@@ -26,6 +26,7 @@ add_library(mbox_theory STATIC
     src/Extensions.cpp
     src/Reharmonization.cpp
     src/Substitutions.cpp
+    src/NegativeHarmony.cpp
     src/Spelling.cpp
     src/Voicing.cpp
     src/ChordTones.cpp
