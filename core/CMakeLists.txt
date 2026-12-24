@@ -50,6 +50,7 @@ add_library(mbox_theory STATIC
     src/TrichordSpace.cpp
     src/sound/Instruments.cpp
     src/sound/Percussion.cpp
+    src/sound/OfflineRender.cpp
     src/rhythm/Rhythm.cpp
     src/notation/MusicXml.cpp
     src/midi/MicrotonalOutput.cpp

@@ -6,6 +6,7 @@
 #include "state/AppState.h"
 #include "state/AudioAnalysisSession.h"
 #include "state/ManualNoteOutput.h"
+#include "sound/AudioExporter.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -82,6 +83,9 @@ public:
     /** Recording and transcription of the "Analyse audio" widget (kept while the window is closed). Message thread only. */
     mbox::AudioAnalysisSession& getAudioAnalysis() noexcept { return audioAnalysis; }
 
+    /** Writes the composition to a WAV file in the background. Message thread only. */
+    mbox::sound::AudioExporter& getAudioExporter() noexcept { return audioExporter; }
+
     /** Applies a state restored off the message thread, if any. Message thread only. */
     void applyPendingState();
 
@@ -111,6 +115,7 @@ private:
     juce::Value soundChoice { juce::var (1) };
     mbox::sound::HostPlayback hostPlayback { appState, soundChoice };
     mbox::AudioAnalysisSession audioAnalysis;
+    mbox::sound::AudioExporter audioExporter;
     juce::SpinLock pendingStateLock;
     juce::ValueTree pendingState, pendingMidiOutput;
     int pendingSound = 0; // SoundChoice, 0 = none

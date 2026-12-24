@@ -1,3 +1,5 @@
+#include "../PluginProcessor.h"
+
 #include "CompositionWidget.h"
 
 #include "../PluginProcessor.h"
@@ -158,6 +160,9 @@ namespace
 
 CompositionWidget::~CompositionWidget()
 {
+    if (audioExporter != nullptr)
+        audioExporter->removeChangeListener (this); // the export itself goes on
+
     // The window's callbacks point to this widget.
     if (chordTextWindow != nullptr)
         delete chordTextWindow.getComponent();
@@ -332,8 +337,8 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     addAndMakeVisible (soundBox);
 
     midiButton.setTooltip (juce::String::fromUTF8 ("Importer un fichier MIDI (accords, mélodie, basse et tonalité analysés pour "
-                                                   "étudier un morceau existant), ou exporter la composition en .mid ou en "
-                                                   "partition MusicXML (MuseScore, Dorico, Finale...)"));
+                                                   "étudier un morceau existant), ou exporter la composition en .mid, en "
+                                                   "audio (.wav, tempérament exact) ou en partition MusicXML (MuseScore, Dorico, Finale...)"));
     midiButton.onClick = [this] { showMidiMenu(); };
     addAndMakeVisible (midiButton);
 
@@ -2029,6 +2034,77 @@ void CompositionWidget::exportMusicXml()
     });
 }
 
+void CompositionWidget::exportAudio()
+{
+    if (state.getProgression().empty())
+    {
+        notice.setText (juce::String::fromUTF8 ("Rien à exporter : la progression est vide."), juce::dontSendNotification);
+        return;
+    }
+
+    const auto suggested = lastAudioExport != juce::File() ? lastAudioExport
+                                                           : juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("composition.wav");
+    exportChooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Exporter l'audio de la composition"), suggested, "*.wav");
+    exportChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                    | juce::FileBrowserComponent::warnAboutOverwriting,
+                                [this] (const juce::FileChooser& fc)
+    {
+        auto file = fc.getResult();
+        auto* processor = findProcessor (*this);
+        if (file == juce::File() || processor == nullptr || state.getProgression().empty())
+            return;
+        if (! file.hasFileExtension ("wav"))
+            file = file.withFileExtension ("wav");
+
+        // The whole piece as "Play" performs it (repeats included), at the sample rate of the session.
+        // "Muet" only silences the preview: the file then has the piano.
+        const double rate = processor->getSpectrumEngine().getInstruments().getSampleRate();
+        auto events = toNoteEvents (performComposition (state), state.getTuning(),
+                                    SoundSelector::chosenInstrument (*this).value_or (sound::Instrument::piano), secondsPerQuarter(), rate);
+        if (audioExporter == nullptr)
+        {
+            audioExporter = &processor->getAudioExporter();
+            audioExporter->addChangeListener (this);
+        }
+        if (audioExporter->start (std::move (events), rate, file))
+            lastAudioExport = file;
+        else
+            notice.setText (juce::String::fromUTF8 ("Un export audio est déjà en cours."), juce::dontSendNotification);
+    });
+}
+
+void CompositionWidget::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    using Status = sound::AudioExporter::Status;
+    const auto outcome = audioExporter->getOutcome();
+    juce::String text;
+    switch (outcome.status)
+    {
+        case Status::idle:
+            return;
+        case Status::running:
+            text = juce::String::fromUTF8 ("Export audio : ") + juce::String (juce::roundToInt (outcome.progress * 100.0f)) + " %";
+            break;
+        case Status::cancelled:
+            text = juce::String::fromUTF8 ("Export audio annulé.");
+            break;
+        case Status::failed:
+            text = juce::String::fromUTF8 ("Impossible d'écrire ") + outcome.file.getFullPathName();
+            break;
+        case Status::done:
+        {
+            const int seconds = juce::roundToInt (outcome.seconds);
+            text = juce::String::fromUTF8 ("Exporté : ") + outcome.file.getFileName() + " (" + juce::String (seconds / 60) + ":"
+                 + juce::String (seconds % 60).paddedLeft ('0', 2) + ")";
+            if (outcome.gain < 0.999f)
+                text << juce::String::fromUTF8 (" · niveau baissé de ") << juce::String (-juce::Decibels::gainToDecibels (outcome.gain), 1).replaceCharacter ('.', ',')
+                     << juce::String::fromUTF8 (" dB pour éviter la saturation");
+            break;
+        }
+    }
+    notice.setText (text, juce::dontSendNotification);
+}
+
 void CompositionWidget::showMidiMenu()
 {
     using analysis::ChordRhythm;
@@ -2055,6 +2131,11 @@ void CompositionWidget::showMidiMenu()
                   [this] { exportMidi(); });
     menu.addItem (juce::String::fromUTF8 ("Exporter la partition en MusicXML\xe2\x80\xa6"), ! state.getProgression().empty(), false,
                   [this] { exportMusicXml(); });
+    if (audioExporter != nullptr && audioExporter->isRunning())
+        menu.addItem (juce::String::fromUTF8 ("Annuler l'export audio en cours"), [this] { audioExporter->cancel(); });
+    else
+        menu.addItem (juce::String::fromUTF8 ("Exporter l'audio en WAV\xe2\x80\xa6"), ! state.getProgression().empty(), false,
+                      [this] { exportAudio(); });
     if (! state.getTuning().isTwelveTet())
         menu.addItem (juce::String::fromUTF8 ("MusicXML : hauteurs exactes (altérations décimales, pas pour MuseScore)"), true,
                       musicXmlExactPitches, [this] { musicXmlExactPitches = ! musicXmlExactPitches; showMidiMenu(); });
