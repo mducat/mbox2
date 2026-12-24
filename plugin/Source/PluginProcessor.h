@@ -1,5 +1,6 @@
 #pragma once
 
+#include "sound/AudioExporter.h"
 #include "spectrum/SpectrumEngine.h"
 #include "spectrum/SpectrumStateSync.h"
 #include "state/AppState.h"
@@ -77,6 +78,9 @@ public:
     /** Recording and transcription of the "Analyse audio" widget (kept while the window is closed). Message thread only. */
     mbox::AudioAnalysisSession& getAudioAnalysis() noexcept { return audioAnalysis; }
 
+    /** Writes the composition to a WAV file in the background. Message thread only. */
+    mbox::sound::AudioExporter& getAudioExporter() noexcept { return audioExporter; }
+
     /** Applies a state restored off the message thread, if any. Message thread only. */
     void applyPendingState();
 
@@ -104,6 +108,7 @@ private:
     mbox::ManualNoteOutput manualNoteOutput { appState, [this] (const mbox::midi::Message& m) { queueUiMessage (m); } };
     juce::Value soundChoice { juce::var (1) };
     mbox::AudioAnalysisSession audioAnalysis;
+    mbox::sound::AudioExporter audioExporter;
     juce::SpinLock pendingStateLock;
     juce::ValueTree pendingState, pendingMidiOutput;
 
