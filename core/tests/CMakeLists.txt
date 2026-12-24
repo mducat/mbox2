@@ -33,6 +33,7 @@ add_executable(mbox_theory_tests
     TensionTests.cpp
     ExtensionTests.cpp
     ReharmonizationTests.cpp
+    StyleProgressionTests.cpp
     SubstitutionTests.cpp
     SpellingTests.cpp
     VoicingTests.cpp

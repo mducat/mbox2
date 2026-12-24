@@ -513,6 +513,11 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     viewport.setScrollBarsShown (true, true); // vertical: only when a written line keeps the staves from shrinking
     addAndMakeVisible (viewport);
 
+    gridPanel.onWillPlay = [this] { stopPlayback(); };
+    gridPanel.onWillWrite = [this] { stopPlayback(); clearLineSelection(); };
+    gridPanel.secondsPerQuarter = [this] { return secondsPerQuarter(); };
+    gridPanel.onWritten = [this] (const juce::String& summary) { notice.setText (summary, juce::dontSendNotification); };
+
     suggestions.onWillPlay = [this] { stopPlayback(); };
     tensionPanel.onWillEdit = [this] { stopPlayback(); };
     addChildComponent (tensionPanel);
@@ -652,6 +657,8 @@ void CompositionWidget::buildMenu()
     motifSection = addPanel (Icon::melody, "Variations du motif",
                              "Renversement, rétrograde, augmentation, séquences... du motif sélectionné", motifPanel);
     sideMenu.setSectionVisible (motifSection, false);
+    gridSection = addPanel (Icon::chords, "Générer une grille",
+                            "Partir d'une grille d'accords complète dans un style : jazz, pop, modal ou baroque", gridPanel);
     nextSection = addPanel (Icon::insert, "Prochain accord",
                             "Suggestions pour l'accord à insérer après l'accord sélectionné", suggestions);
     reharmSection = addPanel (Icon::refresh, "Réharmoniser",
@@ -747,6 +754,10 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
         updateIssueMarks();
         formPanel.updateControls();
     }
+    if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
+                    | AppState::keyChanged | AppState::notationChanged | AppState::meterChanged)) != 0
+        && sideMenu.getOpenSection() == gridSection)
+        gridPanel.refresh();
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
                     | AppState::keyChanged | AppState::notationChanged | AppState::tensionChanged)) != 0
         && sideMenu.getOpenSection() == nextSection)
@@ -1520,7 +1531,11 @@ void CompositionWidget::refreshOpenSection()
 {
     // These panels are not kept up to date while their section is closed.
     const int section = sideMenu.getOpenSection();
-    if (section == nextSection)
+    if (section != gridSection)
+        gridPanel.stopPreview();
+    if (section == gridSection)
+        gridPanel.refresh();
+    else if (section == nextSection)
         suggestions.refresh();
     else if (section == reharmSection)
         reharmPanel.refresh();
@@ -1827,6 +1842,7 @@ void CompositionWidget::startPlayback()
     if (syncButton.isFollowing() && syncButton.getHost().playing)
         return; // the DAW is playing it
 
+    gridPanel.stopPreview();
     stopAllNotes (*this);
 
     // The chords in playing order: repeated sections come back.

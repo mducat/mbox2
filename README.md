@@ -23,6 +23,7 @@ mbox2/
 │   │   ├── ChordScale.h  # gammes d'accord : quelle gamme jouer sur chaque accord, notes à éviter
 │   │   ├── ChordTones.h  # notes optionnelles d'un accord (quinte, fondamentale, 9e/11e d'un 13e) : les retirer, les remettre, pourquoi
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
+│   │   ├── StyleProgression.h # grilles d'accords complètes par style (jazz, pop, modal, baroque)
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   ├── MelodyGenerator.h # mélodie générée sur la grille : contour, densité, sauts, courbe de tension
 │   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
@@ -102,7 +103,7 @@ l'info-bulle).
 - **Menu de gauche** (`SectionMenu`) : des sections nommées, une seule ouverte
   à la fois. Un clic sur un titre l'ouvre et ferme la précédente, un second
   clic la referme. Dans l'ordre : *Accord sélectionné* (durée, voicing, octave,
-  notes, supprimer), *Prochain accord*, *Réharmoniser*, *Gammes*, *Mélodie et
+  notes, supprimer), *Générer une grille*, *Prochain accord*, *Réharmoniser*, *Gammes*, *Mélodie et
   basse*, *Générer une mélodie*, *Choral à 4 voix*, *Affichage et analyses*,
   *Glisser vers le DAW*.
   Les titres suivent la sélection (« Accord G7, mesure 4 », « Gammes sur G7 »).
@@ -195,6 +196,40 @@ audio), et il est sauvegardé avec le projet :
   toute la plage de canaux : une piste = un synthé). L'**import MIDI** relit
   ces fichiers : plage de bend (RPN 0), zone MPE, accords MTS et pistes à
   touches mappées sont reconnus, et les notes retrouvent le tempérament.
+
+### Générer une grille par style (onglet « Composition », section « Générer une grille »)
+
+Pour partir d'une progression complète plutôt que d'un accord à la fois
+(`mbox::theory::generateStyleProgressions`,
+`core/include/mbox/theory/StyleProgression.h`). Réglages :
+
+- **style** :
+  - *jazz* : cellules de quatre mesures (ii – V – I, anatole, dominantes
+    secondaires, backdoor...) enchaînées selon ce qu'elles appellent ; blues
+    en 12 mesures, AA' en 16, AABA avec pont en 32 ;
+  - *pop* : boucles de quatre accords tirées des enchaînements usuels, une par
+    section (couplet, pré-refrain, refrain, pont) ;
+  - *modal* (dorien, phrygien, lydien, mixolydien, éolien) : la tonique et les
+    accords qui portent la note caractéristique du mode, sans V7 – I ;
+  - *baroque* : une ouverture, une marche (quintes descendantes, romanesca,
+    folia, lamento...), une cadence dans un ton voisin et la cadence finale,
+    avec les renversements chiffrés, écrites à quatre voix sans quintes ni
+    octaves parallèles ;
+- **mode**, sur la tonique de la tonalité de l'en-tête ;
+- **longueur** : 4, 8, 12, 16 ou 32 mesures ;
+- **couleur** : simple, courante ou riche. Les grilles gardent leur squelette
+  et sont plus ou moins habillées (extensions, substitutions tritoniques,
+  diminués de passage, emprunts, sixte napolitaine, tierce picarde...) ;
+- **où** l'écrire : à la fin, après l'accord sélectionné, ou à la place de tout.
+
+Trois grilles s'affichent mesure par mesure, avec leurs sections et ce qui les
+compose (les degrés sont dans l'info-bulle). Un clic en joue une au tempo de la
+composition (un second clic l'arrête), un double-clic ou « Écrire » l'écrit,
+« ↻ » en propose trois autres. Sur une composition vide ou « à la place de
+tout », le mode devient celui de la tonalité et les sections celles de la forme.
+
+Les accords sont calculés en degrés : en 19-TET ou 31-TET, chaque fondamentale
+tombe sur le pas de son nom (mi♭ et ré♯ y diffèrent).
 
 ### Prochain accord (onglet « Composition »)
 
