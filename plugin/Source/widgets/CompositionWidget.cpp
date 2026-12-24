@@ -7,6 +7,7 @@
 #include "MidiOutputLookup.h"
 #include "TonalMapComponent.h"
 #include "TonalMapWidget.h"
+#include "../state/CompositionMidi.h"
 #include "../state/CompositionPerformance.h"
 #include "../state/MidiExport.h"
 #include "../state/MidiImport.h"
@@ -17,6 +18,7 @@
 #include <limits>
 #include <map>
 #include <numeric>
+#include <tuple>
 
 namespace mbox
 {
@@ -338,9 +340,11 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
 
     midiButton.setTooltip (juce::String::fromUTF8 ("Importer un fichier MIDI (accords, mélodie, basse et tonalité analysés pour "
                                                    "étudier un morceau existant), ou exporter la composition en .mid, en "
-                                                   "audio (.wav, tempérament exact) ou en partition MusicXML (MuseScore, Dorico, Finale...)"));
+                                                   "audio (.wav, tempérament exact) ou en partition MusicXML (MuseScore, Dorico, Finale...). "
+                                                   "Glisser ce bouton vers le DAW y pose toute la composition"));
     midiButton.onClick = [this] { showMidiMenu(); };
     addAndMakeVisible (midiButton);
+    setupMidiDrag();
 
     typeChordsButton.setTooltip (juce::String::fromUTF8 ("Saisir une progression en texte (Ebm7 Em7 GbM7 Bb7sus4) et l'insérer dans la composition"));
     typeChordsButton.onClick = [this] { showChordTextDialog(); };
@@ -629,6 +633,12 @@ void CompositionWidget::buildMenu()
         reductionBox.setBounds (row.reduced (0, 1));
     };
 
+    dragPane.onLayout = [=, this] (juce::Rectangle<int> area)
+    {
+        halves (nextRow (area), dragAll, dragChords);
+        halves (nextRow (area), dragMelody, dragBass);
+    };
+
     const auto addPanel = [this] (Icon icon, const char* name, const char* tooltip, auto& panel)
     {
         panel.onHeightChanged = [this] { sideMenu.contentChanged(); };
@@ -663,6 +673,9 @@ void CompositionWidget::buildMenu()
     sideMenu.addSection (Icon::analysis, juce::String::fromUTF8 ("Affichage et analyses"),
                      juce::String::fromUTF8 ("Ce que montre la partition (degrés, tablature...) et les analyses sous la portée"),
                      viewPane, [=] (int) { return rowsHeight (5); });
+    sideMenu.addSection (Icon::dragOut, juce::String::fromUTF8 ("Glisser vers le DAW"),
+                     juce::String::fromUTF8 ("Boutons à attraper et à lâcher sur une piste du DAW : tout, ou une seule ligne en MIDI"),
+                     dragPane, [=] (int) { return rowsHeight (2); });
 
     sideMenu.open (nextSection);
     sideMenu.onOpenChanged = [this] { refreshOpenSection(); };
@@ -861,6 +874,7 @@ void CompositionWidget::writeLines()
     auto lines = computeShownLines (state);
     bassLine = std::move (lines.bass);
     counterLine = std::move (lines.melody);
+    updateMidiDrag();
 }
 
 // ---------------------------------------------------------------------------
@@ -1790,13 +1804,6 @@ void CompositionWidget::setSelectedChordTone (int step, bool putBack)
     playNotes (*this, state, chord.notes, std::nullopt, 0.75f, 0.0, 2.0);
 }
 
-rhythm::ChordSpan CompositionWidget::rhythmSpan (const ProgressionChord& c, double startQuarters) const
-{
-    // The "basse" voices of the rhythm tab play the root in the low octave (C2-B2 in 12-TET).
-    const int n = state.getDivisions();
-    return { startQuarters, c.beats(), c.notes, 3 * n + c.chord.root().value() };
-}
-
 double CompositionWidget::tempoBpm() const
 {
     if (syncButton.isFollowing())
@@ -1873,83 +1880,10 @@ void CompositionWidget::exportMidi()
                                 [this] (const juce::FileChooser& fc)
     {
         const auto file = midiexport::withMidiExtension (fc.getResult());
-        const auto& progression = state.getProgression();
-        if (file == juce::File() || progression.empty())
+        if (file == juce::File() || state.getProgression().empty())
             return;
 
-        midiexport::Song song;
-        song.title = "Music Box 2 - composition";
-        song.tempoBpm = tempoBpm();
-        song.tuning = state.getTuning();
-        song.numerator = state.getTimeSignature().numerator;
-        song.denominator = state.getTimeSignature().denominator;
-
-        // Start of every chord, in beats; the lines are timed from the start of their chord.
-        std::vector<double> chordStart;
-        double beat = 0.0;
-        for (const auto& c : progression)
-        {
-            chordStart.push_back (beat);
-            beat += c.beats();
-        }
-
-        midiexport::Track chords { "Accords", 1, {} }, melody { "Melodie", 2, {} }, bass { "Basse", 3, {} };
-        for (std::size_t i = 0; i < progression.size(); ++i)
-            for (const int note : progression[i].notes)
-                chords.notes.push_back ({ note, chordStart[i], chordStart[i] + progression[i].beats(), 0.6f });
-
-        constexpr double tickBeats = 1.0 / WrittenNote::kTicksPerBeat;
-        auto addLine = [&] (const std::vector<ShownLineNote>& line, midiexport::Track& track, float velocity)
-        {
-            bool tiedFromPrevious = false;
-            for (const auto& s : line)
-            {
-                if (! juce::isPositiveAndBelow (s.note.chordIndex, static_cast<int> (chordStart.size())))
-                    continue;
-                const double start = chordStart[static_cast<std::size_t> (s.note.chordIndex)] + s.note.start * tickBeats;
-                const double end = start + s.note.length * tickBeats;
-                // A tied note is heard as one note: lengthen the note it is tied from.
-                if (tiedFromPrevious && ! track.notes.empty() && track.notes.back().note == s.note.note
-                    && std::abs (track.notes.back().end - start) < 1.0e-9)
-                    track.notes.back().end = end;
-                else
-                    track.notes.push_back ({ s.note.note, start, end, velocity });
-                tiedFromPrevious = s.note.tie;
-            }
-        };
-        addLine (counterLine, melody, 0.8f);
-        addLine (bassLine, bass, 0.75f);
-        song.tracks = { std::move (chords), std::move (melody), std::move (bass) };
-
-        // Voices of the "Rythmes" tab sent to the composition: drums on channel 10 (General MIDI), one track per pitched voice.
-        if (const auto& section = state.getRhythm(); section.withComposition)
-        {
-            std::vector<rhythm::ChordSpan> spans;
-            for (std::size_t i = 0; i < progression.size(); ++i)
-                spans.push_back (rhythmSpan (progression[i], chordStart[i]));
-            midiexport::Track drums { "Percussions", 10, {}, true };
-            std::vector<midiexport::Track> pitched (section.voices.size());
-            int channel = 4;
-            for (std::size_t v = 0; v < section.voices.size(); ++v)
-            {
-                pitched[v].name = juce::String::fromUTF8 (section.voices[v].name.c_str());
-                pitched[v].channel = juce::jmin (16, channel);
-                if (section.voices[v].sound.kind != rhythm::VoiceSound::Kind::drum && ++channel == 10)
-                    ++channel;
-            }
-            for (const auto& e : rhythm::realise (section, beat, spans))
-            {
-                if (e.isDrum)
-                    drums.notes.push_back ({ sound::generalMidiNote (e.drum), e.start, e.start + e.length, e.velocity });
-                else
-                    for (const int n : e.notes)
-                        pitched[static_cast<std::size_t> (e.voice)].notes.push_back ({ n, e.start, e.start + e.length, e.velocity * 0.85f });
-            }
-            song.tracks.push_back (std::move (drums));
-            for (auto& t : pitched)
-                song.tracks.push_back (std::move (t));
-        }
-
+        auto song = compositionSong (state, tempoBpm());
         song.output = midiExportSettings (*this);
         bool approximated = false;
         if (midiexport::write (midiexport::build (song, &approximated), file))
@@ -1964,6 +1898,43 @@ void CompositionWidget::exportMidi()
             notice.setText (juce::String::fromUTF8 ("Impossible d'écrire ") + file.getFullPathName(), juce::dontSendNotification);
         }
     });
+}
+
+void CompositionWidget::setupMidiDrag()
+{
+    const std::tuple<MidiDragButton*, CompositionPart, const char*> buttons[] {
+        { &midiButton, CompositionPart::all, nullptr },
+        { &dragAll, CompositionPart::all, "Glisser vers le DAW toute la composition : une piste MIDI pour les accords, la mélodie, la basse "
+                                          "et chaque voix de l'onglet Rythmes envoyée à la composition" },
+        { &dragChords, CompositionPart::chords, "Glisser les accords sur une piste, un canal ou le piano roll du DAW" },
+        { &dragMelody, CompositionPart::melody, "Glisser la mélodie (écrite ou générée) sur une piste, un canal ou le piano roll du DAW" },
+        { &dragBass, CompositionPart::bass, "Glisser la basse (écrite ou générée) sur une piste, un canal ou le piano roll du DAW" },
+    };
+    for (const auto& [button, part, tip] : buttons)
+    {
+        button->getContent = [this, part = part]() -> std::optional<MidiDragContent>
+        {
+            auto song = compositionSong (state, tempoBpm(), part);
+            if (std::all_of (song.tracks.begin(), song.tracks.end(), [] (const auto& t) { return t.notes.empty(); }))
+                return std::nullopt;
+            return MidiDragContent { std::move (song), partName (part) };
+        };
+        button->onMessage = [this] (const juce::String& text) { notice.setText (text, juce::dontSendNotification); };
+        if (tip != nullptr)
+        {
+            button->setTooltip (juce::String::fromUTF8 (tip));
+            dragPane.addAndMakeVisible (*button);
+        }
+    }
+}
+
+void CompositionWidget::updateMidiDrag()
+{
+    const bool any = ! state.getProgression().empty();
+    dragAll.setEnabled (any);
+    dragChords.setEnabled (any);
+    dragMelody.setEnabled (! counterLine.empty());
+    dragBass.setEnabled (! bassLine.empty());
 }
 
 void CompositionWidget::exportMusicXml()
@@ -2222,7 +2193,8 @@ void CompositionWidget::importMidi (bool replace)
         apply.applyKey = importApplyKey;
         const auto summary = midiimport::apply (state, analysed, apply);
         if (content.tempoBpm > 0.0)
-            tempoSlider.setValue (juce::roundToInt (content.tempoBpm), juce::dontSendNotification);
+            // The file counts quarter notes, the tempo box beats of the time signature (dotted quarters in 6/8).
+            tempoSlider.setValue (juce::roundToInt (content.tempoBpm / quartersPerMinute (state, 1.0)), juce::dontSendNotification);
 
         juce::String text = file.getFileNameWithoutExtension() + " : " + juce::String (summary.bars) + " mesures, "
                           + juce::String (summary.chords) + " accords";
@@ -2957,7 +2929,7 @@ void CompositionWidget::resized()
             c.setBounds (fromRight ? row.removeFromRight (width) : row.removeFromLeft (width));
             fromRight ? row.removeFromRight (5) : row.removeFromLeft (5);
         };
-        for (auto* b : { &midiButton, &modulateButton, &typeChordsButton })
+        for (auto* b : std::initializer_list<ToolButton*> { &midiButton, &modulateButton, &typeChordsButton })
         {
             b->setShowsText (texts);
             place (*b, b->getIdealWidth (texts), true);

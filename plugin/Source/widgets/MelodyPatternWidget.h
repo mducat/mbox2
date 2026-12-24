@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SoundSupport.h"
+#include "MidiDragButton.h"
 #include "Toolbar.h"
 #include "Widget.h"
 #include "patterns/NoteRoll.h"
@@ -26,6 +27,8 @@ namespace mbox
       to stop). A block follows the chord it is pasted on, the key, or keeps
       its intervals or its pitches; "Ajuster aux accords" moves the notes on
       the beats to chord tones.
+    - "Vers le DAW": dragged to a track of the DAW, the line or the selected
+      block becomes a MIDI clip there (MidiDragButton).
 
     Every edit, paste and change of the library is one step of the global
     undo history. Everything is counted in steps of the current tuning.
@@ -71,6 +74,8 @@ private:
     void refreshEditor();
     void updateInfo();
 
+    std::optional<MidiDragContent> dragContent (const theory::Motif& notes, const juce::String& name) const;
+
     // Sound
     void playMotif (const theory::Motif& notes, bool withChords);
     void startPlayback();
@@ -94,6 +99,7 @@ private:
     juce::Label durationLabel, tempoLabel, pasteLabel, info;
     juce::ComboBox durationBox, transpositionBox;
     ToolButton clearButton { Icon::eraser, "Effacer" };
+    MidiDragButton dragLineButton { Icon::dragOut, "Vers le DAW" }; // drag and drop of the line
     ToolButton playButton { Icon::play, "Play" };
     juce::Slider tempoSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
     ToolButton loopToggle { Icon::loop, "Boucle", true };
@@ -113,6 +119,7 @@ private:
     juce::TextEditor nameEditor;
     juce::ComboBox lengthBox;
     ToolButton playBlockButton { Icon::play, juce::String::fromUTF8 ("Écouter") };
+    MidiDragButton dragBlockButton { Icon::dragOut, "Vers le DAW" }; // drag and drop of the selected block
     patterns::NoteRoll editor;
 
     int current = -1;     // selected block

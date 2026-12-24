@@ -178,6 +178,17 @@ namespace
                 line (s, 10.5f, 20.0f, 13.5f, 20.0f);
                 break;
 
+            case Icon::dragOut:
+                // An arrow leaving a box by its corner.
+                s.startNewSubPath (11.0f, 5.0f);
+                s.lineTo (4.5f, 5.0f);
+                s.lineTo (4.5f, 19.5f);
+                s.lineTo (19.0f, 19.5f);
+                s.lineTo (19.0f, 13.0f);
+                line (s, 10.5f, 13.5f, 20.0f, 4.0f);
+                arrowHead (s, 20.0f, 4.0f, -pi / 4.0f, 6.0f);
+                break;
+
             case Icon::chordNotes:
                 // A chord: three stacked heads on one stem.
                 f.addEllipse (7.5f, 15.0f, 5.5f, 4.0f);

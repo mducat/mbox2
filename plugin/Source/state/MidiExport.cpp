@@ -73,13 +73,17 @@ juce::MidiFile build (const Song& song, bool* approximated)
     juce::MidiFile midi;
     midi.setTicksPerQuarterNote (ppq);
 
+    const auto filled = std::count_if (song.tracks.begin(), song.tracks.end(), [] (const Track& t) { return ! t.notes.empty(); });
+    const bool merged = song.compact && filled == 1;
+
     juce::MidiMessageSequence conductor;
-    if (song.title.isNotEmpty())
+    if (song.title.isNotEmpty() && ! merged)
         conductor.addEvent (juce::MidiMessage::textMetaEvent (3, song.title), 0.0);
     const double tempo = song.tempoBpm > 0.0 ? song.tempoBpm : 120.0;
     conductor.addEvent (juce::MidiMessage::tempoMetaEvent (juce::roundToInt (60000000.0 / tempo)), 0.0);
     conductor.addEvent (juce::MidiMessage::timeSignatureMetaEvent (song.numerator, song.denominator), 0.0);
-    midi.addTrack (conductor);
+    if (! merged)
+        midi.addTrack (conductor);
 
     for (const auto& track : song.tracks)
     {
@@ -88,6 +92,8 @@ juce::MidiFile build (const Song& song, bool* approximated)
         const int channel = juce::jlimit (1, 16, track.channel);
         juce::MidiMessageSequence seq;
         seq.addEvent (juce::MidiMessage::textMetaEvent (3, track.name), 0.0);
+        if (merged)
+            seq.addSequence (conductor, 0.0);
 
         if (! track.midiNotes && song.output.mode != midi::OutputMode::nearest12)
         {

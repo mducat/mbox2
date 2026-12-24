@@ -44,6 +44,13 @@ struct Song
         with the single-channel modes it stays on its channel.
     */
     midi::OutputSettings output;
+
+    /**
+        With a single track to write, puts the tempo and the time signature in
+        it instead of a conductor track: a DAW receiving the file has only one
+        track to import, not one to choose.
+    */
+    bool compact = false;
 };
 
 /**
