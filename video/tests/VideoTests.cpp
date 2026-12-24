@@ -4,6 +4,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <iterator>
@@ -83,6 +84,35 @@ TEST_CASE ("Feature track follows the tuning", "[video]")
     std::vector<float> chroma (31);
     track.chroma (0.5, chroma);
     CHECK (std::max_element (chroma.begin(), chroma.end()) - chroma.begin() == 11);
+}
+
+TEST_CASE ("Feature track finds the chords", "[video]")
+{
+    // C major as an arpeggio, a silence, then A minor over A.
+    std::vector<std::pair<double, double>> score;
+    for (int i = 0; i < 9; ++i)
+        score.push_back ({ 0.25 * i, std::array { 261.63, 329.63, 392.0 }[static_cast<std::size_t> (i % 3)] });
+    auto samples = notes (score, 2.4);
+    samples.resize (static_cast<std::size_t> (3.4 * kRate));
+    const auto second = notes ({ { 0.0, 110.0 }, { 0.0, 261.63 }, { 0.0, 329.63 }, { 0.0, 440.0 } }, 2.0);
+    samples.insert (samples.end(), second.begin(), second.end());
+
+    const auto track = FeatureTrack::analyse (samples, kRate, theory::Tuning::equal (12));
+    REQUIRE (track.chords().size() == 2);
+    CHECK (track.chords()[0].steps == std::vector<int> { 0, 4, 7 });
+    CHECK (track.chords()[0].root == 0);
+    CHECK (track.chords()[0].end == Approx (2.4).margin (0.25));
+    CHECK (track.chords()[1].steps == std::vector<int> { 0, 4, 9 });
+    CHECK (track.chords()[1].root == 9);
+    CHECK (track.chords()[1].start == Approx (3.4).margin (0.15));
+
+    for (const auto* id : { "chords", "fractal" })
+    {
+        const auto& motif = *findMotif (id);
+        Style plain;
+        plain.names = false;
+        CHECK (picture (motif, track, 2.0, 160, 160) != picture (motif, track, 2.0, 160, 160, plain));
+    }
 }
 
 TEST_CASE ("Feature track: silence, nothing, high rates, cancelling", "[video]")

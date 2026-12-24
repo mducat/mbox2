@@ -1364,7 +1364,7 @@ AAC, avec le son).
 |---|---|
 | Halo | le spectre autour d'un cercle, son passé en ondes |
 | Spirale des octaves | un tour par octave : une note et ses octaves sur le même rayon |
-| Polygones d'accords | les notes entendues reliées sur le cercle des quintes |
+| Polygones d'accords | chaque accord relie ses notes sur le cercle des quintes, les précédents s'enfoncent derrière |
 | Rosace | une roue par note : nette sur une consonance, brouillée sur un accord tendu |
 | Plaque de Chladni | les lignes immobiles d'une plaque qui vibre, un mode par zone du spectre |
 | Relief | les dernières secondes du spectre en montagnes |
@@ -1375,7 +1375,7 @@ AAC, avec le son).
 | Mosaïque | une rosace de losanges : une tuile par paire de notes, un anneau par taille d'intervalle |
 | Quasi-cristal | une onde par note du tempérament, un ordre qui ne se répète jamais, attiré par les notes jouées |
 | Tore | les notes sur un anneau où quintes et tierces sont voisines ; les accords allument leurs triangles |
-| Fractale d'accord | l'accord multiplié par lui-même : sur chaque sommet, l'accord transposé sur cette note |
+| Fractale d'accord | l'accord, puis le même transposé sur chacune de ses notes, et ainsi de suite |
 
 Les cinq derniers tirent leur forme du tempérament lui-même : la même musique ne
 dessine pas la même chose en 12, 19 ou 31 notes, ni dans une gamme inégale
@@ -1383,6 +1383,10 @@ dessine pas la même chose en 12, 19 ou 31 notes, ni dans une gamme inégale
 
 - **Les réglages** valent pour tous : couleurs (une par note, ou une palette),
   réaction au son, halo, mouvement. Les notes sont celles du tempérament courant.
+  « Polygones d'accords » et « Fractale d'accord » dessinent une figure par
+  accord, repéré dans le son, et la gardent jusqu'au suivant ; « Mouvement » règle
+  la durée du passage de l'un à l'autre, « Noms des notes » écrit les notes et
+  l'accord.
 - **« Lancer un rendu… »** ajoute la vidéo à une file : paysage, portrait ou
   carré, jusqu'en 4K, à 30 ou 60 images par seconde. Les rendus passent l'un
   après l'autre en tâche de fond et continuent si la fenêtre est fermée (pas si

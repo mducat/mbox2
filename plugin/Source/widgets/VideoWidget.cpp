@@ -319,7 +319,7 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
     const std::pair<juce::Slider*, const char*> sliders[] {
         { &reactionSlider, "Force avec laquelle le son déforme les formes" },
         { &haloSlider, "Lumière autour des traits" },
-        { &speedSlider, "Vitesse des rotations et du défilement (à gauche : immobile)" },
+        { &speedSlider, "Vitesse des rotations, du défilement et du passage d'un accord à l'autre (à gauche : le plus calme)" },
     };
     for (const auto& [slider, tip] : sliders)
     {
@@ -331,6 +331,11 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
         slider->onValueChange = [this] { settingsChanged(); };
         addAndMakeVisible (slider);
     }
+
+    namesToggle.setTooltip (utf8 ("Écrit le nom des notes et des accords (« Polygones d'accords » et « Fractale d'accord »)"));
+    namesToggle.setColour (juce::ToggleButton::textColourId, colours::textDim);
+    namesToggle.onClick = [this] { settingsChanged(); };
+    addAndMakeVisible (namesToggle);
 
     renderButton.setTooltip (utf8 ("Écrit la vidéo MP4 avec le son, en tâche de fond. Plusieurs rendus peuvent attendre leur tour."));
     renderButton.onClick = [this] { chooseRender(); };
@@ -351,6 +356,7 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
         if (auto* s = studio())
             s->settings.motif = &m;
         library.setSelected (&m);
+        namesToggle.setEnabled (m.names);
         updatePreview();
     };
     addAndMakeVisible (library);
@@ -638,6 +644,8 @@ void VideoWidget::refreshControls()
     reactionSlider.setValue (settings.style.reaction, juce::dontSendNotification);
     haloSlider.setValue (settings.style.halo, juce::dontSendNotification);
     speedSlider.setValue (settings.style.speed, juce::dontSendNotification);
+    namesToggle.setToggleState (settings.style.names, juce::dontSendNotification);
+    namesToggle.setEnabled (settings.motif->names);
     tempoSlider.setValue (settings.tempo, juce::dontSendNotification);
     library.setSelected (settings.motif);
     const auto& size = video::videoSizes()[static_cast<std::size_t> (settings.formatIndex)];
@@ -671,6 +679,7 @@ void VideoWidget::settingsChanged()
     settings.style.reaction = static_cast<float> (reactionSlider.getValue());
     settings.style.halo = static_cast<float> (haloSlider.getValue());
     settings.style.speed = static_cast<float> (speedSlider.getValue());
+    settings.style.names = namesToggle.getToggleState();
     const auto& size = video::videoSizes()[static_cast<std::size_t> (settings.formatIndex)];
     preview.setAspect (size.width, size.height);
     updatePreview();
@@ -798,6 +807,7 @@ void VideoWidget::resized()
     labelled (reactionLabel, reactionSlider);
     labelled (haloLabel, haloSlider);
     labelled (speedLabel, speedSlider);
+    namesToggle.setBounds (row (22));
     side.removeFromTop (6);
     labelled (formatLabel, formatBox);
     auto actions = row (26);
