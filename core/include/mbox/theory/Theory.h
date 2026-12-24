@@ -5,6 +5,7 @@
 #include "mbox/theory/PitchClass.h"
 #include "mbox/theory/Tuning.h"
 #include "mbox/theory/JustIntonation.h"
+#include "mbox/theory/AdaptiveIntonation.h"
 #include "mbox/theory/Meter.h"
 #include "mbox/theory/Scale.h"
 #include "mbox/theory/Modes.h"

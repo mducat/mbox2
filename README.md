@@ -17,6 +17,7 @@ mbox2/
 │   │   ├── PitchClass.h  # classes de hauteur sur N pas par octave, ensembles, cercle des quintes
 │   │   ├── Tuning.h      # tempéraments : N-TET, tables de cents, fréquences, noms de notes
 │   │   ├── JustIntonation.h # rapports justes, écarts des tempéraments, commas, cohérence, treillis, dérive des progressions
+│   │   ├── AdaptiveIntonation.h # intonation adaptative : chaque accord ajusté vers les rapports justes, battements
 │   │   ├── Scala.h       # import / export des fichiers Scala (.scl, .kbm)
 │   │   ├── Scale.h       # gammes et modes, degrés, quantification
 │   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
@@ -104,8 +105,9 @@ l'info-bulle).
 - **Menu de gauche** (`SectionMenu`) : des sections nommées, une seule ouverte
   à la fois. Un clic sur un titre l'ouvre et ferme la précédente, un second
   clic la referme. Dans l'ordre : *Accord sélectionné* (durée, voicing, octave,
-  notes, supprimer), *Prochain accord*, *Réharmoniser*, *Harmonie négative*, *Gammes*, *Mélodie et
-  basse*, *Générer une mélodie*, *Choral à 4 voix*, *Affichage et analyses*,
+  notes, supprimer), *Prochain accord*, *Réharmoniser*, *Harmonie négative*,
+  *Gammes*, *Mélodie et basse*, *Générer une mélodie*, *Choral à 4 voix*,
+  *Intonation*, *Affichage et analyses*,
   *Glisser vers le DAW*.
   Les titres suivent la sélection (« Accord G7, mesure 4 », « Gammes sur G7 »).
   *Variations du motif* s'ajoute tant qu'un motif est sélectionné.
@@ -1045,6 +1047,40 @@ dans MuseScore, Dorico, Finale ou Sibelius :
 Les percussions de l'onglet « Rythmes » ne sont pas exportées (l'export MIDI
 les contient). Le format est écrit par `mbox::notation::writeMusicXml` dans
 `core/` (testé dans `MusicXmlTests.cpp`).
+
+### Intonation adaptative (onglet « Composition », section « Intonation »)
+
+Pendant la lecture, chaque accord s'ajuste vers des rapports justes, comme le
+font un chœur ou un quatuor à cordes, et se compare à l'oreille avec le
+tempérament courant.
+
+- **Tempéré / Juste** : change ce qu'on entend tout de suite, même au milieu
+  d'un accord ; les notes qui sonnent glissent vers leur nouvelle hauteur
+  (0,12 s). Vaut pour « Play », le suivi du DAW, le clic sur un accord de la
+  portée et l'export WAV.
+- **Comparer** : joue l'accord sélectionné tempéré, puis juste.
+- **Justesse** : de 0 à 100 %, pour n'aller qu'une partie du chemin.
+- **Accords** : *tierces pures* (5-limite : 5/4, 6/5) ou *septièmes pures
+  aussi* (7-limite) : un accord de septième devient 4:5:6:7 et sa septième
+  baisse de 31 cents par rapport au 12-TET.
+- **Hauteur** : *stable* (les notes de l'accord bougent le moins possible, le
+  morceau garde sa hauteur, une note commune à deux accords peut bouger de
+  quelques cents) ou *notes communes tenues* (elles ne bougent pas, mais le
+  morceau peut dériver : I vi ii V I finit un comma syntonique, 21,5 cents,
+  plus bas).
+- **L'accord sélectionné** : rapport de chaque note à la fondamentale, écart en
+  cents avec le tempérament, et battements par seconde de l'intervalle le plus
+  rugueux avant et après.
+
+La mélodie et la basse suivent l'accord sur lequel elles commencent ; une note
+étrangère à l'accord prend le rapport le plus simple avec lui. Tout part du
+tempérament courant (12, 19, 31-TET, gamme Scala...) tant qu'il se répète à
+l'octave. Les réglages sont sauvegardés avec le projet, hors de l'historique
+d'annulation. Les fichiers MIDI exportés restent tempérés.
+
+Le calcul est dans `core/` (`mbox::theory::ji::adaptProgression`, testé dans
+`AdaptiveIntonationTests.cpp`) ; le glissement des voix est dans
+`VoicePool::intonation`.
 
 ### Exporter l'audio en WAV (onglet « Composition », bouton « MIDI »)
 

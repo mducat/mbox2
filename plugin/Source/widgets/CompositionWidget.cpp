@@ -484,7 +484,11 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
         state.setSelectedChordIndex (index);
         // Hear the chord clicked on the staff (not while the progression plays).
         if (! playing && hostChord < 0 && juce::isPositiveAndBelow (index, static_cast<int> (state.getProgression().size())))
-            playNotes (*this, state, state.getProgression()[static_cast<std::size_t> (index)].notes, std::nullopt, 0.75f, 0.0, 2.0);
+        {
+            const auto& notes = state.getProgression()[static_cast<std::size_t> (index)].notes;
+            playNotes (*this, state, notes, std::nullopt, 0.75f, 0.0, 2.0, false,
+                       centsForNotes (state.getTuning(), intoneChord (state, index), notes));
+        }
     };
     score.onChordMenuRequested = [this] (int index) { showChordMenu (index); };
     score.onDeleteRequested = [this] (int index) { deleteChord (index); };
@@ -545,6 +549,8 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
         if (! checkToggle.getToggleState())
             checkToggle.setToggleState (true, juce::sendNotificationSync);
     };
+
+    intonationPanel.onWillPlay = [this] { stopPlayback(); };
 
     // Motifs: Shift + click selects several notes of a line, the panel varies them.
     score.onLineNoteShiftClicked = [this] (bool bass, int index) { extendLineSelection (bass, index); };
@@ -673,6 +679,9 @@ void CompositionWidget::buildMenu()
                               "Écrire la progression à quatre voix (soprano, alto, ténor, basse) "
                               "selon les règles de l'harmonie classique, sans quintes ni octaves parallèles, "
                               "la mélodie au soprano ou non", choralPanel);
+    intonationSection = addPanel (Icon::sound, "Intonation",
+                                  "Intonation adaptative : chaque accord s'ajuste vers la justesse pure pendant la lecture, "
+                                  "à comparer à l'oreille avec le tempérament", intonationPanel);
     sideMenu.addSection (Icon::analysis, juce::String::fromUTF8 ("Affichage et analyses"),
                      juce::String::fromUTF8 ("Ce que montre la partition (degrés, tablature...) et les analyses sous la portée"),
                      viewPane, [=] (int) { return rowsHeight (4); });
@@ -687,6 +696,7 @@ void CompositionWidget::buildMenu()
 
 void CompositionWidget::updateMenuTitles()
 {
+    sideMenu.setTitle (intonationSection, state.getIntonation().enabled ? "Intonation : juste" : "Intonation");
     const auto* chord = state.getSelectedChord();
     if (chord == nullptr)
     {
@@ -784,6 +794,21 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
                     | AppState::notationChanged | AppState::linesChanged | AppState::meterChanged)) != 0
         && sideMenu.getOpenSection() == choralSection)
         choralPanel.refresh();
+    if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged | AppState::formChanged
+                    | AppState::notationChanged | AppState::intonationChanged)) != 0
+        && sideMenu.getOpenSection() == intonationSection)
+        intonationPanel.refresh();
+    if ((changes & AppState::intonationChanged) != 0)
+    {
+        updateMenuTitles();
+        // On / off and the amount are heard at once; the other settings give the notes other pitches.
+        const auto& now = state.getIntonation();
+        if (playing && (now.primeLimit != playedIntonation.primeLimit || now.anchor != playedIntonation.anchor))
+        {
+            stopPlayback();
+            startPlayback();
+        }
+    }
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged | AppState::meterChanged)) != 0)
     {
         updateVoicingControls();
@@ -1546,6 +1571,8 @@ void CompositionWidget::refreshOpenSection()
         melodyPanel.refresh();
     else if (section == choralSection)
         choralPanel.refresh();
+    else if (section == intonationSection)
+        intonationPanel.refresh();
 }
 
 std::vector<std::optional<int>> CompositionWidget::melodyOverChords() const
@@ -1867,10 +1894,11 @@ void CompositionWidget::startPlayback()
         if (e.drum)
             playDrum (*this, *e.drum, e.velocity, e.start * beatSeconds);
         else
-            playNotes (*this, state, e.notes, e.instrument, e.velocity, e.start * beatSeconds, e.length * beatSeconds, e.strumUp);
+            playNotes (*this, state, e.notes, e.instrument, e.velocity, e.start * beatSeconds, e.length * beatSeconds, e.strumUp, e.cents);
     }
 
     playing = true;
+    playedIntonation = state.getIntonation();
     playingIndex = -1;
     playStartMs = juce::Time::getMillisecondCounterHiRes();
     playButton.setButtonText ("Stop");
@@ -2048,6 +2076,7 @@ void CompositionWidget::exportAudio()
         const double rate = processor->getSpectrumEngine().getInstruments().getSampleRate();
         auto events = toNoteEvents (performComposition (state), state.getTuning(),
                                     SoundSelector::chosenInstrument (*this).value_or (sound::Instrument::piano), secondsPerQuarter(), rate);
+        sound::applyIntonation (events, state.getIntonation().heardAmount());
         if (audioExporter == nullptr)
         {
             audioExporter = &processor->getAudioExporter();

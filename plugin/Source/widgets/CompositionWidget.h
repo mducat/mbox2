@@ -12,6 +12,7 @@
 #include "composition/FormPanel.h"
 #include "composition/MelodyPanel.h"
 #include "composition/FourPartPanel.h"
+#include "composition/IntonationPanel.h"
 #include "composition/ChordScalePanel.h"
 #include "composition/ChordTonesPanel.h"
 #include "composition/ChordShapesPanel.h"
@@ -94,6 +95,10 @@ namespace mbox
     Alberti bass, bass and chords ("pompe"), jazz comping (Charleston) or
     guitar strumming (down and up strokes). Changing it while playing
     restarts from the current chord.
+
+    "Intonation" (composition::IntonationPanel) retunes every chord towards
+    pure ratios while it plays (theory::ji::adaptProgression), switched on and
+    off while listening to compare with the tuning.
 
     "DAW" (HostSyncButton) hands the playback over to the DAW: its transport
     plays the composition at its tempo and position (sound::HostPlayback), the
@@ -342,6 +347,7 @@ private:
     std::vector<double> playEnds; // end of each scheduled chord, in seconds from the start
     std::vector<int> playChords;  // chord played at each step (sections repeated)
     int playStartIndex = 0, playingIndex = -1;
+    AdaptiveIntonation playedIntonation; // the settings the scheduled notes were tuned with
     int hostChord = -1; // chord last selected while following the DAW
     juce::Viewport viewport;
     composition::ScoreComponent score;
@@ -353,6 +359,7 @@ private:
     composition::ChordShapesPanel shapesPanel { state, score };
     composition::MelodyPanel melodyPanel { state };
     composition::FourPartPanel choralPanel { state };
+    composition::IntonationPanel intonationPanel { state };
     std::vector<std::optional<int>> melodyOverChords() const; // first melody note of each chord (current tuning)
     composition::MotifVariationsPanel motifPanel { state };
 
@@ -360,7 +367,7 @@ private:
     ControlsPane chordPane, linesPane, viewPane, dragPane;
     juce::Label voicingCaption, octaveCaption;
     SectionMenu sideMenu;
-    int chordSection = -1, motifSection = -1, nextSection = -1, reharmSection = -1, negativeSection = -1, scalesSection = -1, shapesSection = -1, melodySection = -1, choralSection = -1;
+    int chordSection = -1, motifSection = -1, nextSection = -1, reharmSection = -1, negativeSection = -1, scalesSection = -1, shapesSection = -1, melodySection = -1, choralSection = -1, intonationSection = -1;
     bool motifShown = false;
     int sectionBeforeMotif = -1;
     void buildMenu();

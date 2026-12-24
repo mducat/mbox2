@@ -51,6 +51,9 @@ public:
     /** Damps the string (fingers released): it dies out in ~ 0.15 s. */
     void release() noexcept;
 
+    /** Bends the sounding note to `ratio` times the frequency it was started at. */
+    void retune (double ratio) noexcept;
+
     float next() noexcept;
     bool isActive() const noexcept { return active; }
 
@@ -59,10 +62,12 @@ public:
 
 private:
     void setDecay (double t60Seconds) noexcept;
+    void setPeriod (double samples) noexcept; // the loop, filters included
 
-    std::vector<float> line;
+    std::vector<float> line; // circular
     int writePos = 0, delayInt = 2;
-    double period = 2.0, frequency = 110.0, sampleRate = 48000.0;
+    double period = 2.0, frequency = 110.0, startFrequency = 110.0, sampleRate = 48000.0;
+    double loopFilterDelay = 0.0; // samples, set by start()
     float loopGain = 0.99f, damping = 0.5f; // one-zero loop filter: (1 - d) x[n] + d x[n-1]
     float apCoef = 0.0f, apIn = 0.0f, apOut = 0.0f, filterPrev = 0.0f;
     float dcIn = 0.0f, dcOut = 0.0f;
@@ -92,6 +97,9 @@ public:
     /** Damper falls on the string: it dies out in ~ 0.12 s (bass notes ring a little longer). */
     void release() noexcept;
 
+    /** Bends the sounding note, all its partials together, to `ratio` times the frequency it was started at. */
+    void retune (double ratio) noexcept;
+
     float next() noexcept;
     bool isActive() const noexcept { return active; }
 
@@ -109,6 +117,11 @@ private:
     };
 
     std::array<Mode, 2 * kMaxPartials> modes {};
+    struct ModeTuning
+    {
+        double w = 0.0, r = 0.0; // radians per sample when started, radius of the pole
+    };
+    std::array<ModeTuning, 2 * kMaxPartials> tunings {};
     int numModes = 0;
 
     float releaseGain = 1.0f, releaseFactor = 1.0f;
@@ -132,15 +145,21 @@ struct NoteEvent
     std::int64_t startSample = 0;  // delay from "now" (when queued) in samples
     std::int64_t lengthSamples = 0; // time until release; <= 0 = let it ring out
     Drum drum = Drum::kick;         // Instrument::drum only (frequencyHz is then ignored)
+    double intonationCents = 0.0;   // adaptive intonation: added to the pitch in proportion to VoicePool::intonation
 };
+
+/** The notes with a share `amount` (0..1) of their intonation written into their frequency, for a rendering that will not change it. */
+void applyIntonation (std::vector<NoteEvent>& events, double amount);
 
 /**
     Notes played together, `startSeconds` from now (frequencies in the order
     they are struck). A guitar chord is strummed (strumSeconds between
     strings), a piano chord is struck at once. lengthSeconds <= 0 lets it ring.
+    `intonationCents`: NoteEvent::intonationCents of each note, in the same order (may be empty).
 */
 std::vector<NoteEvent> chordEvents (std::span<const double> frequenciesHz, Instrument instrument, float velocity,
-                                    double startSeconds, double lengthSeconds, double sampleRate, double strumSeconds = 0.018);
+                                    double startSeconds, double lengthSeconds, double sampleRate, double strumSeconds = 0.018,
+                                    std::span<const double> intonationCents = {});
 
 /**
     Polyphonic player. queue() adds events (they start after their delay),
@@ -174,6 +193,14 @@ public:
 
     float gain = 0.35f; // master level of the mix
 
+    /**
+        How much of the notes' intonationCents is heard: 0 = as tuned, 1 = pure.
+        The notes that are sounding glide to a new value (in kGlideSeconds from
+        one end to the other), so the two can be compared on a held chord.
+    */
+    float intonation = 0.0f;
+    static constexpr double kGlideSeconds = 0.12;
+
 private:
     struct Voice
     {
@@ -183,6 +210,7 @@ private:
         DrumVoice drum;
         std::int64_t samplesToRelease = -1; // -1 = no scheduled release
         std::uint64_t startedAt = 0;
+        double intonationCents = 0.0, startedCents = 0.0; // the whole intonation; the part it was started with
         bool isActive() const noexcept
         {
             switch (instrument)
@@ -193,6 +221,7 @@ private:
             }
             return piano.isActive();
         }
+        void retune (double cents) noexcept; // `cents` above the pitch of the tuning
         void release() noexcept
         {
             switch (instrument)
@@ -221,11 +250,13 @@ private:
     };
 
     void startVoice (const NoteEvent& e) noexcept;
+    void glide (int numSamples) noexcept;
 
     std::array<Voice, kNumVoices> voices;
     std::array<Pending, kMaxPending> pending {};
     int numPendingEvents = 0;
     double sampleRate = 48000.0;
+    double heardIntonation = 0.0; // follows `intonation`
     std::uint64_t now = 0;
     std::uint32_t seed = 0x9e3779b9u;
 };

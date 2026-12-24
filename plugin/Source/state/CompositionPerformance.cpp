@@ -8,9 +8,40 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace mbox
 {
+
+std::vector<theory::ji::ChordIntonation> intoneComposition (const AppState& state)
+{
+    const auto& progression = state.getProgression();
+    std::vector<theory::ji::IntonedInput> chords;
+    for (const int i : theory::playOrder (state.getSections(), static_cast<int> (progression.size())))
+    {
+        const auto& chord = progression[static_cast<std::size_t> (i)];
+        // A root of the voicing, or a low one when it is left out.
+        const auto isRoot = [&] (int note) { return theory::PitchClass::fromNote (note, state.getDivisions()) == chord.chord.root(); };
+        const auto root = std::find_if (chord.notes.begin(), chord.notes.end(), isRoot);
+        chords.push_back ({ chord.notes, root != chord.notes.end() ? *root : state.getTuning().noteOf (chord.chord.root(), 2) });
+    }
+    return theory::ji::adaptProgression (state.getTuning(), chords, state.getIntonation().primeLimit, state.getIntonation().anchor);
+}
+
+theory::ji::ChordIntonation intoneChord (const AppState& state, int chord)
+{
+    const auto order = theory::playOrder (state.getSections(), static_cast<int> (state.getProgression().size()));
+    const auto step = std::find (order.begin(), order.end(), chord);
+    return step != order.end() ? intoneComposition (state)[static_cast<std::size_t> (step - order.begin())] : theory::ji::ChordIntonation {};
+}
+
+std::vector<double> centsForNotes (const theory::Tuning& tuning, const theory::ji::ChordIntonation& intonation, const std::vector<int>& notes)
+{
+    std::vector<double> cents;
+    for (const int note : notes)
+        cents.push_back (theory::ji::centsFor (tuning, intonation, note));
+    return cents;
+}
 
 CompositionPerformance performComposition (const AppState& state, int firstStep)
 {
@@ -79,7 +110,36 @@ CompositionPerformance performComposition (const AppState& state, int firstStep)
                 result.events.push_back ({ e.start, e.length * 0.95, e.notes, e.velocity * (e.notes.size() > 1 ? 0.7f : 0.9f), false,
                                            e.guitar ? sound::Instrument::guitar : sound::Instrument::piano, {} });
         }
+
+    // Every note is tuned to the chord it starts on.
+    const auto intonation = intoneComposition (state);
+    for (auto& e : result.events)
+    {
+        const auto step = std::upper_bound (result.steps.begin(), result.steps.end(), e.start + 1.0e-6,
+                                            [] (double t, const PerformedStep& s) { return t < s.end; });
+        const auto index = static_cast<std::size_t> (std::max (0, firstStep)) + static_cast<std::size_t> (step - result.steps.begin());
+        if (! e.drum && index < intonation.size())
+            e.cents = centsForNotes (state.getTuning(), intonation[index], e.notes);
+    }
     return result;
+}
+
+StruckNotes inStrikingOrder (const std::vector<int>& notes, const std::vector<double>& cents, bool strumUp)
+{
+    std::vector<std::pair<int, double>> pairs;
+    for (std::size_t i = 0; i < notes.size(); ++i)
+        pairs.emplace_back (notes[i], i < cents.size() ? cents[i] : 0.0);
+    std::sort (pairs.begin(), pairs.end());
+    if (strumUp)
+        std::reverse (pairs.begin(), pairs.end());
+
+    StruckNotes struck;
+    for (const auto& [note, c] : pairs)
+    {
+        struck.notes.push_back (note);
+        struck.cents.push_back (c);
+    }
+    return struck;
 }
 
 std::vector<sound::NoteEvent> toNoteEvents (const CompositionPerformance& performance, const theory::Tuning& tuning,
@@ -100,14 +160,12 @@ std::vector<sound::NoteEvent> toNoteEvents (const CompositionPerformance& perfor
             continue;
         }
 
-        auto notes = e.notes;
-        std::sort (notes.begin(), notes.end());
-        if (e.strumUp)
-            std::reverse (notes.begin(), notes.end()); // the strings are struck in this order
+        const auto struck = inStrikingOrder (e.notes, e.cents, e.strumUp);
         std::vector<double> hz;
-        for (const int n : notes)
+        for (const int n : struck.notes)
             hz.push_back (tuning.frequencyOf (n));
-        const auto chord = sound::chordEvents (hz, e.instrument.value_or (chosen), e.velocity, start, e.length * secondsPerQuarter, sampleRate);
+        const auto chord = sound::chordEvents (hz, e.instrument.value_or (chosen), e.velocity, start, e.length * secondsPerQuarter, sampleRate,
+                                               0.018, struck.cents);
         events.insert (events.end(), chord.begin(), chord.end());
     }
     return events;
