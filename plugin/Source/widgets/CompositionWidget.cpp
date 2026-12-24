@@ -539,6 +539,15 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     famousPanel.secondsPerBeat = [this] { return secondsPerQuarter(); };
     famousPanel.onShowChord = [this] (int chord) { bringChordIntoView (chord); };
 
+    polychordPanel.onWillPlay = [this] { stopPlayback(); };
+    polychordPanel.melodyShown = [this] { return state.getCounterLine().enabled && state.getCounterLine().written; };
+    polychordPanel.onWritten = [this]
+    {
+        // Show the voicing as written, not re-voiced.
+        if (voiceLeadingToggle.getToggleState())
+            voiceLeadingToggle.setToggleState (false, juce::sendNotificationSync);
+    };
+
     melodyPanel.onWillPlay = [this] { stopPlayback(); };
     melodyPanel.onWillWrite = [this] { stopPlayback(); clearLineSelection(); };
     melodyPanel.onPlay = [this] (const theory::Motif& notes, bool withChords) { playMotif (notes, withChords); };
@@ -676,6 +685,9 @@ void CompositionWidget::buildMenu()
     scalesSection = addPanel (Icon::scales, "Gammes",
                               "Quelle gamme jouer sur chaque accord : modes, tensions disponibles et notes à éviter, "
                               "selon la tonalité locale et la mélodie écrite", scalesPanel);
+    polychordSection = addPanel (Icon::chords, "Polyaccords",
+                                 "Superposer une triade à l'accord sélectionné : structures supérieures "
+                                 "(mi sur G7 = G13(b9)) ou polyaccords (F#|C)", polychordPanel);
     shapesSection = addPanel (Icon::tablature, "Doigtés et tablature",
                               "Doigtés de l'accord sélectionné à la guitare, à la basse ou au ukulélé : les écouter, en choisir un pour "
                               "la tablature, et exporter les diagrammes et la tablature (PDF, SVG, PNG, texte)", shapesPanel);
@@ -713,6 +725,7 @@ void CompositionWidget::updateMenuTitles()
         sideMenu.setTitle (chordSection, juce::String::fromUTF8 ("Accord sélectionné"));
         sideMenu.setTitle (reharmSection, juce::String::fromUTF8 ("Réharmoniser"));
         sideMenu.setTitle (scalesSection, "Gammes");
+        sideMenu.setTitle (polychordSection, "Polyaccords");
         return;
     }
     const auto symbol = juce::String::fromUTF8 ((chord->symbol.empty() ? chord->chord.symbol() : chord->symbol).c_str());
@@ -721,6 +734,7 @@ void CompositionWidget::updateMenuTitles()
     sideMenu.setTitle (chordSection, "Accord " + symbol + ", mesure " + juce::String (bar));
     sideMenu.setTitle (reharmSection, juce::String::fromUTF8 ("Réharmoniser ") + symbol);
     sideMenu.setTitle (scalesSection, "Gammes sur " + symbol);
+    sideMenu.setTitle (polychordSection, "Polyaccords sur " + symbol.fromLastOccurrenceOf ("|", false, false));
 }
 
 void CompositionWidget::appStateChanged (AppState&, int changes)
@@ -805,6 +819,10 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
         && sideMenu.getOpenSection() == shapesSection)
         shapesPanel.refresh(); // after refreshScore: it shows the shapes of the score
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
+                    | AppState::keyChanged | AppState::notationChanged | AppState::linesChanged)) != 0
+        && sideMenu.getOpenSection() == polychordSection)
+        polychordPanel.refresh();
+    if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
                     | AppState::keyChanged | AppState::linesChanged | AppState::meterChanged | AppState::tensionChanged)) != 0
         && sideMenu.getOpenSection() == melodySection)
         melodyPanel.refresh();
@@ -827,6 +845,8 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
             startPlayback();
         }
     }
+    if ((changes & AppState::notationChanged) != 0)
+        updateMenuTitles();
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged | AppState::meterChanged)) != 0)
     {
         updateVoicingControls();
@@ -1591,6 +1611,8 @@ void CompositionWidget::refreshOpenSection()
         shapesPanel.refresh();
     else if (section == famousSection)
         famousPanel.refresh();
+    else if (section == polychordSection)
+        polychordPanel.refresh();
     else if (section == melodySection)
         melodyPanel.refresh();
     else if (section == choralSection)
@@ -1782,6 +1804,13 @@ void CompositionWidget::cycleVoicing (int delta)
     // From a voicing that is not in the list (set elsewhere), the first step lands on the closest one.
     const int next = voicings[static_cast<std::size_t> (current)] == chord.notes ? (current + delta + count) % count : current;
 
+    if (theory::upperTriadOf (chord.chord, chord.notes))
+    {
+        // The voicings hold the chord alone: the stacked triad goes, and its name with it (E|G7, G13(b9) -> G7).
+        const auto name = chord.symbol.substr (chord.symbol.rfind ('|') + 1); // npos + 1 = 0
+        const bool flats = name.starts_with (chord.chord.root().name (true));
+        chord.symbol = withSlashBass (chord.chord.symbol (flats), chord, state.getDivisions());
+    }
     chord.notes = voicings[static_cast<std::size_t> (next)];
     chord.omitted.clear(); // the voicings take every tone of the chord again
     chord.symbol = withoutNoFifth (chord.symbol);

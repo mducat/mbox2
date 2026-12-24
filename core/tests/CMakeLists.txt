@@ -56,6 +56,7 @@ add_executable(mbox_theory_tests
     SetTheoryTests.cpp
     EarTrainingTests.cpp
     ChordScaleTests.cpp
+    UpperStructureTests.cpp
     InstrumentTests.cpp
     NeoRiemannianTests.cpp
     TrichordSpaceTests.cpp
