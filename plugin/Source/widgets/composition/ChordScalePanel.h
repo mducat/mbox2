@@ -12,6 +12,9 @@
 namespace mbox::composition
 {
 
+/** The progression as theory::progressionChordScales reads it, with the written melody or not. */
+theory::ChordScaleRequest chordScaleRequest (const AppState&, bool withMelody);
+
 /**
     "Gammes": which scale to play over each chord of the progression
     (theory::progressionChordScales), in its local key.

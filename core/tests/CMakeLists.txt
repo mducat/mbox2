@@ -20,6 +20,7 @@ add_executable(mbox_theory_tests
     ScalaTests.cpp
     MicrotonalTests.cpp
     HarmonicsTests.cpp
+    TimbreScaleTests.cpp
     WaveformTests.cpp
     InterferenceTests.cpp
     TranscriptionTests.cpp
@@ -27,6 +28,7 @@ add_executable(mbox_theory_tests
     MicrotonalOutputTests.cpp
     HarmonyTests.cpp
     ProgressionTests.cpp
+    FamousProgressionTests.cpp
     ModulationTests.cpp
     FunctionalAnalysisTests.cpp
     FormTests.cpp
@@ -34,7 +36,9 @@ add_executable(mbox_theory_tests
     TensionTests.cpp
     ExtensionTests.cpp
     ReharmonizationTests.cpp
+    StyleProgressionTests.cpp
     SubstitutionTests.cpp
+    NegativeHarmonyTests.cpp
     SpellingTests.cpp
     VoicingTests.cpp
     ChordToneTests.cpp
@@ -52,6 +56,7 @@ add_executable(mbox_theory_tests
     SetTheoryTests.cpp
     EarTrainingTests.cpp
     ChordScaleTests.cpp
+    UpperStructureTests.cpp
     InstrumentTests.cpp
     NeoRiemannianTests.cpp
     TrichordSpaceTests.cpp
@@ -59,6 +64,8 @@ add_executable(mbox_theory_tests
     TransportFollowerTests.cpp
     RhythmTests.cpp
     MusicXmlTests.cpp
+    ChordFrettingTests.cpp
+    ChordSheetTests.cpp
     OfflineRenderTests.cpp
 )
 target_link_libraries(mbox_theory_tests PRIVATE mbox::theory Catch2::Catch2WithMain)

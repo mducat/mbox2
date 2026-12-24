@@ -4,6 +4,7 @@
 #include "CircleOfFifthsWidget.h"
 #include "CompositionWidget.h"
 #include "CounterpointWidget.h"
+#include "DissonanceWidget.h"
 #include "EarTrainingWidget.h"
 #include "HarmonicSpectrumWidget.h"
 #include "HarmonizationWidget.h"
@@ -40,7 +41,7 @@ const std::vector<WidgetGroup>& allWidgetGroups()
         { "harmony", juce::String::fromUTF8 ("Harmonie"), Icon::harmony,
           juce::String::fromUTF8 ("Cartes des accords et des tonalités : carte tonale, cercle des quintes, Tonnetz, espace 3D") },
         { "scales", juce::String::fromUTF8 ("Gammes et tempéraments"), Icon::scales,
-          juce::String::fromUTF8 ("Modes et gammes, tempéraments, spectre harmonique") },
+          juce::String::fromUTF8 ("Modes et gammes, tempéraments, spectre harmonique, gammes selon le timbre") },
         { "analyse", juce::String::fromUTF8 ("Analyser"), Icon::analyse,
           juce::String::fromUTF8 ("Statistiques du morceau, ensembles de Forte, matrice sérielle, analyse audio") },
         { "practice", juce::String::fromUTF8 ("Pratiquer"), Icon::practice,
@@ -67,6 +68,7 @@ const std::vector<WidgetInfo>& allWidgets()
         make<ScaleExplorerWidget>    ("scale-explorer",    "Modes et gammes",        "scales"),
         make<TemperamentWidget>      ("temperaments",      "Tempéraments",           "scales"),
         make<HarmonicSpectrumWidget> ("harmonic-spectrum", "Spectre harmonique",     "scales"),
+        make<DissonanceWidget>       ("dissonance",        "Dissonance",             "scales"),
 
         make<StatisticsWidget>       ("statistics",        "Statistiques",           "analyse"),
         make<SetTheoryWidget>        ("set-theory",        "Ensembles (Forte)",      "analyse"),

@@ -34,8 +34,9 @@ int letterIndexOf (std::string_view name) noexcept;
 
 /**
     Rewrites the note names of a label built in `from` naming into `to` naming:
-    the name at the start and every name after a '/' (slash bass), so chord
-    symbols such as "Bbm7/Ab" or "Do7(b9)/Mi" convert both ways. Text that does
+    the name at the start and every name after a '/' (slash bass) or a '|'
+    (polychord), so chord symbols such as "Bbm7/Ab", "Do7(b9)/Mi" or "F#|C"
+    convert both ways. Text that does
     not start with a note name in those places is left as is.
 */
 std::string convertNoteNames (std::string_view text, NoteNaming from, NoteNaming to);

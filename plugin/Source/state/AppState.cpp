@@ -32,6 +32,7 @@ namespace
         const juce::Identifier symbol { "symbol" };
         const juce::Identifier beats { "beats" }; // before time signatures: duration in quarter notes
         const juce::Identifier ticks { "ticks" };
+        const juce::Identifier frets { "frets" }; // shape picked for the tablature
         const juce::Identifier omitted { "omitted" }; // chord tones left out, steps above the root
         const juce::Identifier meter { "meter" };
         const juce::Identifier tickUnit { "ticksPerQuarter" }; // of the written notes (absent: 2, eighth notes)
@@ -1057,6 +1058,8 @@ juce::ValueTree AppState::toValueTree() const
         ct.setProperty (ids::ticks, c.ticks, nullptr);
         if (! c.omitted.empty())
             ct.setProperty (ids::omitted, intsToString (c.omitted), nullptr);
+        if (! c.frets.empty())
+            ct.setProperty (ids::frets, intsToString (c.frets), nullptr);
         p.appendChild (ct, nullptr);
     }
     root.appendChild (p, nullptr);
@@ -1120,6 +1123,7 @@ juce::ValueTree AppState::toValueTree() const
     sync.setProperty (ids::loop, hostSync.loop, nullptr);
     sync.setProperty (ids::followsChords, hostSync.rhythmFollowsChords, nullptr);
     root.appendChild (sync, nullptr);
+    root.appendChild (timbreSettings.toValueTree(), nullptr);
 
     juce::ValueTree adaptive (ids::intonation);
     adaptive.setProperty (ids::intonationEnabled, intonation.enabled, nullptr);
@@ -1190,7 +1194,8 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
                                  ct.getProperty (ids::symbol).toString().toStdString(),
                                  ct.hasProperty (ids::ticks) ? static_cast<int> (ct.getProperty (ids::ticks))
                                                              : static_cast<int> (ct.getProperty (ids::beats, 4)) * ProgressionChord::kTicksPerQuarter,
-                                 intsFromString (ct.getProperty (ids::omitted).toString()) };
+                                 intsFromString (ct.getProperty (ids::omitted).toString()),
+                                 intsFromString (ct.getProperty (ids::frets).toString()) };
             progression.push_back (normalised (std::move (c)));
         }
 
@@ -1274,6 +1279,8 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
         hostSync.loop = sync.getProperty (ids::loop, false);
         hostSync.rhythmFollowsChords = sync.getProperty (ids::followsChords, true);
     }
+
+    timbreSettings = TimbreSettings::fromValueTree (tree.getChildWithName (TimbreSettings::treeType));
 
     intonation = {};
     if (const auto adaptive = tree.getChildWithName (ids::intonation); adaptive.isValid())

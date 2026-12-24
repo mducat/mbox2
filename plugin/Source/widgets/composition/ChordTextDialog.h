@@ -7,6 +7,7 @@
 #include <mbox/theory/ChordSymbol.h>
 
 #include <functional>
+#include <vector>
 
 namespace mbox::composition
 {
@@ -18,6 +19,13 @@ enum class ChordTextPlacement
     afterSelected, // after the selected chord
     replace        // in place of the whole progression
 };
+
+/**
+    The chords read from text (theory::parseChordProgression) as chords of the
+    progression, voiced as insertTypedChords() does. `previous`: the voicing
+    before them (empty: the first chord sits around G4).
+*/
+std::vector<ProgressionChord> voiceTypedChords (const AppState& state, const theory::ParsedProgression& parsed, std::vector<int> previous);
 
 /**
     Writes the chords read from text (theory::parseChordProgression) into the

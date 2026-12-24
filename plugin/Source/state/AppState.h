@@ -1,5 +1,7 @@
 #pragma once
 
+#include "TimbreSettings.h"
+
 #include <juce_data_structures/juce_data_structures.h>
 #include <juce_events/juce_events.h>
 
@@ -26,6 +28,7 @@ struct ProgressionChord
     std::string symbol;       // chord symbol: "D7", "Bdim7/Ab"... (chord.symbol() if left empty)
     int ticks = 0;            // duration in ticks (theory::kTicksPerQuarter per quarter note); 0 = one bar of the time signature
     std::vector<int> omitted; // chord tones the user left out (steps above the root, current tuning), to put them back (theory::chordTones)
+    std::vector<int> frets;   // shape picked for the tablature (a fret per string from the lowest, -1 = muted), empty = automatic; ignored when it no longer fits (instrument::chosenShapeFits)
 
     static constexpr int kTicksPerQuarter = theory::kTicksPerQuarter;
     static constexpr int kMinTicks = kTicksPerQuarter / 2;  // an eighth note
@@ -37,7 +40,7 @@ struct ProgressionChord
     friend bool operator== (const ProgressionChord& a, const ProgressionChord& b)
     {
         return a.chord == b.chord && a.notes == b.notes && a.degree == b.degree && a.symbol == b.symbol
-            && a.ticks == b.ticks && a.omitted == b.omitted;
+            && a.ticks == b.ticks && a.omitted == b.omitted && a.frets == b.frets;
     }
 };
 
@@ -291,6 +294,16 @@ public:
     double getTensionSensoryWeight() const noexcept { return tensionSensoryWeight; }
     void setTensionSensoryWeight (double weight);
 
+    // -- Dissonance curve ---------------------------------------------------------
+
+    /**
+        Timbres studied in the "Dissonance" tab, saved with the project. Only
+        that tab reads them: changing them notifies nobody and is not a step
+        of the history (loading a project notifies allChanged).
+    */
+    const TimbreSettings& getTimbreSettings() const noexcept { return timbreSettings; }
+    void setTimbreSettings (TimbreSettings settings) { timbreSettings = std::move (settings); }
+
     // -- Accompaniment ----------------------------------------------------------
 
     /** How the composition plays (and exports) its chords: block chords, arpeggios, Alberti bass, strumming... */
@@ -513,6 +526,7 @@ private:
     rhythm::Section rhythmSection = rhythm::defaultSection();
     std::vector<theory::MelodyPattern> patterns;
     HostSync hostSync;
+    TimbreSettings timbreSettings;
     AdaptiveIntonation intonation;
 
     std::vector<UndoStep> undoSteps, redoSteps; // most recent last

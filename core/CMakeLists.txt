@@ -14,11 +14,13 @@ add_library(mbox_theory STATIC
     src/analysis/Waveform.cpp
     src/analysis/Interference.cpp
     src/analysis/Dissonance.cpp
+    src/analysis/TimbreScale.cpp
     src/analysis/Transcription.cpp
     src/analysis/MidiImport.cpp
     src/analysis/NoteModel.cpp
     src/Harmony.cpp
     src/Progressions.cpp
+    src/FamousProgressions.cpp
     src/Modulation.cpp
     src/FunctionalAnalysis.cpp
     src/Form.cpp
@@ -26,7 +28,9 @@ add_library(mbox_theory STATIC
     src/Tension.cpp
     src/Extensions.cpp
     src/Reharmonization.cpp
+    src/StyleProgression.cpp
     src/Substitutions.cpp
+    src/NegativeHarmony.cpp
     src/Spelling.cpp
     src/Voicing.cpp
     src/ChordTones.cpp
@@ -44,9 +48,11 @@ add_library(mbox_theory STATIC
     src/SetTheory.cpp
     src/EarTraining.cpp
     src/ChordScale.cpp
+    src/UpperStructures.cpp
     src/instrument/Keyboard.cpp
     src/instrument/Fretboard.cpp
     src/instrument/GuitarVoicing.cpp
+    src/instrument/ChordFretting.cpp
     src/NeoRiemannian.cpp
     src/TrichordSpace.cpp
     src/sound/Instruments.cpp
@@ -54,6 +60,7 @@ add_library(mbox_theory STATIC
     src/sound/OfflineRender.cpp
     src/rhythm/Rhythm.cpp
     src/notation/MusicXml.cpp
+    src/notation/ChordSheet.cpp
     src/midi/MicrotonalOutput.cpp
 )
 add_library(mbox::theory ALIAS mbox_theory)

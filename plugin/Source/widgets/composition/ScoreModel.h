@@ -1,5 +1,6 @@
 #pragma once
 
+#include <mbox/instrument/ChordFretting.h>
 #include <mbox/theory/Theory.h>
 
 #include <cstdint>
@@ -24,8 +25,7 @@ struct ScoreChord
     std::string symbol;       // overrides the computed chord symbol when not empty
 
     // Tablature, in the *current* tuning (frets follow its steps).
-    std::vector<int> tabClasses;
-    std::optional<int> tabBass;
+    instrument::FrettingRequest fretting;
 
     int ticks = 48;           // duration in ticks (kTicksPerBeat per quarter note); tied notes when one value cannot write it
 };

@@ -70,13 +70,16 @@ public:
     /** Recording loaded in the "Analyse audio" widget (audible, analysed like the previews). */
     sound::AudioFilePlayer& getFilePlayer() noexcept { return filePlayer; }
 
+    /** Short sounds computed by the widgets themselves (intervals of the "Dissonance" tab). */
+    sound::AudioFilePlayer& getPreviewPlayer() noexcept { return previewPlayer; }
+
     std::atomic<Source> source { Source::internalSynth };
     std::atomic<bool> synthAudible { false }; // muted by default: the plugin stays a silent MIDI tool
 
 private:
     AdditiveSynth synth;
     sound::InstrumentPlayer instruments;
-    sound::AudioFilePlayer filePlayer;
+    sound::AudioFilePlayer filePlayer, previewPlayer;
     juce::AudioBuffer<float> synthBuffer, instrumentBuffer, analysisBuffer;
     std::atomic<double> sampleRate { 44100.0 };
 

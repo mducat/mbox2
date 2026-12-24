@@ -4,7 +4,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-#include <mbox/instrument/GuitarVoicing.h>
+#include <mbox/instrument/ChordFretting.h>
 #include <mbox/theory/Theory.h>
 
 #include <functional>
@@ -48,6 +48,16 @@ public:
     void setInput (const ScoreInput& input);
     void setShowTablature (bool shouldShow);
     void setTuning (const instrument::TuningPreset& preset);
+
+    // -- What the tablature shows (up to date even when it is hidden) ----------
+
+    const instrument::TuningPreset& getStringTuning() const noexcept { return *tuningPreset; }
+    const instrument::Fretboard& getFretboard() const noexcept { return fretboard; }
+    /** Shape of a chord, nullptr if it cannot be played on this instrument. */
+    const instrument::FrettedChord* shapeOf (int chord) const;
+    const instrument::FrettingRequest* frettingOf (int chord) const;
+    /** Name written over a chord. */
+    juce::String symbolOf (int chord) const;
 
     /** true: re-voice the chords with smooth voice leading; false: write the progression's own voicings. */
     void setVoiceLeading (bool shouldVoiceLead);
@@ -195,7 +205,7 @@ private:
     {
         std::vector<theory::SpelledPitchClass> tones;
         std::vector<theory::SpelledNote> trebleNotes, bassNotes;
-        std::optional<instrument::GuitarVoicing> fingering;
+        std::optional<instrument::FrettedChord> shape; // on the tablature
         juce::String symbol;
         juce::String roman;
         juce::Colour romanColour;  // transparent: default
