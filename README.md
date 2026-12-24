@@ -978,6 +978,26 @@ dans MuseScore, Dorico, Finale ou Sibelius :
 Les percussions de l'onglet « Rythmes » ne sont pas exportées (l'export MIDI
 les contient). Le format est écrit par `mbox::notation::writeMusicXml` dans
 `core/` (testé dans `MusicXmlTests.cpp`).
+
+### Exporter l'audio en WAV (onglet « Composition », bouton « MIDI »)
+
+« Exporter l'audio en WAV… » écrit le morceau entier tel que « Play » le joue :
+accords avec leur accompagnement, basse, mélodie, voix de l'onglet « Rythmes »
+envoyées à la composition et reprises des sections, au tempo choisi et avec
+le son de la boîte « Son » (le piano si elle est sur « muet »).
+
+- **Microtonal** : les notes sont synthétisées à leur fréquence exacte dans le
+  tempérament courant (19, 31-TET, gamme Scala...), sans passer par le MIDI.
+- **Fichier** : mono, 24 bits, à la fréquence d'échantillonnage de la session ;
+  il se termine quand la dernière note s'est éteinte. Si le mixage dépasse
+  -1 dBFS, tout le morceau est baissé d'autant (indiqué après l'export).
+- Le rendu se fait en tâche de fond, plus vite que le temps réel ; il continue
+  si la fenêtre du plugin est fermée, et s'annule depuis le même menu.
+
+Le rendu est dans `core/` (`mbox::sound::renderOffline`, testé dans
+`OfflineRenderTests.cpp`) ; la liste des notes vient de `performComposition`
+(`plugin/Source/state/CompositionPerformance.h`), que « Play » utilise aussi.
+
 ### Tempéraments et intonation juste (onglet « Tempéraments »)
 
 Deux vues, sur la **limite** choisie à côté (3 = pythagoricien, 5 = tierces

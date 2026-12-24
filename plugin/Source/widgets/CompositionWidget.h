@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../sound/AudioExporter.h"
 #include "../state/CompositionLines.h"
 #include "HostSyncButton.h"
 #include "SoundSupport.h"
@@ -168,7 +169,8 @@ namespace mbox
     the notes of the levels below it; a panel explains the reduction.
 */
 class CompositionWidget final : public Widget,
-                                private juce::Timer
+                                private juce::Timer,
+                                private juce::ChangeListener
 {
 public:
     explicit CompositionWidget (AppState&);
@@ -248,6 +250,8 @@ private:
     void showModulationDialog();
     void exportMidi();
     void exportMusicXml();
+    void exportAudio();
+    void changeListenerCallback (juce::ChangeBroadcaster*) override; // progress of the audio export
     void importMidi (bool replace);
 
     void startPlayback();
@@ -283,7 +287,8 @@ private:
     SoundSelector soundBox;
     ToolButton midiButton { Icon::file, juce::String::fromUTF8 ("MIDI\xe2\x80\xa6") };
     std::unique_ptr<juce::FileChooser> exportChooser, importChooser;
-    juce::File lastExport, lastImport, lastMusicXmlExport;
+    juce::File lastExport, lastImport, lastMusicXmlExport, lastAudioExport;
+    sound::AudioExporter* audioExporter = nullptr; // the processor's, once an export was started from here
     bool musicXmlExactPitches = false; // N-TET: decimal <alter> (exact, Dorico / Finale) instead of 12-TET notation + cents
     ToolButton typeChordsButton { Icon::keyboard, juce::String::fromUTF8 ("Saisir\xe2\x80\xa6") };
     juce::Component::SafePointer<juce::DialogWindow> chordTextWindow;
