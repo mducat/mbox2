@@ -20,6 +20,7 @@ add_library(mbox_theory STATIC
     src/analysis/NoteModel.cpp
     src/Harmony.cpp
     src/Progressions.cpp
+    src/FamousProgressions.cpp
     src/Modulation.cpp
     src/FunctionalAnalysis.cpp
     src/Form.cpp

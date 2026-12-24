@@ -13,6 +13,7 @@
 #include "mbox/theory/ChordSymbol.h"
 #include "mbox/theory/Harmony.h"
 #include "mbox/theory/Progressions.h"
+#include "mbox/theory/FamousProgressions.h"
 #include "mbox/theory/Modulation.h"
 #include "mbox/theory/FunctionalAnalysis.h"
 #include "mbox/theory/Form.h"
