@@ -3,6 +3,7 @@
 #include "../state/CompositionLines.h"
 #include "SoundSupport.h"
 #include <mbox/analysis/MidiImport.h>
+#include "MidiDragButton.h"
 #include "Toolbar.h"
 #include "Widget.h"
 #include "composition/FormPanel.h"
@@ -242,6 +243,8 @@ private:
     void showChordTextDialog();
     void showModulationDialog();
     void exportMidi();
+    void setupMidiDrag();
+    void updateMidiDrag();
     void exportMusicXml();
     void importMidi (bool replace);
 
@@ -249,13 +252,12 @@ private:
     void stopPlayback();
     void timerCallback() override;
     double secondsPerQuarter() const;
-    rhythm::ChordSpan rhythmSpan (const ProgressionChord& chord, double startQuarters) const;
 
     juce::Label title, notice;
     // Toolbar groups (frames with a caption), laid out in resized().
     ToolGroup playGroup { "Lecture" }, writeGroup { juce::String::fromUTF8 ("Écrire") },
               chordGroup { juce::String::fromUTF8 ("Accord sélectionné") }, viewGroup { "Affichage" },
-              linesGroup { "Basse et contrechant" }, reductionGroup { "Schenker" };
+              linesGroup { "Basse et contrechant" }, reductionGroup { "Schenker" }, dragGroup { "Glisser vers le DAW" };
 
     ToolButton voiceLeadingToggle { Icon::voiceLeading, "Voix", true }; // conduite des voix
     ToolButton tabToggle { Icon::tablature, "Tablature", true };
@@ -271,7 +273,10 @@ private:
     juce::Label tempoLabel;
     ToolButton loopToggle { Icon::loop, "Boucle", true };
     SoundSelector soundBox;
-    ToolButton midiButton { Icon::file, juce::String::fromUTF8 ("MIDI\xe2\x80\xa6") };
+    MidiDragButton midiButton { Icon::file, juce::String::fromUTF8 ("MIDI\xe2\x80\xa6") }; // a click opens the menu, a drag takes everything
+    // Drag and drop to a track of the DAW.
+    MidiDragButton dragAll { Icon::dragOut, "Tout" }, dragChords { Icon::chords, "Accords" },
+                   dragMelody { Icon::melody, juce::String::fromUTF8 ("Mélodie") }, dragBass { Icon::octaveDown, "Basse" };
     std::unique_ptr<juce::FileChooser> exportChooser, importChooser;
     juce::File lastExport, lastImport, lastMusicXmlExport;
     bool musicXmlExactPitches = false; // N-TET: decimal <alter> (exact, Dorico / Finale) instead of 12-TET notation + cents

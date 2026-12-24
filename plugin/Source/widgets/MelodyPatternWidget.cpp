@@ -1,6 +1,7 @@
 #include "MelodyPatternWidget.h"
 
 #include "../state/CompositionLines.h"
+#include "../state/CompositionMidi.h"
 
 #include <algorithm>
 #include <cmath>
@@ -113,6 +114,25 @@ MelodyPatternWidget::MelodyPatternWidget (AppState& s) : Widget (s)
     clearButton.setTooltip (juce::String::fromUTF8 ("Efface toutes les notes de la ligne (Ctrl+Z pour revenir)"));
     clearButton.onClick = [this] { writeLine ({}, editingBass() ? "effacer la basse" : "effacer la m\xc3\xa9lodie"); };
     addAndMakeVisible (clearButton);
+
+    dragLineButton.setTooltip (juce::String::fromUTF8 ("Glisser la ligne (mélodie ou basse) sur une piste, un canal ou le piano roll du DAW"));
+    dragLineButton.getContent = [this]
+    { return dragContent (roll.getNotes(), partName (editingBass() ? CompositionPart::bass : CompositionPart::melody)); };
+    dragBlockButton.setTooltip (juce::String::fromUTF8 ("Glisser le bloc choisi, tel qu'il est écrit, sur une piste, un canal ou le piano roll du DAW"));
+    dragBlockButton.getContent = [this]() -> std::optional<MidiDragContent>
+    {
+        const auto* p = currentPattern();
+        return p != nullptr ? dragContent (p->notes, juce::String::fromUTF8 (p->name.c_str())) : std::nullopt;
+    };
+    for (auto* b : { &dragLineButton, &dragBlockButton })
+    {
+        b->onMessage = [this] (const juce::String& text)
+        {
+            notice = text;
+            updateInfo();
+        };
+        addAndMakeVisible (*b);
+    }
 
     playButton.setTooltip (juce::String::fromUTF8 ("Écoute les accords et les lignes de la composition"));
     playButton.onClick = [this] { playing ? stopPlayback() : startPlayback(); };
@@ -541,7 +561,7 @@ void MelodyPatternWidget::refreshEditor()
     const bool has = p != nullptr;
     for (juce::Component* c : { (juce::Component*) &nameEditor, (juce::Component*) &lengthBox, (juce::Component*) &playBlockButton,
                                 (juce::Component*) &editor, (juce::Component*) &duplicateButton, (juce::Component*) &deleteButton,
-                                (juce::Component*) &pasteEndButton })
+                                (juce::Component*) &pasteEndButton, (juce::Component*) &dragBlockButton })
         c->setEnabled (has);
     if (! has)
     {
@@ -589,6 +609,24 @@ void MelodyPatternWidget::updateInfo()
         text += notice;
     }
     info.setText (text, juce::dontSendNotification);
+}
+
+std::optional<MidiDragContent> MelodyPatternWidget::dragContent (const theory::Motif& notes, const juce::String& name) const
+{
+    if (notes.empty())
+        return std::nullopt;
+
+    midiexport::Song song;
+    song.tempoBpm = quartersPerMinute (state, tempoSlider.getValue());
+    song.numerator = state.getTimeSignature().numerator;
+    song.denominator = state.getTimeSignature().denominator;
+    song.tuning = state.getTuning();
+    midiexport::Track track { name, 1, {} };
+    constexpr double tickBeats = 1.0 / theory::kTicksPerQuarter;
+    for (const auto& n : notes)
+        track.notes.push_back ({ n.note, n.start * tickBeats, n.end() * tickBeats, 0.8f });
+    song.tracks = { std::move (track) };
+    return MidiDragContent { std::move (song), name };
 }
 
 // ---------------------------------------------------------------------------
@@ -785,7 +823,7 @@ void MelodyPatternWidget::resized()
     row1.removeFromRight (groupGap);
     lineGroup.layout (row1, { Item { &melodyButton }, Item { &bassButton }, Item { &ghostToggle, 0, 6 } }, wide);
     row1.removeFromLeft (groupGap);
-    writeGroup.layout (row1, { Item { &durationLabel, 40 }, Item { &durationBox, 150 }, Item { &clearButton, 0, 4 } }, wide);
+    writeGroup.layout (row1, { Item { &durationLabel, 40 }, Item { &durationBox, 150 }, Item { &clearButton, 0, 4 }, Item { &dragLineButton, 0, 4 } }, wide);
     row1.removeFromLeft (groupGap);
     playGroup.layout (row1, { Item { &playButton }, Item { &tempoLabel, 50, 4 }, Item { &tempoSlider, 140 }, Item { &loopToggle, 0, 4 } }, wide);
 
@@ -821,6 +859,9 @@ void MelodyPatternWidget::resized()
     editorTitle.setBounds (editorArea.removeFromTop (20));
     auto nameRow = editorArea.removeFromTop (24);
     playBlockButton.setBounds (nameRow.removeFromRight (playBlockButton.getIdealWidth (false) + 4));
+    nameRow.removeFromRight (2);
+    dragBlockButton.setShowsText (false);
+    dragBlockButton.setBounds (nameRow.removeFromRight (dragBlockButton.getIdealWidth (false) + 4));
     nameRow.removeFromRight (4);
     lengthBox.setBounds (nameRow.removeFromRight (88));
     lengthLabel.setBounds (nameRow.removeFromRight (62));
