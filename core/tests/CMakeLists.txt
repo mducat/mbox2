@@ -19,6 +19,7 @@ add_executable(mbox_theory_tests
     ScalaTests.cpp
     MicrotonalTests.cpp
     HarmonicsTests.cpp
+    TimbreScaleTests.cpp
     WaveformTests.cpp
     InterferenceTests.cpp
     TranscriptionTests.cpp

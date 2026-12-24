@@ -1105,6 +1105,7 @@ juce::ValueTree AppState::toValueTree() const
     sync.setProperty (ids::loop, hostSync.loop, nullptr);
     sync.setProperty (ids::followsChords, hostSync.rhythmFollowsChords, nullptr);
     root.appendChild (sync, nullptr);
+    root.appendChild (timbreSettings.toValueTree(), nullptr);
 
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
@@ -1252,6 +1253,8 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
         hostSync.loop = sync.getProperty (ids::loop, false);
         hostSync.rhythmFollowsChords = sync.getProperty (ids::followsChords, true);
     }
+
+    timbreSettings = TimbreSettings::fromValueTree (tree.getChildWithName (TimbreSettings::treeType));
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
     sortUnique (manualNotes);

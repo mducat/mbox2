@@ -1,5 +1,7 @@
 #pragma once
 
+#include "TimbreSettings.h"
+
 #include <juce_data_structures/juce_data_structures.h>
 #include <juce_events/juce_events.h>
 
@@ -273,6 +275,16 @@ public:
     double getTensionSensoryWeight() const noexcept { return tensionSensoryWeight; }
     void setTensionSensoryWeight (double weight);
 
+    // -- Dissonance curve ---------------------------------------------------------
+
+    /**
+        Timbres studied in the "Dissonance" tab, saved with the project. Only
+        that tab reads them: changing them notifies nobody and is not a step
+        of the history (loading a project notifies allChanged).
+    */
+    const TimbreSettings& getTimbreSettings() const noexcept { return timbreSettings; }
+    void setTimbreSettings (TimbreSettings settings) { timbreSettings = std::move (settings); }
+
     // -- Accompaniment ----------------------------------------------------------
 
     /** How the composition plays (and exports) its chords: block chords, arpeggios, Alberti bass, strumming... */
@@ -489,6 +501,7 @@ private:
     rhythm::Section rhythmSection = rhythm::defaultSection();
     std::vector<theory::MelodyPattern> patterns;
     HostSync hostSync;
+    TimbreSettings timbreSettings;
 
     std::vector<UndoStep> undoSteps, redoSteps; // most recent last
     std::optional<Document> committed;          // the piece when the last step closed
