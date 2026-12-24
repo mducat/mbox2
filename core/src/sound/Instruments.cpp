@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <complex>
 #include <numbers>
 
 namespace mbox::sound
@@ -10,7 +11,7 @@ namespace mbox::sound
 namespace
 {
     constexpr double kTwoPi = 2.0 * std::numbers::pi;
-    constexpr float kSilence = 1.0e-4f;
+    constexpr float kNoiseFloor = 1.0e-6f; // - 120 dB
 
     std::uint32_t nextRandom (std::uint32_t& state) noexcept
     {
@@ -29,158 +30,280 @@ namespace
     {
         return std::pow (10.0, -3.0 / (std::max (t60, 1.0e-3) * sampleRate));
     }
+
+    /**
+        Small irregularities from one partial to the next, in [-1, 1): always the
+        same for a given note, as they belong to the instrument, not to the player.
+    */
+    class Grain
+    {
+    public:
+        explicit Grain (double f0) noexcept : state (static_cast<std::uint32_t> (std::lround (12.0 * std::log2 (f0))) * 2654435761u) { nextRandom (state); }
+        double next() noexcept { return noiseSample (state); }
+
+    private:
+        std::uint32_t state;
+    };
+
+    struct Resonance
+    {
+        double frequency, q, gain;
+    };
+
+    /**
+        Response at f of resonances in parallel, over a direct path. The phase is
+        that of their sum, but the level adds their powers: a sum would cancel
+        out some notes entirely, when a real body radiates in all directions.
+    */
+    template <std::size_t N>
+    std::complex<double> respond (const std::array<Resonance, N>& resonances, double direct, double f) noexcept
+    {
+        std::complex<double> sum { direct, 0.0 };
+        double power = direct * direct;
+        for (const auto& r : resonances)
+        {
+            const double x = f / r.frequency;
+            const std::complex<double> width { 0.0, x / r.q };
+            const auto part = r.gain * width / (1.0 - x * x + width);
+            sum += part;
+            power += std::norm (part);
+        }
+        return std::polar (std::sqrt (power), std::arg (sum));
+    }
+
+    // Guitar body: the air in the box (~ 100 Hz), the top plate (~ 200 Hz), then ever closer plate modes that fade out.
+    constexpr std::array<Resonance, 14> kGuitarBody { {
+        { 101.0, 9.0, 0.9 },   { 198.0, 10.0, 1.1 },  { 247.0, 14.0, -0.6 },  { 388.0, 14.0, 0.8 },   { 436.0, 18.0, -0.6 },
+        { 552.0, 16.0, 0.7 },  { 688.0, 18.0, -0.6 }, { 845.0, 16.0, 0.55 },  { 1040.0, 16.0, -0.5 }, { 1290.0, 14.0, 0.45 },
+        { 1610.0, 12.0, -0.4 }, { 2050.0, 10.0, 0.4 }, { 2700.0, 8.0, -0.35 }, { 3600.0, 6.0, 0.3 },
+    } };
+
+    // Piano soundboard: many broad modes, hence smaller irregularities than a guitar.
+    constexpr std::array<Resonance, 12> kSoundboard { {
+        { 68.0, 6.0, 0.5 },   { 112.0, 7.0, 0.5 },  { 163.0, 8.0, -0.45 }, { 224.0, 8.0, 0.4 },    { 305.0, 9.0, -0.4 },  { 410.0, 9.0, 0.35 },
+        { 545.0, 9.0, -0.35 }, { 720.0, 8.0, 0.3 },  { 960.0, 8.0, -0.3 },  { 1300.0, 7.0, 0.3 },  { 1800.0, 6.0, -0.25 }, { 2500.0, 5.0, 0.25 },
+    } };
 } // namespace
+
+//==============================================================================
+// ModalBank
+//==============================================================================
+
+void ModalBank::clear (double newSampleRate) noexcept
+{
+    sampleRate = newSampleRate;
+    ratio = 1.0;
+    count = 0;
+    untilCull = kCullInterval;
+    re.fill (0.0f);
+    im.fill (0.0f);
+    rotRe.fill (0.0f);
+    rotIm.fill (0.0f);
+}
+
+void ModalBank::updateCoefficients (int index) noexcept
+{
+    const auto i = static_cast<std::size_t> (index);
+    const auto& m = modes[i];
+    const double w = m.tunable ? std::min (m.w * ratio, 0.98 * std::numbers::pi) : m.w;
+    const double r = std::exp (m.logDecay);
+    rotRe[i] = static_cast<float> (r * std::cos (w));
+    rotIm[i] = static_cast<float> (r * std::sin (w));
+}
+
+void ModalBank::add (double frequencyHz, double amplitude, double t60, double phase, bool tunable) noexcept
+{
+    if (count >= kMaxModes || frequencyHz >= 0.45 * sampleRate)
+        return;
+    const auto i = static_cast<std::size_t> (count);
+    modes[i] = { kTwoPi * frequencyHz / sampleRate, std::log (decayPerSample (t60, sampleRate)), static_cast<float> (std::abs (amplitude)), tunable };
+    re[i] = static_cast<float> (amplitude * std::cos (phase));
+    im[i] = static_cast<float> (amplitude * std::sin (phase));
+    updateCoefficients (count++);
+}
+
+void ModalBank::scale (double gain) noexcept
+{
+    const auto g = static_cast<float> (gain);
+    for (std::size_t i = 0; i < static_cast<std::size_t> (count); ++i)
+    {
+        re[i] *= g;
+        im[i] *= g;
+        modes[i].level *= std::abs (g);
+    }
+}
+
+void ModalBank::damp (double t60) noexcept
+{
+    for (int k = 0; k < count; ++k)
+    {
+        auto& m = modes[static_cast<std::size_t> (k)];
+        const double f = m.w * sampleRate / kTwoPi;
+        m.logDecay = std::min (m.logDecay, std::log (decayPerSample (t60 / (1.0 + f / 2500.0), sampleRate)));
+        updateCoefficients (k);
+    }
+}
+
+void ModalBank::retune (double newRatio) noexcept
+{
+    ratio = newRatio;
+    for (int k = 0; k < count; ++k)
+        if (modes[static_cast<std::size_t> (k)].tunable)
+            updateCoefficients (k);
+}
+
+void ModalBank::cull() noexcept
+{
+    constexpr float kInaudible = 2.0e-5f; // - 94 dB
+    int kept = 0;
+    for (int k = 0; k < count; ++k)
+    {
+        const auto from = static_cast<std::size_t> (k), to = static_cast<std::size_t> (kept);
+        modes[from].level *= static_cast<float> (std::exp (kCullInterval * modes[from].logDecay));
+        if (modes[from].level < kInaudible)
+            continue;
+        modes[to] = modes[from];
+        re[to] = re[from];
+        im[to] = im[from];
+        rotRe[to] = rotRe[from];
+        rotIm[to] = rotIm[from];
+        ++kept;
+    }
+    for (auto i = static_cast<std::size_t> (kept); i < static_cast<std::size_t> (count); ++i)
+        re[i] = im[i] = rotRe[i] = rotIm[i] = 0.0f; // the last group of lanes is computed whole
+    count = kept;
+}
+
+float ModalBank::next() noexcept
+{
+    std::array<float, kLanes> sums {};
+    for (int k = 0; k < count; k += kLanes)
+    {
+        // Through local copies, so that the compiler sees nothing overlaps and computes the lanes together.
+        std::array<float, kLanes> x, y, c, s;
+        std::copy_n (re.data() + k, kLanes, x.data());
+        std::copy_n (im.data() + k, kLanes, y.data());
+        std::copy_n (rotRe.data() + k, kLanes, c.data());
+        std::copy_n (rotIm.data() + k, kLanes, s.data());
+        std::array<float, kLanes> nextRe, nextIm;
+        for (std::size_t j = 0; j < kLanes; ++j)
+        {
+            nextRe[j] = x[j] * c[j] - y[j] * s[j];
+            nextIm[j] = x[j] * s[j] + y[j] * c[j];
+            sums[j] += y[j];
+        }
+        std::copy_n (nextRe.data(), kLanes, re.data() + k);
+        std::copy_n (nextIm.data(), kLanes, im.data() + k);
+    }
+    if (--untilCull <= 0)
+    {
+        untilCull = kCullInterval;
+        cull();
+    }
+
+    float sum = 0.0f;
+    for (const float v : sums)
+        sum += v;
+    return sum;
+}
 
 //==============================================================================
 // PluckedString
 //==============================================================================
 
-void PluckedString::Resonator::set (double f, double q, double sr, float g)
+double PluckedString::stringLevel (int n, double partialHz, double velocity, double pickPosition) noexcept
 {
-    // RBJ bandpass (constant 0 dB peak gain), normalised by a0.
-    const double w = kTwoPi * f / sr;
-    const double alpha = std::sin (w) / (2.0 * q);
-    const double a0 = 1.0 + alpha;
-    b0 = static_cast<float> (alpha / a0);
-    a1 = static_cast<float> (-2.0 * std::cos (w) / a0);
-    a2 = static_cast<float> ((1.0 - alpha) / a0);
-    x1 = x2 = y1 = y2 = 0.0f;
-    gain = g;
-}
-
-float PluckedString::Resonator::process (float x) noexcept
-{
-    const float y = b0 * x - b0 * x2 - a1 * y1 - a2 * y2;
-    x2 = x1;
-    x1 = x;
-    y2 = y1;
-    y1 = y;
-    return gain * y;
-}
-
-PluckedString::PluckedString() : line (static_cast<std::size_t> (kMaxDelay), 0.0f) {}
-
-void PluckedString::setDecay (double t60Seconds) noexcept
-{
-    // Loss per period wanted at the fundamental, minus what the loop filter already removes there.
-    const double perPeriod = std::pow (10.0, -3.0 / (frequency * t60Seconds));
-    const double w = kTwoPi * frequency / sampleRate;
-    const double d = damping;
-    const double filterGain = std::sqrt ((1.0 - d) * (1.0 - d) + d * d + 2.0 * d * (1.0 - d) * std::cos (w));
-    loopGain = static_cast<float> (std::min (0.99995, perPeriod / std::max (filterGain, 1.0e-3)));
-}
-
-void PluckedString::setPeriod (double samples) noexcept
-{
-    // Loop delay = integer line + one-zero filter + allpass (fractional part, in [0.1, 1.1)).
-    period = samples;
-    delayInt = std::clamp (static_cast<int> (std::floor (period - loopFilterDelay - 0.1)), 1, kMaxDelay - 1);
-    const double frac = period - loopFilterDelay - delayInt;
-    apCoef = static_cast<float> ((1.0 - frac) / (1.0 + frac));
-}
-
-void PluckedString::retune (double ratio) noexcept
-{
-    if (! active || ! (ratio > 0.0))
-        return;
-    frequency = std::clamp (startFrequency * ratio, sampleRate / (kMaxDelay - 2), sampleRate / 4.0);
-    setPeriod (sampleRate / frequency);
+    // Force on the bridge: 1/n and a comb set by the plucking point, dulled by the flesh of the finger.
+    const double comb = std::sin (std::numbers::pi * n * pickPosition);
+    const double softness = 1500.0 + 3000.0 * velocity; // a harder pluck is brighter
+    return (comb + std::copysign (0.06, comb)) / n / (1.0 + std::pow (partialHz / softness, 2.0));
 }
 
 void PluckedString::start (double frequencyHz, double sr, float velocity, std::uint32_t noiseSeed)
 {
-    sampleRate = sr;
-    frequency = std::clamp (frequencyHz, sr / (kMaxDelay - 2), sr / 4.0);
-    velocity = std::clamp (velocity, 0.05f, 1.0f);
+    const double f0 = std::clamp (frequencyHz, 20.0, 0.25 * sr);
+    const double v = std::clamp (velocity, 0.05f, 1.0f);
+    noise = noiseSeed | 1u;
+    nextRandom (noise);
+    Grain grain (f0);
+    bank.clear (sr);
 
-    startFrequency = frequency;
-    damping = 0.42f - 0.12f * velocity; // harder pluck = brighter string
-    loopFilterDelay = damping;
-    setPeriod (sampleRate / frequency);
-    apIn = apOut = filterPrev = 0.0f;
-    dcIn = dcOut = 0.0f;
+    // The hand never plucks twice at the same place, from ~ 1/6 to ~ 1/4 of the string (over the hole).
+    const double pick = kPickPosition + 0.035 * noiseSample (noise);
+    const double maxFreq = std::min (0.42 * sr, 9000.0);
 
-    // Ring time of the fundamental: long in the bass, short in the treble.
-    setDecay (std::clamp (7.0 * std::sqrt (82.4 / frequency), 1.2, 8.0));
-
-    // Excitation: low-passed noise (brighter when louder), pick position comb, no DC.
-    std::uint32_t rng = noiseSeed | 1u;
-    const float lp = 0.25f + 0.6f * velocity;
-    float state = 0.0f;
-    for (int i = 0; i < delayInt; ++i)
+    double power = 0.0;
+    for (int n = 1; n <= kMaxPartials; ++n)
     {
-        state += lp * (noiseSample (rng) - state);
-        line[static_cast<std::size_t> (i)] = state;
+        const double fn = PianoTone::partialFrequency (f0, n, kInharmonicity);
+        if (fn > maxFreq)
+            break;
+
+        const auto body = respond (kGuitarBody, 0.5, fn) / std::sqrt (1.0 + std::pow (120.0 / fn, 4.0));
+        const double a = stringLevel (n, fn, v, pick) * std::abs (body) * (1.0 + 0.25 * grain.next());
+        const double phase = std::arg (body);
+
+        // Losses grow with the frequency (air, then the string itself).
+        const double khz = fn / 1000.0;
+        const double losses = 0.13 + 0.13 * std::pow (f0 / 330.0, 1.2) + 0.09 * khz + 0.08 * khz * khz;
+        const double t60 = (1.0 + 0.2 * grain.next()) / losses;
+
+        // The string swings across and along the top: two decays, a hair apart in pitch.
+        bank.add (fn, 0.72 * a, 0.75 * t60, phase);
+        bank.add (fn * std::exp2 ((0.45 + 0.35 * grain.next()) / 1200.0), 0.28 * a, 1.5 * t60, phase);
+        power += 0.5 * a * a;
     }
 
-    const int pick = std::max (1, static_cast<int> (std::lround (0.13 * delayInt)));
-    for (int i = delayInt - 1; i >= pick; --i)
-        line[static_cast<std::size_t> (i)] -= line[static_cast<std::size_t> (i - pick)];
+    const double level = 0.25 * v;
+    bank.scale (level / std::sqrt (std::max (power, 1.0e-12)));
 
-    float mean = 0.0f, peak = 0.0f;
-    for (int i = 0; i < delayInt; ++i)
-        mean += line[static_cast<std::size_t> (i)];
-    mean /= static_cast<float> (delayInt);
-    for (int i = 0; i < delayInt; ++i)
-        peak = std::max (peak, std::abs (line[static_cast<std::size_t> (i)] -= mean));
-    const float norm = peak > 0.0f ? 1.0f / peak : 0.0f;
-    for (int i = 0; i < delayInt; ++i)
-        line[static_cast<std::size_t> (i)] *= norm;
+    // The body answers the pluck itself: a short, dull knock.
+    for (std::size_t i = 0; i < 6; ++i)
+    {
+        const auto& r = kGuitarBody[i];
+        bank.add (r.frequency, 0.16 * level * r.gain, 0.16 * std::sqrt (100.0 / r.frequency) + 0.02, 0.0, false);
+    }
 
-    body[0].set (98.0, 6.0, sampleRate, 0.35f);  // air cavity
-    body[1].set (205.0, 5.0, sampleRate, 0.25f); // top plate
+    scrapeLevel = static_cast<float> (0.05 * v);
+    scrapeDecay = static_cast<float> (decayPerSample (0.022, sr));
+    scrapeCoef = static_cast<float> (2.0 * std::sin (std::numbers::pi * std::min (1800.0, 0.15 * sr) / sr));
+    scrapeLow = scrapeBand = 0.0f;
 
-    // The string before the pluck repeats it: read if the note is bent down during its first period.
-    for (int i = 1; i <= std::min (delayInt, kMaxDelay - delayInt); ++i)
-        line[static_cast<std::size_t> (kMaxDelay - i)] = line[static_cast<std::size_t> (delayInt - i)];
-
-    level = 0.9f * velocity;
-    writePos = delayInt;
-    silentSamples = 0;
-    active = true;
+    attack = 0.0f;
+    attackStep = static_cast<float> (1.0 / ((0.0032 - 0.0018 * v) * sr));
 }
 
 void PluckedString::release() noexcept
 {
-    if (! active)
-        return;
-    damping = 0.6f;
-    setDecay (0.15);
+    bank.damp (0.2);
+}
+
+void PluckedString::retune (double ratio) noexcept
+{
+    if (ratio > 0.0)
+        bank.retune (ratio);
 }
 
 float PluckedString::next() noexcept
 {
-    if (! active)
+    if (! isActive())
         return 0.0f;
 
-    const float out = line[static_cast<std::size_t> ((writePos - delayInt) & (kMaxDelay - 1))];
-
-    const float filtered = (1.0f - damping) * out + damping * filterPrev;
-    filterPrev = out;
-    const float ap = apCoef * filtered + apIn - apCoef * apOut;
-    apIn = filtered;
-    apOut = ap;
-    line[static_cast<std::size_t> (writePos)] = ap * loopGain;
-    writePos = (writePos + 1) & (kMaxDelay - 1);
-
-    float y = out + body[0].process (out) + body[1].process (out);
-
-    // DC blocker (the excitation is zero-mean, the loop filter can still leak a little).
-    const float hp = y - dcIn + 0.995f * dcOut;
-    dcIn = y;
-    dcOut = hp;
-    y = hp * level;
-
-    if (std::abs (out) < kSilence)
+    // State-variable band-pass around the brightness of a fingertip (stopped before it reaches slow denormal numbers).
+    if (scrapeLevel > kNoiseFloor)
     {
-        if (++silentSamples > 4096)
-            active = false;
+        scrapeLow += scrapeCoef * scrapeBand;
+        scrapeBand += scrapeCoef * (noiseSample (noise) * scrapeLevel - scrapeLow - 1.2f * scrapeBand);
+        scrapeLevel *= scrapeDecay;
     }
     else
     {
-        silentSamples = 0;
+        scrapeBand = 0.0f;
     }
-    return y;
+
+    if (attack < 1.0f)
+        attack = std::min (1.0f, attack + attackStep);
+    return (bank.next() + scrapeBand) * attack * (2.0f - attack);
 }
 
 //==============================================================================
@@ -199,134 +322,104 @@ double PianoTone::inharmonicityFor (double f0) noexcept
     return std::clamp (3.0e-4 * std::pow (f0 / 261.63, 1.5), 5.0e-5, 0.02);
 }
 
+double PianoTone::stringLevel (int n, double partialHz, double f0, double velocity) noexcept
+{
+    constexpr double kHammerPos = 1.0 / 7.6; // striking point along the string
+    const double comb = std::sin (std::numbers::pi * n * kHammerPos);
+    const double felt = (650.0 + 1500.0 * velocity) * std::pow (f0 / 261.63, 0.08); // softer = duller; the treble hammers are harder
+    return (comb + std::copysign (0.08, comb)) / std::pow (static_cast<double> (n), 0.75) / std::pow (1.0 + std::pow (partialHz / felt, 2.0), 1.25);
+}
+
 void PianoTone::start (double frequencyHz, double sr, float velocity, std::uint32_t noiseSeed)
 {
-    const double f0 = std::clamp (frequencyHz, 20.0, sr * 0.45);
-    velocity = std::clamp (velocity, 0.05f, 1.0f);
+    const double f0 = std::clamp (frequencyHz, 20.0, sr * 0.42);
+    const double v = std::clamp (velocity, 0.05f, 1.0f);
     noise = noiseSeed | 1u;
+    Grain grain (f0);
+    bank.clear (sr);
 
     const double B = inharmonicityFor (f0);
-    const double maxFreq = std::min (0.45 * sr, 12000.0);
-    const double hammerPos = 1.0 / 7.3;                 // striking point along the string
-    const double hardness = 1.9 - 0.9 * velocity;       // spectral slope: softer = duller
-    const double cutoff = 1200.0 + 4000.0 * velocity;   // felt low-pass
-    const double t60Fundamental = std::clamp (14.0 * std::pow (110.0 / f0, 0.7), 1.0, 25.0);
+    const double maxFreq = std::min (0.42 * sr, 10000.0);
+    const int strings = f0 < 180.0 ? 2 : 3;
 
-    // Unison detuning (a fraction of a cent) varies a little from note to note.
-    const double detuneCents = 0.35 + 0.5 * static_cast<double> (nextRandom (noise) >> 16) / 65536.0;
-    const double detune = std::exp2 (detuneCents / 1200.0);
-
-    numModes = 0;
-    double total = 0.0;
-    std::array<double, kMaxPartials> amps {};
-    std::array<double, kMaxPartials> freqs {};
-    int numPartials = 0;
+    double power = 0.0;
     for (int n = 1; n <= kMaxPartials; ++n)
     {
         const double fn = partialFrequency (f0, n, B);
-        if (fn * detune >= maxFreq)
+        if (n > 1 && fn > maxFreq)
             break;
-        const double shape = std::abs (std::sin (std::numbers::pi * n * hammerPos)) + 0.05;
-        const double a = shape / std::pow (static_cast<double> (n), hardness) / (1.0 + (fn / cutoff) * (fn / cutoff));
-        amps[static_cast<std::size_t> (numPartials)] = a;
-        freqs[static_cast<std::size_t> (numPartials)] = fn;
-        total += a;
-        ++numPartials;
+
+        // The soundboard does not carry the lowest bass, and is irregular above.
+        const auto board = respond (kSoundboard, 0.8, fn) / std::sqrt (1.0 + std::pow (95.0 / fn, 4.0));
+        const double a = stringLevel (n, fn, f0, v) * std::abs (board) * (1.0 + 0.3 * grain.next());
+        if (n > 8 && std::abs (a) < 1.0e-5)
+            break;
+        const double phase = std::arg (board);
+
+        const double khz = fn / 1000.0;
+        const double losses = 0.06 + 0.08 * std::pow (f0 / 261.63, 1.35) + 0.12 * khz + 0.02 * khz * khz;
+        const double t60 = (1.0 + 0.3 * grain.next()) / losses;
+
+        // The strings of a note first move together (loud, short), then apart (soft, long), a fraction of a cent from each other.
+        const double spread = std::exp2 ((0.35 + 0.25 * grain.next()) / 1200.0);
+        bank.add (fn, 0.7 * a, 0.7 * t60, phase);
+        bank.add (fn * spread, 0.2 * a, 1.7 * t60, phase);
+        if (strings == 3)
+            bank.add (fn / spread, 0.1 * a, 1.9 * t60, phase);
+        power += 0.5 * a * a;
     }
 
-    const double scale = total > 0.0 ? 1.0 * std::pow (velocity, 1.4) / total : 0.0;
+    const double level = 0.3 * std::pow (v, 1.4);
+    bank.scale (level / std::sqrt (std::max (power, 1.0e-12)));
 
-    auto addMode = [&] (double f, double amplitude, double t60)
+    // The hammer also shakes the soundboard and the frame: the wooden start of the note.
+    for (std::size_t i = 0; i < 9; ++i)
     {
-        const auto index = static_cast<std::size_t> (numModes++);
-        auto& m = modes[index];
-        const double w = kTwoPi * f / sr;
-        const double r = decayPerSample (t60, sr);
-        tunings[index] = { w, r };
-        m.c1 = static_cast<float> (2.0 * r * std::cos (w));
-        m.c2 = static_cast<float> (r * r);
-        // y[n] = A r^n sin (n w): seed y[-1] and y[-2] so the first output is 0 (no click).
-        m.y1 = static_cast<float> (amplitude * std::sin (-w) / r);
-        m.y2 = static_cast<float> (amplitude * std::sin (-2.0 * w) / (r * r));
-    };
-
-    for (int i = 0; i < numPartials; ++i)
-    {
-        const auto k = static_cast<std::size_t> (i);
-        const double t60 = t60Fundamental / (1.0 + (freqs[k] - f0) / 900.0);
-        const double a = amps[k] * scale;
-        addMode (freqs[k], 0.72 * a, t60);                  // prompt sound
-        addMode (freqs[k] * detune, 0.28 * a, 2.6 * t60);   // aftersound (second string, slower)
+        const auto& r = kSoundboard[i];
+        bank.add (r.frequency, 0.22 * level * v * r.gain, 0.05 + 9.0 / (r.frequency + 40.0), 0.0, false);
     }
 
-    thumpLevel = 0.12f * velocity * velocity;
-    thumpDecay = static_cast<float> (decayPerSample (0.04, sr));
-    thumpCoef = static_cast<float> (1.0 - std::exp (-kTwoPi * std::min (900.0, 3.0 * f0 + 200.0) / sr));
+    thumpLevel = static_cast<float> (0.1 * v * v);
+    thumpDecay = static_cast<float> (decayPerSample (0.035, sr));
+    thumpCoef = static_cast<float> (1.0 - std::exp (-kTwoPi * std::min (1200.0, 2.0 * f0 + 250.0) / sr));
     thumpState = 0.0f;
 
+    // Contact of the hammer: longer in the bass and when played softly.
+    const double contact = std::clamp (0.0042 * std::pow (f0 / 110.0, -0.4), 0.0012, 0.005) * (1.25 - 0.4 * v);
     attack = 0.0f;
-    attackStep = static_cast<float> (1.0 / (0.0015 * sr));
-    releaseGain = 1.0f;
-    released = false;
-    releaseFactor = 1.0f;
-
-    // Damper time, set now so release() does not need the sample rate.
-    releaseFactor = static_cast<float> (decayPerSample (f0 < 130.0 ? 0.3 : 0.12, sr));
-
-    silentSamples = 0;
-    active = numModes > 0;
+    attackStep = static_cast<float> (1.0 / (contact * sr));
+    damperSeconds = std::clamp (0.22 * std::pow (f0 / 261.63, -0.5), 0.12, 0.5);
 }
 
 void PianoTone::release() noexcept
 {
-    released = true;
+    bank.damp (damperSeconds);
 }
 
 void PianoTone::retune (double ratio) noexcept
 {
-    for (int i = 0; i < numModes; ++i)
-    {
-        const auto k = static_cast<std::size_t> (i);
-        const double w = std::min (tunings[k].w * ratio, 0.98 * std::numbers::pi);
-        modes[k].c1 = static_cast<float> (2.0 * tunings[k].r * std::cos (w));
-    }
+    if (ratio > 0.0)
+        bank.retune (ratio);
 }
 
 float PianoTone::next() noexcept
 {
-    if (! active)
+    if (! isActive())
         return 0.0f;
 
-    float sum = 0.0f;
-    for (int i = 0; i < numModes; ++i)
+    if (thumpLevel > kNoiseFloor)
     {
-        auto& m = modes[static_cast<std::size_t> (i)];
-        const float y = m.c1 * m.y1 - m.c2 * m.y2;
-        m.y2 = m.y1;
-        m.y1 = y;
-        sum += y;
-    }
-
-    thumpState += thumpCoef * (noiseSample (noise) * thumpLevel - thumpState);
-    thumpLevel *= thumpDecay;
-
-    if (attack < 1.0f)
-        attack = std::min (1.0f, attack + attackStep);
-    if (released)
-        releaseGain *= releaseFactor;
-
-    const float out = (sum * attack + thumpState) * releaseGain;
-
-    if (std::abs (out) < kSilence)
-    {
-        if (++silentSamples > 4096 || releaseGain < 1.0e-4f)
-            active = false;
+        thumpState += thumpCoef * (noiseSample (noise) * thumpLevel - thumpState);
+        thumpLevel *= thumpDecay;
     }
     else
     {
-        silentSamples = 0;
+        thumpState = 0.0f;
     }
-    return out;
+
+    if (attack < 1.0f)
+        attack = std::min (1.0f, attack + attackStep);
+    return bank.next() * attack * (2.0f - attack) + thumpState;
 }
 
 //==============================================================================

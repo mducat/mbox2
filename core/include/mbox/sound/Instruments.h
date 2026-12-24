@@ -14,12 +14,13 @@
     Every note is given as a frequency in Hz, never as a note number, so the
     models play any tuning exactly (12-TET, N-TET, just intonation...).
 
-      - PluckedString: extended Karplus-Strong string (guitar). Fractional
-        delay tuning, pick position, frequency dependent damping and a light
-        body resonance.
+      - PluckedString: modal guitar string. Each partial has its own level
+        (plucking point, softness of the finger, resonances of the body) and
+        its own ring time: the high ones die out much sooner than the low ones,
+        which is what tells a real string from a metallic one.
       - PianoTone: modal piano string. Inharmonic (stiff string) partials,
-        hammer position / hardness spectrum, two slightly detuned unison
-        strings per partial (beating + two-stage decay), hammer thump.
+        hammer position / hardness spectrum, soundboard, two or three slightly
+        detuned unison strings (beating + two-stage decay), hammer knock.
       - VoicePool: polyphonic player with a time-stamped event list, so a
         strum or a whole chord progression can be scheduled sample-accurately.
 */
@@ -33,14 +34,61 @@ enum class Instrument : std::uint8_t
     drum   = 2  // NoteEvent::drum says which one (frequencyHz is ignored)
 };
 
-/** Extended Karplus-Strong plucked string. */
+/**
+    Sum of exponentially decaying sines, the engine of both instruments.
+    Each mode is a rotating vector, so its pitch and its decay can change while
+    it sounds without a click, and its pitch is exact in the bass too.
+    A mode is dropped once inaudible: a note costs less and less as it fades.
+*/
+class ModalBank
+{
+public:
+    static constexpr int kMaxModes = 128;
+
+    void clear (double sampleRate) noexcept;
+
+    /** Adds amplitude * sin (2 pi f t + phase), falling by 60 dB in t60 seconds. Not tunable: retune() leaves it alone (body, knocks). */
+    void add (double frequencyHz, double amplitude, double t60, double phase = 0.0, bool tunable = true) noexcept;
+
+    /** Scales every amplitude added so far. */
+    void scale (double gain) noexcept;
+
+    /** From now on the modes die out at least this fast: t60 seconds in the bass, sooner in the treble. */
+    void damp (double t60) noexcept;
+
+    /** Moves the tunable modes to `ratio` times the frequency they were added with. */
+    void retune (double ratio) noexcept;
+
+    float next() noexcept;
+    bool isActive() const noexcept { return count > 0; }
+
+private:
+    static constexpr int kLanes = 8; // modes computed together (SIMD)
+    static constexpr int kCullInterval = 256;
+
+    void updateCoefficients (int index) noexcept;
+    void cull() noexcept;
+
+    alignas (32) std::array<float, kMaxModes> re {}, im {}, rotRe {}, rotIm {};
+    struct Mode
+    {
+        double w = 0.0;      // radians per sample, when added
+        double logDecay = 0; // natural log of the gain per sample
+        float level = 0.0f;  // current amplitude
+        bool tunable = true;
+    };
+    std::array<Mode, kMaxModes> modes {};
+    int count = 0, untilCull = kCullInterval;
+    double sampleRate = 48000.0, ratio = 1.0;
+};
+
+/** Plucked guitar string and the body it drives. */
 class PluckedString
 {
 public:
-    /** Longest period handled: 2^13 samples (~ 23 Hz at 192 kHz, ~ 6 Hz at 48 kHz). */
-    static constexpr int kMaxDelay = 1 << 13;
-
-    PluckedString();
+    static constexpr int kMaxPartials = 50;
+    static constexpr double kPickPosition = 0.2; // along the string: a finger over the hole
+    static constexpr double kInharmonicity = 5.0e-5;
 
     /**
         Starts a note. velocity in 0..1 (louder and brighter), noiseSeed makes
@@ -48,60 +96,41 @@ public:
     */
     void start (double frequencyHz, double sampleRate, float velocity, std::uint32_t noiseSeed);
 
-    /** Damps the string (fingers released): it dies out in ~ 0.15 s. */
+    /** Damps the string (fingers released): it dies out in ~ 0.2 s. */
     void release() noexcept;
 
     /** Bends the sounding note to `ratio` times the frequency it was started at. */
     void retune (double ratio) noexcept;
 
     float next() noexcept;
-    bool isActive() const noexcept { return active; }
+    bool isActive() const noexcept { return bank.isActive(); }
 
-    /** Actual loop period in samples, for tests (the tuning is exact to < 1 cent). */
-    double periodSamples() const noexcept { return period; }
+    /** Level (signed) the pluck gives to partial n, before the body colours it. */
+    static double stringLevel (int n, double partialHz, double velocity, double pickPosition = kPickPosition) noexcept;
 
 private:
-    void setDecay (double t60Seconds) noexcept;
-    void setPeriod (double samples) noexcept; // the loop, filters included
-
-    std::vector<float> line; // circular
-    int writePos = 0, delayInt = 2;
-    double period = 2.0, frequency = 110.0, startFrequency = 110.0, sampleRate = 48000.0;
-    double loopFilterDelay = 0.0; // samples, set by start()
-    float loopGain = 0.99f, damping = 0.5f; // one-zero loop filter: (1 - d) x[n] + d x[n-1]
-    float apCoef = 0.0f, apIn = 0.0f, apOut = 0.0f, filterPrev = 0.0f;
-    float dcIn = 0.0f, dcOut = 0.0f;
-
-    // Two resonators for the guitar body (biquad bandpass, direct form I state).
-    struct Resonator
-    {
-        float b0 = 0, a1 = 0, a2 = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0, gain = 0;
-        void set (double f, double q, double sr, float g);
-        float process (float x) noexcept;
-    };
-    std::array<Resonator, 2> body;
-
-    float level = 1.0f;
-    int silentSamples = 0;
-    bool active = false;
+    ModalBank bank;
+    std::uint32_t noise = 1;
+    float scrapeLevel = 0.0f, scrapeDecay = 0.0f, scrapeCoef = 0.0f, scrapeLow = 0.0f, scrapeBand = 0.0f; // finger leaving the string
+    float attack = 0.0f, attackStep = 1.0f;
 };
 
 /** Modal (additive, inharmonic) piano tone. */
 class PianoTone
 {
 public:
-    static constexpr int kMaxPartials = 28;
+    static constexpr int kMaxPartials = 40;
 
     void start (double frequencyHz, double sampleRate, float velocity, std::uint32_t noiseSeed);
 
-    /** Damper falls on the string: it dies out in ~ 0.12 s (bass notes ring a little longer). */
+    /** Damper falls on the string: it dies out in ~ 0.2 s (bass notes ring a little longer). */
     void release() noexcept;
 
     /** Bends the sounding note, all its partials together, to `ratio` times the frequency it was started at. */
     void retune (double ratio) noexcept;
 
     float next() noexcept;
-    bool isActive() const noexcept { return active; }
+    bool isActive() const noexcept { return bank.isActive(); }
 
     /** Frequency of partial n (1-based) for a fundamental f0 and inharmonicity B (partial 1 = f0). */
     static double partialFrequency (double f0, int n, double inharmonicity) noexcept;
@@ -109,31 +138,17 @@ public:
     /** Inharmonicity coefficient used for a fundamental (larger in the treble). */
     static double inharmonicityFor (double f0) noexcept;
 
+    /** Level (signed) the hammer gives to partial n of a string tuned to f0, before the soundboard colours it. */
+    static double stringLevel (int n, double partialHz, double f0, double velocity) noexcept;
+
 private:
-    // Damped resonator y[n] = c1 y[n-1] - c2 y[n-2], two per partial (unison strings).
-    struct Mode
-    {
-        float c1 = 0, c2 = 0, y1 = 0, y2 = 0;
-    };
+    ModalBank bank;
+    double damperSeconds = 0.2;
 
-    std::array<Mode, 2 * kMaxPartials> modes {};
-    struct ModeTuning
-    {
-        double w = 0.0, r = 0.0; // radians per sample when started, radius of the pole
-    };
-    std::array<ModeTuning, 2 * kMaxPartials> tunings {};
-    int numModes = 0;
-
-    float releaseGain = 1.0f, releaseFactor = 1.0f;
-    bool released = false;
-
-    // Hammer thump: decaying low-passed noise.
+    // Felt of the hammer: decaying low-passed noise.
     std::uint32_t noise = 1;
     float thumpLevel = 0.0f, thumpDecay = 0.0f, thumpState = 0.0f, thumpCoef = 0.0f;
-
     float attack = 0.0f, attackStep = 1.0f;
-    int silentSamples = 0;
-    bool active = false;
 };
 
 /** One note to play. */

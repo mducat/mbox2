@@ -78,7 +78,6 @@ TEST_CASE ("Plucked string is tuned to the requested frequency, N-TET included")
     for (const double f : { 440.0, 440.0 * std::exp2 (1.0 / 19.0), 110.0 * std::exp2 (7.0 / 31.0), 1318.5 })
     {
         s.start (f, kRate, 0.8f, 1234);
-        CHECK (s.periodSamples() == Approx (kRate / f));
         const auto out = renderModel (s, 24000);
         CHECK (finiteAndBounded (out));
         CHECK (std::abs (cents (f, peakFrequency (out, f * 0.97, f * 1.03))) < 3.0);
@@ -134,6 +133,41 @@ TEST_CASE ("Piano tone is louder when struck harder, decays, and the damper stop
     hard.release();
     renderModel (hard, static_cast<int> (kRate));
     CHECK_FALSE (hard.isActive());
+}
+
+TEST_CASE ("Instruments are not metallic: little energy in the treble, and it dies out first")
+{
+    // Share of the power above ~ 3 kHz (first-order high-pass applied twice), in dB.
+    const auto treble = [] (const std::vector<float>& x, std::size_t from, std::size_t count)
+    {
+        const double k = std::exp (-2.0 * std::numbers::pi * 3000.0 / kRate);
+        double in1 = 0.0, out1 = 0.0, out2 = 0.0, high = 0.0, all = 1.0e-12;
+        for (std::size_t i = from; i < from + count; ++i)
+        {
+            const double y1 = k * (out1 + x[i] - in1);
+            const double y2 = k * (out2 + y1 - out1);
+            in1 = x[i];
+            out1 = y1;
+            out2 = y2;
+            high += y2 * y2;
+            all += static_cast<double> (x[i]) * x[i];
+        }
+        return 10.0 * std::log10 (high / all);
+    };
+
+    for (const double hz : { 82.4, 146.8, 246.9, 440.0 })
+    {
+        CAPTURE (hz);
+        PluckedString guitar;
+        PianoTone piano;
+        guitar.start (hz, kRate, 0.8f, 5);
+        piano.start (hz, kRate, 0.8f, 5);
+        const auto g = renderModel (guitar, 48000), p = renderModel (piano, 48000);
+        CHECK (treble (g, 0, 4800) < -12.0);
+        CHECK (treble (p, 0, 4800) < -12.0);
+        CHECK (treble (g, 38400, 9600) < treble (g, 0, 4800) - 3.0);
+        CHECK (treble (p, 38400, 9600) < treble (p, 0, 4800) - 3.0);
+    }
 }
 
 TEST_CASE ("VoicePool starts scheduled notes on time and releases them")

@@ -47,7 +47,7 @@ mbox2/
 │   │   ├── Fretboard.h   # manche (accordages de cordes, frettes en N-TET)
 │   │   └── GuitarVoicing.h # recherche de doigtés jouables d'un accord
 │   ├── include/mbox/sound/
-│   │   ├── Instruments.h # piano (modal) et guitare (Karplus-Strong) sans échantillons, polyphonie
+│   │   ├── Instruments.h # piano et guitare modaux, sans échantillons, polyphonie
 │   │   └── Percussion.h  # percussions synthétisées (grosse caisse, caisse claire, charleston, clave...)
 │   ├── include/mbox/midi/
 │   │   └── MicrotonalOutput.h # sortie MIDI microtonale : pitch bend multicanal, MPE, MTS SysEx, touches mappées
