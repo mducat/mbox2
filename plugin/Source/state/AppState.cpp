@@ -56,6 +56,11 @@ namespace
         const juce::Identifier repeats { "repeats" };
         const juce::Identifier phraseBars { "phraseBars" };
         const juce::Identifier hostSync { "HostSync" };
+        const juce::Identifier intonation { "Intonation" };
+        const juce::Identifier intonationEnabled { "enabled" };
+        const juce::Identifier intonationAmount { "amount" };
+        const juce::Identifier primeLimit { "primeLimit" };
+        const juce::Identifier holdsNotes { "holdsNotes" };
         const juce::Identifier source { "source" };
         const juce::Identifier origin { "origin" };
         const juce::Identifier loop { "loop" };
@@ -873,6 +878,16 @@ void AppState::setHostSync (HostSync settings)
     notify (hostSyncChanged);
 }
 
+void AppState::setIntonation (AdaptiveIntonation settings)
+{
+    settings.amount = juce::jlimit (0.0, 1.0, settings.amount);
+    settings.primeLimit = settings.primeLimit >= 7 ? 7 : 5;
+    if (settings == intonation)
+        return;
+    intonation = settings;
+    notify (intonationChanged);
+}
+
 void AppState::setAccompaniment (theory::AccompanimentStyle style)
 {
     if (style == accompaniment)
@@ -1106,6 +1121,13 @@ juce::ValueTree AppState::toValueTree() const
     sync.setProperty (ids::followsChords, hostSync.rhythmFollowsChords, nullptr);
     root.appendChild (sync, nullptr);
 
+    juce::ValueTree adaptive (ids::intonation);
+    adaptive.setProperty (ids::intonationEnabled, intonation.enabled, nullptr);
+    adaptive.setProperty (ids::intonationAmount, intonation.amount, nullptr);
+    adaptive.setProperty (ids::primeLimit, intonation.primeLimit, nullptr);
+    adaptive.setProperty (ids::holdsNotes, intonation.anchor == theory::ji::Anchor::heldNotes, nullptr);
+    root.appendChild (adaptive, nullptr);
+
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
     return root;
@@ -1251,6 +1273,15 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
         hostSync.origin = juce::jmax (0.0, static_cast<double> (sync.getProperty (ids::origin, 0.0)));
         hostSync.loop = sync.getProperty (ids::loop, false);
         hostSync.rhythmFollowsChords = sync.getProperty (ids::followsChords, true);
+    }
+
+    intonation = {};
+    if (const auto adaptive = tree.getChildWithName (ids::intonation); adaptive.isValid())
+    {
+        intonation.enabled = adaptive.getProperty (ids::intonationEnabled, false);
+        intonation.amount = juce::jlimit (0.0, 1.0, static_cast<double> (adaptive.getProperty (ids::intonationAmount, 1.0)));
+        intonation.primeLimit = static_cast<int> (adaptive.getProperty (ids::primeLimit, 5)) >= 7 ? 7 : 5;
+        intonation.anchor = adaptive.getProperty (ids::holdsNotes, false) ? theory::ji::Anchor::heldNotes : theory::ji::Anchor::steady;
     }
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());

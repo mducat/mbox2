@@ -34,9 +34,11 @@ public:
     /**
         Several notes at once (frequencies low to high). A guitar chord is
         strummed (strumSeconds between strings), a piano chord is struck together.
+        intonationCents: see `intonation`, one per note (may be empty).
     */
     void playChord (std::span<const double> frequenciesHz, Instrument instrument, float velocity = 0.75f,
-                    double delaySeconds = 0.0, double lengthSeconds = 0.0, double strumSeconds = 0.018);
+                    double delaySeconds = 0.0, double lengthSeconds = 0.0, double strumSeconds = 0.018,
+                    std::span<const double> intonationCents = {});
 
     /**
         Notes on the audio clock (getSamplePosition()), for sequencers that
@@ -58,6 +60,9 @@ public:
 
     /** When false, play() and playChord() do nothing. */
     std::atomic<bool> enabled { true };
+
+    /** Share of the notes' intonationCents that is heard (0 = as tuned, 1 = pure); the notes sounding glide to it. */
+    std::atomic<float> intonation { 0.0f };
 
     // -- Audio thread ----------------------------------------------------------
 

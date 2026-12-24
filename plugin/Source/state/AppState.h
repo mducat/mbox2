@@ -98,6 +98,23 @@ struct HostSync
     friend bool operator== (const HostSync&, const HostSync&) = default;
 };
 
+/**
+    Adaptive intonation of the composition's playback (theory::ji::adaptProgression):
+    every chord is retuned towards pure ratios while it sounds.
+*/
+struct AdaptiveIntonation
+{
+    bool enabled = false;
+    double amount = 1.0; // 0 = as tuned, 1 = pure
+    int primeLimit = 5;  // 5 (pure thirds) or 7 (harmonic sevenths too)
+    theory::ji::Anchor anchor = theory::ji::Anchor::steady;
+
+    /** What is heard of it. */
+    double heardAmount() const noexcept { return enabled ? amount : 0.0; }
+
+    friend bool operator== (const AdaptiveIntonation&, const AdaptiveIntonation&) = default;
+};
+
 /** The two lines that can be written by hand on the composition. */
 enum class WrittenVoice
 {
@@ -143,7 +160,8 @@ public:
         historyChanged     = 1 << 14, // what undo / redo would do (see canUndo)
         patternsChanged    = 1 << 15, // library of melodic blocks (MelodyPatternWidget)
         hostSyncChanged    = 1 << 16, // how the playback follows the DAW
-        allChanged         = 0x1ffff
+        intonationChanged  = 1 << 17, // adaptive intonation of the playback
+        allChanged         = 0x3ffff
     };
 
     struct Listener
@@ -323,6 +341,12 @@ public:
     const HostSync& getHostSync() const noexcept { return hostSync; }
     void setHostSync (HostSync settings);
 
+    // -- Adaptive intonation -----------------------------------------------------
+
+    /** Retuning of the chords while they play. Saved with the project, not part of the undo history (a way of listening). */
+    const AdaptiveIntonation& getIntonation() const noexcept { return intonation; }
+    void setIntonation (AdaptiveIntonation settings);
+
     // -- Note naming -----------------------------------------------------------
 
     /** English (C D E...) or solfege (Do Re Mi...) names, used by every widget (process-wide, see theory::NoteNaming). */
@@ -489,6 +513,7 @@ private:
     rhythm::Section rhythmSection = rhythm::defaultSection();
     std::vector<theory::MelodyPattern> patterns;
     HostSync hostSync;
+    AdaptiveIntonation intonation;
 
     std::vector<UndoStep> undoSteps, redoSteps; // most recent last
     std::optional<Document> committed;          // the piece when the last step closed

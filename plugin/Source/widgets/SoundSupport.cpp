@@ -1,8 +1,7 @@
 #include "SoundSupport.h"
 
 #include "../PluginProcessor.h"
-
-#include <algorithm>
+#include "../state/CompositionPerformance.h"
 
 namespace mbox
 {
@@ -51,7 +50,7 @@ std::optional<sound::Instrument> SoundSelector::chosenInstrument (const juce::Co
 
 void playNotes (const juce::Component& from, const AppState& state, std::vector<int> notes,
                 std::optional<sound::Instrument> instrument, float velocity, double delaySeconds, double lengthSeconds,
-                bool strumUp)
+                bool strumUp, const std::vector<double>& cents)
 {
     auto* processor = findProcessor (from);
     if (processor == nullptr || notes.empty())
@@ -63,14 +62,12 @@ void playNotes (const juce::Component& from, const AppState& state, std::vector<
         return;
     const auto inst = instrument.value_or (*chosen);
 
-    std::sort (notes.begin(), notes.end());
-    if (strumUp)
-        std::reverse (notes.begin(), notes.end()); // the strings are struck in this order
+    const auto struck = inStrikingOrder (notes, cents, strumUp);
     std::vector<double> hz;
-    for (const int n : notes)
+    for (const int n : struck.notes)
         hz.push_back (state.getTuning().frequencyOf (n));
 
-    processor->getSpectrumEngine().getInstruments().playChord (hz, inst, velocity, delaySeconds, lengthSeconds);
+    processor->getSpectrumEngine().getInstruments().playChord (hz, inst, velocity, delaySeconds, lengthSeconds, 0.018, struck.cents);
 }
 
 void playDrum (const juce::Component& from, sound::Drum drum, float velocity, double delaySeconds)

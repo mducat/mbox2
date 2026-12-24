@@ -27,12 +27,13 @@ void InstrumentPlayer::play (double frequencyHz, Instrument instrument, float ve
 }
 
 void InstrumentPlayer::playChord (std::span<const double> frequenciesHz, Instrument instrument, float velocity,
-                                  double delaySeconds, double lengthSeconds, double strumSeconds)
+                                  double delaySeconds, double lengthSeconds, double strumSeconds,
+                                  std::span<const double> intonationCents)
 {
     if (! enabled.load())
         return;
 
-    for (const auto& e : chordEvents (frequenciesHz, instrument, velocity, delaySeconds, lengthSeconds, sampleRate.load(), strumSeconds))
+    for (const auto& e : chordEvents (frequenciesHz, instrument, velocity, delaySeconds, lengthSeconds, sampleRate.load(), strumSeconds, intonationCents))
     {
         Command c;
         c.event = e;
@@ -90,6 +91,7 @@ void InstrumentPlayer::stopAll()
 void InstrumentPlayer::prepare (double newSampleRate)
 {
     sampleRate.store (newSampleRate);
+    pool.intonation = intonation.load();
     pool.prepare (newSampleRate);
 }
 
@@ -131,6 +133,7 @@ void InstrumentPlayer::playInBlock (const NoteEvent& note) noexcept
 void InstrumentPlayer::render (float* mono, int numSamples) noexcept
 {
     takeCommands();
+    pool.intonation = intonation.load();
     pool.render (mono, numSamples);
     position.store (position.load() + numSamples);
 }

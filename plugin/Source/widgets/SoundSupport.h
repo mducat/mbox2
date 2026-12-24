@@ -49,11 +49,13 @@ private:
     choice; nothing happens when the sound is muted or the widget is not on
     screen. Several notes make a chord (strummed on the guitar, from the
     lowest string up, or from the highest down when `strumUp` is true).
+    `cents`: adaptive intonation of each note (centsForNotes), heard as set by
+    AppState::getIntonation; without it the notes sound as tuned.
 */
 void playNotes (const juce::Component& from, const AppState& state, std::vector<int> notes,
                 std::optional<sound::Instrument> instrument = std::nullopt,
                 float velocity = 0.8f, double delaySeconds = 0.0, double lengthSeconds = 0.0,
-                bool strumUp = false);
+                bool strumUp = false, const std::vector<double>& cents = {});
 
 /** A percussion hit (rhythm tab voices), silent when the sound is muted or the widget is not on screen. */
 void playDrum (const juce::Component& from, sound::Drum drum, float velocity, double delaySeconds = 0.0);
