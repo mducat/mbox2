@@ -216,6 +216,29 @@ TEST_CASE ("Every motif draws, reacts to the sound and is a function of time", "
     }
 }
 
+TEST_CASE ("The motifs of the frequencies ignore the tuning", "[video]")
+{
+    const auto samples = notes ({ { 0.2, 110.0 }, { 0.2, 440.0 }, { 0.7, 1760.0 } }, 1.5);
+    const auto twelve = FeatureTrack::analyse (samples, kRate, theory::Tuning::equal (12));
+    const auto other = FeatureTrack::analyse (samples, kRate, theory::Tuning::equal (31));
+    for (const auto* id : { "bars", "sparks", "lava", "planet", "city", "knot", "galaxy" })
+    {
+        INFO (id);
+        const auto* motif = findMotif (id);
+        REQUIRE (motif != nullptr);
+        CHECK (picture (*motif, twelve, 0.8, 160, 90) == picture (*motif, other, 0.8, 160, 90));
+
+        // Without movement the picture still follows the sound, at both ends of the reaction.
+        for (const float reaction : { 0.0f, 1.0f })
+        {
+            Style still;
+            still.speed = 0.0f;
+            still.reaction = reaction;
+            CHECK (picture (*motif, twelve, 0.8, 160, 90, still) != picture (*motif, twelve, 0.4, 160, 90, still));
+        }
+    }
+}
+
 TEST_CASE ("Motif identifiers are unique", "[video]")
 {
     for (const auto& m : allMotifs())

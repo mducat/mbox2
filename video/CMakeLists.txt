@@ -5,6 +5,7 @@ add_library(mbox_video STATIC
     src/Canvas.cpp
     src/Lettering.cpp
     src/Motifs.cpp
+    src/SpectrumMotifs.cpp
     src/Mp4WriterCommon.cpp
     src/Mp4WriterFfmpeg.cpp
     src/Mp4WriterMediaFoundation.cpp

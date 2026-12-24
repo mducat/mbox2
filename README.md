@@ -1358,7 +1358,7 @@ AAC, avec le son).
   audio », ou la composition telle que « Play » la joue (au tempo choisi dans l'onglet ;
   après une modification, la choisir à nouveau pour la mettre à jour).
   Sans son choisi, quelques accords montrent ce que font les motifs.
-- **La bibliothèque**, en bas : quatorze motifs, tous animés en miniature.
+- **La bibliothèque**, en bas : vingt et un motifs, tous animés en miniature.
 
 | Motif | Ce qu'il montre |
 |---|---|
@@ -1376,8 +1376,18 @@ AAC, avec le son).
 | Quasi-cristal | une onde par note du tempérament, un ordre qui ne se répète jamais, attiré par les notes jouées |
 | Tore | les notes sur un anneau où quintes et tierces sont voisines ; les accords allument leurs triangles |
 | Fractale d'accord | l'accord, puis le même transposé sur chacune de ses notes, et ainsi de suite |
+| Égaliseur | une barre par bande de fréquences, avec ses crêtes et son reflet |
+| Étincelles | une fontaine où chaque fréquence lance les siennes, un feu d'artifice par attaque |
+| Lave | une goutte par zone du spectre, qui gonfle et se fond dans ses voisines |
+| Planète 3D | une boule dont chaque région se soulève avec sa fréquence |
+| Ville 3D | des tours : les graves au centre, les aigus en périphérie |
+| Nœud 3D | un tube noué qui gonfle là où sa fréquence sonne |
+| Galaxie 3D | des milliers d'étoiles, les graves au cœur, une onde par attaque |
 
-Les cinq derniers tirent leur forme du tempérament lui-même : la même musique ne
+Les sept derniers ne suivent que les fréquences : ils ignorent les notes, les
+accords et le tempérament (`video/src/SpectrumMotifs.cpp`).
+
+Étoiles, mosaïque, quasi-cristal, tore et fractale tirent leur forme du tempérament lui-même : la même musique ne
 dessine pas la même chose en 12, 19 ou 31 notes, ni dans une gamme inégale
 (les directions suivent les cents réels).
 

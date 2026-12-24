@@ -1,6 +1,7 @@
 #include "mbox/video/Motifs.h"
 
 #include "Lettering.h"
+#include "SpectrumMotifs.h"
 
 #include <mbox/theory/Chord.h>
 
@@ -1259,6 +1260,14 @@ const std::vector<Motif>& allMotifs()
         { "quasicrystal", "Quasi-cristal", "Une onde par note du tempérament, dans sa direction sur l'octave : un ordre qui ne se répète jamais, attiré par les notes jouées.", drawQuasicrystal },
         { "torus", "Tore", "Les notes du tempérament sur un anneau où quintes et tierces se touchent ; les accords y allument leurs triangles.", drawTorus },
         { "fractal", "Fractale d'accord", "L'accord, puis le même accord transposé sur chacune de ses notes, et ainsi de suite.", drawFractal, true },
+        // These only follow the frequencies, whatever the notes are (SpectrumMotifs.cpp).
+        { "bars", "Égaliseur", "Une barre par bande de fréquences, des graves aux aigus, avec ses crêtes et son reflet.", drawBars },
+        { "sparks", "Étincelles", "Chaque fréquence projette ses étincelles, chaque attaque fait éclater un feu d'artifice.", drawSparks },
+        { "lava", "Lave", "Une goutte par zone du spectre : elle gonfle avec le son et se fond dans ses voisines.", drawLava },
+        { "planet", "Planète 3D", "Une boule dont chaque région se soulève avec sa fréquence.", drawPlanet },
+        { "city", "Ville 3D", "Des tours qui montent avec le spectre : les graves au centre, les aigus en périphérie.", drawCity },
+        { "knot", "Nœud 3D", "Un tube noué sur lui-même, qui gonfle là où sa fréquence sonne.", drawKnot },
+        { "galaxy", "Galaxie 3D", "Des milliers d'étoiles : les graves au cœur, les aigus au bord, une onde à chaque attaque.", drawGalaxy },
     };
     return list;
 }
