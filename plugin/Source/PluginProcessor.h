@@ -1,11 +1,11 @@
 #pragma once
 
-#include "sound/AudioExporter.h"
 #include "spectrum/SpectrumEngine.h"
 #include "spectrum/SpectrumStateSync.h"
 #include "state/AppState.h"
 #include "state/AudioAnalysisSession.h"
 #include "state/ManualNoteOutput.h"
+#include "sound/AudioExporter.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
