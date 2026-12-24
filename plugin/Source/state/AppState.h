@@ -80,6 +80,24 @@ struct WrittenNote
     friend bool operator== (const WrittenNote&, const WrittenNote&) = default;
 };
 
+/** How the plugin's playback follows the DAW (see sound::HostPlayback). */
+struct HostSync
+{
+    enum class Source
+    {
+        off,         // nothing follows the DAW
+        composition, // the composition, as its "Play" performs it
+        rhythm       // the voices of the "Rythmes" tab, in a loop
+    };
+
+    Source source = Source::off;
+    double origin = 0.0;              // position of the DAW where the piece starts, in quarter notes
+    bool loop = false;                // composition: repeated until the DAW stops
+    bool rhythmFollowsChords = true;  // rhythm: laid over the chords of the progression
+
+    friend bool operator== (const HostSync&, const HostSync&) = default;
+};
+
 /** The two lines that can be written by hand on the composition. */
 enum class WrittenVoice
 {
@@ -124,7 +142,8 @@ public:
         exploredChanged    = 1 << 13, // scale opened in the scale explorer from a chord (chord-scale)
         historyChanged     = 1 << 14, // what undo / redo would do (see canUndo)
         patternsChanged    = 1 << 15, // library of melodic blocks (MelodyPatternWidget)
-        allChanged         = 0xffff
+        hostSyncChanged    = 1 << 16, // how the playback follows the DAW
+        allChanged         = 0x1ffff
     };
 
     struct Listener
@@ -298,6 +317,12 @@ public:
     /** Replaces the library; `what` names the step for the history ("créer un bloc"). */
     void setPatterns (std::vector<theory::MelodyPattern> newPatterns, const char* what = nullptr);
 
+    // -- Synchronisation with the DAW ----------------------------------------------
+
+    /** What plays along with the DAW. Saved with the project, not part of the undo history. */
+    const HostSync& getHostSync() const noexcept { return hostSync; }
+    void setHostSync (HostSync settings);
+
     // -- Note naming -----------------------------------------------------------
 
     /** English (C D E...) or solfege (Do Re Mi...) names, used by every widget (process-wide, see theory::NoteNaming). */
@@ -463,6 +488,7 @@ private:
     int phraseBars = 4;
     rhythm::Section rhythmSection = rhythm::defaultSection();
     std::vector<theory::MelodyPattern> patterns;
+    HostSync hostSync;
 
     std::vector<UndoStep> undoSteps, redoSteps; // most recent last
     std::optional<Document> committed;          // the piece when the last step closed

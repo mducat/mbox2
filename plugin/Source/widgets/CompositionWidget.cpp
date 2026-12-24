@@ -1,5 +1,7 @@
 #include "CompositionWidget.h"
 
+#include "../PluginProcessor.h"
+
 #include "MidiOutputLookup.h"
 #include "TonalMapComponent.h"
 #include "TonalMapWidget.h"
@@ -312,6 +314,20 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     tempoSlider.setTooltip (juce::String::fromUTF8 ("Temps par minute : la noire en 4/4 ou 3/4, la noire pointée en 6/8, la blanche en 2/2"));
     addAndMakeVisible (tempoSlider);
 
+    hostTempoLabel.setColour (juce::Label::textColourId, colours::accent);
+    hostTempoLabel.setJustificationType (juce::Justification::centred);
+    hostTempoLabel.setTooltip (juce::String::fromUTF8 ("Tempo du DAW, en noires par minute"));
+    addChildComponent (hostTempoLabel);
+    addAndMakeVisible (syncButton);
+    syncButton.setVisible (! juce::JUCEApplicationBase::isStandaloneApp());
+
+    loopToggle.setToggleState (state.getHostSync().loop, juce::dontSendNotification);
+    loopToggle.onClick = [this]
+    {
+        auto sync = state.getHostSync();
+        sync.loop = loopToggle.getToggleState();
+        state.setHostSync (sync);
+    };
     loopToggle.setColour (juce::ToggleButton::textColourId, colours::text);
     addAndMakeVisible (loopToggle);
     addAndMakeVisible (soundBox);
@@ -464,7 +480,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
         clearLineSelection();
         state.setSelectedChordIndex (index);
         // Hear the chord clicked on the staff (not while the progression plays).
-        if (! playing && juce::isPositiveAndBelow (index, static_cast<int> (state.getProgression().size())))
+        if (! playing && hostChord < 0 && juce::isPositiveAndBelow (index, static_cast<int> (state.getProgression().size())))
             playNotes (*this, state, state.getProgression()[static_cast<std::size_t> (index)].notes, std::nullopt, 0.75f, 0.0, 2.0);
     };
     score.onChordMenuRequested = [this] (int index) { showChordMenu (index); };
@@ -567,10 +583,13 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     updateVoicingControls();
     updateEditControls();
     updateLineControls();
+    updateHostSync();
 }
 
 void CompositionWidget::appStateChanged (AppState&, int changes)
 {
+    if ((changes & AppState::hostSyncChanged) != 0)
+        updateHostSync();
     if ((changes & AppState::meterChanged) != 0)
     {
         updateMeterControls();
@@ -1661,10 +1680,18 @@ rhythm::ChordSpan CompositionWidget::rhythmSpan (const ProgressionChord& c, doub
     return { startQuarters, c.beats(), c.notes, 3 * n + c.chord.root().value() };
 }
 
+double CompositionWidget::tempoBpm() const
+{
+    if (syncButton.isFollowing())
+        if (const auto host = syncButton.getHost(); host.available)
+            return host.bpm * WrittenNote::kTicksPerBeat / state.getTimeSignature().beatTicks();
+    return tempoSlider.getValue();
+}
+
 double CompositionWidget::secondsPerQuarter() const
 {
     // The tempo counts the beats of the time signature (dotted quarters in 6/8).
-    const double secondsPerBeat = 60.0 / juce::jmax (1.0, tempoSlider.getValue());
+    const double secondsPerBeat = 60.0 / juce::jmax (1.0, tempoBpm());
     return secondsPerBeat * WrittenNote::kTicksPerBeat / state.getTimeSignature().beatTicks();
 }
 
@@ -1673,6 +1700,8 @@ void CompositionWidget::startPlayback()
     const auto& progression = state.getProgression();
     if (progression.empty() || ! SoundSelector::chosenInstrument (*this))
         return;
+    if (syncButton.isFollowing() && syncButton.getHost().playing)
+        return; // the DAW is playing it
 
     stopAllNotes (*this);
 
@@ -1733,7 +1762,7 @@ void CompositionWidget::exportMidi()
 
         midiexport::Song song;
         song.title = "Music Box 2 - composition";
-        song.tempoBpm = tempoSlider.getValue();
+        song.tempoBpm = tempoBpm();
         song.tuning = state.getTuning();
         song.numerator = state.getTimeSignature().numerator;
         song.denominator = state.getTimeSignature().denominator;
@@ -1846,7 +1875,7 @@ void CompositionWidget::exportMusicXml()
 
         notation::MusicXmlScore piece;
         piece.title = file.getFileNameWithoutExtension().toStdString();
-        piece.tempoBpm = tempoSlider.getValue();
+        piece.tempoBpm = tempoBpm();
         piece.meter = state.getTimeSignature();
         piece.key = theory::SpelledKey::fromScale (state.getKey());
         piece.tuning = state.getTuning();
@@ -2020,27 +2049,78 @@ void CompositionWidget::stopPlayback()
 {
     if (! playing)
         return;
-    playing = false;
-    stopTimer();
+    playbackEnded();
     stopAllNotes (*this);
+}
+
+void CompositionWidget::playbackEnded()
+{
+    playing = false;
+    if (! syncButton.isFollowing())
+        stopTimer();
     playButton.setButtonText ("Play");
     playButton.setIcon (Icon::play);
     tempoSlider.setEnabled (true);
 }
 
+void CompositionWidget::updateHostSync()
+{
+    const bool following = syncButton.isFollowing();
+    loopToggle.setToggleState (state.getHostSync().loop, juce::dontSendNotification);
+    tempoSlider.setVisible (! following);
+    hostTempoLabel.setVisible (following);
+    if (following)
+    {
+        startTimerHz (30);
+        followHost();
+    }
+    else
+    {
+        if (! playing)
+            stopTimer();
+        hostChord = -1;
+        playButton.setEnabled (true);
+    }
+    resized();
+}
+
+void CompositionWidget::followHost()
+{
+    const auto host = syncButton.getHost();
+    hostTempoLabel.setText (syncButton.getTempoText(), juce::dontSendNotification);
+    playButton.setEnabled (! host.playing);
+    if (! host.playing)
+    {
+        hostChord = -1;
+        return;
+    }
+    if (playing)
+        playbackEnded(); // the DAW took over (the notes are already cut on the audio thread)
+
+    auto* processor = findProcessor (*this);
+    const int chord = processor != nullptr ? processor->getHostPlayback().getPlayingChord() : -1;
+    if (chord != hostChord)
+    {
+        hostChord = chord;
+        if (chord >= 0)
+            state.setSelectedChordIndex (chord); // the other widgets follow along
+    }
+}
+
 void CompositionWidget::timerCallback()
 {
+    if (syncButton.isFollowing())
+        followHost();
+    if (! playing)
+        return;
+
     const double elapsed = (juce::Time::getMillisecondCounterHiRes() - playStartMs) / 1000.0;
     const auto step = static_cast<int> (std::upper_bound (playEnds.begin(), playEnds.end(), elapsed) - playEnds.begin());
 
     if (step >= static_cast<int> (playEnds.size()))
     {
         const bool again = loopToggle.getToggleState();
-        playing = false; // let the last chord ring
-        stopTimer();
-        playButton.setButtonText ("Play");
-        playButton.setIcon (Icon::play);
-        tempoSlider.setEnabled (true);
+        playbackEnded(); // the last chord rings
         if (again)
         {
             state.setSelectedChordIndex (-1); // loop from the start
@@ -2683,11 +2763,11 @@ void CompositionWidget::resized()
         writeGroup.layout (row, { { &typeChordsButton }, { &modulateButton }, { &midiButton } }, row.getWidth() >= 900, true);
         row.removeFromRight (groupGap);
         // The accompaniment takes what the fixed controls leave.
-        const int fixed = ToolGroup::widthFor ({ { &playButton }, { &tempoLabel, 44 }, { &tempoSlider, 140 }, { &meterBox, 64, 4 },
+        const int fixed = ToolGroup::widthFor ({ { &playButton }, { &tempoLabel, 44 }, { &tempoSlider, 140 }, { &hostTempoLabel, 140 }, { &syncButton, 0, 4 }, { &meterBox, 64, 4 },
                                                  { &loopToggle, 0, 4 }, { &soundBox, 120 } }, true);
         const int accompanimentWidth = juce::jmin (220, row.getWidth() - fixed - ToolGroup::kGap - 4);
         accompanimentBox.setVisible (accompanimentWidth >= 90);
-        playGroup.layout (row, { { &playButton }, { &tempoLabel, 44 }, { &tempoSlider, 140 }, { &meterBox, 64, 4 },
+        playGroup.layout (row, { { &playButton }, { &tempoLabel, 44 }, { &tempoSlider, 140 }, { &hostTempoLabel, 140 }, { &syncButton, 0, 4 }, { &meterBox, 64, 4 },
                                  { &loopToggle, 0, 4 }, { &soundBox, 120 }, { &accompanimentBox, accompanimentWidth, 4 } });
     }
 

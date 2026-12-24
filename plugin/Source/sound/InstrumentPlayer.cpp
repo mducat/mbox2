@@ -93,7 +93,7 @@ void InstrumentPlayer::prepare (double newSampleRate)
     pool.prepare (newSampleRate);
 }
 
-void InstrumentPlayer::render (float* mono, int numSamples) noexcept
+void InstrumentPlayer::takeCommands() noexcept
 {
     const auto now = position.load();
     fifo.read (fifo.getNumReady()).forEach ([&] (int index)
@@ -114,9 +114,25 @@ void InstrumentPlayer::render (float* mono, int numSamples) noexcept
             pool.queue (c.event);
         }
     });
+}
 
+void InstrumentPlayer::cut() noexcept
+{
+    takeCommands(); // what the UI asked before is cut too, and never cuts the notes played next
+    pool.stopAll();
+}
+
+void InstrumentPlayer::playInBlock (const NoteEvent& note) noexcept
+{
+    if (enabled.load())
+        pool.queue (note);
+}
+
+void InstrumentPlayer::render (float* mono, int numSamples) noexcept
+{
+    takeCommands();
     pool.render (mono, numSamples);
-    position.store (now + numSamples);
+    position.store (position.load() + numSamples);
 }
 
 } // namespace mbox::sound
