@@ -13,6 +13,7 @@ add_library(mbox_theory STATIC
     src/analysis/Waveform.cpp
     src/analysis/Interference.cpp
     src/analysis/Dissonance.cpp
+    src/analysis/TimbreScale.cpp
     src/analysis/Transcription.cpp
     src/analysis/MidiImport.cpp
     src/analysis/NoteModel.cpp

@@ -40,6 +40,7 @@ mbox2/
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
 │   │   ├── Dissonance.h  # rugosité d'un accord joué (spectres piano / guitare), courbe de dissonance
+│   │   ├── TimbreScale.h # intervalles consonants, gamme et divisions égales adaptées à un timbre ; mesure d'un spectre
 │   │   └── Transcription.h # analyse d'un enregistrement : tempo, accords, mélodie, basse, tonalité
 │   ├── include/mbox/instrument/
 │   │   ├── Keyboard.h    # disposition d'un clavier pour n'importe quel N-TET
@@ -73,14 +74,14 @@ mbox2/
 
 ### Navigation : groupes et onglets
 
-Les 18 onglets sont rangés en cinq groupes, choisis sur la première ligne
+Les 19 onglets sont rangés en cinq groupes, choisis sur la première ligne
 sous l'en-tête ; la seconde ligne montre les onglets du groupe :
 
 | Groupe | Onglets |
 |---|---|
 | **Composer** | Composition, Blocs mélodiques, Harmonisation, Contrepoint, Rythmes |
 | **Harmonie** | Carte tonale, Cercle des quintes, Tonnetz, Espace des accords 3D |
-| **Gammes et tempéraments** | Modes et gammes, Tempéraments, Spectre harmonique |
+| **Gammes et tempéraments** | Modes et gammes, Tempéraments, Spectre harmonique, Dissonance |
 | **Analyser** | Statistiques, Ensembles (Forte), Matrice sérielle, Analyse audio |
 | **Pratiquer** | Piano / guitare, Oreille |
 
@@ -1069,6 +1070,44 @@ justes 5/4, 7 = septième harmonique 7/4, 11 = intervalles neutres 11/9, 13)
   (21,5 c) plus bas. « Écouter juste » joue la progression avec sa dérive,
   « Juste puis tempéré » enchaîne les deux. Un clic sur un nœud ajoute ou
   retire la note (notes jouées).
+
+### Dissonance selon le timbre (onglet « Dissonance »)
+
+Quels intervalles, et donc quelle gamme, conviennent à un son ? L'onglet trace
+la **courbe de dissonance** de Sethares : la rugosité entre deux notes, de
+l'unisson à un peu plus d'une octave. Elle a un creux partout où des partiels
+des deux notes se rejoignent (`mbox::analysis::consonantIntervals`,
+`core/include/mbox/analysis/TimbreScale.h`). Avec des sons harmoniques, les
+creux sont les rapports justes (3/2, 5/4...) ; avec une cloche ou un gong, ils
+tombent ailleurs.
+
+- **Timbres** de la note grave et de la note aiguë : harmonique, piano et
+  guitare de Music Box, clarinette (harmoniques impairs), cloche d'église,
+  barre métallique, renat thaï et bonang (mesures de Sethares). Les deux notes
+  peuvent avoir des timbres différents : une voix et un bonang donnent à peu
+  près le slendro (5 notes presque égales). **Étirement** écarte ou resserre
+  les partiels ; à 1284 c (2,1 au lieu de 2), l'octave consonante est étirée
+  elle aussi ;
+- **Mesurer un son** relève les partiels d'une note dans un fichier audio, ou
+  de ce qui arrive sur l'entrée sidechain (un synthé de la DAW) ;
+- **Courbe** : points verts = intervalles consonants (pleins s'ils sont dans la
+  gamme proposée), traits orange = pas du tempérament courant, courbe grise =
+  son harmonique. Un clic fait entendre l'intervalle avec ces timbres ;
+- **Partiels** des deux notes à l'intervalle pointé : en vert, ceux qui se
+  rejoignent. Glisser un partiel de la note grave change sa fréquence et son
+  niveau (il s'accroche aux multiples entiers, sauf avec Maj), double-clic en
+  ajoute un, clic droit le retire ;
+- à droite, les **intervalles consonants** avec le pas le plus proche du
+  tempérament courant et son écart ; la **gamme du timbre**, faite des creux
+  les plus profonds (3 à 24 notes ; « Utiliser » en fait le tempérament de tout
+  l'éditeur, exportable ensuite avec le bouton « Scala ») ; et les **divisions
+  égales** qui s'approchent le mieux de ces intervalles (12, 19, 31, 41, 53
+  pour un son harmonique ; 13 pas pour 3/1, la gamme de Bohlen-Pierce, pour la
+  clarinette).
+
+La gamme se répète à l'octave si le timbre la rend consonante, sinon à son
+creux le plus profond (octave étirée, 3/1...). Les réglages et le son mesuré
+sont sauvegardés avec le projet.
 
 ### Analyse audio (onglet « Analyse audio »)
 

@@ -20,6 +20,7 @@ void SpectrumEngine::prepare (double newSampleRate, int maximumBlockSize)
     synth.prepare (newSampleRate);
     instruments.prepare (newSampleRate);
     filePlayer.prepare (newSampleRate);
+    previewPlayer.prepare (newSampleRate);
     synthBuffer.setSize (1, maximumBlockSize, false, true, true);
     instrumentBuffer.setSize (1, maximumBlockSize, false, true, true);
     analysisBuffer.setSize (1, maximumBlockSize, false, true, true);
@@ -59,6 +60,7 @@ void SpectrumEngine::process (juce::AudioBuffer<float>& buffer, int numInputChan
     instrumentBuffer.clear (0, 0, numSamples);
     instruments.render (instrumentBuffer.getWritePointer (0), numSamples);
     filePlayer.render (instrumentBuffer.getWritePointer (0), numSamples);
+    previewPlayer.render (instrumentBuffer.getWritePointer (0), numSamples);
 
     if (src == Source::internalSynth)
     {
