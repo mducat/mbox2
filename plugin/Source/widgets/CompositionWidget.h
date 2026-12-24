@@ -12,6 +12,7 @@
 #include "composition/FormPanel.h"
 #include "composition/MelodyPanel.h"
 #include "composition/FourPartPanel.h"
+#include "composition/FamousPanel.h"
 #include "composition/ChordScalePanel.h"
 #include "composition/ChordTonesPanel.h"
 #include "composition/ChordTextDialog.h"
@@ -63,6 +64,10 @@ namespace mbox
     "Réharmoniser" proposes substitutions for the selected chord, and
     "Gammes" (composition::ChordScalePanel) the scales to play over each
     chord, with their tensions and avoid notes, to open in "Modes et gammes".
+    "Progressions célèbres" (composition::FamousPanel) is a library of
+    famous progressions (anatole, Pachelbel, blues, rhythm changes...) to hear
+    and insert in any key, and lists the ones recognised in the piece; a MIDI
+    import names them too.
     "Choral" (composition::FourPartPanel) writes the whole progression for
     four voices (soprano, alto, tenor, bass) in the classical chorale style,
     without the faults that "Fautes" looks for, the soprano free or kept on
@@ -197,6 +202,7 @@ private:
     void applyForm (composition::ScoreInput&, const theory::FunctionalAnalysis&);
     void startSectionAt (int chord, const std::string& label);
     void updateScoreSize();
+    void bringChordIntoView (int chord);
 
     void cycleVoicing (int delta);
     /** Octave roll of the selected chord: > 0 lowest note up an octave, < 0 highest note down (N steps in N-TET). */
@@ -341,6 +347,7 @@ private:
     composition::TensionPanel tensionPanel { state };
     composition::ReharmPanel reharmPanel { state };
     composition::ChordScalePanel scalesPanel { state };
+    composition::FamousPanel famousPanel { state };
     composition::MelodyPanel melodyPanel { state };
     composition::FourPartPanel choralPanel { state };
     std::vector<std::optional<int>> melodyOverChords() const; // first melody note of each chord (current tuning)
@@ -350,7 +357,7 @@ private:
     ControlsPane chordPane, linesPane, viewPane, dragPane;
     juce::Label voicingCaption, octaveCaption;
     SectionMenu sideMenu;
-    int chordSection = -1, motifSection = -1, nextSection = -1, reharmSection = -1, scalesSection = -1, melodySection = -1, choralSection = -1;
+    int chordSection = -1, motifSection = -1, nextSection = -1, reharmSection = -1, scalesSection = -1, famousSection = -1, melodySection = -1, choralSection = -1;
     bool motifShown = false;
     int sectionBeforeMotif = -1;
     void buildMenu();

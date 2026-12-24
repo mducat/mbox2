@@ -240,11 +240,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
         highlightedIssue = index;
         state.setSelectedChordIndex (issue.chord);
         updateIssueMarks();
-
-        // Bring the chord into view.
-        const auto chordX = score.getWidth() * issue.chord / juce::jmax (1, static_cast<int> (state.getProgression().size()));
-        if (chordX < viewport.getViewPositionX() || chordX > viewport.getViewPositionX() + viewport.getViewWidth() - 100)
-            viewport.setViewPosition (juce::jmax (0, chordX - 60), viewport.getViewPositionY());
+        bringChordIntoView (issue.chord);
     };
     voiceLeadingPanel.onExpandedChanged = [this] { resized(); };
     addChildComponent (voiceLeadingPanel);
@@ -532,6 +528,10 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     scalesPanel.onWillPlay = [this] { stopPlayback(); };
     scalesPanel.melodyShown = [this] { return state.getCounterLine().enabled && state.getCounterLine().written; };
 
+    famousPanel.onWillPlay = [this] { stopPlayback(); };
+    famousPanel.secondsPerBeat = [this] { return secondsPerQuarter(); };
+    famousPanel.onShowChord = [this] (int chord) { bringChordIntoView (chord); };
+
     melodyPanel.onWillPlay = [this] { stopPlayback(); };
     melodyPanel.onWillWrite = [this] { stopPlayback(); clearLineSelection(); };
     melodyPanel.onPlay = [this] (const theory::Motif& notes, bool withChords) { playMotif (notes, withChords); };
@@ -654,6 +654,9 @@ void CompositionWidget::buildMenu()
     sideMenu.setSectionVisible (motifSection, false);
     nextSection = addPanel (Icon::insert, "Prochain accord",
                             "Suggestions pour l'accord à insérer après l'accord sélectionné", suggestions);
+    famousSection = addPanel (Icon::chords, "Progressions célèbres",
+                              "Anatole, Pachelbel, blues, rhythm changes, cadence andalouse… à écouter et à insérer "
+                              "dans toutes les tonalités, et celles reconnues dans le morceau", famousPanel);
     reharmSection = addPanel (Icon::refresh, "Réharmoniser",
                               "Réharmoniser l'accord sélectionné : substitution tritonique, ii – V, diminués de passage, "
                               "emprunts, médiantes, pédales, Coltrane… avec écoute avant / après", reharmPanel);
@@ -764,6 +767,10 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
                     | AppState::meterChanged)) != 0
         && sideMenu.getOpenSection() == scalesSection)
         scalesPanel.refresh();
+    if ((changes & (AppState::progressionChanged | AppState::tuningChanged | AppState::keyChanged
+                    | AppState::notationChanged | AppState::meterChanged)) != 0
+        && sideMenu.getOpenSection() == famousSection)
+        famousPanel.refresh();
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
                     | AppState::keyChanged | AppState::linesChanged | AppState::meterChanged | AppState::tensionChanged)) != 0
         && sideMenu.getOpenSection() == melodySection)
@@ -1526,6 +1533,8 @@ void CompositionWidget::refreshOpenSection()
         reharmPanel.refresh();
     else if (section == scalesSection)
         scalesPanel.refresh();
+    else if (section == famousSection)
+        famousPanel.refresh();
     else if (section == melodySection)
         melodyPanel.refresh();
     else if (section == choralSection)
@@ -2206,6 +2215,8 @@ void CompositionWidget::importMidi (bool replace)
             text << " (" << content.numerator << "/" << content.denominator << ")";
         if (content.approximated)
             text << juce::String::fromUTF8 (" · notes arrondies au tempérament");
+        if (const auto famous = composition::famousSummary (composition::famousIn (state)); famous.isNotEmpty())
+            text << juce::String::fromUTF8 (" · reconnu : ") << famous;
         notice.setText (text, juce::dontSendNotification);
     });
 }
@@ -3007,6 +3018,13 @@ void CompositionWidget::resized()
     }
     viewport.setBounds (area);
     updateScoreSize();
+}
+
+void CompositionWidget::bringChordIntoView (int chord)
+{
+    const auto chordX = score.getWidth() * chord / juce::jmax (1, static_cast<int> (state.getProgression().size()));
+    if (chordX < viewport.getViewPositionX() || chordX > viewport.getViewPositionX() + viewport.getViewWidth() - 100)
+        viewport.setViewPosition (juce::jmax (0, chordX - 60), viewport.getViewPositionY());
 }
 
 void CompositionWidget::updateScoreSize()

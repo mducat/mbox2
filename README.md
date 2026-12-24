@@ -34,6 +34,7 @@ mbox2/
 │   │   ├── Form.h        # forme : sections (A, B, pont...), reprises, phrases et cadences par section
 │   │   ├── ToneRow.h     # séries (dodécaphonisme généralisé à N sons) : formes P, R, I, RI, matrice
 │   │   ├── MotifVariations.h # variations d'un motif : renversement, rétrograde, séquences...
+│   │   ├── FamousProgressions.h # progressions célèbres (anatole, Pachelbel, blues...) : écriture dans tout ton, reconnaissance
 │   │   ├── NeoRiemannian.h # transformations P, L, R (et N, S, H), chemins, Tonnetz
 │   │   ├── SetTheory.h   # théorie des ensembles : formes normale / première, numéros de Forte, vecteur d'intervalles, relation Z, Fourier (N-TET)
 │   │   └── EarTraining.h # entraînement de l'oreille : intervalles, accords, degrés, cadences (N-TET, niveau microtonal), score adaptatif
@@ -102,7 +103,7 @@ l'info-bulle).
 - **Menu de gauche** (`SectionMenu`) : des sections nommées, une seule ouverte
   à la fois. Un clic sur un titre l'ouvre et ferme la précédente, un second
   clic la referme. Dans l'ordre : *Accord sélectionné* (durée, voicing, octave,
-  notes, supprimer), *Prochain accord*, *Réharmoniser*, *Gammes*, *Mélodie et
+  notes, supprimer), *Prochain accord*, *Progressions célèbres*, *Réharmoniser*, *Gammes*, *Mélodie et
   basse*, *Générer une mélodie*, *Choral à 4 voix*, *Affichage et analyses*,
   *Glisser vers le DAW*.
   Les titres suivent la sélection (« Accord G7, mesure 4 », « Gammes sur G7 »).
@@ -218,6 +219,37 @@ Chaque carte montre l'accord, son degré et la raison (survol) ; un clic fait
 entendre l'accord courant puis la suggestion, « + » ou un double-clic
 l'insère avec une conduite des voix proche du précédent et la sélectionne,
 pour enchaîner les suggestions.
+
+### Progressions célèbres (onglet « Composition »)
+
+La section « Progressions célèbres » du menu est une bibliothèque de grilles
+connues (`mbox::theory::famousProgressions`,
+`core/include/mbox/theory/FamousProgressions.h`), rangées par style :
+
+- **Jazz** : II – V – I majeur et mineur, anatole, backdoor, turnaround de Tadd
+  Dameron, I – II7 – ii – V, cycle des quintes, chaîne de dominantes, Coltrane
+  changes, rhythm changes (32 mesures), AABA modal ;
+- **Blues** : 12 mesures, quick change, jazz, Charlie Parker, mineur, 8 mesures ;
+- **Pop et rock** : I – V – vi – IV et sa version mineure, doo-wop, I – IV – V,
+  I – bVII – IV, royal road, I – III – IV – iv, i – VII – VI – VII, Hotel California ;
+- **Baroque et traditions** : canon de Pachelbel, cadence andalouse, Folia,
+  passamezzo antico, romanesca, House of the Rising Sun.
+
+Un clic fait entendre une progression (un second l'arrête), « + » ou un
+double-clic l'insère après l'accord sélectionné (un seul Ctrl+Z la retire).
+Elle est écrite dans la tonalité du morceau, ou dans son relatif quand les
+modes diffèrent, ou sur la tonique choisie ; une mesure de la grille dure une
+mesure du morceau, quel que soit le chiffrage.
+
+« **Dans ce morceau** » liste les progressions reconnues dans la composition,
+importée ou non (`recogniseFamous`), avec leur tonalité et leurs mesures ; un
+clic y mène. L'import MIDI les annonce aussi. Triades et septièmes sont
+confondues, pas majeur et mineur. Les progressions se reconnaissent à l'ordre
+de leurs accords, quelles que soient les durées, et les plus longues tolèrent un
+accord changé ou ajouté (« variante ») ; les formes (blues, rhythm changes)
+se reconnaissent mesure par mesure, à 75 % du temps au moins. Les boucles de
+trois accords ne comptent que répétées. L'analyse lit les accords au plus près
+en 12-TET.
 
 ### Planifier une modulation (onglet « Composition », bouton « Moduler… »)
 

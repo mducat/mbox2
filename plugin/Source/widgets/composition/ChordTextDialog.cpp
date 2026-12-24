@@ -38,23 +38,11 @@ namespace
     }
 } // namespace
 
-int insertTypedChords (AppState& state, const theory::ParsedProgression& parsed, ChordTextPlacement placement)
+std::vector<ProgressionChord> voiceTypedChords (const AppState& state, const theory::ParsedProgression& parsed, std::vector<int> previous)
 {
-    if (parsed.chords.empty())
-        return 0;
-
     const auto& tuning = state.getTuning();
     const int n = tuning.divisions();
     const auto mode = modeOf (state.getKey());
-
-    int index = static_cast<int> (state.getProgression().size()); // where the first chord goes
-    std::vector<int> previous;
-    if (placement == ChordTextPlacement::replace)
-        index = 0;
-    else if (placement == ChordTextPlacement::afterSelected && state.getSelectedChord() != nullptr)
-        index = state.getSelectedChordIndex() + 1;
-    if (placement != ChordTextPlacement::replace && index > 0)
-        previous = state.getProgression()[static_cast<std::size_t> (index - 1)].notes;
 
     const int upperLow = tuning.noteOf (theory::PitchClass (0, n), 4);                        // C4
     const int centre = tuning.noteOf (theory::PitchClass (theory::edo::fromSemitones (7, n), n), 4); // G4
@@ -98,7 +86,24 @@ int insertTypedChords (AppState& state, const theory::ParsedProgression& parsed,
         const auto degree = mode ? analysis::romanNumeral (chord, slash, state.getKey().tonic(), *mode) : std::string();
         chords.push_back ({ chord, std::move (notes), degree, symbol.text, entry.ticks });
     }
+    return chords;
+}
 
+int insertTypedChords (AppState& state, const theory::ParsedProgression& parsed, ChordTextPlacement placement)
+{
+    if (parsed.chords.empty())
+        return 0;
+
+    int index = static_cast<int> (state.getProgression().size()); // where the first chord goes
+    std::vector<int> previous;
+    if (placement == ChordTextPlacement::replace)
+        index = 0;
+    else if (placement == ChordTextPlacement::afterSelected && state.getSelectedChord() != nullptr)
+        index = state.getSelectedChordIndex() + 1;
+    if (placement != ChordTextPlacement::replace && index > 0)
+        previous = state.getProgression()[static_cast<std::size_t> (index - 1)].notes;
+
+    auto chords = voiceTypedChords (state, parsed, std::move (previous));
     const int count = static_cast<int> (chords.size());
     if (placement == ChordTextPlacement::replace)
     {
