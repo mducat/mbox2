@@ -944,6 +944,26 @@ Les boutons remplacent les notes par la forme première, le complément, le
 renversement ou un partenaire Z. En bas, chaque accord de la progression porte
 sa classe et l'opération qui mène au suivant (do → la mineur : T4I, sol → do : T5).
 
+### Glisser-déposer le MIDI vers le DAW
+
+Sans passer par un fichier à exporter, on attrape un bouton et on le lâche
+sur une piste du DAW, comme un `.mid` venu de l'explorateur. Dans FL Studio :
+sur un canal du **Channel rack**, sur le **piano roll** ou sur le fond de la
+fenêtre (Maj saute la fenêtre d'import, Alt la force).
+
+- Onglet **Composition**, groupe « Glisser vers le DAW » : **Tout** (une piste
+  par ligne, avec les voix de l'onglet Rythmes envoyées à la composition),
+  **Accords**, **Mélodie** ou **Basse**. Dans une fenêtre très étroite le
+  groupe disparaît, mais le bouton « MIDI… » se glisse aussi (tout).
+- Onglet **Blocs mélodiques** : « Vers le DAW » glisse la ligne affichée
+  (groupe « Écrire ») ou le bloc choisi (au-dessus de son nom).
+
+Chaque ligne garde sa place depuis le début du morceau. Le tempo et la mesure
+sont dans le fichier, et une ligne seule tient en une seule piste. Les notes
+suivent le réglage du bouton MIDI de l'en-tête (pitch bend, MPE...), comme les
+exports. Le fichier temporaire est gardé un jour puis effacé
+(`MidiDragButton`, `state/CompositionMidi.h`).
+
 ### Exporter la partition en MusicXML (onglet « Composition », bouton « MIDI »)
 
 « Exporter la partition en MusicXML… » écrit un fichier `.musicxml`
