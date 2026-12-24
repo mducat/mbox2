@@ -14,6 +14,7 @@
 #include "composition/FourPartPanel.h"
 #include "composition/ChordScalePanel.h"
 #include "composition/ChordTonesPanel.h"
+#include "composition/ChordShapesPanel.h"
 #include "composition/ChordTextDialog.h"
 #include "composition/ModulationDialog.h"
 #include "composition/MotifVariationsPanel.h"
@@ -110,6 +111,11 @@ namespace mbox
     the two keys, played, and inserted at the end, after the selected chord
     or in place of the progression. In 19-TET or 31-TET the enharmonic
     pivot is written twice, since its two spellings differ there.
+
+    "Doigtés et tablature" (composition::ChordShapesPanel) shows the shapes
+    of the selected chord on the guitar (or the bass, the ukulele...), one of
+    which can be picked for the tablature, and exports the chord diagrams and
+    the tablature (PDF, SVG, PNG, text).
 
     "MIDI…" opens a menu to import or export a standard MIDI file.
 
@@ -283,7 +289,6 @@ private:
     ToolButton checkToggle { Icon::warning, "Fautes", true };
     ToolButton tensionToggle { Icon::tension, "Tension", true };
     ToolButton formToggle { Icon::form, "Forme", true };
-    juce::ComboBox tuningBox;
 
     ToolButton playButton { Icon::play, "Play" };
     juce::Slider tempoSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
@@ -341,6 +346,7 @@ private:
     composition::TensionPanel tensionPanel { state };
     composition::ReharmPanel reharmPanel { state };
     composition::ChordScalePanel scalesPanel { state };
+    composition::ChordShapesPanel shapesPanel { state, score };
     composition::MelodyPanel melodyPanel { state };
     composition::FourPartPanel choralPanel { state };
     std::vector<std::optional<int>> melodyOverChords() const; // first melody note of each chord (current tuning)
@@ -350,7 +356,7 @@ private:
     ControlsPane chordPane, linesPane, viewPane, dragPane;
     juce::Label voicingCaption, octaveCaption;
     SectionMenu sideMenu;
-    int chordSection = -1, motifSection = -1, nextSection = -1, reharmSection = -1, scalesSection = -1, melodySection = -1, choralSection = -1;
+    int chordSection = -1, motifSection = -1, nextSection = -1, reharmSection = -1, scalesSection = -1, shapesSection = -1, melodySection = -1, choralSection = -1;
     bool motifShown = false;
     int sectionBeforeMotif = -1;
     void buildMenu();

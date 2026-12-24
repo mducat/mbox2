@@ -100,36 +100,6 @@ namespace
         return s;
     }
 
-    std::optional<instrument::GuitarVoicing> pickFingering (const instrument::Fretboard& board,
-                                                            const std::vector<int>& classes,
-                                                            std::optional<int> bass,
-                                                            int previousPosition)
-    {
-        if (classes.empty())
-            return std::nullopt;
-
-        auto candidates = instrument::findVoicings (board, classes, bass);
-        if (candidates.empty() && bass)
-            candidates = instrument::findVoicings (board, classes);
-        if (candidates.empty())
-            return std::nullopt;
-
-        // Stay near the previous hand position among the best-ranked shapes.
-        std::size_t best = 0;
-        int bestCost = std::numeric_limits<int>::max();
-        for (std::size_t i = 0; i < std::min<std::size_t> (candidates.size(), 8); ++i)
-        {
-            const int position = candidates[i].lowestFret();
-            const int cost = static_cast<int> (i) + (previousPosition < 0 ? 0 : 2 * std::abs (position - previousPosition));
-            if (cost < bestCost)
-            {
-                bestCost = cost;
-                best = i;
-            }
-        }
-        return candidates[best];
-    }
-
     // Spells a written note: as a chord tone when it is one, else by its degree in the key.
     theory::SpelledNote spellNote (int midi, const std::vector<theory::SpelledPitchClass>& tones, const theory::SpelledKey& key)
     {
@@ -222,6 +192,24 @@ void ScoreComponent::setTuning (const instrument::TuningPreset& preset)
     rebuild();
 }
 
+const instrument::FrettedChord* ScoreComponent::shapeOf (int chord) const
+{
+    if (! juce::isPositiveAndBelow (chord, static_cast<int> (engraved.size())))
+        return nullptr;
+    const auto& shape = engraved[static_cast<std::size_t> (chord)].shape;
+    return shape ? &*shape : nullptr;
+}
+
+const instrument::FrettingRequest* ScoreComponent::frettingOf (int chord) const
+{
+    return juce::isPositiveAndBelow (chord, static_cast<int> (input.chords.size())) ? &input.chords[static_cast<std::size_t> (chord)].fretting : nullptr;
+}
+
+juce::String ScoreComponent::symbolOf (int chord) const
+{
+    return juce::isPositiveAndBelow (chord, static_cast<int> (engraved.size())) ? engraved[static_cast<std::size_t> (chord)].symbol : juce::String();
+}
+
 void ScoreComponent::setStaffSpace (float pixels)
 {
     staffSpace = juce::jlimit (5.0f, 20.0f, pixels);
@@ -238,11 +226,11 @@ void ScoreComponent::rebuild()
 {
     engraved.clear();
     theory::KeyboardVoicer voicer;
-    int previousPosition = -1;
     contentWidth = 0.0f;
     const auto meter = meterOf (input);
     const int bar = meter.barTicks();
     int elapsed = 0;
+    std::vector<instrument::FrettingRequest> requests;
 
     for (std::size_t index = 0; index < input.chords.size(); ++index)
     {
@@ -303,9 +291,7 @@ void ScoreComponent::rebuild()
         for (std::size_t i = 0; i < notes.size(); ++i)
             (notes[i].midi() < 60 || (i == 0 && notes[i].midi() < 62) ? e.bassNotes : e.trebleNotes).push_back (notes[i]);
 
-        e.fingering = pickFingering (fretboard, item.tabClasses, item.tabBass, previousPosition);
-        if (e.fingering)
-            previousPosition = e.fingering->lowestFret();
+        requests.push_back (item.fretting);
 
         e.symbol = item.symbol.empty() ? chordSymbol (e.tones, item.chord, item.inversion) : juce::String::fromUTF8 (item.symbol.c_str());
         e.roman = juce::String::fromUTF8 (item.roman.c_str());
@@ -315,6 +301,10 @@ void ScoreComponent::rebuild()
     }
     if (! engraved.empty())
         engraved.back().barLineAfter = true;
+
+    auto shapes = instrument::fretProgression (fretboard, requests);
+    for (std::size_t i = 0; i < engraved.size(); ++i)
+        engraved[i].shape = std::move (shapes[i]);
 
     // Brackets: first row where they do not overlap an earlier one.
     bracketRows.clear();
@@ -829,9 +819,9 @@ void ScoreComponent::drawTablature (juce::Graphics& g, const Metrics& m) const
     for (std::size_t i = 0; i < engraved.size(); ++i)
     {
         const float cx = m.slotX (engraved[i]) + headCentre;
-        const auto& fingering = engraved[i].fingering;
+        const auto& shape = engraved[i].shape;
 
-        if (! fingering)
+        if (! shape)
         {
             g.setColour (colours::secondary);
             g.drawText ("?", juce::Rectangle<float> (cx - m.sp, (m.tabTop + tabBottom) * 0.5f - m.sp, 2.0f * m.sp, 2.0f * m.sp),
@@ -839,9 +829,9 @@ void ScoreComponent::drawTablature (juce::Graphics& g, const Metrics& m) const
             continue;
         }
 
-        for (int s = 0; s < numStrings && s < static_cast<int> (fingering->frets.size()); ++s)
+        for (int s = 0; s < numStrings && s < static_cast<int> (shape->voicing.frets.size()); ++s)
         {
-            const int fret = fingering->frets[static_cast<std::size_t> (s)];
+            const int fret = shape->voicing.frets[static_cast<std::size_t> (s)];
             if (fret < 0)
                 continue;
 
