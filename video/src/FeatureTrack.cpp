@@ -1,10 +1,13 @@
 #include "mbox/video/FeatureTrack.h"
 
 #include <mbox/analysis/Transcription.h> // fft, resample
+#include <mbox/theory/Chord.h>
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <functional>
+#include <limits>
 #include <numbers>
 #include <thread>
 
@@ -43,6 +46,122 @@ namespace
             data[i] = 0.25f * previous[i % stride] + 0.5f * current + 0.25f * data[i + stride];
             previous[i % stride] = current;
         }
+    }
+
+    /**
+        Cuts the music where the notes heard after an instant differ most from
+        those heard before it, then keeps the notes that stand out in each part:
+        an arpeggio is one chord, passing notes disappear.
+    */
+    std::vector<HeldChord> findChords (const std::vector<float>& chroma, const std::vector<float>& bass, const theory::Tuning& tuning)
+    {
+        constexpr std::size_t kReach = 48;  // 0.8 s compared on each side
+        constexpr std::size_t kAround = 36; // no two changes closer than this
+        constexpr std::size_t kShortest = 15;
+        constexpr double kChange = 0.16;    // 0 = same notes, 1 = none in common
+        constexpr std::size_t kMostNotes = 5;
+        constexpr float kStandsOut = 0.38f, kSilence = 0.1f;
+
+        const auto n = static_cast<std::size_t> (tuning.divisions());
+        const std::size_t frames = chroma.size() / n;
+        auto row = [&] (std::size_t f) { return chroma.data() + f * n; };
+
+        std::vector<double> novelty (frames), before (n), after (n);
+        for (std::size_t f = 0; f < std::min (kReach, frames); ++f)
+            for (std::size_t s = 0; s < n; ++s)
+                after[s] += static_cast<double> (row (f)[s]);
+        for (std::size_t f = 0; f < frames; ++f)
+        {
+            double both = 0.0, b = 0.0, a = 0.0;
+            for (std::size_t s = 0; s < n; ++s)
+            {
+                both += before[s] * after[s];
+                b += before[s] * before[s];
+                a += after[s] * after[s];
+            }
+            if (b > 1.0e-3 && a > 1.0e-3)
+                novelty[f] = 1.0 - both / std::sqrt (a * b);
+            for (std::size_t s = 0; s < n; ++s) // moves on by one frame
+            {
+                const auto now = static_cast<double> (row (f)[s]);
+                before[s] += now - (f >= kReach ? static_cast<double> (row (f - kReach)[s]) : 0.0);
+                after[s] += (f + kReach < frames ? static_cast<double> (row (f + kReach)[s]) : 0.0) - now;
+            }
+        }
+
+        std::vector<std::size_t> cuts { 0 };
+        for (std::size_t f = 1; f + 1 < frames; ++f)
+        {
+            if (novelty[f] < kChange || f - cuts.back() < kAround)
+                continue;
+            const auto from = novelty.begin() + static_cast<std::ptrdiff_t> (f - std::min (f, kAround));
+            const auto to = novelty.begin() + static_cast<std::ptrdiff_t> (std::min (frames, f + kAround + 1));
+            if (std::max_element (from, to) == novelty.begin() + static_cast<std::ptrdiff_t> (f))
+                cuts.push_back (f);
+        }
+        cuts.push_back (frames);
+
+        std::vector<HeldChord> found;
+        std::vector<float> sum (n), low (n);
+        for (std::size_t c = 0; c + 1 < cuts.size(); ++c)
+        {
+            std::size_t first = cuts[c], last = cuts[c + 1];
+            auto silent = [&] (std::size_t f) { return *std::max_element (row (f), row (f) + n) < kSilence; };
+            while (first < last && silent (first))
+                ++first;
+            while (first < last && silent (last - 1))
+                --last;
+            if (last - first < kShortest)
+                continue; // a remainder of sound: the previous chord stays
+
+            std::fill (sum.begin(), sum.end(), 0.0f);
+            std::fill (low.begin(), low.end(), 0.0f);
+            for (std::size_t f = first; f < last; ++f)
+                for (std::size_t s = 0; s < n; ++s)
+                {
+                    sum[s] += row (f)[s];
+                    low[s] += bass[f * n + s];
+                }
+            // In a fine tuning, a note a little off its step spreads over the next one: counted together.
+            const auto alone = sum;
+            for (std::size_t i = 0; i < n; ++i)
+                for (std::size_t j = 0; j < n; ++j)
+                {
+                    const double apart = std::abs (tuning.stepCents (static_cast<int> (i)) - tuning.stepCents (static_cast<int> (j)));
+                    if (i == j || std::min (apart, tuning.periodCents() - apart) > 45.0)
+                        continue;
+                    if (alone[j] > alone[i] || (alone[j] == alone[i] && j < i))
+                        sum[i] = -std::numeric_limits<float>::infinity();
+                    else
+                        sum[i] += alone[j];
+                }
+            auto sorted = sum;
+            std::sort (sorted.begin(), sorted.end(), std::greater<>());
+            float floor = kStandsOut * sorted.front();
+            if (n > kMostNotes)
+                floor = std::max (floor, sorted[kMostNotes]);
+
+            HeldChord chord { static_cast<double> (first) / FeatureTrack::kRate, static_cast<double> (last) / FeatureTrack::kRate, {}, 0 };
+            auto set = theory::PitchClassSet::withDivisions (tuning.divisions());
+            for (std::size_t s = 0; s < n; ++s)
+                if (sum[s] > floor || sum[s] == sorted.front())
+                {
+                    chord.steps.push_back (static_cast<int> (s));
+                    set.insert (theory::PitchClass (static_cast<int> (s), tuning.divisions()));
+                }
+            chord.root = *std::max_element (chord.steps.begin(), chord.steps.end(), [&] (int x, int y)
+                                            { return low[static_cast<std::size_t> (x)] < low[static_cast<std::size_t> (y)]; });
+            if (tuning.isEqual())
+                if (const auto named = theory::identifyChords (set, theory::PitchClass (chord.root, tuning.divisions())); ! named.empty())
+                    chord.root = named.front().root().value();
+
+            // The same chord struck again goes on.
+            if (! found.empty() && found.back().steps == chord.steps && chord.start - found.back().end < 0.5)
+                found.back().end = chord.end;
+            else
+                found.push_back (std::move (chord));
+        }
+        return found;
     }
 
     float highest (const std::vector<float>& v) { return v.empty() ? 0.0f : *std::max_element (v.begin(), v.end()); }
@@ -228,6 +347,10 @@ FeatureTrack FeatureTrack::analyse (std::span<const float> input, double sampleR
         // Slower than the bands: chords should morph, not flicker.
         for (int pass = 0; pass < 4; ++pass)
             soften (*notes, n);
+    }
+    track.harmony = findChords (chroma, bassNotes, tuning);
+    for (auto* notes : { &chroma, &bassNotes })
+    {
         release (*notes, n, 0.25);
         soften (*notes, n);
     }

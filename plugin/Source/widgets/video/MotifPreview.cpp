@@ -89,7 +89,9 @@ void MotifPainter::run()
                 nextThumbnail = (nextThumbnail + 1) % numMotifs();
                 // Drawn twice as large: thin lines would vanish at this size.
                 video::Canvas small (r.thumbnailSize.x * 2, r.thumbnailSize.y * 2);
-                video::drawFrame (small, video::allMotifs()[index], r.sound->track, r.time, r.style);
+                auto style = r.style;
+                style.names = false; // unreadable at this size
+                video::drawFrame (small, video::allMotifs()[index], r.sound->track, r.time, style);
                 auto drawn = toImage (small);
                 {
                     const juce::ScopedLock sl (lock);

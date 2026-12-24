@@ -1,11 +1,16 @@
 #include "mbox/video/Motifs.h"
 
+#include "Lettering.h"
+
+#include <mbox/theory/Chord.h>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <functional>
 #include <numbers>
 #include <numeric>
+#include <string>
 
 namespace mbox::video
 {
@@ -79,39 +84,6 @@ namespace
     float positionOf (const theory::Tuning& tuning, int step)
     {
         return static_cast<float> (tuning.stepCents (step) / tuning.periodCents());
-    }
-
-    /**
-        The harmony around an instant rather than the notes of that very instant:
-        their average over a second or so, so that a shape drawn from it turns from
-        one chord into the next slowly enough to be read. An arpeggio reads as its chord.
-        `speed` is the user's setting: 0 = slowest, 1 = follows nearly every note.
-    */
-    void harmony (const FeatureTrack& track, double time, float speed, std::span<float> out)
-    {
-        constexpr int kReads = 16; // on each side
-        const double reach = 3.0 * std::pow (0.1, static_cast<double> (speed)); // seconds, on each side
-        std::vector<float> chroma (out.size());
-        std::fill (out.begin(), out.end(), 0.0f);
-        float presence = 0.0f, total = 0.0f;
-        for (int i = -kReads; i <= kReads; ++i)
-        {
-            const double x = static_cast<double> (i) / (kReads + 1);
-            const double when = time + reach * x;
-            if (when < 0.0 || when > track.duration())
-                continue; // the first and last chords are not faded by the silence around
-            const auto weight = static_cast<float> (0.5 + 0.5 * std::cos (std::numbers::pi * x));
-            track.chroma (when, chroma);
-            for (std::size_t s = 0; s < out.size(); ++s)
-                out[s] += weight * chroma[s];
-            presence += weight * *std::max_element (chroma.begin(), chroma.end());
-            total += weight;
-        }
-        const float strongest = *std::max_element (out.begin(), out.end());
-        if (strongest <= 0.0f)
-            return;
-        for (auto& v : out)
-            v *= presence / (total * strongest);
     }
 
     // -- Halo: the spectrum around a circle, its past flying outwards ----------------
@@ -215,76 +187,146 @@ namespace
         canvas.glow (f.centre, f.px (0.16f + 0.1f * now.onset), paletteColour (style.palette, 0.0f) * (0.1f + 0.4f * now.bass));
     }
 
-    // -- Chords: polygons of the sounding notes on the circle of fifths ------------------
-    void drawChordTunnel (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
+    // -- Chords -------------------------------------------------------------------------
+    // The next two motifs draw one figure per chord and hold it until the harmony
+    // changes: what moves is the music, not the drawing.
+
+    /** Name of a step: the closest of the twelve notes, with what separates it from that note in cents. */
+    std::string stepName (const theory::Tuning& tuning, int step, bool flats)
+    {
+        if (tuning.periodCents() != 1200.0)
+            return std::to_string (step); // letters mean nothing without octaves
+        const double cents = tuning.stepCents (step);
+        const int nearest = static_cast<int> (std::ceil (cents / 100.0 - 0.5));
+        const auto offset = std::lround (cents - 100.0 * nearest);
+        return theory::PitchClass (nearest).name (flats) + (offset > 0 ? "+" : "") + (offset != 0 ? std::to_string (offset) : std::string());
+    }
+
+    /** Chords usually written with flats: F, Bb, Eb, Ab, and the minor ones on C, D, G. */
+    bool prefersFlats (const theory::Tuning& tuning, const HeldChord& chord)
+    {
+        const auto semitones = [&] (int step) { return static_cast<int> (std::lround (tuning.stepCents (step) / 100.0)) % 12; };
+        const int root = semitones (chord.root);
+        const bool minor = std::any_of (chord.steps.begin(), chord.steps.end(), [&] (int s) { return (semitones (s) - root + 12) % 12 == 3; });
+        return root == 5 || root == 10 || root == 3 || root == 8 || (minor && (root == 0 || root == 2 || root == 7));
+    }
+
+    /** "Am7"; empty when the chord has no usual name. */
+    std::string chordName (const theory::Tuning& tuning, const HeldChord& chord)
+    {
+        if (! tuning.isEqual() || tuning.periodCents() != 1200.0 || chord.steps.size() < 3)
+            return {};
+        auto set = theory::PitchClassSet::withDivisions (tuning.divisions());
+        for (const int s : chord.steps)
+            set.insert (theory::PitchClass (s, tuning.divisions()));
+        const auto found = theory::identifyChords (set, theory::PitchClass (chord.root, tuning.divisions()));
+        if (! found.empty())
+            return found.front().symbol (prefersFlats (tuning, chord));
+        // "F(add9)", but not the longer descriptions.
+        const auto described = tuning.isTwelveTet() ? theory::describeChord (set, theory::PitchClass (chord.root), prefersFlats (tuning, chord)) : std::string();
+        return described.size() <= 10 ? described : std::string();
+    }
+
+    /** Index of the last chord begun at that time, -1 before the first. */
+    int chordAt (const FeatureTrack& track, double time)
+    {
+        const auto& chords = track.chords();
+        const auto next = std::upper_bound (chords.begin(), chords.end(), time, [] (double t, const HeldChord& c) { return t < c.start; });
+        return static_cast<int> (next - chords.begin()) - 1;
+    }
+
+    /** Seconds from one chord to the next: 0.5 for the default setting. */
+    double changeTime (const Style& style) { return 1.25 * std::pow (0.16, static_cast<double> (style.speed)); }
+
+    float eased (double t)
+    {
+        const auto x = static_cast<float> (std::clamp (t, 0.0, 1.0));
+        return x * x * (3.0f - 2.0f * x);
+    }
+
+    /** Mean colour of the notes of a chord. */
+    Colour chordColour (const theory::Tuning& tuning, const HeldChord& chord, Palette palette)
+    {
+        Colour sum {};
+        for (const int s : chord.steps)
+            sum = sum + paletteColour (palette, positionOf (tuning, s));
+        return vivid (sum);
+    }
+
+    /** Name of the chord, in the corner that the circle leaves free. */
+    void writeChordName (Canvas& canvas, const Frame& f, const theory::Tuning& tuning, const HeldChord& chord, Colour colour)
+    {
+        const auto name = chordName (tuning, chord);
+        const float size = f.px (0.10f);
+        write (canvas, name, { f.px (0.06f) + 0.5f * widthOf (name, size), static_cast<float> (canvas.height()) - f.px (0.12f) }, size, colour);
+    }
+
+    // -- Chord polygons: each chord on the circle of fifths, the previous ones sinking behind it --------
+    void drawChordPolygons (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
         const Frame f (canvas);
-        const auto now = track.at (time);
         const float gain = gainOf (style.reaction);
         const auto& tuning = track.getTuning();
         const auto order = circleOrder (tuning);
         const std::size_t n = order.size();
-        const float turn = turnsAt (time, 0.03 * style.speed);
-        const float radius = 0.74f + 0.015f * gain * now.bass;
-        const double spacing = 0.45 - 0.3 * static_cast<double> (style.speed); // seconds between two polygons
+        std::vector<float> place (n), chroma (n); // place: on the circle, by step
+        for (std::size_t i = 0; i < n; ++i)
+            place[static_cast<std::size_t> (order[i])] = static_cast<float> (i) / static_cast<float> (n);
+        track.chroma (time, chroma);
 
-        std::vector<float> chroma (n);
+        constexpr float kRadius = 0.76f;
+        constexpr int kPast = 3;
+        const auto& chords = track.chords();
+        const int current = chordAt (track, time);
+        const HeldChord* held = current >= 0 ? &chords[static_cast<std::size_t> (current)] : nullptr;
+        const bool flats = held != nullptr && prefersFlats (tuning, *held);
+        const float arrived = held != nullptr ? eased ((time - held->start) / changeTime (style)) : 0.0f;
+        const float sounding = std::min (1.0f, 4.0f * track.at (time).level);
+
+        canvas.ring (f.centre, f.px (kRadius), f.px (0.003f), paletteColour (style.palette, 0.6f) * 0.2f);
         std::vector<Point> corners;
-        std::vector<Colour> tints;
-        constexpr int kDepth = 14;
-        for (int k = kDepth; k >= 0; --k)
+        for (int k = std::min (kPast, current); k >= 0; --k)
         {
-            const double past = time - spacing * k;
-            if (past < 0.0)
-                continue;
-            harmony (track, past, style.speed, chroma);
-            const float age = static_cast<float> (k) / kDepth;
-            const float r = radius * std::pow (1.0f - 0.93f * age, 1.25f);
-            const float twist = turn - 0.12f * age * (style.speed * 2.0f);
+            const auto& chord = chords[static_cast<std::size_t> (current - k)];
+            // Each change of chord pushes the previous ones one step deeper.
+            const float depth = k == 0 ? 0.0f : static_cast<float> (k - 1) + arrived;
+            const float radius = kRadius * std::pow (0.62f, depth);
+            const float light = k == 0 ? arrived * (0.45f + 0.55f * sounding) : std::pow (0.42f, depth) * (k == kPast ? 1.0f - arrived : 1.0f);
 
+            auto steps = chord.steps;
+            std::sort (steps.begin(), steps.end(), [&] (int a, int b) { return place[static_cast<std::size_t> (a)] < place[static_cast<std::size_t> (b)]; });
             corners.clear();
-            tints.clear();
-            Colour colour {};
-            float total = 0.0f, strongest = 0.0f;
-            for (std::size_t i = 0; i < n; ++i)
-            {
-                const float v = chroma[static_cast<std::size_t> (order[i])];
-                strongest = std::max (strongest, v);
-                // A note comes in and out through the centre: the polygon never jumps.
-                const float weight = std::clamp ((v - 0.25f) * 3.0f, 0.0f, 1.0f);
-                if (weight <= 0.0f)
-                    continue;
-                const float at = static_cast<float> (i) / static_cast<float> (n);
-                corners.push_back (f.polar (at + twist, r * weight));
-                tints.push_back (paletteColour (style.palette, positionOf (tuning, order[i])));
-                colour = colour + tints.back() * weight;
-                total += weight;
-            }
-            if (corners.size() < 2 || total <= 0.0f)
-                continue;
-            colour = vivid (colour);
-            const float light = (1.0f - age) * (1.0f - age) * strongest;
-            if (corners.size() > 2)
-                canvas.fill (corners, colour * (k == 0 ? 0.14f : 0.05f * light));
-            for (std::size_t i = 0; i < corners.size() - (corners.size() == 2 ? 1 : 0); ++i)
+            for (const int s : steps)
+                corners.push_back (f.polar (place[static_cast<std::size_t> (s)], radius));
+
+            canvas.fill (corners, chordColour (tuning, chord, style.palette) * (0.20f * light));
+            const std::size_t sides = corners.size() > 2 ? corners.size() : corners.size() - 1;
+            for (std::size_t i = 0; i < sides; ++i)
             {
                 const std::size_t j = (i + 1) % corners.size();
-                canvas.line (corners[i], corners[j], f.px (k == 0 ? 0.012f : 0.006f), vivid (tints[i] + tints[j]) * (k == 0 ? 0.8f * strongest : 0.6f * light));
+                const Point a = corners[i], b = corners[j];
+                const float drawn = k == 0 ? arrived : 1.0f; // a new side runs from one note to the next
+                const auto colour = vivid (paletteColour (style.palette, positionOf (tuning, steps[i])) + paletteColour (style.palette, positionOf (tuning, steps[j])));
+                canvas.line (a, { a.x + drawn * (b.x - a.x), a.y + drawn * (b.y - a.y) }, f.px (0.014f / (1.0f + depth)), colour * (0.9f * light));
             }
         }
 
-        track.chroma (time, chroma);
-        canvas.ring (f.centre, f.px (radius), f.px (0.003f), paletteColour (style.palette, 0.6f) * 0.15f);
-        for (std::size_t i = 0; i < n; ++i)
+        for (std::size_t s = 0; s < n; ++s)
         {
-            const float v = chroma[static_cast<std::size_t> (order[i])];
-            const float at = static_cast<float> (i) / static_cast<float> (n);
-            const auto colour = paletteColour (style.palette, positionOf (tuning, order[i]));
-            const Point p = f.polar (at + turn, radius);
-            const float size = std::min (0.05f, 0.7f / static_cast<float> (n));
-            canvas.disc (p, f.px (size * (0.22f + 0.8f * v * std::sqrt (gain))), colour * (0.25f + 0.75f * v));
-            canvas.glow (p, f.px (size * (1.0f + 5.0f * v)), colour * (0.35f * v * (0.6f + now.onset)));
+            const int step = static_cast<int> (s);
+            const auto colour = paletteColour (style.palette, positionOf (tuning, step));
+            const bool inChord = held != nullptr && std::binary_search (held->steps.begin(), held->steps.end(), step);
+            const float on = inChord ? arrived * std::max (0.35f, sounding) : 0.0f;
+            const float size = std::min (0.045f, 0.6f / static_cast<float> (n));
+            const Point p = f.polar (place[s], kRadius);
+            // Lit by the note itself: this follows every attack.
+            canvas.disc (p, f.px (size * (0.25f + 0.35f * on + 0.45f * chroma[s] * std::sqrt (gain))), colour * (0.25f + 0.75f * std::max (on, chroma[s])));
+            canvas.glow (p, f.px (size * (1.0f + 4.0f * chroma[s])), colour * (0.35f * chroma[s]));
+            if (style.names && (on > 0.0f || n <= 12))
+                write (canvas, stepName (tuning, step, flats), f.polar (place[s], 0.89f), f.px (n <= 12 ? 0.062f : 0.05f), colour * (n <= 12 ? 0.22f + 0.7f * on : 0.9f * on));
         }
+        if (style.names && held != nullptr)
+            writeChordName (canvas, f, tuning, *held, Colour { 0.8f, 0.8f, 0.85f } * arrived);
     }
 
     // -- Rosette: the chord drawn by turning circles, one per note --------------------------
@@ -701,9 +743,13 @@ namespace
         float weight; // 0..1, comes and goes smoothly
     };
 
-    /** The strongest notes of a chroma, in ascending order. */
-    std::vector<Sounding> strongestNotes (const theory::Tuning& tuning, const std::vector<float>& chroma, std::size_t most)
+    /** The strongest notes of an instant, in ascending order. */
+    std::vector<Sounding> soundingNotes (const FeatureTrack& track, double time, std::size_t most)
     {
+        const auto& tuning = track.getTuning();
+        std::vector<float> chroma (static_cast<std::size_t> (tuning.divisions()));
+        track.chroma (time, chroma);
+
         // Measured from the first note left out, so that a note entering the list does so from zero.
         float floor = 0.22f;
         if (chroma.size() > most)
@@ -717,14 +763,6 @@ namespace
             if (chroma[s] > floor)
                 notes.push_back ({ static_cast<int> (s), positionOf (tuning, static_cast<int> (s)), std::min (1.0f, (chroma[s] - floor) * 2.5f) });
         return notes;
-    }
-
-    /** The strongest notes of an instant, in ascending order. */
-    std::vector<Sounding> soundingNotes (const FeatureTrack& track, double time, std::size_t most)
-    {
-        std::vector<float> chroma (static_cast<std::size_t> (track.divisions()));
-        track.chroma (time, chroma);
-        return strongestNotes (track.getTuning(), chroma, most);
     }
 
     // -- Stars: each interval heard, repeated until it closes on itself -------------------------
@@ -1067,76 +1105,100 @@ namespace
         }
     }
 
-    // -- Fractal: the chord multiplied by itself: at each corner, the same chord transposed to that note ---------------------
+    // -- Fractal: the chord multiplied by itself: on each corner, the same chord transposed to that note --------------
     struct Fractal
     {
+        struct Corner
+        {
+            float at;   // position in the octave, 0..1
+            float glow; // how much the note is heard
+            Colour colour;
+        };
+
         Canvas& canvas;
-        const std::vector<Sounding>& notes;
-        const Style& style;
-        float twist, ratio, thickness;
-        float depth; // fractional: the last level comes and goes by its light
+        std::vector<Corner> corners;
+        float root;                 // position of the root: its corner bears the chord untransposed
+        float ratio, thickness;
+        static constexpr std::size_t kMostLevels = 5;
+        std::array<float, kMostLevels> grown; // 0..1 for each level: they come out one after the other
+        int depth;
 
         void draw (Point centre, float radius, float transposed, int level, float light, Colour colour) const
         {
-            light *= std::min (1.0f, depth - static_cast<float> (level));
-            if (radius < 1.0f || light < 0.01f)
+            const float grow = static_cast<std::size_t> (level) < kMostLevels ? grown[static_cast<std::size_t> (level)] : 0.0f;
+            if (grow <= 0.0f || radius < 1.0f || light < 0.01f)
                 return;
-            std::array<Point, 8> corners;
-            const float side = (level % 2 == 0 ? 1.0f : -1.0f) * twist * static_cast<float> (level);
-            for (std::size_t i = 0; i < notes.size(); ++i)
+            std::vector<Point> points;
+            for (const auto& c : corners)
             {
-                const float a = (notes[i].at + transposed + side) * kTurn, r = radius * notes[i].weight;
-                corners[i] = { centre.x + r * std::sin (a), centre.y - r * std::cos (a) };
+                const float a = (c.at + transposed) * kTurn;
+                points.push_back ({ centre.x + grow * radius * std::sin (a), centre.y - grow * radius * std::cos (a) });
             }
-            const std::span<const Point> polygon { corners.data(), notes.size() };
-            if (level < 2)
-                canvas.fill (polygon, colour * (0.10f * light));
-            canvas.polyline (polygon, thickness * std::pow (0.72f, static_cast<float> (level)), colour * light, polygon.size() > 2);
-            if (static_cast<float> (level + 1) < depth)
-                for (std::size_t i = 0; i < notes.size(); ++i)
-                {
-                    const auto own = paletteColour (style.palette, notes[i].at);
-                    draw (corners[i], radius * ratio, transposed + notes[i].at, level + 1, light * 0.9f * std::sqrt (notes[i].weight), level == 0 ? own : mix (colour, own, 0.35f));
-                }
+            canvas.fill (points, colour * ((level == 0 ? 0.10f : 0.16f) * light));
+            canvas.polyline (points, thickness * std::pow (0.6f, static_cast<float> (level)), colour * light, points.size() > 2);
+            if (level + 1 < depth)
+                for (std::size_t i = 0; i < corners.size(); ++i)
+                    draw (points[i], radius * ratio, transposed + corners[i].at - root, level + 1,
+                          level == 0 ? light * (0.45f + 0.55f * corners[i].glow) : light * 0.62f, level == 0 ? corners[i].colour : colour);
         }
     };
 
     void drawFractal (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
         const Frame f (canvas);
-        const auto now = track.at (time);
         const float gain = gainOf (style.reaction);
         const auto& tuning = track.getTuning();
-        std::vector<float> chroma (static_cast<std::size_t> (tuning.divisions()));
-        harmony (track, time, style.speed, chroma);
-        const auto notes = strongestNotes (tuning, chroma, 5);
-        const float turn = turnsAt (time, 0.02 * style.speed);
+        const int n = tuning.divisions();
+        std::vector<float> chroma (static_cast<std::size_t> (n));
+        track.chroma (time, chroma);
 
-        // The scale the chord is cut from.
-        for (int s = 0; s < tuning.divisions(); ++s)
+        // The scale the chord is cut from: a corner points to its note.
+        for (int s = 0; s < n; ++s)
         {
-            const float at = positionOf (tuning, s);
-            canvas.line (f.polar (at + turn, 0.955f), f.polar (at + turn, 0.985f), f.px (0.004f), paletteColour (style.palette, at) * 0.35f);
+            const float at = positionOf (tuning, s), v = chroma[static_cast<std::size_t> (s)];
+            const auto colour = paletteColour (style.palette, at);
+            canvas.line (f.polar (at, 0.82f), f.polar (at, 0.845f), f.px (0.004f + 0.006f * v), colour * (0.3f + 0.7f * v));
+            canvas.glow (f.polar (at, 0.83f), f.px (0.10f * v), colour * (0.5f * v));
         }
-        // The shape is slow; what is played right now lights up around it.
-        for (const auto& note : soundingNotes (track, time, 6))
-            canvas.glow (f.polar (note.at + turn, 0.97f), f.px (0.10f), paletteColour (style.palette, note.at) * (0.6f * note.weight));
-        if (notes.size() < 2)
-            return;
 
-        Colour tint {};
-        for (const auto& note : notes)
-            tint = tint + paletteColour (style.palette, note.at) * note.weight;
-        // As many levels as keeps the number of polygons reasonable, without a jump when a note comes in.
-        float count = 0.0f;
-        for (const auto& note : notes)
-            count += note.weight;
-        const float depth = std::clamp (9.0f - count, 4.0f, 6.0f);
-        // Any change here is multiplied from level to level: small ones only.
-        const float ratio = 0.44f + 0.012f * gain * now.bass;
-        const float twist = 0.05f * style.speed * std::sin (kTurn * turnsAt (time, 0.04 * style.speed));
-        const Fractal fractal { canvas, notes, style, twist, ratio, f.px (0.009f), depth };
-        fractal.draw (f.centre, f.px (1.10f * (1.0f - ratio)), turn, 0, 0.55f + 0.4f * std::min (1.0f, 1.4f * now.level), vivid (tint));
+        const auto& chords = track.chords();
+        const int current = chordAt (track, time);
+        const double change = changeTime (style);
+        const float sounding = std::min (1.0f, 4.0f * track.at (time).level);
+        for (int k = std::min (1, current); k >= 0; --k) // the previous chord fades while the new one unfolds
+        {
+            const auto& chord = chords[static_cast<std::size_t> (current - k)];
+            const double age = time - chords[static_cast<std::size_t> (current)].start;
+            const float light = k == 0 ? 0.35f + 0.6f * sounding : 0.6f * (1.0f - eased (age / change));
+            if (light <= 0.0f)
+                continue;
+
+            const auto count = chord.steps.size();
+            const int depth = count <= 3 ? 5 : count == 4 ? 4 : 3;
+            const float ratio = count <= 2 ? 0.5f : count == 3 ? 0.44f : count == 4 ? 0.37f : 0.33f;
+            Fractal fractal { canvas, {}, positionOf (tuning, chord.root), ratio, f.px (0.013f), {}, depth };
+            for (const int s : chord.steps)
+                fractal.corners.push_back ({ positionOf (tuning, s), std::min (1.0f, chroma[static_cast<std::size_t> (s)] * std::sqrt (gain)),
+                                             paletteColour (style.palette, positionOf (tuning, s)) });
+            float extent = 0.0f, size = 1.0f;
+            for (int level = 0; level < depth; ++level, size *= ratio)
+            {
+                extent += size;
+                fractal.grown[static_cast<std::size_t> (level)] = k == 0 ? eased (age / change - 0.75 * level) : 1.0f;
+            }
+            fractal.draw (f.centre, f.px (0.80f / extent), 0.0f, 0, light, mix (chordColour (tuning, chord, style.palette), { 1.0f, 1.0f, 1.0f }, 0.5f));
+
+            if (style.names)
+            {
+                // One after the other, or the two chords would write over each other.
+                const float shown = k == 0 ? eased (2.0 * age / change - 1.0) : 1.0f - eased (2.0 * age / change);
+                const bool flats = prefersFlats (tuning, chord);
+                for (const int s : chord.steps)
+                    write (canvas, stepName (tuning, s, flats), f.polar (positionOf (tuning, s), 0.915f), f.px (n <= 12 ? 0.062f : 0.05f),
+                           paletteColour (style.palette, positionOf (tuning, s)) * (0.9f * shown));
+                writeChordName (canvas, f, tuning, chord, Colour { 0.8f, 0.8f, 0.85f } * shown);
+            }
+        }
     }
 
     Colour gradient (std::span<const Colour> stops, float position)
@@ -1185,7 +1247,7 @@ const std::vector<Motif>& allMotifs()
     static const std::vector<Motif> list {
         { "halo", "Halo", "Le spectre autour d'un cercle, son passé s'éloigne en ondes.", drawHalo },
         { "spiral", "Spirale des octaves", "Un tour par octave : les notes et leurs octaves s'alignent sur un même rayon.", drawSpiral },
-        { "chords", "Polygones d'accords", "Les notes entendues reliées sur le cercle des quintes, en tunnel.", drawChordTunnel },
+        { "chords", "Polygones d'accords", "Chaque accord relie ses notes sur le cercle des quintes ; les accords précédents s'enfoncent derrière lui.", drawChordPolygons, true },
         { "rosette", "Rosace", "Une roue par note : un accord consonant dessine une figure nette, un accord tendu la brouille.", drawRosette },
         { "chladni", "Plaque de Chladni", "Le sable sur une plaque qui vibre : chaque zone du spectre excite un mode.", drawChladni },
         { "relief", "Relief", "Les dernières secondes du spectre en chaîne de montagnes.", drawRelief },
@@ -1196,7 +1258,7 @@ const std::vector<Motif>& allMotifs()
         { "mosaic", "Mosaïque", "Une rosace de losanges : une tuile pour chaque paire de notes du tempérament, un anneau par taille d'intervalle.", drawMosaic },
         { "quasicrystal", "Quasi-cristal", "Une onde par note du tempérament, dans sa direction sur l'octave : un ordre qui ne se répète jamais, attiré par les notes jouées.", drawQuasicrystal },
         { "torus", "Tore", "Les notes du tempérament sur un anneau où quintes et tierces se touchent ; les accords y allument leurs triangles.", drawTorus },
-        { "fractal", "Fractale d'accord", "L'accord multiplié par lui-même : sur chaque sommet, le même accord transposé sur cette note.", drawFractal },
+        { "fractal", "Fractale d'accord", "L'accord, puis le même accord transposé sur chacune de ses notes, et ainsi de suite.", drawFractal, true },
     };
     return list;
 }

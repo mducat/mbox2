@@ -85,6 +85,7 @@ namespace
                    "  --from / --to <s>   part of the recording (seconds)\n"
                    "  --at <s>            instant of a picture (.ppm)\n"
                    "  --reaction / --halo / --speed <0..1>\n"
+                   "  --names <0|1>       names of the notes and chords, on the motifs that write them\n"
                    "  --divisions <N>     equal temperament (default 12)\n\nMotifs:");
         for (const auto& m : video::allMotifs())
             std::printf ("  %-9s %s : %s\n", m.id, m.name, m.description);
@@ -116,6 +117,7 @@ try
         else if (option == "--reaction") request.style.reaction = std::stof (value);
         else if (option == "--halo") request.style.halo = std::stof (value);
         else if (option == "--speed") request.style.speed = std::stof (value);
+        else if (option == "--names") request.style.names = value != "0";
         else if (option == "--divisions") divisions = std::stoi (value);
         else return usage();
     }

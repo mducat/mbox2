@@ -87,6 +87,7 @@ private:
 
     juce::Label tempoLabel, paletteLabel, reactionLabel, haloLabel, speedLabel, formatLabel, queueLabel;
     juce::Slider tempoSlider, reactionSlider, haloSlider, speedSlider;
+    juce::ToggleButton namesToggle { "Noms des notes" };
     juce::ComboBox paletteBox, formatBox, rateBox;
     juce::TextButton renderButton { juce::String::fromUTF8 ("Lancer un rendu…") };
     juce::TextButton clearButton { "Vider la liste" };

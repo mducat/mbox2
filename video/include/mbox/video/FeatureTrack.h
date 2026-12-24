@@ -26,6 +26,14 @@ struct Onset
     float strength = 0.0f; // 0..1
 };
 
+/** A chord held for some time: the notes that stand out between two changes of harmony. */
+struct HeldChord
+{
+    double start = 0.0, end = 0.0; // seconds
+    std::vector<int> steps;        // of the tuning, ascending; at least one
+    int root = 0;                  // one of the steps: the root when the chord has a name, else the bass
+};
+
 /**
     Spectral analysis of a whole recording, sampled kRate times per second and
     smoothed (instant attack, soft release) so that it can be drawn directly.
@@ -76,6 +84,9 @@ public:
     /** Attacks, in time order. */
     const std::vector<Onset>& onsets() const noexcept { return attacks; }
 
+    /** The chords one after the other, in time order; silences are left out. */
+    const std::vector<HeldChord>& chords() const noexcept { return harmony; }
+
 private:
     struct Position { std::size_t a, b; float mix; bool valid; };
     Position locate (double time) const noexcept;
@@ -88,6 +99,7 @@ private:
     // 8 bits are enough for drawing, and keep half an hour under 40 MB.
     std::vector<std::uint8_t> bandData, chromaData, bassData;
     std::vector<Onset> attacks;
+    std::vector<HeldChord> harmony;
 };
 
 } // namespace mbox::video

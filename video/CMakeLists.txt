@@ -3,6 +3,7 @@
 add_library(mbox_video STATIC
     src/FeatureTrack.cpp
     src/Canvas.cpp
+    src/Lettering.cpp
     src/Motifs.cpp
     src/Mp4WriterCommon.cpp
     src/Mp4WriterFfmpeg.cpp
