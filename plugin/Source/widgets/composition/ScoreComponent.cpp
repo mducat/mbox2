@@ -294,8 +294,11 @@ void ScoreComponent::rebuild()
         }
         else
         {
-            for (const int midi : item.notes)
-                notes.push_back (spellNote (midi, e.tones, input.key));
+            // A triad stacked on the chord is spelled as a triad (E G# B over G7).
+            const auto triad = e.tones.empty() ? std::nullopt : theory::upperTriadOf (item.chord, item.notes);
+            const auto triadTones = triad ? theory::spellUpperTriad (*triad, e.tones.front()) : std::vector<theory::SpelledPitchClass> {};
+            for (std::size_t k = 0; k < item.notes.size(); ++k)
+                notes.push_back (spellNote (item.notes[k], triad && k + 3 >= item.notes.size() ? triadTones : e.tones, input.key));
         }
 
         // Below middle C goes on the bass staff; so does the lowest note unless it is
@@ -1594,7 +1597,22 @@ void ScoreComponent::paint (juce::Graphics& g)
 
         g.setColour (colours::accent);
         g.setFont (juce::FontOptions (1.7f * m.sp, juce::Font::bold));
-        g.drawText (e.symbol, labelBox (m.systemTop - 3.2f * m.sp, 1.7f * m.sp), juce::Justification::centred, false);
+        if (const int bar = e.symbol.indexOfChar ('|'); bar > 0)
+        {
+            // A polychord: the upper chord over the lower one, like a fraction.
+            const float size = 1.35f * m.sp;
+            g.setFont (juce::FontOptions (size, juce::Font::bold));
+            const auto upper = e.symbol.substring (0, bar), lower = e.symbol.substring (bar + 1);
+            const auto box = labelBox (m.systemTop - 3.2f * m.sp, 1.7f * m.sp);
+            const auto line = box.getCentreY() + 0.3f * m.sp;
+            g.drawText (upper, box.withY (line - 1.2f * size).withHeight (1.2f * size), juce::Justification::centred, false);
+            g.drawText (lower, box.withY (line + 0.05f * size).withHeight (1.2f * size), juce::Justification::centred, false);
+            const float width = 0.4f * m.sp + juce::jmax (juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), upper),
+                                                          juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), lower));
+            g.fillRect (juce::Rectangle<float> (width, juce::jmax (1.0f, 0.12f * m.sp)).withCentre ({ box.getCentreX(), line }));
+        }
+        else
+            g.drawText (e.symbol, labelBox (m.systemTop - 3.2f * m.sp, 1.7f * m.sp), juce::Justification::centred, false);
 
         g.setColour (e.romanColour.isTransparent() ? colours::secondary : e.romanColour);
         g.setFont (juce::FontOptions (1.6f * m.sp, juce::Font::italic));

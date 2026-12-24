@@ -21,6 +21,7 @@ mbox2/
 │   │   ├── Scale.h       # gammes et modes, degrés, quantification
 │   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
 │   │   ├── ChordScale.h  # gammes d'accord : quelle gamme jouer sur chaque accord, notes à éviter
+│   │   ├── UpperStructures.h # triades superposées : structures supérieures (E sur G7 = G13(b9)), polyaccords (F#|C)
 │   │   ├── ChordTones.h  # notes optionnelles d'un accord (quinte, fondamentale, 9e/11e d'un 13e) : les retirer, les remettre, pourquoi
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
@@ -102,7 +103,7 @@ l'info-bulle).
 - **Menu de gauche** (`SectionMenu`) : des sections nommées, une seule ouverte
   à la fois. Un clic sur un titre l'ouvre et ferme la précédente, un second
   clic la referme. Dans l'ordre : *Accord sélectionné* (durée, voicing, octave,
-  notes, supprimer), *Prochain accord*, *Réharmoniser*, *Gammes*, *Mélodie et
+  notes, supprimer), *Prochain accord*, *Réharmoniser*, *Gammes*, *Polyaccords*, *Mélodie et
   basse*, *Générer une mélodie*, *Choral à 4 voix*, *Affichage et analyses*,
   *Glisser vers le DAW*.
   Les titres suivent la sélection (« Accord G7, mesure 4 », « Gammes sur G7 »).
@@ -507,6 +508,40 @@ Un clic joue l'accord puis la gamme par-dessus ; « ↗ » ouvre la gamme dans
 « Modes et gammes » **sans changer la tonalité** : l'en-tête indique l'accord
 d'origine, « Revenir à la tonalité » ramène la tonalité de l'éditeur et « En
 faire la tonalité » adopte la gamme.
+
+### Polyaccords et structures supérieures (onglet « Composition », section « Polyaccords »)
+
+Cette section du menu superpose une triade à l'accord sélectionné
+(`core/include/mbox/theory/UpperStructures.h`). Deux listes au choix :
+
+- **Structures supérieures** (`mbox::theory::upperStructures`) : des triades
+  faites de notes de l'accord et de ses tensions, avec au moins une tension.
+  L'accord s'enrichit sans changer de fonction : mi majeur sur G7 donne 13, b9
+  et 3, donc G13(b9). Main gauche : basse, tierce, septième ; main droite : la
+  triade en position serrée. La quinte juste est laissée de côté (« Notes… »
+  la remet). L'ordre suit la place de l'accord : notes de la tonalité locale ou
+  de la tonalité visée d'abord, tensions altérées bienvenues sur une dominante
+  qui se résout, triades qui frottent contre la mélodie écrite en dernier. Une
+  simple triade reçoit la septième sous-entendue (V devient V7, un autre
+  accord majeur maj7, un mineur m7). La gamme qui contient le tout est indiquée.
+- **Polyaccords** (`mbox::theory::polychords`) : toutes les triades majeures et
+  mineures par-dessus l'accord complet, de la plus douce à la plus dure
+  (demi-tons et tritons entre les deux accords), avec les cas connus (accord
+  de Pétrouchka, accord d'Elektra). Le symbole est `F#|C`, écrit en fraction
+  sur la portée.
+
+Chaque carte montre les deux accords l'un sur l'autre, le nom du tout et le
+rôle de chaque note de la triade : bleu, déjà dans l'accord ; vert, tension
+dans la tonalité ; orange, hors de la tonalité. La barre du bas va du doux au
+dur. Un clic fait entendre l'accord, puis la triade par-dessus, puis l'accord
+suivant ; « ↻ » renverse la triade ; « + » ou un double-clic l'écrit. La carte
+déjà écrite est marquée « en place ». La basse de l'accord est gardée. Changer
+de « Voicing » dans *Accord sélectionné* revient à l'accord simple.
+
+En N-TET, la triade est posée de façon à partager exactement les pas de
+l'accord (en 31-TET, le mi majeur sur G7 prend le si de l'accord, donc un sol♯
+et non un la♭). L'export MusicXML garde toutes les notes d'un polyaccord, mais
+n'en chiffre que l'accord du bas.
 
 ### Widget « Piano / guitare »
 

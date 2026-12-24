@@ -221,7 +221,8 @@ namespace
                      const std::optional<Pitch>& lowest)
     {
         if (! c.symbol.empty())
-            if (auto s = readSymbol (theory::convertNoteNames (c.symbol, theory::noteNaming(), theory::NoteNaming::English)))
+            // Of a polychord ("F#|C7"), the chord below: the notes on the staff tell the rest.
+            if (auto s = readSymbol (theory::convertNoteNames (c.symbol.substr (c.symbol.rfind ('|') + 1), theory::noteNaming(), theory::NoteNaming::English)))
                 return *s;
 
         Symbol s { tones.empty() ? theory::SpelledPitchClass {} : tones.front(), std::string (c.chord.quality().symbol), std::nullopt };

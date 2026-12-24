@@ -16,6 +16,7 @@
 #include "composition/ChordTonesPanel.h"
 #include "composition/ChordTextDialog.h"
 #include "composition/ModulationDialog.h"
+#include "composition/PolychordPanel.h"
 #include "composition/MotifVariationsPanel.h"
 #include "composition/NextChordPanel.h"
 #include "composition/ReharmPanel.h"
@@ -34,7 +35,7 @@ namespace mbox
 
     One bar on top (playback, and the ways of writing chords), and a menu on
     the left (SectionMenu) with everything else, one section open at a time:
-    the selected chord, "Prochain accord", "Réharmoniser", "Gammes", the
+    the selected chord, "Prochain accord", "Réharmoniser", "Gammes", "Polyaccords", the
     melody and the bass, "Générer une mélodie", "Choral à 4 voix", and what the
     score shows ("Affichage et analyses"). Under the score, only the results
     of the analyses switched on there.
@@ -63,6 +64,8 @@ namespace mbox
     "Réharmoniser" proposes substitutions for the selected chord, and
     "Gammes" (composition::ChordScalePanel) the scales to play over each
     chord, with their tensions and avoid notes, to open in "Modes et gammes".
+    "Polyaccords" (composition::PolychordPanel) stacks a triad on the selected
+    chord: upper structures (E over G7 = G13(b9)) or polychords (F#|C).
     "Choral" (composition::FourPartPanel) writes the whole progression for
     four voices (soprano, alto, tenor, bass) in the classical chorale style,
     without the faults that "Fautes" looks for, the soprano free or kept on
@@ -341,6 +344,7 @@ private:
     composition::TensionPanel tensionPanel { state };
     composition::ReharmPanel reharmPanel { state };
     composition::ChordScalePanel scalesPanel { state };
+    composition::PolychordPanel polychordPanel { state };
     composition::MelodyPanel melodyPanel { state };
     composition::FourPartPanel choralPanel { state };
     std::vector<std::optional<int>> melodyOverChords() const; // first melody note of each chord (current tuning)
@@ -350,7 +354,7 @@ private:
     ControlsPane chordPane, linesPane, viewPane, dragPane;
     juce::Label voicingCaption, octaveCaption;
     SectionMenu sideMenu;
-    int chordSection = -1, motifSection = -1, nextSection = -1, reharmSection = -1, scalesSection = -1, melodySection = -1, choralSection = -1;
+    int chordSection = -1, motifSection = -1, nextSection = -1, reharmSection = -1, scalesSection = -1, polychordSection = -1, melodySection = -1, choralSection = -1;
     bool motifShown = false;
     int sectionBeforeMotif = -1;
     void buildMenu();

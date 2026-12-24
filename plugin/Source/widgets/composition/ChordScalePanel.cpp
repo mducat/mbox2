@@ -39,6 +39,26 @@ namespace
     }
 } // namespace
 
+theory::ChordScaleRequest chordScaleRequest (const AppState& state, bool withMelody)
+{
+    const auto& progression = state.getProgression();
+    const int n = state.getDivisions();
+
+    theory::ChordScaleRequest request;
+    request.home = functionalKey (state.getKey());
+    for (const auto& pc : progression)
+    {
+        request.chords.push_back (pc.chord);
+        request.basses.push_back (pc.notes.empty() ? std::nullopt : std::optional (theory::PitchClass::fromNote (pc.notes.front(), n)));
+    }
+    request.melody.resize (progression.size());
+    if (withMelody)
+        for (const auto& w : state.getWrittenLine (WrittenVoice::melody))
+            if (juce::isPositiveAndBelow (w.chordIndex, static_cast<int> (progression.size())))
+                request.melody[static_cast<std::size_t> (w.chordIndex)].push_back (theory::PitchClass::fromNote (w.note, n));
+    return request;
+}
+
 ChordScalePanel::ChordScalePanel (AppState& s) : state (s)
 {
     addAndMakeVisible (cardsView);
@@ -60,23 +80,8 @@ const std::vector<theory::ChordScale>* ChordScalePanel::selectedScales() const
 
 void ChordScalePanel::refresh()
 {
-    const auto& progression = state.getProgression();
-    const int n = state.getDivisions();
-
-    theory::ChordScaleRequest request;
-    request.home = functionalKey (state.getKey());
+    auto request = chordScaleRequest (state, ! melodyShown || melodyShown());
     request.maxScales = 8;
-    for (const auto& pc : progression)
-    {
-        request.chords.push_back (pc.chord);
-        request.basses.push_back (pc.notes.empty() ? std::nullopt : std::optional (theory::PitchClass::fromNote (pc.notes.front(), n)));
-    }
-    request.melody.resize (progression.size());
-    if (! melodyShown || melodyShown())
-        for (const auto& w : state.getWrittenLine (WrittenVoice::melody))
-            if (juce::isPositiveAndBelow (w.chordIndex, static_cast<int> (progression.size())))
-                request.melody[static_cast<std::size_t> (w.chordIndex)].push_back (theory::PitchClass::fromNote (w.note, n));
-
     choices = theory::progressionChordScales (request);
     hovered = heard = hoveredChip = -1;
     layoutCards();
