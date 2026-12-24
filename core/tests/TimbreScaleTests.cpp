@@ -7,6 +7,9 @@
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <string>
+#include <utility>
+#include <vector>
 
 using namespace mbox::analysis;
 using Catch::Approx;
@@ -15,7 +18,7 @@ namespace
 {
     constexpr double kC4 = 261.6256;
 
-    const ConsonantInterval* near (const std::vector<ConsonantInterval>& v, double cents, double tolerance = 1.0)
+    const ConsonantInterval* dipNear (const std::vector<ConsonantInterval>& v, double cents, double tolerance = 1.0)
     {
         for (const auto& i : v)
             if (std::abs (i.cents - cents) <= tolerance)
@@ -34,15 +37,17 @@ TEST_CASE ("TimbreScale: harmonic tones make the just intervals consonant")
     const auto s = presetSpectrum (SpectrumPreset::harmonic, kC4);
     const auto dips = consonantIntervals (kC4, s, s);
 
-    for (const auto& [cents, ratio] : { std::pair { 315.6, "6/5" }, { 386.3, "5/4" }, { 498.0, "4/3" }, { 702.0, "3/2" }, { 884.4, "5/3" }, { 1200.0, "2/1" } })
+    const std::vector<std::pair<double, std::string>> expected { { 315.6, "6/5" }, { 386.3, "5/4" }, { 498.0, "4/3" },
+                                                                 { 702.0, "3/2" }, { 884.4, "5/3" }, { 1200.0, "2/1" } };
+    for (const auto& [cents, ratio] : expected)
     {
-        const auto* dip = near (dips, cents);
+        const auto* dip = dipNear (dips, cents);
         INFO (ratio);
         REQUIRE (dip != nullptr);
         CHECK (dip->ratioText() == ratio);
     }
     // The fifth is a deeper dip than the third; ascending order.
-    CHECK (near (dips, 702.0)->prominence > near (dips, 386.3)->prominence);
+    CHECK (dipNear (dips, 702.0)->prominence > dipNear (dips, 386.3)->prominence);
     CHECK (std::is_sorted (dips.begin(), dips.end(), [] (const auto& a, const auto& b) { return a.cents < b.cents; }));
 
     const auto scale = timbreScale (dips, 7);
@@ -79,7 +84,7 @@ TEST_CASE ("TimbreScale: a stretched timbre has a stretched octave")
     const auto dips = consonantIntervals (kC4, s, s);
     const auto scale = timbreScale (dips, 12);
     CHECK (scale.periodCents == Approx (pseudoOctave).margin (0.2));
-    CHECK (near (dips, 1200.0, 10.0) == nullptr);
+    CHECK (dipNear (dips, 1200.0, 10.0) == nullptr);
     CHECK (contains (bestDivisions (dips, scale.periodCents), 12)); // 12 equal steps of the stretched octave
 }
 
@@ -98,7 +103,7 @@ TEST_CASE ("TimbreScale: bonang with a harmonic tone gives the slendro (about 5-
     const auto voice = presetSpectrum (SpectrumPreset::harmonic, kC4);
     const auto dips = consonantIntervals (kC4, voice, bonang);
     for (const double step : { 240.0, 480.0, 720.0, 960.0, 1200.0 })
-        CHECK (near (dips, step, 20.0) != nullptr);
+        CHECK (dipNear (dips, step, 20.0) != nullptr);
     CHECK (contains (bestDivisions (dips, 1200.0), 5));
 
     // The two orders are not the same curve.
