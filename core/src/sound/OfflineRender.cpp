@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <memory>
 
 namespace mbox::sound
 {
@@ -26,8 +25,8 @@ OfflineRenderResult renderOffline (std::vector<NoteEvent> events, const OfflineR
     const auto tail = static_cast<std::int64_t> (std::max (0.0, options.maxTailSeconds) * options.sampleRate);
     const std::int64_t limit = lastRelease + tail;
 
-    const auto pool = std::make_unique<VoicePool>(); // large: not on the stack
-    pool->prepare (options.sampleRate);
+    VoicePool pool;
+    pool.prepare (options.sampleRate);
 
     constexpr std::int64_t block = 4096;
     auto& out = result.samples;
@@ -42,11 +41,11 @@ OfflineRenderResult renderOffline (std::vector<NoteEvent> events, const OfflineR
         {
             auto e = events[next];
             e.startSample -= pos;
-            pool->queue (e);
+            pool.queue (e);
         }
 
         out.resize (static_cast<std::size_t> (pos + count), 0.0f);
-        pool->render (out.data() + pos, static_cast<int> (count));
+        pool.render (out.data() + pos, static_cast<int> (count));
         pos += count;
 
         if (options.onProgress && ! options.onProgress (static_cast<float> (std::min (1.0, static_cast<double> (pos) / static_cast<double> (std::max<std::int64_t> (1, lastRelease))))))
@@ -55,12 +54,12 @@ OfflineRenderResult renderOffline (std::vector<NoteEvent> events, const OfflineR
             out.clear();
             return result;
         }
-        if (next == events.size() && pool->numActiveVoices() == 0 && pos >= lastRelease)
+        if (next == events.size() && pool.numActiveVoices() == 0 && pos >= lastRelease)
             break;
     }
 
     // Cut while something still rings: fade out instead of a click.
-    if (pool->numActiveVoices() > 0)
+    if (pool.numActiveVoices() > 0)
     {
         const auto fade = std::min<std::size_t> (out.size(), static_cast<std::size_t> (std::min (0.5, options.maxTailSeconds) * options.sampleRate));
         for (std::size_t i = 0; i < fade; ++i)

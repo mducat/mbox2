@@ -35,37 +35,28 @@ std::vector<Partial> tonePartials (double f0, Timbre timbre, int source, double 
 
         case Timbre::piano:
         {
-            // Same spectrum as sound::PianoTone::start at a medium velocity (0.75):
-            // stretched partials, hammer position comb, hardness slope, felt low-pass.
+            // The string of sound::PianoTone at a medium velocity: stretched partials,
+            // hammer position comb, felt. Without the soundboard, whose resonances
+            // would make the same chord rougher in one key than in another.
             constexpr double velocity = 0.75;
             const double B = sound::PianoTone::inharmonicityFor (f0);
-            const double hammerPos = 1.0 / 7.3;
-            const double hardness = 1.9 - 0.9 * velocity;
-            const double cutoff = 1200.0 + 4000.0 * velocity;
             for (int n = 1; n <= 16; ++n)
             {
                 const double fn = sound::PianoTone::partialFrequency (f0, n, B);
                 if (fn >= maxFrequencyHz)
                     break;
-                const double shape = std::abs (std::sin (std::numbers::pi * n * hammerPos)) + 0.05;
-                const double a = shape / std::pow (static_cast<double> (n), hardness) / (1.0 + (fn / cutoff) * (fn / cutoff));
-                partials.push_back ({ fn, a, source, n });
+                partials.push_back ({ fn, std::abs (sound::PianoTone::stringLevel (n, fn, f0, velocity)), source, n });
             }
             break;
         }
 
         case Timbre::guitar:
         {
-            // Karplus-Strong string of sound::PluckedString: harmonic partials, plucked
-            // at 0.13 of the string (comb), excitation and loop filter dulling the top.
-            constexpr double pick = 0.13;
+            // The string of sound::PluckedString at a medium velocity, without the body
+            // (as for the piano). It is hardly stiff: harmonic partials.
+            constexpr double velocity = 0.75;
             for (int n = 1; n <= 16 && n * f0 < maxFrequencyHz; ++n)
-            {
-                const double fn = n * f0;
-                const double comb = std::abs (std::sin (std::numbers::pi * n * pick)) + 0.03;
-                const double a = comb / std::pow (static_cast<double> (n), 0.9) / (1.0 + (fn / 3500.0) * (fn / 3500.0));
-                partials.push_back ({ fn, a, source, n });
-            }
+                partials.push_back ({ n * f0, std::abs (sound::PluckedString::stringLevel (n, n * f0, velocity)), source, n });
             break;
         }
     }
