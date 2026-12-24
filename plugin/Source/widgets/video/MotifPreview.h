@@ -70,7 +70,7 @@ private:
     int aspectWidth = 16, aspectHeight = 9;
 };
 
-/** The library: one thumbnail per motif. A click chooses it. */
+/** The library: one thumbnail per motif, on two rows. A click chooses it. */
 class MotifLibrary final : public juce::Component,
                            public juce::SettableTooltipClient
 {
@@ -83,7 +83,9 @@ public:
 
     std::function<void (const video::Motif&)> onChoose;
 
-    static constexpr int kCaptionHeight = 16;
+    static constexpr int kCaptionHeight = 16, kRowGap = 4;
+    static int columns();
+    static int heightFor (int thumbnailHeight) { return 2 * (thumbnailHeight + kCaptionHeight) + kRowGap; }
 
     void paint (juce::Graphics&) override;
     void mouseMove (const juce::MouseEvent&) override;

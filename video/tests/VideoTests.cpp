@@ -167,12 +167,15 @@ TEST_CASE ("NV12 of grey, black and red", "[video]")
 TEST_CASE ("Every motif draws, reacts to the sound and is a function of time", "[video]")
 {
     const auto samples = notes ({ { 0.2, 130.8 }, { 0.2, 261.6 }, { 0.2, 329.6 }, { 0.2, 392.0 }, { 1.2, 220.0 }, { 1.2, 440.0 }, { 1.2, 523.3 } }, 2.5);
-    for (const int divisions : { 12, 19 })
+    const std::vector<theory::Tuning> tunings { theory::Tuning::equal (12), theory::Tuning::equal (19), theory::Tuning::equal (31), theory::Tuning::equal (128),
+                                                theory::Tuning::equal (5), theory::Tuning::equal (13, 1902.0),
+                                                theory::Tuning::fromCents ("juste", { 0.0, 203.9, 386.3, 498.0, 702.0, 884.4, 1088.3 }) };
+    for (const auto& tuning : tunings)
     {
-        const auto track = FeatureTrack::analyse (samples, kRate, theory::Tuning::equal (divisions));
+        const auto track = FeatureTrack::analyse (samples, kRate, tuning);
         for (const auto& motif : allMotifs())
         {
-            INFO (motif.id << " in " << divisions << "-TET");
+            INFO (motif.id << " in " << tuning.name());
             const auto sounding = picture (motif, track, 0.6, 160, 90);
             CHECK (brightness (sounding) > 5.0);
             CHECK (brightness (sounding) > brightness (picture (motif, track, -5.0, 160, 90)));

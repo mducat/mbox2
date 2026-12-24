@@ -66,6 +66,7 @@ private:
     void loadFile (const juce::File&);
     void loadAnalysedRecording();
     void loadComposition();
+    void prepareDemo();
     void startJob (std::unique_ptr<Job>);
     void stopJob();
 

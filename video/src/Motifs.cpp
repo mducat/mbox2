@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <functional>
 #include <numbers>
 #include <numeric>
 
@@ -653,6 +654,443 @@ namespace
         canvas.polyline (heart, f.px (0.005f), paletteColour (style.palette, turn + 0.1f) * 0.8f, true);
     }
 
+    // == Geometry of the tuning ===========================================================
+    // The motifs below take their very shape from the number of notes in the octave:
+    // the same music does not draw the same thing in 12, 19 or 31 notes.
+
+    struct Sounding
+    {
+        int step;
+        float at;     // position in the octave, 0..1
+        float weight; // 0..1, comes and goes smoothly
+    };
+
+    /** The strongest notes of an instant, in ascending order. */
+    std::vector<Sounding> soundingNotes (const FeatureTrack& track, double time, std::size_t most)
+    {
+        const auto& tuning = track.getTuning();
+        std::vector<float> chroma (static_cast<std::size_t> (tuning.divisions()));
+        track.chroma (time, chroma);
+
+        // Measured from the first note left out, so that a note entering the list does so from zero.
+        float floor = 0.22f;
+        if (chroma.size() > most)
+        {
+            auto sorted = chroma;
+            std::nth_element (sorted.begin(), sorted.begin() + static_cast<std::ptrdiff_t> (most), sorted.end(), std::greater<>());
+            floor = std::max (floor, sorted[most]);
+        }
+        std::vector<Sounding> notes;
+        for (std::size_t s = 0; s < chroma.size(); ++s)
+            if (chroma[s] > floor)
+                notes.push_back ({ static_cast<int> (s), positionOf (tuning, static_cast<int> (s)), std::min (1.0f, (chroma[s] - floor) * 2.5f) });
+        return notes;
+    }
+
+    // -- Stars: each interval heard, repeated until it closes on itself -------------------------
+    void drawStars (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
+    {
+        const Frame f (canvas);
+        const auto now = track.at (time);
+        const float gain = gainOf (style.reaction);
+        const auto& tuning = track.getTuning();
+        const int n = tuning.divisions();
+        const auto count = static_cast<std::size_t> (n);
+        const float turn = turnsAt (time, 0.02 * style.speed);
+        const float thin = std::min (1.0f, std::sqrt (24.0f / static_cast<float> (n)));
+
+        std::vector<float> chroma (count);
+        track.chroma (time, chroma);
+
+        constexpr int kEchoes = 3;
+        for (int e = kEchoes; e >= 0; --e)
+        {
+            const auto notes = soundingNotes (track, time - 0.22 * e, 6);
+            std::vector<float> intervals (count / 2 + 1);
+            for (std::size_t i = 0; i < notes.size(); ++i)
+                for (std::size_t j = i + 1; j < notes.size(); ++j)
+                {
+                    const int up = notes[j].step - notes[i].step;
+                    auto& w = intervals[static_cast<std::size_t> (std::min (up, n - up))];
+                    w = std::max (w, notes[i].weight * notes[j].weight);
+                }
+
+            // Past stars shrink towards the centre, turning a little.
+            const float radius = (0.86f + 0.03f * gain * now.bass) * std::pow (0.66f, static_cast<float> (e));
+            const float twist = turn - 0.03f * style.speed * static_cast<float> (e);
+            const float fade = e == 0 ? 1.0f : 0.45f / static_cast<float> (e);
+            for (int k = 1; k <= n / 2; ++k)
+            {
+                const float w = intervals[static_cast<std::size_t> (k)];
+                if (w < 0.01f)
+                    continue;
+                const auto colour = paletteColour (style.palette, 2.0f * positionOf (tuning, k) * 0.83f);
+                const int lines = 2 * k == n ? k : n; // half an octave: each diameter once
+                for (int s = 0; s < lines; ++s)
+                {
+                    const int to = (s + k) % n;
+                    const float own = e == 0 ? chroma[static_cast<std::size_t> (s)] * chroma[static_cast<std::size_t> (to)] : 0.0f;
+                    canvas.line (f.polar (positionOf (tuning, s) + twist, radius), f.polar (positionOf (tuning, to) + twist, radius),
+                                 f.px (0.0035f + 0.009f * own), colour * (fade * w * (0.30f * thin + 0.25f * now.onset * thin + 0.7f * own)));
+                }
+            }
+        }
+
+        for (int s = 0; s < n; ++s)
+        {
+            const float v = chroma[static_cast<std::size_t> (s)];
+            const auto colour = paletteColour (style.palette, positionOf (tuning, s));
+            const Point p = f.polar (positionOf (tuning, s) + turn, 0.86f + 0.03f * gain * now.bass);
+            canvas.disc (p, f.px (std::min (0.035f, 0.8f / static_cast<float> (n)) * (0.3f + 0.8f * v)), colour * (0.3f + 0.7f * v));
+            canvas.glow (p, f.px (0.12f * v), colour * (0.4f * v));
+        }
+    }
+
+    // -- Mosaic: a rosette of rhombi with one tile, and only one, for every pair of notes ---------------
+    void drawMosaic (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
+    {
+        const Frame f (canvas);
+        const auto now = track.at (time);
+        const float gain = gainOf (style.reaction);
+        const auto& tuning = track.getTuning();
+        const int n = tuning.divisions();
+        const auto count = static_cast<std::size_t> (n);
+        const float turn = turnsAt (time, 0.015 * style.speed);
+        if (n < 3)
+            return;
+
+        // One unit vector per note, in its direction on the circle. The tile of two notes is the
+        // rhombus built on their vectors; the ring it stands in is the size of the interval.
+        std::vector<Point> direction (count);
+        for (int s = 0; s < n; ++s)
+        {
+            const float a = (positionOf (tuning, s) + turn) * kTurn;
+            direction[static_cast<std::size_t> (s)] = { std::sin (a), -std::cos (a) };
+        }
+        const int rings = (n - 1) / 2;
+        const float scale = f.px (0.94f * (1.0f + 0.015f * gain * now.bass)) * std::sin (0.5f * kTurn / static_cast<float> (n));
+
+        std::vector<float> chroma (count);
+        track.chroma (time, chroma);
+        auto lit = [&] (int s) { return std::clamp ((chroma[static_cast<std::size_t> (s)] - 0.15f) * 1.2f, 0.0f, 1.0f); };
+        auto colourOf = [&] (int s) { return paletteColour (style.palette, positionOf (tuning, s)); };
+        const float thickness = f.px (std::min (0.005f, 0.09f / static_cast<float> (n)));
+
+        for (int s = 0; s < n; ++s)
+        {
+            Point base {}; // sum of the vectors strictly between the two notes
+            for (int m = 1; m <= rings + (n % 2 == 0 ? 1 : 0); ++m)
+            {
+                const int t = (s + m) % n;
+                const Point a = direction[static_cast<std::size_t> (s)], b = direction[static_cast<std::size_t> (t)];
+                auto place = [&] (float x, float y) { return Point { f.centre.x + scale * x, f.centre.y + scale * y }; };
+                const Point p0 = place (base.x, base.y), p1 = place (base.x + a.x, base.y + a.y);
+                const Point p2 = place (base.x + a.x + b.x, base.y + a.y + b.y), p3 = place (base.x + b.x, base.y + b.y);
+                base = { base.x + b.x, base.y + b.y };
+
+                const float la = lit (s), lb = lit (t), both = std::sqrt (la * lb);
+                const auto colour = vivid (colourOf (s) + colourOf (t));
+                if (m > rings)
+                {
+                    // Half an octave exactly: the rhombus is flat, a side of the outline.
+                    canvas.line (p0, p1, thickness * (1.0f + 3.0f * both), colour * (0.12f + 0.9f * both));
+                    continue;
+                }
+                const std::array<Point, 4> tile { p0, p1, p2, p3 };
+                // A single note shows as the two spirals of tiles it belongs to.
+                canvas.fill (tile, colour * (0.025f + 0.10f * std::max (la, lb) * (0.4f + now.level) + (0.65f + 0.3f * gain * now.onset) * both * both));
+                canvas.line (p0, p1, thickness, colour * (0.10f + 0.6f * both));
+                canvas.line (p1, p2, thickness, colour * (0.10f + 0.6f * both));
+            }
+        }
+    }
+
+    // -- Quasicrystal: one plane wave per note of the tuning, in its direction on the octave ----------------
+    void drawQuasicrystal (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
+    {
+        const Frame f (canvas);
+        const auto now = track.at (time);
+        const float gain = gainOf (style.reaction);
+        const auto& tuning = track.getTuning();
+        const int n = tuning.divisions();
+
+        std::vector<float> sounding (static_cast<std::size_t> (n));
+        for (const auto& note : soundingNotes (track, time, 7))
+            sounding[static_cast<std::size_t> (note.step)] = note.weight;
+
+        // Waves of equal strength make a pattern with the symmetry of the tuning, which never
+        // repeats (except for 2, 3, 4 or 6 directions); the notes heard pull it their way.
+        const float density = kTurn * 4.6f / (1.0f + 0.06f * gain * now.bass);
+        const float swell = kTurn * turnsAt (time, 0.12 * style.speed);
+        const float quiet = 1.0f / std::sqrt (static_cast<float> (n));
+
+        // The pattern is smooth: worked out on a grid about 200 points high, then interpolated.
+        const float cell = std::max (1.0f, f.unit / 200.0f);
+        const int gw = static_cast<int> (std::ceil (static_cast<float> (canvas.width()) / cell)) + 2;
+        const int gh = static_cast<int> (std::ceil (static_cast<float> (canvas.height()) / cell)) + 2;
+        struct Cell { float sum = 0.0f; Colour tint; };
+        std::vector<Cell> grid (static_cast<std::size_t> (gw) * static_cast<std::size_t> (gh));
+        float power = 0.0f, tints = 0.0f;
+        for (int note = 0; note < n; ++note)
+        {
+            const float own = sounding[static_cast<std::size_t> (note)];
+            const float weight = quiet + 0.32f * std::sqrt (gain) * own;
+            const float share = 0.04f * quiet + own;
+            const float at = positionOf (tuning, note), angle = at * kTurn;
+            const auto colour = paletteColour (style.palette, at);
+            const float dx = std::sin (angle) * density * cell / f.unit, dy = -std::cos (angle) * density * cell / f.unit;
+            power += weight * weight;
+            tints += share;
+            const float stepC = std::cos (dx), stepS = std::sin (dx);
+            for (int y = 0; y < gh; ++y)
+            {
+                // cos (start + x * dx) along the row, by rotation.
+                const float start = -f.centre.x / cell * dx + (static_cast<float> (y) - f.centre.y / cell) * dy + swell;
+                float c = std::cos (start), sine = std::sin (start);
+                Cell* row = grid.data() + static_cast<std::size_t> (y) * static_cast<std::size_t> (gw);
+                for (int x = 0; x < gw; ++x)
+                {
+                    row[x].sum += weight * c;
+                    row[x].tint = row[x].tint + colour * (share * (1.05f + c));
+                    const float next = c * stepC - sine * stepS;
+                    sine = sine * stepC + c * stepS;
+                    c = next;
+                }
+            }
+        }
+
+        const float level = 0.65f / std::sqrt (power), tintLevel = 1.0f / std::max (1.0e-6f, tints);
+        const float brightness = 0.22f + 0.78f * std::min (1.0f, 1.5f * now.level);
+        const float corner = f.centre.x * f.centre.x + f.centre.y * f.centre.y;
+        for (int y = 0; y < canvas.height(); ++y)
+        {
+            float* out = canvas.row (y);
+            const float gy = (static_cast<float> (y) + 0.5f) / cell;
+            const int iy = static_cast<int> (gy);
+            const float ty = gy - static_cast<float> (iy), py = static_cast<float> (y) + 0.5f - f.centre.y;
+            const Cell* r0 = grid.data() + static_cast<std::size_t> (iy) * static_cast<std::size_t> (gw);
+            const Cell* r1 = r0 + gw;
+            for (int x = 0; x < canvas.width(); ++x, out += 3)
+            {
+                const float gx = (static_cast<float> (x) + 0.5f) / cell;
+                const int ix = static_cast<int> (gx);
+                const float tx = gx - static_cast<float> (ix), px = static_cast<float> (x) + 0.5f - f.centre.x;
+                const float a = r0[ix].sum + tx * (r0[ix + 1].sum - r0[ix].sum), b = r1[ix].sum + tx * (r1[ix + 1].sum - r1[ix].sum);
+                const float v = (a + ty * (b - a)) * level;
+                const auto tint = mix (mix (r0[ix].tint, r0[ix + 1].tint, tx), mix (r1[ix].tint, r1[ix + 1].tint, tx), ty) * tintLevel;
+
+                // Bright islands where the waves agree, thin lines around them.
+                const float island = v > 0.0f ? std::min (1.1f, v * v * 2.2f) : 0.0f;
+                const float edge = (v - 0.18f) * 14.0f;
+                const float light = brightness * (1.0f - 0.65f * (px * px + py * py) / corner) * (island + 0.30f / (1.0f + edge * edge));
+                const auto c = vivid (tint) * light;
+                out[0] += c.r;
+                out[1] += c.g;
+                out[2] += c.b;
+            }
+        }
+    }
+
+    // -- Torus: the notes on a ring where fifths and thirds are close neighbours ----------------------------------
+    struct TorusLayout { int n = 0, fifth = 0, third = 0, around = 0, across = 0; };
+
+    float wrapped (float v) { return v - std::round (v); } // -0.5..0.5
+
+    /**
+        Step s stands at (s * around / n, s * across / n) turns. Among all such even layouts, the one
+        where fifths, major and minor thirds are the shortest for the room between two notes.
+    */
+    const TorusLayout& torusLayout (int n, int fifth, int third)
+    {
+        thread_local TorusLayout layout;
+        if (layout.n == n && layout.fifth == fifth && layout.third == third)
+            return layout;
+        layout = { n, fifth, third, 1, 0 };
+        float best = 1.0e9f;
+        const int most = std::min (n, 64);
+        for (int a = 0; a < most; ++a)
+            for (int b = 0; b < most; ++b)
+            {
+                auto length2 = [&] (int s)
+                {
+                    const float u = 2.2f * wrapped (static_cast<float> (s * a % n) / static_cast<float> (n)); // the long way round
+                    const float v = wrapped (static_cast<float> (s * b % n) / static_cast<float> (n));
+                    return u * u + v * v;
+                };
+                const float edges = length2 (fifth) + length2 (third) + length2 (((fifth - third) % n + n) % n);
+                float room = 1.0e9f;
+                for (int s = 1; s <= n / 2 && room > edges / best; ++s)
+                    room = std::min (room, length2 (s));
+                if (room > 1.0e-6f && edges / room < best)
+                {
+                    best = edges / room;
+                    layout.around = a;
+                    layout.across = b;
+                }
+            }
+        return layout;
+    }
+
+    void drawTorus (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
+    {
+        const Frame f (canvas);
+        const auto now = track.at (time);
+        const float gain = gainOf (style.reaction);
+        const auto& tuning = track.getTuning();
+        const int n = tuning.divisions();
+        const int fifth = tuning.stepsFromRatio (1.5) % n, third = tuning.stepsFromRatio (1.25) % n;
+        const auto& layout = torusLayout (n, fifth, third);
+
+        std::vector<float> chroma (static_cast<std::size_t> (n));
+        track.chroma (time, chroma);
+        auto lit = [&] (int s) { return std::clamp ((chroma[static_cast<std::size_t> (s)] - 0.15f) * 1.2f, 0.0f, 1.0f); };
+        auto colourOf = [&] (int s) { return paletteColour (style.palette, positionOf (tuning, s)); };
+
+        const float spin = kTurn * turnsAt (time, 0.05 * style.speed), roll = turnsAt (time, 0.03 * style.speed);
+        const float tilt = 0.95f + 0.25f * std::sin (kTurn * turnsAt (time, 0.03 * style.speed));
+        const float tube = 0.36f * (1.0f + 0.08f * gain * now.bass);
+        // Wider than high: a square or upright picture must still hold it whole.
+        const float fit = 3.6f * std::min (1.0f, 0.74f * f.centre.x / f.unit);
+        struct Spot { Point p; float depth; }; // depth: 0 at the back, 1 at the front
+        auto project = [&] (float u, float v, float swell)
+        {
+            const float a = u * kTurn + spin, b = (v + roll) * kTurn;
+            const float r = 0.66f + tube * swell * std::cos (b);
+            const float x = r * std::cos (a), y0 = r * std::sin (a), z0 = tube * swell * std::sin (b);
+            const float y = y0 * std::cos (tilt) - z0 * std::sin (tilt), z = y0 * std::sin (tilt) + z0 * std::cos (tilt);
+            const float zoom = fit / (3.4f - z);
+            return Spot { { f.centre.x + f.px (x * zoom), f.centre.y + f.px (y * zoom) }, std::clamp (0.5f + 0.55f * z, 0.0f, 1.0f) };
+        };
+        auto placeOf = [&] (int s)
+        {
+            return std::pair { static_cast<float> (s * layout.around % n) / static_cast<float> (n), static_cast<float> (s * layout.across % n) / static_cast<float> (n) };
+        };
+        const float light = std::min (1.0f, std::sqrt (19.0f / static_cast<float> (n)));
+
+        // The surface itself, barely visible.
+        const auto wall = paletteColour (style.palette, 0.6f);
+        auto trace = [&] (auto&& place, int pieces)
+        {
+            Spot previous = place (0.0f);
+            for (int i = 1; i <= pieces; ++i)
+            {
+                const Spot next = place (static_cast<float> (i) / static_cast<float> (pieces));
+                const float depth = 0.5f * (previous.depth + next.depth);
+                canvas.line (previous.p, next.p, f.px (0.0025f), wall * (0.03f + 0.16f * depth * depth));
+                previous = next;
+            }
+        };
+        for (int i = 0; i < 48; ++i)
+            trace ([&] (float k) { return project (static_cast<float> (i) / 48.0f, k, 1.0f); }, 28);
+        for (int i = 0; i < 12; ++i)
+            trace ([&] (float k) { return project (k, static_cast<float> (i) / 12.0f - roll, 1.0f); }, 72);
+
+        for (int s = 0; s < n; ++s)
+        {
+            const auto [u, v] = placeOf (s);
+            const float la = lit (s);
+            // Triads: major, then minor (the third below the fifth).
+            const auto here = project (u, v, 1.0f);
+            for (const int middle : { third, ((fifth - third) % n + n) % n })
+            {
+                const int t = (s + middle) % n, q = (s + fifth) % n;
+                const float all = la * lit (t) * lit (q);
+                if (all < 0.002f)
+                    continue;
+                const auto [ut, vt] = placeOf (t);
+                const auto [uq, vq] = placeOf (q);
+                const std::array<Point, 3> triangle { here.p, project (ut, vt, 1.0f).p, project (uq, vq, 1.0f).p };
+                canvas.fill (triangle, vivid (colourOf (s) + colourOf (t) + colourOf (q)) * (std::cbrt (all * all) * (0.30f + 0.2f * gain * now.onset)));
+            }
+            // Fifths and thirds along the surface.
+            for (const int interval : { fifth, third, ((fifth - third) % n + n) % n })
+            {
+                const int t = (s + interval) % n;
+                const auto [ut, vt] = placeOf (t);
+                const float du = wrapped (ut - u), dv = wrapped (vt - v);
+                const float both = la * lit (t);
+                const auto colour = mix (colourOf (s), colourOf (t), 0.5f);
+                Spot previous = here;
+                constexpr int kPieces = 10;
+                for (int i = 1; i <= kPieces; ++i)
+                {
+                    const float k = static_cast<float> (i) / kPieces;
+                    const auto next = project (u + du * k, v + dv * k, 1.0f);
+                    const float depth = 0.5f * (previous.depth + next.depth);
+                    canvas.line (previous.p, next.p, f.px ((0.003f + 0.006f * depth) * (1.0f + 1.5f * both)), colour * ((0.08f + 0.55f * light * depth) * (1.0f + 2.0f * both)));
+                    previous = next;
+                }
+            }
+            const float near = 0.25f + 0.75f * here.depth;
+            canvas.disc (here.p, f.px ((0.012f + 0.030f * la * std::sqrt (gain)) * (0.5f + here.depth)), colourOf (s) * (near * (0.35f + 0.65f * la)));
+            canvas.glow (here.p, f.px (0.16f * la * (0.5f + here.depth)), colourOf (s) * (near * la * (0.35f + 0.4f * now.onset)));
+        }
+    }
+
+    // -- Fractal: the chord multiplied by itself: at each corner, the same chord transposed to that note ---------------------
+    struct Fractal
+    {
+        Canvas& canvas;
+        const std::vector<Sounding>& notes;
+        const Style& style;
+        float twist, ratio, thickness;
+        int depth;
+
+        void draw (Point centre, float radius, float transposed, int level, float light, Colour colour) const
+        {
+            if (radius < 1.0f || light < 0.01f)
+                return;
+            std::array<Point, 8> corners;
+            const float side = (level % 2 == 0 ? 1.0f : -1.0f) * twist * static_cast<float> (level);
+            for (std::size_t i = 0; i < notes.size(); ++i)
+            {
+                const float a = (notes[i].at + transposed + side) * kTurn, r = radius * notes[i].weight;
+                corners[i] = { centre.x + r * std::sin (a), centre.y - r * std::cos (a) };
+            }
+            const std::span<const Point> polygon { corners.data(), notes.size() };
+            if (level < 2)
+                canvas.fill (polygon, colour * (0.10f * light));
+            canvas.polyline (polygon, thickness * std::pow (0.72f, static_cast<float> (level)), colour * light, polygon.size() > 2);
+            if (level + 1 < depth)
+                for (std::size_t i = 0; i < notes.size(); ++i)
+                {
+                    const auto own = paletteColour (style.palette, notes[i].at);
+                    draw (corners[i], radius * ratio, transposed + notes[i].at, level + 1, light * (0.35f + 0.55f * notes[i].weight), level == 0 ? own : mix (colour, own, 0.35f));
+                }
+        }
+    };
+
+    void drawFractal (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
+    {
+        const Frame f (canvas);
+        const auto now = track.at (time);
+        const float gain = gainOf (style.reaction);
+        const auto notes = soundingNotes (track, time, 6);
+        const auto& tuning = track.getTuning();
+        const float turn = turnsAt (time, 0.02 * style.speed);
+
+        // The scale the chord is cut from.
+        for (int s = 0; s < tuning.divisions(); ++s)
+        {
+            const float at = positionOf (tuning, s);
+            canvas.line (f.polar (at + turn, 0.955f), f.polar (at + turn, 0.985f), f.px (0.004f), paletteColour (style.palette, at) * 0.35f);
+        }
+        for (const auto& note : notes)
+            canvas.glow (f.polar (note.at + turn, 0.97f), f.px (0.10f), paletteColour (style.palette, note.at) * (0.6f * note.weight));
+        if (notes.size() < 2)
+            return;
+
+        Colour tint {};
+        for (const auto& note : notes)
+            tint = tint + paletteColour (style.palette, note.at) * note.weight;
+        // As many levels as keeps the number of polygons reasonable.
+        const int depth = notes.size() <= 3 ? 6 : notes.size() == 4 ? 5 : 4;
+        const float ratio = 0.44f + 0.05f * gain * now.bass;
+        const float twist = 0.06f * style.speed * std::sin (kTurn * turnsAt (time, 0.04)) + 0.01f * gain * now.onset;
+        const Fractal fractal { canvas, notes, style, twist, ratio, f.px (0.009f), depth };
+        fractal.draw (f.centre, f.px (1.10f * (1.0f - ratio)), turn, 0, 0.55f + 0.4f * std::min (1.0f, 1.4f * now.level), vivid (tint));
+    }
+
     Colour gradient (std::span<const Colour> stops, float position)
     {
         // There and back, so that the palette is cyclic without a seam.
@@ -706,6 +1144,11 @@ const std::vector<Motif>& allMotifs()
         { "tunnel", "Tunnel", "Le spectre en kaléidoscope sur les parois, le passé au fond.", drawTunnel },
         { "tonnetz", "Tonnetz", "Le réseau des quintes et des tierces : les accords allument leurs triangles.", drawTonnetz },
         { "bloom", "Éclosion", "Chaque attaque ouvre une fleur aux couleurs des notes jouées.", drawBloom },
+        { "stars", "Étoiles d'intervalles", "Chaque intervalle entendu, répété jusqu'à se refermer : l'étoile dépend du nombre de notes dans l'octave.", drawStars },
+        { "mosaic", "Mosaïque", "Une rosace de losanges : une tuile pour chaque paire de notes du tempérament, un anneau par taille d'intervalle.", drawMosaic },
+        { "quasicrystal", "Quasi-cristal", "Une onde par note du tempérament, dans sa direction sur l'octave : un ordre qui ne se répète jamais, attiré par les notes jouées.", drawQuasicrystal },
+        { "torus", "Tore", "Les notes du tempérament sur un anneau où quintes et tierces se touchent ; les accords y allument leurs triangles.", drawTorus },
+        { "fractal", "Fractale d'accord", "L'accord multiplié par lui-même : sur chaque sommet, le même accord transposé sur cette note.", drawFractal },
     };
     return list;
 }
