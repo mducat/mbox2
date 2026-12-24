@@ -282,6 +282,7 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
         position = positionSlider.getValue();
         if (playing)
             startPlayback (position);
+        timeLabel.setText (clock (position) + " / " + clock (positionSlider.getMaximum()), juce::dontSendNotification);
         updatePreview();
     };
     addAndMakeVisible (positionSlider);
