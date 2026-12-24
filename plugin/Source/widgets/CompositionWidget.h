@@ -10,6 +10,7 @@
 #include "Toolbar.h"
 #include "Widget.h"
 #include "composition/FormPanel.h"
+#include "composition/GridPanel.h"
 #include "composition/MelodyPanel.h"
 #include "composition/FourPartPanel.h"
 #include "composition/IntonationPanel.h"
@@ -38,7 +39,8 @@ namespace mbox
 
     One bar on top (playback, and the ways of writing chords), and a menu on
     the left (SectionMenu) with everything else, one section open at a time:
-    the selected chord, "Prochain accord", "Réharmoniser", "Harmonie négative", "Gammes", the
+    the selected chord, "Générer une grille", "Prochain accord",
+    "Réharmoniser", "Harmonie négative", "Gammes", the
     melody and the bass, "Générer une mélodie", "Choral à 4 voix", and what the
     score shows ("Affichage et analyses"). Under the score, only the results
     of the analyses switched on there.
@@ -60,6 +62,10 @@ namespace mbox
     explains it), the key changes and pivots, the cadences, and ii-V-I
     brackets (also the ii-V of another degree: "ii-V -> vi"). Off: the
     numerals the chords were added with.
+
+    "Générer une grille" (composition::GridPanel) proposes whole progressions
+    in a style (jazz, pop, modal, baroque; theory::generateStyleProgressions):
+    a click plays one, "Écrire" puts it in the composition with its sections.
 
     "Prochain accord" suggests the chord to insert after the selected
     one, ranked (cadences, secondary dominants, tritone substitutions, pivot
@@ -357,6 +363,7 @@ private:
     int hostChord = -1; // chord last selected while following the DAW
     juce::Viewport viewport;
     composition::ScoreComponent score;
+    composition::GridPanel gridPanel { state };
     composition::NextChordPanel suggestions { state };
     composition::TensionPanel tensionPanel { state };
     composition::ReharmPanel reharmPanel { state };
@@ -374,7 +381,7 @@ private:
     ControlsPane chordPane, linesPane, viewPane, dragPane;
     juce::Label voicingCaption, octaveCaption;
     SectionMenu sideMenu;
-    int chordSection = -1, motifSection = -1, nextSection = -1, reharmSection = -1, negativeSection = -1, scalesSection = -1, famousSection = -1, shapesSection = -1, melodySection = -1, choralSection = -1, intonationSection = -1;
+    int chordSection = -1, motifSection = -1, gridSection = -1, nextSection = -1, reharmSection = -1, negativeSection = -1, scalesSection = -1, famousSection = -1, shapesSection = -1, melodySection = -1, choralSection = -1, intonationSection = -1;
     bool motifShown = false;
     int sectionBeforeMotif = -1;
     void buildMenu();

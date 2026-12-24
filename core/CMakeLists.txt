@@ -28,6 +28,7 @@ add_library(mbox_theory STATIC
     src/Tension.cpp
     src/Extensions.cpp
     src/Reharmonization.cpp
+    src/StyleProgression.cpp
     src/Substitutions.cpp
     src/NegativeHarmony.cpp
     src/Spelling.cpp
