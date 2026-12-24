@@ -180,7 +180,6 @@ private:
     juce::Viewport viewport;
     CounterpointScore score;
 
-    juce::TooltipWindow tooltips { this, 600 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CounterpointWidget)
 };

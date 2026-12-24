@@ -6,6 +6,7 @@
 #include "state/AppState.h"
 #include "state/AudioAnalysisSession.h"
 #include "state/ManualNoteOutput.h"
+#include "state/NoteOnLog.h"
 #include "sound/AudioExporter.h"
 #include "video/VideoStudio.h"
 
@@ -57,6 +58,9 @@ public:
         return { heldNotes[0].load (std::memory_order_relaxed), heldNotes[1].load (std::memory_order_relaxed) };
     }
 
+    /** Every key struck on the MIDI input with its time, for what needs more than the held notes (reading in time). */
+    const mbox::NoteOnLog& getNoteOnLog() const noexcept { return noteOnLog; }
+
     /** Shared UI state (tuning, key, progression, active notes). Message thread only. */
     mbox::AppState& getAppState() noexcept { return appState; }
 
@@ -102,6 +106,7 @@ private:
     void handleAsyncUpdate() override { applyPendingState(); }
 
     std::array<std::atomic<std::uint64_t>, 2> heldNotes {};
+    mbox::NoteOnLog noteOnLog;
     mbox::AppState appState;
     mbox::spectrum::SpectrumEngine spectrumEngine;
     mbox::spectrum::SpectrumStateSync spectrumSync { appState, spectrumEngine };
