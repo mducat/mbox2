@@ -1201,6 +1201,375 @@ namespace
         }
     }
 
+    // -- Voices ----------------------------------------------------------------------------
+    // The next three motifs follow each voice from one chord to the next (HeldChord::moves).
+    // A voice leaves a little before the change, so as to arrive with the new chord.
+
+    /** Seconds a voice takes to reach a chord; less when the chord before is short. */
+    double leadInto (const std::vector<HeldChord>& chords, std::size_t chord, const Style& style)
+    {
+        return chord == 0 ? 0.0 : std::min (1.4 * changeTime (style), 0.6 * (chords[chord].start - chords[chord - 1].start));
+    }
+
+    /** Where the voices are: on the way to `chord` from the one before, or there (progress 1). chord -1: nothing yet. */
+    struct Passage
+    {
+        int chord;
+        float progress;
+    };
+
+    Passage passageAt (const FeatureTrack& track, double time, const Style& style)
+    {
+        const auto& chords = track.chords();
+        const int current = chordAt (track, time);
+        const auto next = static_cast<std::size_t> (current + 1);
+        if (current >= 0 && next < chords.size())
+            if (const double lead = leadInto (chords, next, style); time > chords[next].start - lead)
+                return { current + 1, eased (1.0 + (time - chords[next].start) / lead) };
+        return { current, 1.0f };
+    }
+
+    /** One voice at one instant. */
+    struct Voice
+    {
+        float height; // cents
+        int step;     // the note it goes to, or is on
+        Colour colour;
+    };
+
+    std::vector<Voice> voicesAt (const FeatureTrack& track, const Passage& p, Palette palette)
+    {
+        std::vector<Voice> voices;
+        if (p.chord < 0)
+            return voices;
+        const auto& tuning = track.getTuning();
+        const auto& chord = track.chords()[static_cast<std::size_t> (p.chord)];
+        const auto colour = [&] (int step) { return paletteColour (palette, positionOf (tuning, step)); };
+        if (p.progress >= 1.0f || p.chord == 0)
+            for (std::size_t i = 0; i < chord.steps.size(); ++i)
+                voices.push_back ({ chord.heights[i], chord.steps[i], colour (chord.steps[i]) });
+        else
+        {
+            const auto& before = track.chords()[static_cast<std::size_t> (p.chord - 1)];
+            for (const auto& m : chord.moves)
+                voices.push_back ({ before.heights[static_cast<std::size_t> (m.from)] + p.progress * m.cents, chord.steps[static_cast<std::size_t> (m.to)],
+                                    mix (colour (before.steps[static_cast<std::size_t> (m.from)]), colour (chord.steps[static_cast<std::size_t> (m.to)]), p.progress) });
+        }
+        std::sort (voices.begin(), voices.end(), [] (const Voice& a, const Voice& b) { return a.height < b.height; });
+        return voices;
+    }
+
+    /** A strand of a voice, short enough to be drawn straight. */
+    struct Strand
+    {
+        double from, to; // seconds
+        float fromHeight, toHeight;
+        Colour colour;
+    };
+
+    /** The voices between two instants, cut in strands of `longest` seconds at most. `now` is always a cut. */
+    template <typename Draw>
+    void forEachStrand (const FeatureTrack& track, const Style& style, double from, double to, double now, double longest, Draw&& draw)
+    {
+        const auto& tuning = track.getTuning();
+        const auto& chords = track.chords();
+        const auto colour = [&] (int step) { return paletteColour (style.palette, positionOf (tuning, step)); };
+        const auto cut = [&] (double a, double b, double piece, auto&& heightAt, auto&& colourAt)
+        {
+            // Cuts at fixed instants of the piece, not of the picture: nothing shimmers as it scrolls.
+            const int count = std::max (1, static_cast<int> (std::ceil ((b - a) / piece)));
+            const auto one = [&] (double x, double y)
+            {
+                x = std::max (x, from);
+                y = std::min (y, to);
+                if (y > x)
+                    draw (Strand { x, y, heightAt ((x - a) / (b - a)), heightAt ((y - a) / (b - a)), colourAt ((0.5 * (x + y) - a) / (b - a)) });
+            };
+            for (int i = 0; i < count; ++i)
+            {
+                const double x = a + (b - a) * i / count, y = a + (b - a) * (i + 1) / count;
+                if (now > x && now < y)
+                {
+                    one (x, now);
+                    one (now, y);
+                }
+                else
+                    one (x, y);
+            }
+        };
+        for (auto c = static_cast<std::size_t> (std::max (0, chordAt (track, from))); c < chords.size(); ++c)
+        {
+            const auto& chord = chords[c];
+            const double lead = leadInto (chords, c, style);
+            if (chord.start - lead > to)
+                break;
+            if (c > 0 && lead > 0.0)
+                for (const auto& m : chord.moves)
+                {
+                    const auto& before = chords[c - 1];
+                    const float start = before.heights[static_cast<std::size_t> (m.from)];
+                    const auto a = colour (before.steps[static_cast<std::size_t> (m.from)]), b = colour (chord.steps[static_cast<std::size_t> (m.to)]);
+                    cut (chord.start - lead, chord.start, std::min (longest, lead / 14.0), [&] (double t) { return start + eased (t) * m.cents; }, [&] (double t) { return mix (a, b, eased (t)); });
+                }
+            const double until = c + 1 < chords.size() ? chords[c + 1].start - leadInto (chords, c + 1, style) : chord.end;
+            if (until > chord.start)
+                for (std::size_t i = 0; i < chord.steps.size(); ++i)
+                    cut (chord.start, until, longest, [&] (double) { return chord.heights[i]; }, [&] (double) { return colour (chord.steps[i]); });
+        }
+    }
+
+    /** Straight piece of a ribbon: flat ends, so that the next piece carries on without a bead of light. */
+    void ribbon (Canvas& canvas, Point a, Point b, Point acrossA, Point acrossB, Colour colour)
+    {
+        const std::array<Point, 4> corners { Point { a.x + acrossA.x, a.y + acrossA.y }, Point { b.x + acrossB.x, b.y + acrossB.y },
+                                             Point { b.x - acrossB.x, b.y - acrossB.y }, Point { a.x - acrossA.x, a.y - acrossA.y } };
+        canvas.fill (corners, colour);
+    }
+
+    // -- Voice lines: time runs to the left, one line per voice -----------------------------------
+    void drawVoiceLines (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
+    {
+        const Frame f (canvas);
+        const auto& tuning = track.getTuning();
+        const auto& chords = track.chords();
+        const int n = tuning.divisions();
+        const float width = static_cast<float> (canvas.width());
+        const float nowX = 0.62f * width;
+        const float perSecond = f.px (0.20f + 0.34f * style.speed);
+        const float perCent = f.px (1.15f) / 1200.0f;
+        const auto passage = passageAt (track, time, style);
+        if (chords.empty())
+            return;
+
+        // The view follows the voices when they climb or go down together.
+        const auto middle = [&] (int chord)
+        {
+            const auto& h = chords[static_cast<std::size_t> (std::max (0, chord))].heights;
+            return std::accumulate (h.begin(), h.end(), 0.0f) / static_cast<float> (h.size());
+        };
+        const float camera = middle (passage.chord - 1) + passage.progress * (middle (passage.chord) - middle (passage.chord - 1));
+        const auto xOf = [&] (double t) { return nowX + static_cast<float> (t - time) * perSecond; };
+        const auto yOf = [&] (float height) { return f.centre.y - (height - camera) * perCent; };
+        const auto lightOf = [&] (double t) { return t > time ? 0.16f : 0.45f + 0.55f * std::exp (static_cast<float> (t - time) * 0.5f); };
+        const double first = time - static_cast<double> (nowX / perSecond), last = time + static_cast<double> ((width - nowX) / perSecond);
+
+        if (n <= 31) // the steps of the tuning, as staff lines
+        {
+            const auto period = static_cast<float> (tuning.periodCents());
+            const float reach = 0.5f * static_cast<float> (canvas.height()) / perCent;
+            for (int octave = static_cast<int> (std::floor ((camera - reach) / period)); static_cast<float> (octave) * period < camera + reach; ++octave)
+                for (int s = 0; s < n; ++s)
+                {
+                    const float y = yOf (static_cast<float> (octave) * period + static_cast<float> (tuning.stepCents (s)));
+                    canvas.line ({ 0.0f, y }, { width, y }, f.px (0.0025f), paletteColour (style.palette, positionOf (tuning, s)) * 0.07f);
+                }
+        }
+        canvas.line ({ nowX, 0.0f }, { nowX, static_cast<float> (canvas.height()) }, f.px (0.003f), { 0.12f, 0.12f, 0.14f });
+
+        // Each chord ties its notes together where it starts.
+        for (std::size_t c = 0; c < chords.size(); ++c)
+        {
+            const auto& chord = chords[c];
+            const float x = xOf (chord.start);
+            if (chord.end < first || x > width)
+                continue;
+            const bool current = static_cast<int> (c) == chordAt (track, time);
+            const float light = current ? 1.0f : 0.5f * lightOf (chord.start);
+            const auto [low, high] = std::minmax_element (chord.heights.begin(), chord.heights.end());
+            canvas.line ({ x, yOf (*low) }, { x, yOf (*high) }, f.px (0.007f), chordColour (tuning, chord, style.palette) * (0.55f * light));
+            const bool flats = prefersFlats (tuning, chord);
+            for (std::size_t i = 0; i < chord.steps.size(); ++i)
+            {
+                const auto colour = paletteColour (style.palette, positionOf (tuning, chord.steps[i])) * light;
+                canvas.disc ({ x, yOf (chord.heights[i]) }, f.px (0.018f), colour);
+                if (style.names)
+                {
+                    const auto name = stepName (tuning, chord.steps[i], flats);
+                    const float size = f.px (0.05f);
+                    write (canvas, name, { x + f.px (0.03f) + 0.5f * widthOf (name, size), yOf (chord.heights[i]) - f.px (0.052f) }, size, colour * 0.9f);
+                }
+            }
+            if (style.names)
+            {
+                const auto name = chordName (tuning, chord);
+                const float size = f.px (0.085f);
+                write (canvas, name, { x + 0.5f * widthOf (name, size), static_cast<float> (canvas.height()) - f.px (0.12f) }, size, Colour { 0.8f, 0.8f, 0.85f } * light);
+            }
+        }
+
+        const float half = f.px (0.0075f);
+        forEachStrand (track, style, first, last, time, 0.4, [&] (const Strand& s)
+        {
+            const Point a { xOf (s.from), yOf (s.fromHeight) }, b { xOf (s.to), yOf (s.toHeight) };
+            // Upright ends: every strand of a voice meets the next one exactly.
+            const float slope = std::hypot (b.x - a.x, b.y - a.y) / std::max (1.0e-3f, b.x - a.x);
+            const Point across { 0.0f, half * std::min (3.0f, slope) };
+            ribbon (canvas, a, b, across, across, s.colour * (0.9f * lightOf (0.5 * (s.from + s.to))));
+        });
+
+        std::vector<float> chroma (static_cast<std::size_t> (n));
+        track.chroma (time, chroma);
+        for (const auto& v : voicesAt (track, passage, style.palette))
+        {
+            const float heard = std::min (1.0f, chroma[static_cast<std::size_t> (v.step)] * std::sqrt (gainOf (style.reaction)));
+            const Point p { nowX, yOf (v.height) };
+            canvas.disc (p, f.px (0.016f + 0.016f * heard), v.colour);
+            canvas.glow (p, f.px (0.06f + 0.10f * heard), v.colour * (0.2f + 0.45f * heard));
+        }
+    }
+
+    // -- Glides: the chord on the circle of pitches, each note sliding to its next place --------------
+    void drawVoiceGlides (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
+    {
+        const Frame f (canvas);
+        const auto& tuning = track.getTuning();
+        const auto& chords = track.chords();
+        const int n = tuning.divisions();
+        const auto period = static_cast<float> (tuning.periodCents());
+        constexpr float kRadius = 0.76f;
+        std::vector<float> chroma (static_cast<std::size_t> (n));
+        track.chroma (time, chroma);
+
+        canvas.ring (f.centre, f.px (kRadius), f.px (0.003f), paletteColour (style.palette, 0.6f) * 0.2f);
+        const auto passage = passageAt (track, time, style);
+        const HeldChord* chord = passage.chord >= 0 ? &chords[static_cast<std::size_t> (passage.chord)] : nullptr;
+        const bool flats = chord != nullptr && prefersFlats (tuning, *chord);
+        for (int s = 0; s < n; ++s)
+        {
+            const auto colour = paletteColour (style.palette, positionOf (tuning, s));
+            const float at = positionOf (tuning, s), v = chroma[static_cast<std::size_t> (s)];
+            canvas.disc (f.polar (at, kRadius), f.px (std::min (0.012f, 0.3f / static_cast<float> (n))), colour * 0.35f);
+            canvas.glow (f.polar (at, kRadius), f.px (0.16f * v), colour * (0.35f * v));
+            if (! style.names)
+                continue;
+            const auto has = [&] (const HeldChord& c) { return std::binary_search (c.steps.begin(), c.steps.end(), s); };
+            float on = chord != nullptr && has (*chord) ? passage.progress : 0.0f;
+            if (passage.chord > 0 && has (chords[static_cast<std::size_t> (passage.chord - 1)]))
+                on = std::max (on, 1.0f - passage.progress);
+            if (n <= 12 || on > 0.0f)
+                write (canvas, stepName (tuning, s, flats), f.polar (at, 0.89f), f.px (n <= 12 ? 0.062f : 0.05f), colour * (n <= 12 ? 0.22f + 0.7f * on : 0.9f * on));
+        }
+        if (chord == nullptr)
+            return;
+
+        const float sounding = 0.5f + 0.5f * std::min (1.0f, 4.0f * track.at (time).level);
+        std::vector<Point> corners;
+        if (passage.chord > 0)
+        {
+            // The chord it comes from, and the way each voice went, brighter towards the arrival.
+            const auto& before = chords[static_cast<std::size_t> (passage.chord - 1)];
+            auto heights = before.heights;
+            std::sort (heights.begin(), heights.end());
+            for (const float h : heights)
+                corners.push_back (f.polar (h / period, kRadius));
+            canvas.polyline (corners, f.px (0.005f), chordColour (tuning, before, style.palette) * 0.22f, corners.size() > 2);
+
+            constexpr int kPieces = 24;
+            for (const auto& m : chord->moves)
+            {
+                const float start = before.heights[static_cast<std::size_t> (m.from)] / period, turn = passage.progress * m.cents / period;
+                const auto a = paletteColour (style.palette, positionOf (tuning, before.steps[static_cast<std::size_t> (m.from)]));
+                const auto b = paletteColour (style.palette, positionOf (tuning, chord->steps[static_cast<std::size_t> (m.to)]));
+                for (int i = 0; i < kPieces && m.cents != 0.0f; ++i)
+                {
+                    const float x = static_cast<float> (i) / kPieces, y = static_cast<float> (i + 1) / kPieces;
+                    const std::array<Point, 4> piece { f.polar (start + turn * x, kRadius - 0.022f * x), f.polar (start + turn * y, kRadius - 0.022f * y),
+                                                       f.polar (start + turn * y, kRadius + 0.022f * y), f.polar (start + turn * x, kRadius + 0.022f * x) };
+                    canvas.fill (piece, mix (a, b, y) * (0.15f + 0.75f * y));
+                }
+            }
+        }
+
+        const auto voices = voicesAt (track, passage, style.palette);
+        corners.clear();
+        for (const auto& v : voices)
+            corners.push_back (f.polar (v.height / period, kRadius));
+        auto tint = chordColour (tuning, *chord, style.palette);
+        if (passage.chord > 0)
+            tint = mix (chordColour (tuning, chords[static_cast<std::size_t> (passage.chord - 1)], style.palette), tint, passage.progress);
+        canvas.fill (corners, tint * (0.20f * sounding));
+        const std::size_t sides = corners.size() > 2 ? corners.size() : corners.size() - 1;
+        for (std::size_t i = 0; i < sides; ++i)
+        {
+            const std::size_t j = (i + 1) % corners.size();
+            canvas.line (corners[i], corners[j], f.px (0.012f), vivid (voices[i].colour + voices[j].colour) * (0.85f * sounding));
+        }
+        for (std::size_t i = 0; i < voices.size(); ++i)
+        {
+            const float heard = std::min (1.0f, chroma[static_cast<std::size_t> (voices[i].step)] * std::sqrt (gainOf (style.reaction)));
+            canvas.disc (corners[i], f.px (0.024f + 0.014f * heard), voices[i].colour);
+        }
+        if (style.names)
+            writeChordName (canvas, f, tuning, *chord, Colour { 0.8f, 0.8f, 0.85f } * std::max (0.0f, 2.0f * passage.progress - 1.0f));
+    }
+
+    // -- Braid: the same circle seen along time, the voices as threads from chord to chord -------------
+    void drawVoiceBraid (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
+    {
+        const Frame f (canvas);
+        const auto& tuning = track.getTuning();
+        const auto& chords = track.chords();
+        const auto period = static_cast<float> (tuning.periodCents());
+        const double pace = 0.25 + 0.7 * static_cast<double> (style.speed); // depth per second
+        const auto scaleOf = [&] (double t) { return 1.0f / (1.0f + static_cast<float> (pace * (time - t))); };
+        const auto lightOf = [&] (double t) { return std::pow (scaleOf (t), 0.7f); };
+        const auto place = [&] (double t, float height) { return f.polar (height / period, 0.78f * scaleOf (t)); };
+        const double first = std::max (0.0, time - 16.0 / pace);
+        const auto passage = passageAt (track, time, style);
+
+        // From the bottom to the front: each chord is a frame that the threads go through.
+        std::vector<Point> corners;
+        for (std::size_t c = 0; c < chords.size() && chords[c].start <= time; ++c)
+        {
+            if (chords[c].start < first)
+                continue;
+            auto heights = chords[c].heights;
+            std::sort (heights.begin(), heights.end());
+            corners.clear();
+            for (const float h : heights)
+                corners.push_back (place (chords[c].start, h));
+            const float light = lightOf (chords[c].start);
+            const auto colour = chordColour (tuning, chords[c], style.palette);
+            canvas.fill (corners, colour * (0.09f * light));
+            canvas.polyline (corners, f.px (0.007f * scaleOf (chords[c].start) + 0.001f), colour * (0.5f * light), corners.size() > 2);
+        }
+
+        forEachStrand (track, style, first, time, time, 0.12, [&] (const Strand& s)
+        {
+            const Point a = place (s.from, s.fromHeight), b = place (s.to, s.toHeight);
+            const float length = std::hypot (b.x - a.x, b.y - a.y);
+            if (length < 1.0e-3f)
+                return;
+            const Point side { (a.y - b.y) / length, (b.x - a.x) / length };
+            const float wide = f.px (0.011f) * scaleOf (s.from) + 0.35f, wider = f.px (0.011f) * scaleOf (s.to) + 0.35f;
+            ribbon (canvas, a, b, { side.x * wide, side.y * wide }, { side.x * wider, side.y * wider }, s.colour * (0.95f * lightOf (0.5 * (s.from + s.to))));
+        });
+
+        const auto voices = voicesAt (track, passage, style.palette);
+        if (voices.empty())
+            return;
+        std::vector<float> chroma (static_cast<std::size_t> (tuning.divisions()));
+        track.chroma (time, chroma);
+        corners.clear();
+        for (const auto& v : voices)
+            corners.push_back (place (time, v.height));
+        const auto& chord = chords[static_cast<std::size_t> (passage.chord)];
+        const float sounding = 0.4f + 0.6f * std::min (1.0f, 4.0f * track.at (time).level);
+        canvas.polyline (corners, f.px (0.009f), chordColour (tuning, chord, style.palette) * (0.7f * sounding), corners.size() > 2);
+        const bool flats = prefersFlats (tuning, chord);
+        for (std::size_t i = 0; i < voices.size(); ++i)
+        {
+            const auto& v = voices[i];
+            const float heard = std::min (1.0f, chroma[static_cast<std::size_t> (v.step)] * std::sqrt (gainOf (style.reaction)));
+            canvas.disc (corners[i], f.px (0.022f + 0.014f * heard), v.colour);
+            canvas.glow (corners[i], f.px (0.07f + 0.10f * heard), v.colour * (0.15f + 0.4f * heard));
+            if (style.names)
+                write (canvas, stepName (tuning, v.step, flats), f.polar (v.height / period, 0.90f), f.px (0.058f), v.colour * (0.9f * std::max (0.0f, 2.0f * passage.progress - 1.0f)));
+        }
+        if (style.names)
+            writeChordName (canvas, f, tuning, chord, Colour { 0.8f, 0.8f, 0.85f } * std::max (0.0f, 2.0f * passage.progress - 1.0f));
+    }
+
     Colour gradient (std::span<const Colour> stops, float position)
     {
         // There and back, so that the palette is cyclic without a seam.
@@ -1242,23 +1611,39 @@ Colour paletteColour (Palette p, float position) noexcept
     return fromHsv (position, 0.72f, 1.0f);
 }
 
+const char* familyName (Family f) noexcept
+{
+    switch (f)
+    {
+        case Family::spectrum: return "Spectre";
+        case Family::chords:   return "Accords";
+        case Family::voices:   return "Voix";
+        case Family::tuning:   return "Tempérament";
+        case Family::count:    break;
+    }
+    return "";
+}
+
 const std::vector<Motif>& allMotifs()
 {
     static const std::vector<Motif> list {
-        { "halo", "Halo", "Le spectre autour d'un cercle, son passé s'éloigne en ondes.", drawHalo },
-        { "spiral", "Spirale des octaves", "Un tour par octave : les notes et leurs octaves s'alignent sur un même rayon.", drawSpiral },
-        { "chords", "Polygones d'accords", "Chaque accord relie ses notes sur le cercle des quintes ; les accords précédents s'enfoncent derrière lui.", drawChordPolygons, true },
-        { "rosette", "Rosace", "Une roue par note : un accord consonant dessine une figure nette, un accord tendu la brouille.", drawRosette },
-        { "chladni", "Plaque de Chladni", "Le sable sur une plaque qui vibre : chaque zone du spectre excite un mode.", drawChladni },
-        { "relief", "Relief", "Les dernières secondes du spectre en chaîne de montagnes.", drawRelief },
-        { "tunnel", "Tunnel", "Le spectre en kaléidoscope sur les parois, le passé au fond.", drawTunnel },
-        { "tonnetz", "Tonnetz", "Le réseau des quintes et des tierces : les accords allument leurs triangles.", drawTonnetz },
-        { "bloom", "Éclosion", "Chaque attaque ouvre une fleur aux couleurs des notes jouées.", drawBloom },
-        { "stars", "Étoiles d'intervalles", "Chaque intervalle entendu, répété jusqu'à se refermer : l'étoile dépend du nombre de notes dans l'octave.", drawStars },
-        { "mosaic", "Mosaïque", "Une rosace de losanges : une tuile pour chaque paire de notes du tempérament, un anneau par taille d'intervalle.", drawMosaic },
-        { "quasicrystal", "Quasi-cristal", "Une onde par note du tempérament, dans sa direction sur l'octave : un ordre qui ne se répète jamais, attiré par les notes jouées.", drawQuasicrystal },
-        { "torus", "Tore", "Les notes du tempérament sur un anneau où quintes et tierces se touchent ; les accords y allument leurs triangles.", drawTorus },
-        { "fractal", "Fractale d'accord", "L'accord, puis le même accord transposé sur chacune de ses notes, et ainsi de suite.", drawFractal, true },
+        { "halo", Family::spectrum, "Halo", "Le spectre autour d'un cercle, son passé s'éloigne en ondes.", drawHalo },
+        { "spiral", Family::spectrum, "Spirale des octaves", "Un tour par octave : les notes et leurs octaves s'alignent sur un même rayon.", drawSpiral },
+        { "relief", Family::spectrum, "Relief", "Les dernières secondes du spectre en chaîne de montagnes.", drawRelief },
+        { "tunnel", Family::spectrum, "Tunnel", "Le spectre en kaléidoscope sur les parois, le passé au fond.", drawTunnel },
+        { "chladni", Family::spectrum, "Plaque de Chladni", "Le sable sur une plaque qui vibre : chaque zone du spectre excite un mode.", drawChladni },
+        { "bloom", Family::spectrum, "Éclosion", "Chaque attaque ouvre une fleur aux couleurs des notes jouées.", drawBloom },
+        { "chords", Family::chords, "Polygones d'accords", "Chaque accord relie ses notes sur le cercle des quintes ; les accords précédents s'enfoncent derrière lui.", drawChordPolygons, true },
+        { "tonnetz", Family::chords, "Tonnetz", "Le réseau des quintes et des tierces : les accords allument leurs triangles.", drawTonnetz },
+        { "rosette", Family::chords, "Rosace", "Une roue par note : un accord consonant dessine une figure nette, un accord tendu la brouille.", drawRosette },
+        { "fractal", Family::chords, "Fractale d'accord", "L'accord, puis le même accord transposé sur chacune de ses notes, et ainsi de suite.", drawFractal, true },
+        { "voices", Family::voices, "Lignes des voix", "Le temps défile : chaque voix est une ligne qui va d'un accord au suivant par le plus court chemin.", drawVoiceLines, true },
+        { "glides", Family::voices, "Glissements", "Sur le cercle des hauteurs, chaque note glisse vers sa place dans l'accord suivant ; la traînée montre le chemin fait.", drawVoiceGlides, true },
+        { "braid", Family::voices, "Tresse", "Les voix en fils tendus d'accord en accord, le passé au fond.", drawVoiceBraid, true },
+        { "stars", Family::tuning, "Étoiles d'intervalles", "Chaque intervalle entendu, répété jusqu'à se refermer : l'étoile dépend du nombre de notes dans l'octave.", drawStars },
+        { "mosaic", Family::tuning, "Mosaïque", "Une rosace de losanges : une tuile pour chaque paire de notes du tempérament, un anneau par taille d'intervalle.", drawMosaic },
+        { "quasicrystal", Family::tuning, "Quasi-cristal", "Une onde par note du tempérament, dans sa direction sur l'octave : un ordre qui ne se répète jamais, attiré par les notes jouées.", drawQuasicrystal },
+        { "torus", Family::tuning, "Tore", "Les notes du tempérament sur un anneau où quintes et tierces se touchent ; les accords y allument leurs triangles.", drawTorus },
     };
     return list;
 }

@@ -1358,26 +1358,35 @@ AAC, avec le son).
   audio », ou la composition telle que « Play » la joue (au tempo choisi dans l'onglet ;
   après une modification, la choisir à nouveau pour la mettre à jour).
   Sans son choisi, quelques accords montrent ce que font les motifs.
-- **La bibliothèque**, en bas : quatorze motifs, tous animés en miniature.
+- **La bibliothèque**, en bas : dix-sept motifs animés en miniature, rangés par
+  famille. La liste défile.
 
-| Motif | Ce qu'il montre |
-|---|---|
-| Halo | le spectre autour d'un cercle, son passé en ondes |
-| Spirale des octaves | un tour par octave : une note et ses octaves sur le même rayon |
-| Polygones d'accords | chaque accord relie ses notes sur le cercle des quintes, les précédents s'enfoncent derrière |
-| Rosace | une roue par note : nette sur une consonance, brouillée sur un accord tendu |
-| Plaque de Chladni | les lignes immobiles d'une plaque qui vibre, un mode par zone du spectre |
-| Relief | les dernières secondes du spectre en montagnes |
-| Tunnel | le spectre en kaléidoscope, le passé au fond |
-| Tonnetz | les triangles des accords s'allument sur le réseau quintes / tierces |
-| Éclosion | une fleur par attaque, aux couleurs des notes |
-| Étoiles d'intervalles | chaque intervalle entendu, répété jusqu'à se refermer : `{12/4}` fait des triangles, `{31/10}` une étoile à 31 branches |
-| Mosaïque | une rosace de losanges : une tuile par paire de notes, un anneau par taille d'intervalle |
-| Quasi-cristal | une onde par note du tempérament, un ordre qui ne se répète jamais, attiré par les notes jouées |
-| Tore | les notes sur un anneau où quintes et tierces sont voisines ; les accords allument leurs triangles |
-| Fractale d'accord | l'accord, puis le même transposé sur chacune de ses notes, et ainsi de suite |
+| Famille | Motif | Ce qu'il montre |
+|---|---|---|
+| Spectre | Halo | le spectre autour d'un cercle, son passé en ondes |
+| Spectre | Spirale des octaves | un tour par octave : une note et ses octaves sur le même rayon |
+| Spectre | Relief | les dernières secondes du spectre en montagnes |
+| Spectre | Tunnel | le spectre en kaléidoscope, le passé au fond |
+| Spectre | Plaque de Chladni | les lignes immobiles d'une plaque qui vibre, un mode par zone du spectre |
+| Spectre | Éclosion | une fleur par attaque, aux couleurs des notes |
+| Accords | Polygones d'accords | chaque accord relie ses notes sur le cercle des quintes, les précédents s'enfoncent derrière |
+| Accords | Tonnetz | les triangles des accords s'allument sur le réseau quintes / tierces |
+| Accords | Rosace | une roue par note : nette sur une consonance, brouillée sur un accord tendu |
+| Accords | Fractale d'accord | l'accord, puis le même transposé sur chacune de ses notes, et ainsi de suite |
+| Voix | Lignes des voix | le temps défile, une ligne par voix, d'un accord au suivant ; la suite apparaît en pâle |
+| Voix | Glissements | sur le cercle des hauteurs, chaque note glisse vers sa place dans l'accord suivant |
+| Voix | Tresse | les voix en fils tendus d'accord en accord, le passé au fond |
+| Tempérament | Étoiles d'intervalles | chaque intervalle entendu, répété jusqu'à se refermer : `{12/4}` fait des triangles, `{31/10}` une étoile à 31 branches |
+| Tempérament | Mosaïque | une rosace de losanges : une tuile par paire de notes, un anneau par taille d'intervalle |
+| Tempérament | Quasi-cristal | une onde par note du tempérament, un ordre qui ne se répète jamais, attiré par les notes jouées |
+| Tempérament | Tore | les notes sur un anneau où quintes et tierces sont voisines ; les accords allument leurs triangles |
 
-Les cinq derniers tirent leur forme du tempérament lui-même : la même musique ne
+Dans la famille « Voix », les accords sont repérés dans le son, puis chaque note
+va à l'accord suivant de façon que le mouvement total soit le plus petit. Quand
+deux accords n'ont pas autant de notes, des voix se séparent ou se rejoignent.
+L'octave réelle de chaque voix n'est pas connue : c'est le mouvement qui compte.
+
+La famille « Tempérament » et la fractale tirent leur forme du tempérament lui-même : la même musique ne
 dessine pas la même chose en 12, 19 ou 31 notes, ni dans une gamme inégale
 (les directions suivent les cents réels).
 

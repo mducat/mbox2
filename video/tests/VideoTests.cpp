@@ -106,7 +106,18 @@ TEST_CASE ("Feature track finds the chords", "[video]")
     CHECK (track.chords()[1].root == 9);
     CHECK (track.chords()[1].start == Approx (3.4).margin (0.15));
 
-    for (const auto* id : { "chords", "fractal" })
+    // C E G to A C E: only G moves, up a tone.
+    CHECK (track.chords()[0].moves.empty());
+    std::vector<float> moved (12);
+    for (const auto& m : track.chords()[1].moves)
+        moved[static_cast<std::size_t> (track.chords()[0].steps[static_cast<std::size_t> (m.from)])] = m.cents;
+    CHECK (track.chords()[1].moves.size() == 3);
+    CHECK (moved[0] == 0.0f);
+    CHECK (moved[4] == 0.0f);
+    CHECK (moved[7] == Approx (200.0f));
+    CHECK (track.chords()[1].heights == std::vector<float> { 0.0f, 400.0f, 900.0f });
+
+    for (const auto* id : { "chords", "fractal", "voices", "glides", "braid" })
     {
         const auto& motif = *findMotif (id);
         Style plain;

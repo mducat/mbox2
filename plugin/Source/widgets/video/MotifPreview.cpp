@@ -2,6 +2,8 @@
 
 #include "../Widget.h"
 
+#include <algorithm>
+
 namespace mbox
 {
 
@@ -82,11 +84,12 @@ void MotifPainter::run()
         }
         triggerAsyncUpdate();
 
-        if (r.thumbnailSize.x > 1 && r.thumbnailSize.y > 1)
-            for (int i = 0; i < (r.allThumbnails ? numMotifs() : 1) && ! threadShouldExit(); ++i)
+        const auto wanted = static_cast<int> (r.thumbnails.size());
+        if (wanted > 0 && r.thumbnailSize.x > 1 && r.thumbnailSize.y > 1)
+            for (int i = 0; i < (r.allThumbnails ? wanted : 1) && ! threadShouldExit(); ++i)
             {
-                const auto index = static_cast<std::size_t> (nextThumbnail);
-                nextThumbnail = (nextThumbnail + 1) % numMotifs();
+                nextThumbnail = (nextThumbnail + 1) % wanted;
+                const auto index = static_cast<std::size_t> (r.thumbnails[static_cast<std::size_t> (nextThumbnail)]);
                 // Drawn twice as large: thin lines would vanish at this size.
                 video::Canvas small (r.thumbnailSize.x * 2, r.thumbnailSize.y * 2);
                 auto style = r.style;
@@ -171,88 +174,211 @@ void MotifPreview::paint (juce::Graphics& g)
 
 // -- MotifLibrary -------------------------------------------------------------------
 
-MotifLibrary::MotifLibrary() : thumbnails (video::allMotifs().size())
+namespace
 {
-    setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    constexpr int kCaptionHeight = 16, kGap = 4, kFamilyHeight = 24, kScrollBar = 8;
+    constexpr int kIdealWidth = 112; // of a thumbnail
+
+    int columnsFor (int width) { return juce::jmax (2, width / kIdealWidth); }
+    int rowHeightFor (int width) { return (width / columnsFor (width) - kGap) * 9 / 16 + kCaptionHeight + kGap; }
 }
 
-juce::Rectangle<int> MotifLibrary::cell (int index) const
+/** The thumbnails of the family shown. */
+class MotifLibrary::Grid final : public juce::Component,
+                                 public juce::SettableTooltipClient
 {
-    const int column = index % columns(), height = (getHeight() - kRowGap) / 2;
-    const int left = getWidth() * column / columns(), right = getWidth() * (column + 1) / columns();
-    return juce::Rectangle<int> (left, index / columns() * (height + kRowGap), right - left, height).reduced (2, 0);
+public:
+    explicit Grid (MotifLibrary& l) : owner (l), images (video::allMotifs().size())
+    {
+        setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    }
+
+    void setFamily (int family)
+    {
+        shown.clear();
+        for (int i = 0; i < numMotifs(); ++i)
+            if (family < 0 || static_cast<int> (motif (i).family) == family)
+                shown.push_back (i);
+        hovered = -1;
+        repaint();
+    }
+
+    void setWidth (int width)
+    {
+        const int columns = columnsFor (width), rows = (static_cast<int> (shown.size()) + columns - 1) / columns;
+        setSize (width, rows * rowHeightFor (width));
+    }
+
+    /** Of the motif shown in that place. */
+    juce::Rectangle<int> cell (int place) const
+    {
+        const int columns = columnsFor (getWidth()), height = rowHeightFor (getWidth());
+        const int left = getWidth() * (place % columns) / columns, right = getWidth() * (place % columns + 1) / columns;
+        return { left, place / columns * height, right - left - kGap, height - kGap };
+    }
+
+    int placeOf (int index) const
+    {
+        const auto found = std::find (shown.begin(), shown.end(), index);
+        return found != shown.end() ? static_cast<int> (found - shown.begin()) : -1;
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        for (int place = 0; place < static_cast<int> (shown.size()); ++place)
+        {
+            auto area = cell (place);
+            if (! g.clipRegionIntersects (area))
+                continue;
+            const int i = shown[static_cast<std::size_t> (place)];
+            const auto text = area.removeFromBottom (kCaptionHeight);
+            const auto& image = images[static_cast<std::size_t> (i)];
+            g.setColour (juce::Colours::black);
+            g.fillRect (area);
+            if (image.isValid())
+                g.drawImage (image, area.toFloat(), juce::RectanglePlacement::centred | juce::RectanglePlacement::fillDestination);
+            g.setColour (i == selected ? colours::accent : i == hovered ? colours::textDim : colours::dim);
+            g.drawRect (area, i == selected ? 2 : 1);
+            g.setColour (i == selected ? colours::accent : i == hovered ? colours::text : colours::textDim);
+            g.setFont (juce::FontOptions (11.0f));
+            g.drawFittedText (juce::String::fromUTF8 (motif (i).name), text, juce::Justification::centred, 1, 0.7f);
+        }
+    }
+
+    void mouseMove (const juce::MouseEvent& e) override
+    {
+        const int now = indexAt (e.getPosition());
+        if (now == hovered)
+            return;
+        hovered = now;
+        setTooltip (now < 0 ? juce::String() : juce::String::fromUTF8 (motif (now).description));
+        repaint();
+    }
+
+    void mouseExit (const juce::MouseEvent&) override
+    {
+        hovered = -1;
+        repaint();
+    }
+
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        if (const int i = indexAt (e.getPosition()); i >= 0 && owner.onChoose)
+            owner.onChoose (motif (i));
+    }
+
+    static const video::Motif& motif (int index) { return video::allMotifs()[static_cast<std::size_t> (index)]; }
+
+    MotifLibrary& owner;
+    std::vector<juce::Image> images; // of every motif, shown or not
+    std::vector<int> shown;          // indices of motifs
+    int selected = -1, hovered = -1;
+
+private:
+    int indexAt (juce::Point<int> p) const
+    {
+        for (int place = 0; place < static_cast<int> (shown.size()); ++place)
+            if (cell (place).contains (p))
+                return shown[static_cast<std::size_t> (place)];
+        return -1;
+    }
+};
+
+MotifLibrary::MotifLibrary() : grid (std::make_unique<Grid> (*this))
+{
+    for (int f = -1; f < static_cast<int> (video::Family::count); ++f)
+    {
+        auto button = std::make_unique<juce::TextButton> (f < 0 ? juce::String ("Tous") : juce::String::fromUTF8 (video::familyName (static_cast<video::Family> (f))));
+        button->setClickingTogglesState (true);
+        button->setRadioGroupId (1);
+        button->setColour (juce::TextButton::buttonOnColourId, colours::accent.withAlpha (0.45f));
+        button->onClick = [this, f, b = button.get()]
+        {
+            if (b->getToggleState())
+                showFamily (f);
+        };
+        addAndMakeVisible (*button);
+        families.push_back (std::move (button));
+    }
+    families.front()->setToggleState (true, juce::dontSendNotification);
+    grid->setFamily (-1);
+
+    view.setViewedComponent (grid.get(), false);
+    view.setScrollBarsShown (true, false);
+    view.setScrollBarThickness (kScrollBar);
+    view.onMove = [this] { if (onViewChanged) onViewChanged(); };
+    addAndMakeVisible (view);
 }
 
-int MotifLibrary::columns()
+MotifLibrary::~MotifLibrary()
 {
-    return (numMotifs() + 1) / 2;
+    view.onMove = nullptr;
+    view.setViewedComponent (nullptr, false);
+}
+
+void MotifLibrary::showFamily (int family)
+{
+    grid->setFamily (family);
+    view.setViewPosition (0, 0);
+    resized();
+    if (onViewChanged)
+        onViewChanged();
+}
+
+int MotifLibrary::heightFor (int width, int most)
+{
+    const int row = rowHeightFor (width - kScrollBar), bar = kFamilyHeight + 6;
+    return bar + (bar + 2 * row <= most ? 2 : 1) * row;
+}
+
+void MotifLibrary::resized()
+{
+    auto area = getLocalBounds();
+    auto bar = area.removeFromTop (kFamilyHeight);
+    area.removeFromTop (6);
+    const int width = juce::jmin (100, bar.getWidth() / static_cast<int> (families.size()));
+    for (auto& b : families)
+        b->setBounds (bar.removeFromLeft (width).withTrimmedRight (kGap));
+    view.setBounds (area);
+    grid->setWidth (area.getWidth() - kScrollBar);
 }
 
 juce::Point<int> MotifLibrary::thumbnailSize() const
 {
-    const auto c = cell (0).withTrimmedBottom (kCaptionHeight);
+    const auto c = grid->cell (0).withTrimmedBottom (kCaptionHeight);
     return { juce::jmax (0, c.getWidth()), juce::jmax (0, c.getHeight()) };
 }
 
-int MotifLibrary::indexAt (juce::Point<int> p) const
+std::vector<int> MotifLibrary::motifsInView() const
 {
-    for (int i = 0; i < numMotifs(); ++i)
-        if (cell (i).contains (p))
-            return i;
-    return -1;
+    std::vector<int> found;
+    for (int place = 0; place < static_cast<int> (grid->shown.size()); ++place)
+        if (grid->cell (place).intersects (view.getViewArea()))
+            found.push_back (grid->shown[static_cast<std::size_t> (place)]);
+    return found;
 }
 
 void MotifLibrary::setSelected (const video::Motif* motif)
 {
-    selected = motif != nullptr ? static_cast<int> (motif - video::allMotifs().data()) : -1;
-    repaint();
+    const int now = motif != nullptr ? static_cast<int> (motif - video::allMotifs().data()) : -1;
+    if (now == grid->selected)
+        return;
+    grid->selected = now;
+    grid->repaint();
+    if (const int place = grid->placeOf (now); place >= 0)
+    {
+        const auto cell = grid->cell (place);
+        const auto seen = view.getViewArea();
+        if (cell.getY() < seen.getY() || cell.getBottom() > seen.getBottom())
+            view.setViewPosition (0, cell.getY());
+    }
 }
 
 void MotifLibrary::setThumbnail (int motif, juce::Image image)
 {
-    thumbnails[static_cast<std::size_t> (motif)] = std::move (image);
-    repaint (cell (motif));
-}
-
-void MotifLibrary::paint (juce::Graphics& g)
-{
-    for (int i = 0; i < numMotifs(); ++i)
-    {
-        auto area = cell (i);
-        const auto text = area.removeFromBottom (kCaptionHeight);
-        const auto& image = thumbnails[static_cast<std::size_t> (i)];
-        g.setColour (juce::Colours::black);
-        g.fillRect (area);
-        if (image.isValid())
-            g.drawImage (image, area.toFloat(), juce::RectanglePlacement::centred | juce::RectanglePlacement::fillDestination);
-        g.setColour (i == selected ? colours::accent : i == hovered ? colours::textDim : colours::dim);
-        g.drawRect (area, i == selected ? 2 : 1);
-        g.setColour (i == selected ? colours::accent : i == hovered ? colours::text : colours::textDim);
-        g.setFont (juce::FontOptions (11.0f));
-        g.drawFittedText (juce::String::fromUTF8 (video::allMotifs()[static_cast<std::size_t> (i)].name), text, juce::Justification::centred, 1, 0.7f);
-    }
-}
-
-void MotifLibrary::mouseMove (const juce::MouseEvent& e)
-{
-    const int now = indexAt (e.getPosition());
-    if (now == hovered)
-        return;
-    hovered = now;
-    setTooltip (now < 0 ? juce::String() : juce::String::fromUTF8 (video::allMotifs()[static_cast<std::size_t> (now)].description));
-    repaint();
-}
-
-void MotifLibrary::mouseExit (const juce::MouseEvent&)
-{
-    hovered = -1;
-    repaint();
-}
-
-void MotifLibrary::mouseDown (const juce::MouseEvent& e)
-{
-    if (const int i = indexAt (e.getPosition()); i >= 0 && onChoose)
-        onChoose (video::allMotifs()[static_cast<std::size_t> (i)]);
+    grid->images[static_cast<std::size_t> (motif)] = std::move (image);
+    if (const int place = grid->placeOf (motif); place >= 0)
+        grid->repaint (grid->cell (place));
 }
 
 } // namespace mbox

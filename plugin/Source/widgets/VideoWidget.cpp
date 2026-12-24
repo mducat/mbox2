@@ -332,7 +332,7 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
         addAndMakeVisible (slider);
     }
 
-    namesToggle.setTooltip (utf8 ("Écrit le nom des notes et des accords (« Polygones d'accords » et « Fractale d'accord »)"));
+    namesToggle.setTooltip (utf8 ("Écrit le nom des notes et des accords (motifs d'accords et de voix)"));
     namesToggle.setColour (juce::ToggleButton::textColourId, colours::textDim);
     namesToggle.onClick = [this] { settingsChanged(); };
     addAndMakeVisible (namesToggle);
@@ -359,6 +359,7 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
         namesToggle.setEnabled (m.names);
         updatePreview();
     };
+    library.onViewChanged = [this] { updatePreview(); };
     addAndMakeVisible (library);
     painter.onPicture = [this] (juce::Image image) { preview.setPicture (std::move (image)); };
     painter.onThumbnail = [this] (int i, juce::Image image) { library.setThumbnail (i, std::move (image)); };
@@ -698,6 +699,7 @@ void VideoWidget::updatePreview()
     const auto area = preview.pictureArea();
     r.size = { area.getWidth(), area.getHeight() };
     r.thumbnailSize = library.thumbnailSize();
+    r.thumbnails = library.motifsInView();
     r.allThumbnails = ! playing && r.sound != demo;
     painter.draw (r);
 }
@@ -786,9 +788,8 @@ void VideoWidget::resized()
 
     auto side = area.removeFromRight (juce::jlimit (220, 300, area.getWidth() * 3 / 10));
     area.removeFromRight (10);
-    // Library: two rows under the preview, in 16:9, lower in a small window so that the preview keeps its room.
-    const int thumbnail = juce::jmax (30, juce::jmin ((area.getWidth() / MotifLibrary::columns() - 4) * 9 / 16, area.getHeight() / 8));
-    library.setBounds (area.removeFromBottom (MotifLibrary::heightFor (thumbnail)));
+    // Under the preview, which keeps most of the room.
+    library.setBounds (area.removeFromBottom (MotifLibrary::heightFor (area.getWidth(), area.getHeight() * 9 / 20)));
     area.removeFromBottom (8);
 
     auto row = [&side] (int height = 24)

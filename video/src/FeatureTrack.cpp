@@ -141,7 +141,7 @@ namespace
             if (n > kMostNotes)
                 floor = std::max (floor, sorted[kMostNotes]);
 
-            HeldChord chord { static_cast<double> (first) / FeatureTrack::kRate, static_cast<double> (last) / FeatureTrack::kRate, {}, 0 };
+            HeldChord chord { static_cast<double> (first) / FeatureTrack::kRate, static_cast<double> (last) / FeatureTrack::kRate, {}, 0, {}, {} };
             auto set = theory::PitchClassSet::withDivisions (tuning.divisions());
             for (std::size_t s = 0; s < n; ++s)
                 if (sum[s] > floor || sum[s] == sorted.front())
@@ -162,6 +162,76 @@ namespace
                 found.push_back (std::move (chord));
         }
         return found;
+    }
+
+    /** Leads every note of a chord to the next chord, all its notes reached, with the least motion overall. */
+    std::vector<VoiceMove> leadVoices (const std::vector<int>& from, const std::vector<int>& to, const theory::Tuning& tuning)
+    {
+        const double period = tuning.periodCents();
+        auto motion = [&] (int a, int b)
+        {
+            const double up = tuning.stepCents (b) - tuning.stepCents (a);
+            return up - period * std::round (up / period);
+        };
+        // Each note of the larger chord chooses one of the smaller: at most 5^5 ways.
+        const bool parting = from.size() < to.size();
+        const auto& many = parting ? to : from;
+        const auto& few = parting ? from : to;
+        std::vector<std::size_t> choice (many.size()), best;
+        double least = std::numeric_limits<double>::infinity();
+        for (;;)
+        {
+            double cost = 0.0;
+            unsigned reached = 0;
+            for (std::size_t i = 0; i < many.size(); ++i)
+            {
+                const double d = std::abs (motion (many[i], few[choice[i]]));
+                cost += d + d * d / 1200.0; // two small steps rather than one leap
+                reached |= 1u << choice[i];
+            }
+            if (reached == (1u << few.size()) - 1u && cost < least)
+            {
+                least = cost;
+                best = choice;
+            }
+            std::size_t digit = 0;
+            while (digit < choice.size() && ++choice[digit] == few.size())
+                choice[digit++] = 0;
+            if (digit == choice.size())
+                break;
+        }
+        std::vector<VoiceMove> moves;
+        for (std::size_t i = 0; i < many.size(); ++i)
+        {
+            const auto a = static_cast<int> (parting ? best[i] : i), b = static_cast<int> (parting ? i : best[i]);
+            moves.push_back ({ a, b, static_cast<float> (motion (from[static_cast<std::size_t> (a)], to[static_cast<std::size_t> (b)])) });
+        }
+        return moves;
+    }
+
+    void linkChords (std::vector<HeldChord>& chords, const theory::Tuning& tuning)
+    {
+        for (std::size_t c = 0; c < chords.size(); ++c)
+        {
+            auto& chord = chords[c];
+            if (c == 0) // piled up from the root
+            {
+                for (const int s : chord.steps)
+                    chord.heights.push_back (static_cast<float> (tuning.stepCents (s) + (s < chord.root ? tuning.periodCents() : 0.0)));
+                continue;
+            }
+            const auto& before = chords[c - 1];
+            chord.moves = leadVoices (before.steps, chord.steps, tuning);
+            chord.heights.resize (chord.steps.size());
+            // Where voices meet, the one that moves least gives the height.
+            std::vector<float> least (chord.steps.size(), std::numeric_limits<float>::infinity());
+            for (const auto& m : chord.moves)
+                if (const auto to = static_cast<std::size_t> (m.to); std::abs (m.cents) < least[to])
+                {
+                    least[to] = std::abs (m.cents);
+                    chord.heights[to] = before.heights[static_cast<std::size_t> (m.from)] + m.cents;
+                }
+        }
     }
 
     float highest (const std::vector<float>& v) { return v.empty() ? 0.0f : *std::max_element (v.begin(), v.end()); }
@@ -349,6 +419,7 @@ FeatureTrack FeatureTrack::analyse (std::span<const float> input, double sampleR
             soften (*notes, n);
     }
     track.harmony = findChords (chroma, bassNotes, tuning);
+    linkChords (track.harmony, tuning);
     for (auto* notes : { &chroma, &bassNotes })
     {
         release (*notes, n, 0.25);
