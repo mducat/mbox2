@@ -24,8 +24,8 @@ namespace mbox::composition
     coloured by family. A click plays the passage before then after (with the
     chords around it and the melody written by hand, if any); "Avant" and
     "Après" play one version; "+" or a double click replaces the chords in the
-    progression, voiced close to the previous chord. The header explains the
-    hovered (or last heard) proposal and how well it holds the melody.
+    progression, voiced close to the previous chord. The tooltip of a card
+    explains the proposal and how well it holds the melody.
 
     The owner calls refresh() when the progression, the selection, the key,
     the tuning, the written lines or the note naming change.
@@ -44,6 +44,12 @@ public:
     /** Whether the hand-written melody is shown (and should be heard with the previews). */
     std::function<bool()> melodyShown;
 
+    /** Height that shows everything in this width (the panel is a section of a side menu that scrolls). */
+    int heightForWidth (int width) const;
+
+    /** Called when that height may have changed. */
+    std::function<void()> onHeightChanged;
+
     void paint (juce::Graphics&) override;
     void resized() override;
 
@@ -55,7 +61,8 @@ private:
         juce::Rectangle<int> bounds, insertBounds, beforeBounds, afterBounds;
     };
 
-    class Cards final : public juce::Component
+    class Cards final : public juce::Component,
+                        public juce::SettableTooltipClient
     {
     public:
         explicit Cards (ReharmPanel& p) : panel (p) {}
@@ -77,6 +84,7 @@ private:
     void apply (int index);
     void setHovered (int index);
     int selectedChord() const;
+    juce::String explanation (int index) const;
     std::vector<theory::MelodyNote> writtenMelody() const;
 
     AppState& state;
@@ -86,7 +94,6 @@ private:
     int unitTicks = 12; // ticks of one "beat" of the reharmoniser's request (and of its proposals)
     Version heardVersion = Version::both;
 
-    juce::Viewport viewport;
     Cards cardsView { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ReharmPanel)

@@ -16,13 +16,13 @@ namespace mbox::composition
     "Gammes": which scale to play over each chord of the progression
     (theory::progressionChordScales), in its local key.
 
-    The top strip lists every chord with its first scale ("Dm7 · ré dorien");
-    a click selects the chord. The cards below are the scales of the selected
-    chord, best first: name, the scale it is a mode of, and its notes as chips
+    The cards are the scales of the selected chord, best first: name, the scale it is a mode of, and its notes as chips
     labelled from the chord root: chord tones filled, available tensions (9,
     #11, 13...) outlined in green, avoid notes in red (a half step above a
     chord tone), the characteristic note with an orange border, the notes of
-    the written melody with a dot. Hovering a card explains the choice.
+    the written melody with a dot. The tooltip of a card explains the choice.
+    Under them, every chord with its first scale ("Dm7 · ré dorien"): a click
+    selects the chord.
 
     A click on a card plays the chord, then the scale over it. "↗" opens the
     scale in "Modes et gammes" (AppState::setExploredScale) without changing
@@ -42,6 +42,12 @@ public:
     std::function<void()> onWillPlay;
     /** Whether the hand-written melody is shown (its notes then rule the scales). */
     std::function<bool()> melodyShown;
+
+    /** Height that shows everything in this width (the panel is a section of a side menu that scrolls). */
+    int heightForWidth (int width) const;
+
+    /** Called when that height may have changed. */
+    std::function<void()> onHeightChanged;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -71,7 +77,8 @@ private:
     };
 
     void layoutCards();
-    void layoutStrip();
+    void layoutChords();
+    juce::String explanation (int index) const;
     void play (int index);
     void openInExplorer (int index);
     void setHovered (int index);
@@ -81,10 +88,9 @@ private:
     AppState& state;
     std::vector<theory::ChordScaleChoice> choices; // one per chord of the progression
     std::vector<Card> cards;                       // for the selected chord
-    std::vector<juce::Rectangle<int>> stripChips;  // one per chord
+    std::vector<juce::Rectangle<int>> chordChips;  // one per chord
     int hovered = -1, heard = -1, hoveredChip = -1;
 
-    juce::Viewport viewport;
     Cards cardsView { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ChordScalePanel)

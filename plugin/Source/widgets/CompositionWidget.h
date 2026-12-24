@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../state/CompositionLines.h"
+#include "SectionMenu.h"
 #include "SoundSupport.h"
 #include <mbox/analysis/MidiImport.h>
 #include "Toolbar.h"
@@ -28,6 +29,13 @@ namespace mbox
     grand staff (chord symbols above, roman numerals below) with an optional
     guitar tablature. Clicking a bar selects that chord for the other widgets.
 
+    One bar on top (playback, and the ways of writing chords), and a menu on
+    the left (SectionMenu) with everything else, one section open at a time:
+    the selected chord, "Prochain accord", "Réharmoniser", "Gammes", the
+    melody and the bass, "Générer une mélodie", "Choral à 4 voix", and what the
+    score shows ("Affichage et analyses"). Under the score, only the results
+    of the analyses switched on there.
+
     The selected chord can be deleted ("Supprimer", Delete / Backspace, or the
     right-click menu) and its duration changed ("Durée", keys 1-4 and 8, or the
     right-click menu): a number of beats of the time signature, one or two
@@ -46,7 +54,7 @@ namespace mbox
     brackets (also the ii-V of another degree: "ii-V -> vi"). Off: the
     numerals the chords were added with.
 
-    "Prochain accord" (bottom) suggests the chord to insert after the selected
+    "Prochain accord" suggests the chord to insert after the selected
     one, ranked (cadences, secondary dominants, tritone substitutions, pivot
     chords): a click plays it after the current chord, "+" inserts it.
     "Réharmoniser" proposes substitutions for the selected chord, and
@@ -62,10 +70,11 @@ namespace mbox
     parallel fifths / octaves, hidden fifths / octaves, overlaps, unresolved
     leading tone or seventh, doubled leading tone, spacing, large leaps. The
     involved notes are circled on the staff (red: fault, orange: warning) and
-    a panel under the score explains each issue; clicking one selects its chord.
+    a line under the score sums them up; "Tout voir" lists and explains each
+    one, and clicking one selects its chord.
 
-    "Tension" shows the tension strip (composition::TensionPanel) above the
-    suggestions: the tension of every chord (roughness of its spectrum as
+    "Tension" shows the tension strip (composition::TensionPanel) under the
+    score: the tension of every chord (roughness of its spectrum as
     played, in the real tuning, mixed with its tonal function) and the target
     curve drawn by the composer; the suggestions then follow the curve, and
     "Compléter" writes the rest of the progression along it.
@@ -134,11 +143,11 @@ namespace mbox
 
     Shift + click (or Shift + arrows) on the notes of a line selects a motif:
     the arrows then move the whole motif, Suppr deletes it, and "Variations
-    du motif" (composition::MotifVariationsPanel, in place of "Prochain
-    accord") offers its inversion, retrograde, augmentation, sequences...
+    du motif" (composition::MotifVariationsPanel, a section of the menu that
+    opens with the selection) offers its inversion, retrograde, augmentation, sequences...
     to hear and to write in place of the motif or after it.
 
-    The "Mélodie" tab under the score (composition::MelodyPanel) generates
+    "Générer une mélodie" (composition::MelodyPanel) generates
     melodies over the chords (theory::generateMelody): contour, density,
     leaps, register, following the tension curve or not, a motif repeated in
     each phrase; four proposals to hear with the chords, the chosen one
@@ -252,11 +261,6 @@ private:
     rhythm::ChordSpan rhythmSpan (const ProgressionChord& chord, double startQuarters) const;
 
     juce::Label title, notice;
-    // Toolbar groups (frames with a caption), laid out in resized().
-    ToolGroup playGroup { "Lecture" }, writeGroup { juce::String::fromUTF8 ("Écrire") },
-              chordGroup { juce::String::fromUTF8 ("Accord sélectionné") }, viewGroup { "Affichage" },
-              linesGroup { "Basse et contrechant" }, reductionGroup { "Schenker" };
-
     ToolButton voiceLeadingToggle { Icon::voiceLeading, "Voix", true }; // conduite des voix
     ToolButton tabToggle { Icon::tablature, "Tablature", true };
     ToolButton analysisToggle { Icon::analysis, "Analyse", true };
@@ -317,15 +321,20 @@ private:
     composition::ReharmPanel reharmPanel { state };
     composition::ChordScalePanel scalesPanel { state };
     composition::MelodyPanel melodyPanel { state };
-    // Which panel sits under the score: the next chord, the reharmonisations, the scales of the selected chord,
-    // the melody generator or the four-part chorale.
     composition::FourPartPanel choralPanel { state };
-    juce::TextButton nextChordTab { "Prochain accord" }, reharmTab { juce::String::fromUTF8 ("R\xc3\xa9harmoniser") }, scalesTab { "Gammes" },
-                     choralTab { "Choral" };
-    juce::TextButton melodyTab { juce::String::fromUTF8 ("M\xc3\xa9lodie") };
     std::vector<std::optional<int>> melodyOverChords() const; // first melody note of each chord (current tuning)
-    void showBottomPanel();
     composition::MotifVariationsPanel motifPanel { state };
+
+    // Side menu, one section open at a time. Declared after the contents it shows.
+    ControlsPane chordPane, linesPane, viewPane;
+    juce::Label voicingCaption, octaveCaption;
+    SectionMenu sideMenu;
+    int chordSection = -1, motifSection = -1, nextSection = -1, reharmSection = -1, scalesSection = -1, melodySection = -1, choralSection = -1;
+    bool motifShown = false;
+    int sectionBeforeMotif = -1;
+    void buildMenu();
+    void updateMenuTitles();
+    void refreshOpenSection();
 
     juce::Label reductionLabel;
     juce::ComboBox reductionBox;

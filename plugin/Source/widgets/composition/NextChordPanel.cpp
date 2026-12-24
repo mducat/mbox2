@@ -2,6 +2,7 @@
 
 #include "../SoundSupport.h"
 #include "TensionPanel.h"
+#include "../SectionMenu.h"
 #include "../Widget.h"
 
 #include <algorithm>
@@ -11,8 +12,8 @@ namespace mbox::composition
 
 namespace
 {
-    constexpr int kHeaderHeight = 20;
-    constexpr int kCardWidth = 124, kCardGap = 6, kInsertSize = 20;
+    constexpr int kHeaderHeight = 32;
+    constexpr int kCardHeight = 50, kCardGap = 5, kInsertSize = 20;
 
     juce::Colour kindColour (theory::SuggestionKind kind)
     {
@@ -62,10 +63,7 @@ namespace
 
 NextChordPanel::NextChordPanel (AppState& s) : state (s)
 {
-    viewport.setViewedComponent (&cardsView, false);
-    viewport.setScrollBarsShown (false, true);
-    viewport.setScrollBarThickness (6);
-    addAndMakeVisible (viewport);
+    addAndMakeVisible (cardsView);
     refresh();
 }
 
@@ -137,6 +135,8 @@ void NextChordPanel::refresh()
     hovered = heard = -1;
     layoutCards();
     repaint();
+    if (onHeightChanged)
+        onHeightChanged();
 }
 
 void NextChordPanel::setFollowCurve (bool follow)
@@ -147,65 +147,46 @@ void NextChordPanel::setFollowCurve (bool follow)
     refresh();
 }
 
+int NextChordPanel::heightForWidth (int) const
+{
+    return kHeaderHeight + 4 + juce::jmax (1, static_cast<int> (cards.size())) * (kCardHeight + kCardGap) - kCardGap;
+}
+
 void NextChordPanel::layoutCards()
 {
-    const int height = juce::jmax (40, viewport.getHeight() - viewport.getScrollBarThickness() - 2);
-    int x = 0;
+    cardsView.setBounds (getLocalBounds().withTrimmedTop (kHeaderHeight + 4));
+    int y = 0;
     for (auto& c : cards)
     {
-        c.bounds = { x, 0, kCardWidth, height };
-        c.insertBounds = c.bounds.withTrimmedLeft (kCardWidth - kInsertSize - 4).withTrimmedTop (4).withSize (kInsertSize, kInsertSize);
-        x += kCardWidth + kCardGap;
+        c.bounds = { 0, y, cardsView.getWidth(), kCardHeight };
+        c.insertBounds = c.bounds.withTrimmedLeft (c.bounds.getWidth() - kInsertSize - 6).withSizeKeepingCentre (kInsertSize, kInsertSize);
+        y += kCardHeight + kCardGap;
     }
-    cardsView.setSize (juce::jmax (x - kCardGap, viewport.getWidth()), height);
     cardsView.repaint();
 }
 
-void NextChordPanel::resized()
+void NextChordPanel::resized() { layoutCards(); }
+
+juce::String NextChordPanel::explanation (int index) const
 {
-    viewport.setBounds (getLocalBounds().withTrimmedTop (kHeaderHeight + 2));
-    layoutCards();
+    if (! juce::isPositiveAndBelow (index, static_cast<int> (cards.size())))
+        return {};
+    const auto& s = cards[static_cast<std::size_t> (index)].suggestion;
+    const auto& t = cards[static_cast<std::size_t> (index)].tension;
+    const auto number = [] (double v) { return juce::String (v, 2).replaceCharacter ('.', ','); };
+    return utf8 (s.symbol) + juce::String::fromUTF8 (" · ") + utf8 (s.label) + " : " + utf8 (s.reason)
+         + juce::String::fromUTF8 ("\nTension ") + number (t.total) + juce::String::fromUTF8 (" (rugosité ") + number (t.sensory)
+         + ", tonale " + number (t.tonal) + ")";
 }
 
 void NextChordPanel::paint (juce::Graphics& g)
 {
-    auto header = getLocalBounds().removeFromTop (kHeaderHeight);
-    if (titleVisible)
-    {
-        g.setColour (colours::text);
-        g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-        const juce::String title = juce::String::fromUTF8 ("Prochain accord");
-        g.drawText (title, header.removeFromLeft (118), juce::Justification::centredLeft);
-    }
-
-    // The hovered (or last heard) suggestion's reason, else what the suggestions follow.
-    const int shown = hovered >= 0 ? hovered : heard;
     g.setFont (juce::FontOptions (12.0f));
-    if (juce::isPositiveAndBelow (shown, static_cast<int> (cards.size())))
-    {
-        const auto& s = cards[static_cast<std::size_t> (shown)].suggestion;
-        g.setColour (kindColour (s.kind));
-        g.drawText (utf8 (s.symbol) + juce::String::fromUTF8 (" · ") + utf8 (s.label) + " : ", header.removeFromLeft (juce::jmin (260, header.getWidth() / 3)),
-                    juce::Justification::centredRight, true);
-        const auto& t = cards[static_cast<std::size_t> (shown)].tension;
-        g.setColour (colours::text);
-        g.drawText (utf8 (s.reason) + juce::String::fromUTF8 ("  ·  tension ") + juce::String (t.total, 2).replaceCharacter ('.', ',')
-                        + juce::String::fromUTF8 (" (rugosité ") + juce::String (t.sensory, 2).replaceCharacter ('.', ',')
-                        + ", tonale " + juce::String (t.tonal, 2).replaceCharacter ('.', ',') + ")",
-                    header, juce::Justification::centredLeft, true);
-    }
-    else
-    {
-        g.setColour (colours::textDim);
-        g.drawText (contextText + juce::String::fromUTF8 ("  ·  clic : écouter  ·  + ou double-clic : insérer"),
-                    header, juce::Justification::centredLeft, true);
-    }
-
+    g.setColour (colours::textDim);
+    drawSectionText (g, contextText + juce::String::fromUTF8 ("\nClic : écouter  ·  + : insérer"),
+                     getLocalBounds().removeFromTop (kHeaderHeight));
     if (cards.empty())
-    {
-        g.setColour (colours::textDim);
-        g.drawText (juce::String::fromUTF8 ("Aucune suggestion pour cet accord."), viewport.getBounds(), juce::Justification::centredLeft);
-    }
+        g.drawFittedText (juce::String::fromUTF8 ("Aucune suggestion pour cet accord."), cardsView.getBounds(), juce::Justification::topLeft, 2);
 }
 
 void NextChordPanel::Cards::paint (juce::Graphics& g)
@@ -219,7 +200,7 @@ void NextChordPanel::Cards::paint (juce::Graphics& g)
         const bool isHeard = static_cast<int> (i) == panel.heard;
         auto r = card.bounds.toFloat().reduced (0.5f);
 
-        g.setColour (colours::panel.brighter (isHovered ? 0.12f : 0.0f));
+        g.setColour (colours::panel.brighter (isHovered ? 0.2f : 0.08f));
         g.fillRoundedRectangle (r, 5.0f);
         g.setColour (isHeard ? colour : colour.withAlpha (0.35f));
         g.drawRoundedRectangle (r, 5.0f, isHeard ? 2.0f : 1.0f);
@@ -231,28 +212,31 @@ void NextChordPanel::Cards::paint (juce::Graphics& g)
         g.setColour (colour.withAlpha (0.8f));
         g.fillRoundedRectangle (bar.withWidth (bar.getWidth() * static_cast<float> (s.score)), 1.5f);
 
-        auto content = card.bounds.reduced (7, 4).withTrimmedBottom (6);
-        auto top = content.removeFromTop (22);
-        g.setColour (colours::text);
-        g.setFont (juce::FontOptions (17.0f, juce::Font::bold));
-        g.drawFittedText (utf8 (s.symbol), top.withTrimmedRight (kInsertSize + 2), juce::Justification::centredLeft, 1, 0.7f);
+        auto content = card.bounds.reduced (9, 4).withTrimmedBottom (5).withRight (card.insertBounds.getX() - 14);
+        auto top = content.removeFromTop (21);
 
         // Roman numeral in the piece's key; a modulation also names its new key.
         juce::String numeral = utf8 (s.homeNumeral.empty() ? s.numeral : s.homeNumeral);
         if (s.modulatesTo)
             numeral << juce::String::fromUTF8 ("  → ") << utf8 (s.modulatesTo->tonic.name (s.modulatesTo->prefersFlats()))
                     << (s.modulatesTo->mode == theory::Mode::Minor ? "m" : "");
+
+        g.setColour (colours::text);
+        g.setFont (juce::FontOptions (16.0f, juce::Font::bold));
+        const auto symbol = utf8 (s.symbol);
+        const int symbolWidth = juce::jmin (top.getWidth() * 2 / 3, juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), symbol) + 8);
+        g.drawFittedText (symbol, top.removeFromLeft (symbolWidth), juce::Justification::centredLeft, 1, 0.7f);
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (12.5f));
-        g.drawText (numeral, content.removeFromTop (16).withTrimmedRight (kInsertSize - 4), juce::Justification::centredLeft, true);
+        g.drawText (numeral, top, juce::Justification::centredLeft, true);
 
         g.setColour (colour);
-        g.setFont (juce::FontOptions (11.5f));
-        g.drawFittedText (utf8 (s.label), content.withTrimmedRight (kInsertSize - 4), juce::Justification::topLeft, 2, 0.85f);
+        g.setFont (juce::FontOptions (12.0f));
+        g.drawFittedText (utf8 (s.label), content, juce::Justification::centredLeft, 1, 0.8f);
 
-        // Tension gauge under the "+": how tense the chord is there, yellow tick = the curve's target.
+        // Tension gauge beside the "+": how tense the chord is there, yellow tick = the curve's target.
         {
-            const auto gauge = juce::Rectangle<float> (card.insertBounds.toFloat().getCentreX() - 2.5f, card.insertBounds.toFloat().getBottom() + 5.0f, 5.0f, 0.0f)
+            const auto gauge = juce::Rectangle<float> (static_cast<float> (card.insertBounds.getX()) - 12.0f, card.bounds.toFloat().getY() + 7.0f, 5.0f, 0.0f)
                                    .withBottom (bar.getY() - 4.0f);
             g.setColour (colours::dim);
             g.fillRoundedRectangle (gauge, 2.0f);
@@ -317,7 +301,7 @@ void NextChordPanel::setHovered (int index)
     if (index == hovered)
         return;
     hovered = index;
-    repaint(); // header + cards
+    cardsView.setTooltip (explanation (index));
     cardsView.repaint();
 }
 

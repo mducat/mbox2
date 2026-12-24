@@ -10,7 +10,7 @@ namespace mbox::composition
 
 namespace
 {
-    constexpr int kHeaderHeight = 24, kCardGap = 6, kButtonHeight = 20;
+    constexpr int kRowHeight = 27, kHeaderHeight = 4 * kRowHeight + 4, kCardHeight = 142, kCardGap = 5, kButtonHeight = 20;
 
     // One colour per voice, from the bass up.
     const juce::Colour voiceColours[4] = { juce::Colour (0xffff8a65),   // bass: coral
@@ -125,6 +125,8 @@ void FourPartPanel::refresh()
     restoreButton.setEnabled (backupMatches());
     layoutCards();
     repaint();
+    if (onHeightChanged)
+        onHeightChanged();
 }
 
 void FourPartPanel::compute()
@@ -192,17 +194,18 @@ void FourPartPanel::compute()
     }
 }
 
+int FourPartPanel::heightForWidth (int) const
+{
+    return kHeaderHeight + (cards.empty() ? 60 : static_cast<int> (cards.size()) * (kCardHeight + kCardGap));
+}
+
 void FourPartPanel::layoutCards()
 {
-    auto area = getLocalBounds().withTrimmedTop (kHeaderHeight + 4);
-    const int count = static_cast<int> (cards.size());
-    if (count == 0)
-        return;
-    const int width = juce::jlimit (170, 320, (area.getWidth() - kCardGap * (count - 1)) / count);
-    for (int i = 0; i < count; ++i)
+    auto area = getLocalBounds().withTrimmedTop (kHeaderHeight);
+    for (auto& card : cards)
     {
-        auto& card = cards[static_cast<std::size_t> (i)];
-        card.bounds = area.withX (area.getX() + i * (width + kCardGap)).withWidth (width);
+        card.bounds = area.removeFromTop (kCardHeight);
+        area.removeFromTop (kCardGap);
         auto buttons = card.bounds.reduced (7, 5).removeFromBottom (kButtonHeight);
         card.writeBounds = buttons.removeFromRight (64);
         buttons.removeFromRight (6);
@@ -212,37 +215,27 @@ void FourPartPanel::layoutCards()
 
 void FourPartPanel::resized()
 {
-    auto header = getLocalBounds().removeFromTop (kHeaderHeight);
-    restoreButton.setBounds (header.removeFromRight (80).reduced (0, 1));
-    header.removeFromRight (10);
-    spacingBox.setBounds (header.removeFromRight (90).reduced (0, 1));
-    spacingLabel.setBounds (header.removeFromRight (74));
-    header.removeFromRight (6);
-    startBox.setBounds (header.removeFromRight (86).reduced (0, 1));
-    startLabel.setBounds (header.removeFromRight (50));
-    header.removeFromRight (6);
-    sopranoBox.setBounds (header.removeFromRight (96).reduced (0, 1));
-    sopranoLabel.setBounds (header.removeFromRight (60));
+    auto area = getLocalBounds();
+    const auto placeRow = [&area] (juce::Label& label, juce::Component& control)
+    {
+        auto row = area.removeFromTop (kRowHeight);
+        label.setBounds (row.removeFromLeft (76));
+        control.setBounds (row.withTrimmedLeft (4).reduced (0, 2));
+    };
+    placeRow (sopranoLabel, sopranoBox);
+    placeRow (startLabel, startBox);
+    placeRow (spacingLabel, spacingBox);
+    restoreButton.setBounds (area.removeFromTop (kRowHeight).reduced (0, 2));
     layoutCards();
 }
 
 void FourPartPanel::paint (juce::Graphics& g)
 {
-    auto header = getLocalBounds().removeFromTop (kHeaderHeight).withRight (sopranoLabel.getX() - 6);
-    g.setColour (colours::text);
-    g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    g.drawText (juce::String::fromUTF8 ("Choral \xc3\xa0 quatre voix"), header.removeFromLeft (150), juce::Justification::centredLeft);
-    g.setFont (juce::FontOptions (11.5f));
-    g.setColour (colours::textDim);
-    g.drawFittedText (juce::String::fromUTF8 ("Soprano, alto, t\xc3\xa9nor, basse : redoublements, renversements et conduite des voix "
-                                              "sans fautes"),
-                      header, juce::Justification::centredLeft, 1, 0.8f);
-
     if (cards.empty())
     {
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (12.5f));
-        g.drawFittedText (message, getLocalBounds().withTrimmedTop (kHeaderHeight + 4).reduced (8), juce::Justification::centredLeft, 2);
+        g.drawFittedText (message, getLocalBounds().withTrimmedTop (kHeaderHeight), juce::Justification::topLeft, 4);
         return;
     }
 
@@ -255,7 +248,7 @@ void FourPartPanel::paint (juce::Graphics& g)
         const bool isWritten = static_cast<int> (i) == written;
         auto bounds = card.bounds.toFloat().reduced (0.5f);
 
-        g.setColour (colours::panel.brighter (isHovered ? 0.12f : 0.0f));
+        g.setColour (colours::panel.brighter (isHovered ? 0.2f : 0.08f));
         g.fillRoundedRectangle (bounds, 5.0f);
         g.setColour (isHeard || isWritten ? colours::accent : colours::accent.withAlpha (0.3f));
         g.drawRoundedRectangle (bounds, 5.0f, isHeard || isWritten ? 2.0f : 1.0f);

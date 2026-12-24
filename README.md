@@ -88,10 +88,25 @@ Les onglets gardent leur état en changeant de groupe, et l'onglet courant
 est sauvegardé avec le projet (par son identifiant ; un projet enregistré
 avec l'ancienne barre d'onglets rouvre le même onglet).
 
-Les barres d'outils chargées (Composition, Carte tonale, Harmonisation)
-rangent leurs boutons en groupes titrés (Lecture, Écrire, Accord sélectionné,
-Affichage...) avec des icônes ; dans une fenêtre étroite, certains boutons
-ne gardent que leur icône (le nom et l'explication restent dans l'info-bulle).
+Les barres d'outils chargées (Carte tonale, Harmonisation) rangent leurs
+boutons en groupes titrés avec des icônes ; dans une fenêtre étroite, certains
+boutons ne gardent que leur icône (le nom et l'explication restent dans
+l'info-bulle).
+
+### Panneau « Composition » : une barre et un menu à sections
+
+- **Barre du haut** : ce qui concerne toute la pièce. Lecture, tempo, mesure,
+  boucle, son et accompagnement à gauche ; « Saisir… », « Moduler… » et
+  « MIDI… » à droite.
+- **Menu de gauche** (`SectionMenu`) : des sections nommées, une seule ouverte
+  à la fois. Un clic sur un titre l'ouvre et ferme la précédente, un second
+  clic la referme. Dans l'ordre : *Accord sélectionné* (durée, voicing, octave,
+  notes, supprimer), *Prochain accord*, *Réharmoniser*, *Gammes*, *Mélodie et
+  basse*, *Générer une mélodie*, *Choral à 4 voix*, *Affichage et analyses*.
+  Les titres suivent la sélection (« Accord G7, mesure 4 », « Gammes sur G7 »).
+  *Variations du motif* s'ajoute tant qu'un motif est sélectionné.
+- **Sous la portée** : seulement les affichages activés. Les fautes de conduite
+  des voix tiennent sur une ligne, « Tout voir » ouvre la liste.
 
 ### Annuler / rétablir (tous les onglets)
 
@@ -104,8 +119,8 @@ accompagnement, forme, rythmes et blocs mélodiques. Un **clic droit** sur une f
 étapes (« insérer un accord », « changer de tonalité »...) pour revenir
 plusieurs pas en arrière d'un coup. Un glisser (une note, un accord, un
 curseur) compte pour une seule étape, tout comme une action qui change
-plusieurs choses à la fois : « écrire la mélodie générée » (onglet Mélodie),
-« écrire le choral » (onglet Choral), « insérer une modulation » (Moduler…),
+plusieurs choses à la fois : « écrire la mélodie générée »,
+« écrire le choral », « insérer une modulation » (Moduler…),
 « changer de tempérament » (onglet Tempéraments) s'annulent d'un seul Ctrl+Z
 (`AppState::NamedUndoStep`). Les exercices des onglets Contrepoint et
 Oreille, et les réglages de la sortie MIDI, ne font pas partie du morceau ni
@@ -181,7 +196,7 @@ audio), et il est sauvegardé avec le projet :
 
 ### Prochain accord (onglet « Composition »)
 
-Sous la portée, une rangée de suggestions classées pour l'accord à insérer
+La section « Prochain accord » du menu liste des suggestions classées pour l'accord à insérer
 après l'accord sélectionné (ou après le dernier). La progression est d'abord
 découpée en tonalités, puis l'accord est entendu dans sa tonalité locale
 (`mbox::theory::suggestNextChords`, `core/include/mbox/theory/NextChord.h`) :
@@ -276,7 +291,7 @@ section identique à une autre qui porte une autre lettre).
 
 ### Tension et rugosité (onglet « Composition », bouton « Tension »)
 
-Une bande au-dessus des suggestions montre la **tension de chaque accord** de
+Une bande sous la portée montre la **tension de chaque accord** de
 la progression (`mbox::theory::progressionTension`,
 `core/include/mbox/theory/Tension.h`), mélange de deux mesures entre 0 et 1 :
 
@@ -307,9 +322,9 @@ deux vagues). Elle est sauvegardée avec le projet. Avec une courbe :
   bout de la courbe, en la suivant et en revenant à la tonique
   (`theory::completeAlongCurve`, recherche en faisceau sur les suggestions).
 
-### Générer une mélodie (onglet « Composition », bouton « Mélodie »)
+### Générer une mélodie (onglet « Composition », section « Générer une mélodie »)
 
-Sous la portée, l'onglet « Mélodie » écrit des mélodies sur la grille
+Cette section du menu écrit des mélodies sur la grille
 d'accords (`mbox::theory::generateMelody`,
 `core/include/mbox/theory/MelodyGenerator.h`). Réglages :
 
@@ -347,8 +362,8 @@ quatre autres mélodies.
 
 ### Réharmoniser (onglet « Composition »)
 
-Sous la portée, le bouton « Réharmoniser » remplace les suggestions du
-prochain accord par des réharmonisations de l'accord sélectionné. Chaque
+La section « Réharmoniser » du menu propose des réharmonisations de l'accord
+sélectionné. Chaque
 proposition remplace l'accord, parfois avec ses voisins, par d'autres accords
 qui durent exactement le même nombre de temps
 (`mbox::theory::suggestReharmonizations`, `core/include/mbox/theory/Substitutions.h`) :
@@ -457,9 +472,9 @@ La section est enregistrée avec le projet (AppState). Sa signature est celle
 de la composition : la changer dans l'onglet Rythmes la change partout (les
 mesures impaires y gardent leur groupement, 7/8 = 2+2+3 ou 3+2+2).
 
-### Gammes d'accord (onglet « Composition », bouton « Gammes »)
+### Gammes d'accord (onglet « Composition », section « Gammes »)
 
-Sous la portée, « Gammes » montre **quelle gamme jouer sur chaque accord** de
+La section « Gammes » du menu montre **quelle gamme jouer sur chaque accord** de
 la progression (`mbox::theory::progressionChordScales`,
 `core/include/mbox/theory/ChordScale.h`). Une gamme d'accord est une gamme sur
 la fondamentale qui contient toutes les notes de l'accord (ré dorien sur Dm7,
@@ -481,8 +496,8 @@ dorien). Les notes de la mélodie écrite à la main sur l'accord doivent être
 dans la gamme. Toutes les gammes du tempérament sont candidates (celles du
 19-TET et du 31-TET comprises).
 
-La bande du haut résume la progression (chaque accord et sa première gamme,
-clic : sélectionner l'accord). Les cartes de l'accord sélectionné montrent le
+« Tous les accords », sous les cartes, résume la progression (chaque accord et
+sa première gamme, clic : sélectionner l'accord). Les cartes de l'accord sélectionné montrent le
 nom de la gamme, la gamme dont elle est un mode (« mode V de do majeur »),
 ses notes en pastilles (notes de l'accord pleines, note caractéristique
 cerclée d'orange, notes de la mélodie pointées) ; le survol explique le choix.
@@ -612,8 +627,8 @@ l'harmonie fonctionnelle, les accords sont réalisés en N-TET).
 
 ### Mélodie et basse écrites à la main (onglet « Composition »)
 
-Dans les menus « Mélodie » et « Basse », « Écrite à la main » donne une portée
-où écrire soi-même, en phase avec les accords (mélodie en vert au-dessus du
+Dans la section « Mélodie et basse », les listes « Mélodie » et « Basse » ont
+un choix « Écrite à la main », qui donne une portée où écrire soi-même, en phase avec les accords (mélodie en vert au-dessus du
 grand système, basse en orange en dessous) :
 
 - **clic** sur la portée : écrit une note de la « Valeur » choisie (croche à
@@ -641,8 +656,8 @@ converti quand le tempérament change.
 Sur la portée de la mélodie (ou de la basse), **Maj + clic** sur une autre note
 (ou **Maj + ← / →**) sélectionne un motif : plusieurs notes à la suite. Les
 flèches **↑ / ↓** déplacent alors tout le motif (degré de la gamme, Maj : un
-pas du tempérament, Ctrl : octave) et **Suppr** l'efface. Le panneau
-« Variations du motif » remplace « Prochain accord » et propose :
+pas du tempérament, Ctrl : octave) et **Suppr** l'efface. La section
+« Variations du motif » s'ouvre alors dans le menu de gauche et propose :
 
 - **renversement** tonal (miroir dans la gamme autour de la première note) et
   réel (intervalles exacts), **rétrograde**, **rétrograde du renversement** ;
@@ -686,7 +701,7 @@ Fonctionne dans tout N-TET.
 
 ### Analyse schenkérienne (onglet « Composition »)
 
-Le menu « Schenker » lit la mélodie (écrite à la main ou générée ; sans
+Le menu « Schenker » (section « Affichage et analyses ») lit la mélodie (écrite à la main ou générée ; sans
 mélodie, la voix supérieure des accords) comme le ferait une analyse
 schenkérienne simplifiée, et l'affiche sur la portée :
 
@@ -718,11 +733,12 @@ réduction plausible, à discuter. Le moteur est dans `core/`
 
 ### Fautes de conduite des voix (onglet « Composition »)
 
-Le bouton « Fautes » (groupe Affichage) vérifie la conduite des voix de la progression, telle
+Le bouton « Fautes » (section « Affichage et analyses ») vérifie la conduite des voix de la progression, telle
 qu'elle est écrite sur la portée (avec « Conduite des voix », les voicings
 recalculés ; sinon ceux de la progression, dans le vrai tempérament). Les
 notes en cause sont entourées et reliées d'un accord à l'autre (rouge :
-faute, orange : avertissement) et un panneau sous la portée explique chaque
+faute, orange : avertissement). Une ligne sous la portée les compte et cite la
+première ; « Tout voir » ouvre le panneau qui explique chaque
 cas : ce qui se passe, pourquoi c'est un problème et comment le corriger. Un
 clic sur une ligne sélectionne l'accord.
 

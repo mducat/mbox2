@@ -1,5 +1,6 @@
 #include "MotifVariationsPanel.h"
 
+#include "../SectionMenu.h"
 #include "../Widget.h"
 
 #include <algorithm>
@@ -10,8 +11,9 @@ namespace mbox::composition
 
 namespace
 {
-    constexpr int kHeaderHeight = 24, kTextHeight = 18, kFooterHeight = 26;
-    constexpr int kCardWidth = 138, kCardGap = 6;
+    constexpr int kRowHeight = 27, kTextHeight = 32;
+    constexpr int kSettingsHeight = 7 * kRowHeight + kTextHeight;
+    constexpr int kCardHeight = 84, kCardGap = 5;
 
     const juce::Colour melodyInk { 0xff81c784 }, bassInk { 0xffffb74d };
 
@@ -88,10 +90,7 @@ MotifVariationsPanel::MotifVariationsPanel (AppState& s) : state (s)
     closeButton.onClick = [this] { if (onClose) onClose(); };
     addAndMakeVisible (closeButton);
 
-    viewport.setViewedComponent (&cardsView, false);
-    viewport.setScrollBarsShown (false, true);
-    viewport.setScrollBarThickness (6);
-    addAndMakeVisible (viewport);
+    addAndMakeVisible (cardsView);
     updateButtons();
 }
 
@@ -102,10 +101,7 @@ void MotifVariationsPanel::setMotif (theory::Motif m, bool isBass, const juce::S
     bass = isBass;
     where = place;
     if (! same)
-    {
         chosen = -1;
-        viewport.setViewPosition (0, 0);
-    }
     refresh();
 }
 
@@ -134,6 +130,8 @@ void MotifVariationsPanel::refresh()
     layoutCards();
     updateButtons();
     repaint();
+    if (onHeightChanged)
+        onHeightChanged();
 }
 
 void MotifVariationsPanel::updateButtons()
@@ -143,85 +141,66 @@ void MotifVariationsPanel::updateButtons()
     afterButton.setEnabled (has);
 }
 
+int MotifVariationsPanel::heightForWidth (int) const
+{
+    const int rows = (static_cast<int> (variations.size()) + 1) / 2;
+    return kSettingsHeight + juce::jmax (1, rows) * (kCardHeight + kCardGap);
+}
+
 void MotifVariationsPanel::resized()
 {
     auto area = getLocalBounds();
-    auto header = area.removeFromTop (kHeaderHeight);
-    closeButton.setBounds (header.removeFromRight (24).reduced (0, 2));
-    header.removeFromRight (8);
-    copiesBox.setBounds (header.removeFromRight (52).reduced (0, 2));
-    copiesLabel.setBounds (header.removeFromRight (36));
-    header.removeFromRight (6);
-    directionBox.setBounds (header.removeFromRight (112).reduced (0, 2));
-    header.removeFromRight (4);
-    intervalBox.setBounds (header.removeFromRight (104).reduced (0, 2));
-    intervalLabel.setBounds (header.removeFromRight (64));
-    header.removeFromRight (8);
-    playMotifButton.setBounds (header.removeFromRight (70).reduced (0, 2));
+    const auto nextRow = [&area] { return area.removeFromTop (kRowHeight).reduced (0, 2); };
 
-    auto footer = area.removeFromBottom (kFooterHeight);
-    replaceButton.setBounds (footer.removeFromLeft (150).reduced (0, 2));
-    footer.removeFromLeft (6);
-    afterButton.setBounds (footer.removeFromLeft (170).reduced (0, 2));
-    footer.removeFromLeft (12);
-    withChordsToggle.setBounds (footer.removeFromLeft (150));
-
-    area.removeFromTop (kTextHeight);
-    viewport.setBounds (area.withTrimmedBottom (4));
+    auto row = nextRow(); // the motif's place, painted, and "x"
+    closeButton.setBounds (row.removeFromRight (24));
+    row = nextRow();
+    playMotifButton.setBounds (row.removeFromLeft (76));
+    row.removeFromLeft (6);
+    withChordsToggle.setBounds (row);
+    row = nextRow();
+    intervalLabel.setBounds (row.removeFromLeft (62));
+    intervalBox.setBounds (row.withTrimmedLeft (4));
+    row = nextRow();
+    copiesLabel.setBounds (row.removeFromLeft (62));
+    row.removeFromLeft (4);
+    copiesBox.setBounds (row.removeFromLeft (54));
+    row.removeFromLeft (4);
+    directionBox.setBounds (row);
+    area.removeFromTop (4);
+    replaceButton.setBounds (nextRow());
+    afterButton.setBounds (nextRow());
     layoutCards();
 }
 
 void MotifVariationsPanel::layoutCards()
 {
-    const int height = juce::jmax (40, viewport.getHeight() - viewport.getScrollBarThickness() - 2);
+    cardsView.setBounds (getLocalBounds().withTrimmedTop (kSettingsHeight));
+    const int width = (cardsView.getWidth() - kCardGap) / 2;
     cardBounds.clear();
-    int x = 0;
-    for (std::size_t i = 0; i < variations.size(); ++i)
-    {
-        cardBounds.push_back ({ x, 0, kCardWidth, height });
-        x += kCardWidth + kCardGap;
-    }
-    cardsView.setSize (juce::jmax (x - kCardGap, viewport.getWidth()), height);
+    for (int i = 0; i < static_cast<int> (variations.size()); ++i)
+        cardBounds.push_back ({ (i % 2) * (width + kCardGap), (i / 2) * (kCardHeight + kCardGap), width, kCardHeight });
     cardsView.repaint();
+}
+
+juce::String MotifVariationsPanel::explanation (int index) const
+{
+    if (! juce::isPositiveAndBelow (index, static_cast<int> (variations.size())))
+        return {};
+    const auto& v = variations[static_cast<std::size_t> (index)];
+    return utf8 (v.name) + " : " + utf8 (v.description);
 }
 
 void MotifVariationsPanel::paint (juce::Graphics& g)
 {
-    auto area = getLocalBounds();
-    auto header = area.removeFromTop (kHeaderHeight);
-    g.setColour (colours::text);
-    g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    g.drawText (juce::String::fromUTF8 ("Variations du motif"), header.removeFromLeft (148), juce::Justification::centredLeft);
     g.setColour (bass ? bassInk : melodyInk);
     g.setFont (juce::FontOptions (12.0f));
-    g.drawText (where, header.withTrimmedRight (playMotifButton.getWidth() + 300), juce::Justification::centredLeft, true);
+    g.drawFittedText (where, getLocalBounds().removeFromTop (kRowHeight).withTrimmedRight (28), juce::Justification::centredLeft, 1, 0.75f);
 
-    // The hovered (or chosen) variation's explanation.
-    auto text = area.removeFromTop (kTextHeight);
-    const int shown = hovered >= 0 ? hovered : chosen;
-    g.setFont (juce::FontOptions (12.0f));
-    if (juce::isPositiveAndBelow (shown, static_cast<int> (variations.size())))
-    {
-        const auto& v = variations[static_cast<std::size_t> (shown)];
-        g.setColour (kindColour (v));
-        const auto name = utf8 (v.name) + " : ";
-        const int nameWidth = juce::jmin (text.getWidth() / 3, juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), name) + 2);
-        g.drawText (name, text.removeFromLeft (nameWidth), juce::Justification::centredLeft, true);
-        g.setColour (colours::text);
-        g.drawText (utf8 (v.description), text, juce::Justification::centredLeft, true);
-    }
-    else
-    {
-        g.setColour (colours::textDim);
-        g.drawText (juce::String::fromUTF8 ("Clic : écouter  ·  double-clic : remplacer le motif  ·  Maj + clic / Maj + ← → : étendre la sélection"),
-                    text, juce::Justification::centredLeft, true);
-    }
-
-    if (variations.empty())
-    {
-        g.setColour (colours::textDim);
-        g.drawText (juce::String::fromUTF8 ("Aucune variation pour ce motif."), viewport.getBounds(), juce::Justification::centredLeft);
-    }
+    g.setColour (colours::textDim);
+    drawSectionText (g, variations.empty() ? juce::String::fromUTF8 ("Aucune variation pour ce motif.")
+                                         : juce::String::fromUTF8 ("Clic : écouter  ·  double-clic : remplacer\nMaj + clic : étendre la sélection"),
+                     getLocalBounds().withTrimmedTop (kSettingsHeight - kTextHeight).removeFromTop (kTextHeight));
 }
 
 void MotifVariationsPanel::Cards::paint (juce::Graphics& g)
@@ -241,7 +220,7 @@ void MotifVariationsPanel::Cards::paint (juce::Graphics& g)
         const auto bounds = panel.cardBounds[i];
         const auto r = bounds.toFloat().reduced (0.5f);
 
-        g.setColour (colours::panel.brighter (isHovered ? 0.12f : 0.0f));
+        g.setColour (colours::panel.brighter (isHovered ? 0.2f : 0.08f));
         g.fillRoundedRectangle (r, 5.0f);
         g.setColour (isChosen ? colour : colour.withAlpha (0.35f));
         g.drawRoundedRectangle (r, 5.0f, isChosen ? 2.0f : 1.0f);
@@ -325,7 +304,7 @@ void MotifVariationsPanel::setHovered (int index)
     if (index == hovered)
         return;
     hovered = index;
-    repaint();
+    cardsView.setTooltip (explanation (index));
     cardsView.repaint();
 }
 
