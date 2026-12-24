@@ -23,6 +23,7 @@ mbox2/
 │   │   ├── ChordScale.h  # gammes d'accord : quelle gamme jouer sur chaque accord, notes à éviter
 │   │   ├── ChordTones.h  # notes optionnelles d'un accord (quinte, fondamentale, 9e/11e d'un 13e) : les retirer, les remettre, pourquoi
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
+│   │   ├── NegativeHarmony.h # harmonie négative : reflet des accords et des lignes autour de l'axe tonique-quinte
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   ├── MelodyGenerator.h # mélodie générée sur la grille : contour, densité, sauts, courbe de tension
 │   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
@@ -103,7 +104,7 @@ l'info-bulle).
 - **Menu de gauche** (`SectionMenu`) : des sections nommées, une seule ouverte
   à la fois. Un clic sur un titre l'ouvre et ferme la précédente, un second
   clic la referme. Dans l'ordre : *Accord sélectionné* (durée, voicing, octave,
-  notes, supprimer), *Prochain accord*, *Réharmoniser*, *Gammes*, *Mélodie et
+  notes, supprimer), *Prochain accord*, *Réharmoniser*, *Harmonie négative*, *Gammes*, *Mélodie et
   basse*, *Générer une mélodie*, *Choral à 4 voix*, *Affichage et analyses*,
   *Glisser vers le DAW*.
   Les titres suivent la sélection (« Accord G7, mesure 4 », « Gammes sur G7 »).
@@ -394,6 +395,34 @@ la mélodie) ; « Avant » et « Après » jouent une seule version ; « + » ou
 double-clic remplace les accords dans la progression, avec une conduite des
 voix proche : les notes écrites à la main restent à leur place dans le temps
 et passent à l'accord qui sonne sous elles.
+
+### Harmonie négative (onglet « Composition »)
+
+La section « Harmonie négative » du menu reflète la progression autour de
+l'axe qui passe entre la tonique et la quinte
+(`mbox::theory::negativeChord`, `core/include/mbox/theory/NegativeHarmony.h`).
+En do : do ↔ sol, ré ↔ fa, mi ↔ mib, la ↔ sib, si ↔ lab, fa# ↔ réb. Majeur et
+mineur s'échangent : Dm7 – G7 – Cmaj7 devient Gm7 – Fm6 – Abmaj7.
+
+- **Axe** : la tonalité du morceau, ou la tonalité locale de chaque accord
+  quand la progression module ;
+- **Portée** : toute la progression, la section (« Forme ») de l'accord
+  sélectionné, ou cet accord seul ;
+- la liste montre chaque accord **avant → après**, avec ses degrés. La case
+  d'un accord le garde tel quel, pour n'emprunter que quelques reflets (Fm6 à
+  la place de G7, par exemple) ; un clic sur la ligne joue l'accord puis son
+  reflet ;
+- « Avant » et « Après » jouent tout le passage, avec les lignes écrites ;
+- **Mélodie et basse aussi** retourne les lignes écrites à la main dans leur
+  registre : ce qui monte descend ;
+- « Écrire » remplace les accords, fondamentale à la basse et voix proches de
+  l'accord précédent (un seul Ctrl+Z). Refléter deux fois redonne les notes de
+  départ.
+
+Les notes sont inversées exactement dans tous les tempéraments (en 31-TET, le
+pas p devient 18 - p en do) ; un accord simple devient l'accord correspondant
+du tempérament. Les notes ajoutées aux accords (9e, 13e,
+pédale) sont reflétées aussi : G9 devient Bb9.
 
 ### Blocs mélodiques (onglet « Blocs mélodiques »)
 

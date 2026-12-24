@@ -35,6 +35,7 @@ add_executable(mbox_theory_tests
     ExtensionTests.cpp
     ReharmonizationTests.cpp
     SubstitutionTests.cpp
+    NegativeHarmonyTests.cpp
     SpellingTests.cpp
     VoicingTests.cpp
     ChordToneTests.cpp

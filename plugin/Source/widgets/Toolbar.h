@@ -19,6 +19,7 @@ enum class Icon
     // writing
     keyboard, modulate, file, trash, backspace, eraser, insert, plus, refresh, detect, midiIn,
     dragOut,
+    mirror,
     // chord
     chordNotes, octaveUp, octaveDown, previous, next,
     // display
