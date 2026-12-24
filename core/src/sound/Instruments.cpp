@@ -228,7 +228,7 @@ void PluckedString::start (double frequencyHz, double sr, float velocity, std::u
     Grain grain (f0);
     bank.clear (sr);
 
-    // The hand never plucks twice at the same place, from ~ 1/6 to ~ 1/4 of the string (over the hole).
+    // The hand never plucks twice at the same place.
     const double pick = kPickPosition + 0.035 * noiseSample (noise);
     const double maxFreq = std::min (0.42 * sr, 9000.0);
 

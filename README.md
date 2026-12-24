@@ -656,10 +656,13 @@ tempérament choisi : N touches et N frettes par octave.
 ### Son piano / guitare
 
 Les widgets jouent un vrai son, sans échantillons (rien à embarquer, aucune
-licence) : la guitare est une corde pincée Karplus-Strong étendue (retard
-fractionnaire, position du médiator, résonance de caisse), le piano un modèle
-modal (partiels inharmoniques de corde raide, spectre selon la position et la
-dureté du marteau, deux cordes légèrement désaccordées par note). Chaque note
+licence). Les deux sont des modèles modaux : chaque partiel a son niveau et sa
+durée, les aigus s'éteignant bien avant les graves, comme sur une vraie corde.
+Pour la guitare, le niveau dépend de l'endroit où la corde est pincée, de la
+douceur du doigt et des résonances de la caisse ; pour le piano, de la position
+et du feutre du marteau et de la table d'harmonie, avec une corde raide
+(partiels inharmoniques) et deux ou trois cordes légèrement désaccordées par
+note. Les niveaux et les durées sont calés sur des mesures de vrais instruments. Chaque note
 est jouée à sa fréquence exacte dans le tempérament courant, N-TET compris.
 
 - Piano / guitare : un clic sur une touche joue du piano, un clic sur une case

@@ -87,7 +87,7 @@ class PluckedString
 {
 public:
     static constexpr int kMaxPartials = 50;
-    static constexpr double kPickPosition = 0.2; // along the string: a finger over the hole
+    static constexpr double kPickPosition = 0.18; // along the string, by the hole; not a simple fraction, which would silence a partial (1/5: the pure third)
     static constexpr double kInharmonicity = 5.0e-5;
 
     /**
