@@ -23,8 +23,7 @@ namespace mbox::composition
     suggested, coloured by kind. A click plays the current chord then the
     suggestion (to hear the motion before inserting it); "+" or a double click
     inserts it, voiced close to the previous chord, and selects it so the next
-    suggestions follow on from it. The line above the cards explains the
-    hovered (or last heard) suggestion.
+    suggestions follow on from it. The tooltip of a card explains it.
 
     Every card also shows the tension the chord would have there (gauge on
     its right: theory::suggestForTension, roughness + tonal function). When
@@ -45,11 +44,14 @@ public:
     /** Ranks by the target tension curve of the state (when it has one). */
     void setFollowCurve (bool follow);
 
-    /** Hides the "Prochain accord" title (when the owner names the panel itself). */
-    void setTitleVisible (bool shouldShow) { titleVisible = shouldShow; repaint(); }
-
     /** Called before a preview is played (e.g. to stop the progression playback). */
     std::function<void()> onWillPlay;
+
+    /** Height that shows everything in this width (the panel is a section of a side menu that scrolls). */
+    int heightForWidth (int width) const;
+
+    /** Called when that height may have changed. */
+    std::function<void()> onHeightChanged;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -63,7 +65,8 @@ private:
         juce::Rectangle<int> bounds, insertBounds;
     };
 
-    class Cards final : public juce::Component
+    class Cards final : public juce::Component,
+                        public juce::SettableTooltipClient
     {
     public:
         explicit Cards (NextChordPanel& p) : panel (p) {}
@@ -83,6 +86,7 @@ private:
     void insert (int index);
     void setHovered (int index);
     int insertAfterIndex() const;
+    juce::String explanation (int index) const;
 
     AppState& state;
     juce::String contextText;
@@ -90,9 +94,7 @@ private:
     std::optional<double> target; // tension wanted at the slot (following the curve)
     std::vector<Card> cards;
     int hovered = -1, heard = -1;
-    bool titleVisible = true;
 
-    juce::Viewport viewport;
     Cards cardsView { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NextChordPanel)

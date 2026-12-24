@@ -1,6 +1,7 @@
 #include "MelodyPanel.h"
 
 #include "TensionPanel.h"
+#include "../SectionMenu.h"
 #include "../Widget.h"
 
 #include <algorithm>
@@ -11,8 +12,8 @@ namespace mbox::composition
 
 namespace
 {
-    constexpr int kHeaderHeight = 26, kTextHeight = 18;
-    constexpr int kProposals = 4, kCardGap = 6, kMinCardWidth = 190;
+    constexpr int kRowHeight = 27, kSettingsRows = 7, kTextHeight = 32;
+    constexpr int kProposals = 4, kCardGap = 5, kCardHeight = 92;
     const juce::Colour melodyInk { 0xff81c784 }, kTargetColour { 0xffffd54f };
 
     juce::String utf8 (const char* s) { return juce::String::fromUTF8 (s); }
@@ -57,10 +58,11 @@ namespace
 MelodyPanel::MelodyPanel (AppState& s) : state (s)
 {
     styleLabel (contourLabel, "Contour");
+    styleLabel (registerLabel, "Registre");
     styleLabel (densityLabel, "Densit\xc3\xa9");
     styleLabel (leapsLabel, "Sauts");
     styleLabel (scopeLabel, "Sur");
-    for (auto* l : { &contourLabel, &densityLabel, &leapsLabel, &scopeLabel })
+    for (auto* l : { &contourLabel, &registerLabel, &densityLabel, &leapsLabel, &scopeLabel })
         addAndMakeVisible (*l);
 
     for (std::size_t i = 0; i < std::size (theory::kMelodyContours); ++i)
@@ -97,6 +99,7 @@ MelodyPanel::MelodyPanel (AppState& s) : state (s)
                                   "(toujours rattrap\xc3\xa9s par un degr\xc3\xa9 en sens inverse)"));
     for (auto* slider : { &densitySlider, &leapsSlider })
     {
+        slider->setScrollWheelEnabled (false); // the wheel scrolls the menu
         slider->onDragEnd = [this] { refresh(); };
         slider->onValueChange = [this, slider]
         {
@@ -133,10 +136,7 @@ MelodyPanel::MelodyPanel (AppState& s) : state (s)
     writeButton.onClick = [this] { write (chosen); };
     addAndMakeVisible (writeButton);
 
-    viewport.setViewedComponent (&cardsView, false);
-    viewport.setScrollBarsShown (false, true);
-    viewport.setScrollBarThickness (6);
-    addAndMakeVisible (viewport);
+    addAndMakeVisible (cardsView);
     updateButtons();
 }
 
@@ -237,6 +237,8 @@ void MelodyPanel::refresh()
     layoutCards();
     updateButtons();
     repaint();
+    if (onHeightChanged)
+        onHeightChanged();
 }
 
 theory::Motif MelodyPanel::absolute (const Proposal& p) const
@@ -300,106 +302,72 @@ void MelodyPanel::setHovered (int index)
     if (index == hovered)
         return;
     hovered = index;
-    repaint();
+    cardsView.setTooltip (explanation (index));
     cardsView.repaint();
 }
 
 // -- Layout and painting ------------------------------------------------------------
 
+int MelodyPanel::heightForWidth (int) const
+{
+    return kSettingsRows * kRowHeight + kTextHeight + juce::jmax (1, static_cast<int> (proposals.size())) * (kCardHeight + kCardGap);
+}
+
 void MelodyPanel::resized()
 {
-    // One row of settings when there is room, else two (the cards get smaller).
     auto area = getLocalBounds();
-    const bool twoRows = area.getWidth() < 1040;
-    auto header = area.removeFromTop (kHeaderHeight);
-    auto second = twoRows ? area.removeFromTop (kHeaderHeight) : header;
-    header.removeFromLeft (70); // title
-    writeButton.setBounds (header.removeFromRight (70).reduced (0, 2));
-    header.removeFromRight (4);
-    againButton.setBounds (header.removeFromRight (28).reduced (0, 2));
-    header.removeFromRight (8);
-
-    // Contour [box] Densité [—] Sauts [—] | [Registre] [x] Tension [x] Motif  Sur [box]
-    const int rest = 136 + 74 + 64 + 4 + 28 + 150 + 6;
-    const int fixed = 54 + 92 + 6 + 58 + 6 + 50 + 6 + (twoRows ? 0 : rest);
-    const int slider = juce::jlimit (50, 120, (header.getWidth() - fixed) / 2);
-    contourLabel.setBounds (header.removeFromLeft (54));
-    contourBox.setBounds (header.removeFromLeft (92).reduced (2, 2));
-    header.removeFromLeft (6);
-    densityLabel.setBounds (header.removeFromLeft (58));
-    densitySlider.setBounds (header.removeFromLeft (slider));
-    header.removeFromLeft (6);
-    leapsLabel.setBounds (header.removeFromLeft (50));
-    leapsSlider.setBounds (header.removeFromLeft (slider));
-    header.removeFromLeft (6);
-
-    auto& row = twoRows ? second : header;
-    if (twoRows)
-        row.removeFromLeft (70);
-    registerBox.setBounds (row.removeFromLeft (136).reduced (2, 2));
-    row.removeFromLeft (6);
-    tensionToggle.setBounds (row.removeFromLeft (74));
-    motifToggle.setBounds (row.removeFromLeft (64));
-    row.removeFromLeft (4);
-    scopeLabel.setBounds (row.removeFromLeft (28));
-    scopeBox.setBounds (row.removeFromLeft (juce::jmax (0, juce::jmin (200, row.getWidth()))).reduced (2, 2));
-
+    const auto placeRow = [&area] (juce::Label& label, juce::Component& control)
+    {
+        auto row = area.removeFromTop (kRowHeight);
+        label.setBounds (row.removeFromLeft (62));
+        control.setBounds (row.withTrimmedLeft (4).reduced (0, 2));
+    };
+    placeRow (contourLabel, contourBox);
+    placeRow (registerLabel, registerBox);
+    placeRow (densityLabel, densitySlider);
+    placeRow (leapsLabel, leapsSlider);
+    placeRow (scopeLabel, scopeBox);
+    auto toggles = area.removeFromTop (kRowHeight);
+    tensionToggle.setBounds (toggles.removeFromLeft (toggles.getWidth() / 2));
+    motifToggle.setBounds (toggles);
+    auto buttons = area.removeFromTop (kRowHeight).reduced (0, 1);
+    againButton.setBounds (buttons.removeFromLeft (34));
+    buttons.removeFromLeft (6);
+    writeButton.setBounds (buttons);
     textArea = area.removeFromTop (kTextHeight);
-    viewport.setBounds (area.withTrimmedBottom (2));
     layoutCards();
 }
 
 void MelodyPanel::layoutCards()
 {
-    const int height = juce::jmax (40, viewport.getHeight() - 8);
-    const int count = juce::jmax (1, static_cast<int> (proposals.size()));
-    const int width = juce::jmax (kMinCardWidth, (viewport.getWidth() - (count - 1) * kCardGap) / count);
+    cardsView.setBounds (getLocalBounds().withTrimmedTop (textArea.getBottom()));
     cardBounds.clear();
-    int x = 0;
-    for (std::size_t i = 0; i < proposals.size(); ++i)
-    {
-        cardBounds.push_back ({ x, 0, width, height });
-        x += width + kCardGap;
-    }
-    cardsView.setSize (juce::jmax (x - kCardGap, viewport.getWidth()), height);
+    for (int i = 0; i < static_cast<int> (proposals.size()); ++i)
+        cardBounds.push_back ({ 0, i * (kCardHeight + kCardGap), cardsView.getWidth(), kCardHeight });
     cardsView.repaint();
+}
+
+juce::String MelodyPanel::explanation (int index) const
+{
+    if (! juce::isPositiveAndBelow (index, static_cast<int> (proposals.size())))
+        return {};
+    const auto& st = proposals[static_cast<std::size_t> (index)].stats;
+    const double semis = 12.0 / state.getDivisions();
+    juce::String text;
+    text << "Proposition " << (index + 1) << " : " << st.notes << " notes, ambitus " << ambitusName (st.ambitusSteps * semis)
+         << ", " << juce::roundToInt (100.0 * st.chordToneShare) << utf8 (" % de notes des accords, ")
+         << juce::roundToInt (100.0 * st.stepShare) << utf8 (" % de mouvements conjoints");
+    return text;
 }
 
 void MelodyPanel::paint (juce::Graphics& g)
 {
-    g.setColour (colours::text);
-    g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    g.drawText (utf8 ("M\xc3\xa9lodie"), getLocalBounds().removeFromTop (kHeaderHeight).removeFromLeft (70), juce::Justification::centredLeft);
-
-    auto text = textArea;
     g.setFont (juce::FontOptions (12.0f));
-    const int shown = hovered >= 0 ? hovered : chosen;
-    if (juce::isPositiveAndBelow (shown, static_cast<int> (proposals.size())))
-    {
-        const auto& st = proposals[static_cast<std::size_t> (shown)].stats;
-        const double semis = 12.0 / state.getDivisions();
-        juce::String line;
-        line << "Proposition " << (shown + 1) << " : " << st.notes << " notes, ambitus " << ambitusName (st.ambitusSteps * semis)
-             << ", " << juce::roundToInt (100.0 * st.chordToneShare) << utf8 (" % de notes des accords, ")
-             << juce::roundToInt (100.0 * st.stepShare) << utf8 (" % de mouvements conjoints");
-        g.setColour (melodyInk);
-        g.drawText (line, text, juce::Justification::centredLeft, true);
-    }
-    else
-    {
-        g.setColour (colours::textDim);
-        g.drawText (utf8 ("Clic : \xc3\xa9" "couter avec les accords  \xc2\xb7  double-clic ou \xc2\xab \xc3\x89" "crire \xc2\xbb : "
-                          "la mettre sur la port\xc3\xa9" "e de la m\xc3\xa9lodie  \xc2\xb7  \xe2\x86\xbb : d'autres m\xc3\xa9lodies"),
-                    text, juce::Justification::centredLeft, true);
-    }
-
-    if (proposals.empty())
-    {
-        g.setColour (colours::textDim);
-        g.drawText (utf8 (state.getProgression().empty() ? "Ajoute des accords pour g\xc3\xa9n\xc3\xa9rer une m\xc3\xa9lodie dessus."
-                                                         : "Tous les accords ont d\xc3\xa9j\xc3\xa0 une m\xc3\xa9lodie."),
-                    viewport.getBounds(), juce::Justification::centredLeft);
-    }
+    g.setColour (colours::textDim);
+    drawSectionText (g, utf8 (state.getProgression().empty() ? "Ajoute des accords pour g\xc3\xa9n\xc3\xa9rer une m\xc3\xa9lodie dessus."
+                            : proposals.empty()            ? "Tous les accords ont d\xc3\xa9j\xc3\xa0 une m\xc3\xa9lodie."
+                                                           : "Clic : \xc3\xa9" "couter avec les accords\nDouble-clic ou \xc2\xab \xc3\x89" "crire \xc2\xbb : mettre sur la port\xc3\xa9" "e"),
+                     textArea);
 }
 
 void MelodyPanel::Cards::paint (juce::Graphics& g)
@@ -423,7 +391,7 @@ void MelodyPanel::Cards::paint (juce::Graphics& g)
         const auto bounds = panel.cardBounds[i];
         const auto r = bounds.toFloat().reduced (0.5f);
 
-        g.setColour (colours::panel.brighter (isHovered ? 0.12f : 0.0f));
+        g.setColour (colours::panel.brighter (isHovered ? 0.2f : 0.08f));
         g.fillRoundedRectangle (r, 5.0f);
         g.setColour (isChosen ? melodyInk : melodyInk.withAlpha (0.3f));
         g.drawRoundedRectangle (r, 5.0f, isChosen ? 2.0f : 1.0f);

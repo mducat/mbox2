@@ -14,7 +14,7 @@ namespace mbox::composition
 {
 
 /**
-    "Mélodie" (tab under the score): generates melodies over the chords of the
+    "Générer une mélodie" (section of the side menu): generates melodies over the chords of the
     composition (theory::generateMelody) and writes the chosen one on the
     melody staff, as a line written by hand (so it can be edited note by note).
 
@@ -48,6 +48,12 @@ public:
     /** Called before the panel plays something. */
     std::function<void()> onWillPlay;
 
+    /** Height that shows everything in this width (the panel is a section of a side menu that scrolls). */
+    int heightForWidth (int width) const;
+
+    /** Called when that height may have changed. */
+    std::function<void()> onHeightChanged;
+
     void paint (juce::Graphics&) override;
     void resized() override;
 
@@ -61,7 +67,8 @@ private:
         int variant = 0;
     };
 
-    class Cards final : public juce::Component
+    class Cards final : public juce::Component,
+                        public juce::SettableTooltipClient
     {
     public:
         explicit Cards (MelodyPanel& p) : panel (p) {}
@@ -89,6 +96,7 @@ private:
     void write (int index);
     void setHovered (int index);
     void updateButtons();
+    juce::String explanation (int index) const;
 
     AppState& state;
     std::vector<Proposal> proposals;
@@ -98,7 +106,7 @@ private:
     int hovered = -1, chosen = -1;
     int variantBase = 0;
 
-    juce::Label contourLabel, densityLabel, leapsLabel, scopeLabel;
+    juce::Label contourLabel, registerLabel, densityLabel, leapsLabel, scopeLabel;
     juce::ComboBox contourBox, registerBox, scopeBox;
     juce::Slider densitySlider { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
     juce::Slider leapsSlider { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
@@ -107,7 +115,6 @@ private:
     juce::TextButton againButton { juce::String::fromUTF8 ("\xe2\x86\xbb") };
     juce::TextButton writeButton { juce::String::fromUTF8 ("\xc3\x89" "crire") };
 
-    juce::Viewport viewport;
     Cards cardsView { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MelodyPanel)

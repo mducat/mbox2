@@ -1,6 +1,7 @@
 #include "ReharmPanel.h"
 
 #include "../SoundSupport.h"
+#include "../SectionMenu.h"
 #include "../Widget.h"
 
 #include <mbox/theory/NextChord.h>
@@ -14,8 +15,8 @@ namespace mbox::composition
 
 namespace
 {
-    constexpr int kHeaderHeight = 20;
-    constexpr int kCardWidth = 196, kCardGap = 6, kInsertSize = 20;
+    constexpr int kHeaderHeight = 32;
+    constexpr int kCardHeight = 86, kCardGap = 5, kInsertSize = 20;
 
     juce::Colour familyColour (theory::ReharmFamily family)
     {
@@ -81,10 +82,7 @@ namespace
 
 ReharmPanel::ReharmPanel (AppState& s) : state (s)
 {
-    viewport.setViewedComponent (&cardsView, false);
-    viewport.setScrollBarsShown (false, true);
-    viewport.setScrollBarThickness (6);
-    addAndMakeVisible (viewport);
+    addAndMakeVisible (cardsView);
     refresh();
 }
 
@@ -129,6 +127,8 @@ void ReharmPanel::refresh()
         contextText = juce::String::fromUTF8 ("Ajoutez des accords pour les réharmoniser.");
         layoutCards();
         repaint();
+        if (onHeightChanged)
+            onHeightChanged();
         return;
     }
 
@@ -186,70 +186,61 @@ void ReharmPanel::refresh()
 
     layoutCards();
     repaint();
+    if (onHeightChanged)
+        onHeightChanged();
+}
+
+int ReharmPanel::heightForWidth (int) const
+{
+    return kHeaderHeight + 4 + juce::jmax (1, static_cast<int> (cards.size())) * (kCardHeight + kCardGap) - kCardGap;
 }
 
 void ReharmPanel::layoutCards()
 {
-    const int height = juce::jmax (40, viewport.getHeight() - viewport.getScrollBarThickness() - 2);
-    int x = 0;
+    cardsView.setBounds (getLocalBounds().withTrimmedTop (kHeaderHeight + 4));
+    int y = 0;
     for (auto& c : cards)
     {
-        c.bounds = { x, 0, kCardWidth, height };
-        c.insertBounds = c.bounds.withTrimmedLeft (kCardWidth - kInsertSize - 4).withTrimmedTop (4).withSize (kInsertSize, kInsertSize);
+        c.bounds = { 0, y, cardsView.getWidth(), kCardHeight };
+        c.insertBounds = c.bounds.withTrimmedLeft (c.bounds.getWidth() - kInsertSize - 5).withTrimmedTop (5).withSize (kInsertSize, kInsertSize);
         auto buttons = c.bounds.reduced (7, 0).withTrimmedBottom (8);
-        buttons = buttons.removeFromBottom (16);
-        c.beforeBounds = buttons.removeFromLeft (50);
+        buttons = buttons.removeFromBottom (18);
+        c.beforeBounds = buttons.removeFromLeft (54);
         buttons.removeFromLeft (4);
-        c.afterBounds = buttons.removeFromLeft (50);
-        x += kCardWidth + kCardGap;
+        c.afterBounds = buttons.removeFromLeft (54);
+        y += kCardHeight + kCardGap;
     }
-    cardsView.setSize (juce::jmax (x - kCardGap, viewport.getWidth()), height);
     cardsView.repaint();
 }
 
-void ReharmPanel::resized()
+void ReharmPanel::resized() { layoutCards(); }
+
+juce::String ReharmPanel::explanation (int index) const
 {
-    viewport.setBounds (getLocalBounds().withTrimmedTop (kHeaderHeight + 2));
-    layoutCards();
+    if (! juce::isPositiveAndBelow (index, static_cast<int> (cards.size())))
+        return {};
+    const auto& p = cards[static_cast<std::size_t> (index)].proposal;
+    const auto& progression = state.getProgression();
+
+    // What is replaced, then why.
+    juce::String replaced;
+    for (int i = p.first; i <= p.last && i < static_cast<int> (progression.size()); ++i)
+        replaced << (replaced.isEmpty() ? "" : " ") << utf8 (progression[static_cast<std::size_t> (i)].symbol);
+    juce::String text = utf8 (p.label) + juce::String::fromUTF8 (" (remplace ") + replaced + ") : " + utf8 (p.reason);
+    if (p.melodyFit >= 0.0)
+        text << juce::String::fromUTF8 ("\nMélodie tenue par les accords : ") << juce::roundToInt (p.originalFit * 100.0)
+             << juce::String::fromUTF8 (" % → ") << juce::roundToInt (p.melodyFit * 100.0) << " %";
+    return text;
 }
 
 void ReharmPanel::paint (juce::Graphics& g)
 {
-    auto header = getLocalBounds().removeFromTop (kHeaderHeight);
-    const int shown = hovered >= 0 ? hovered : heard;
     g.setFont (juce::FontOptions (12.0f));
-    if (juce::isPositiveAndBelow (shown, static_cast<int> (cards.size())))
-    {
-        const auto& p = cards[static_cast<std::size_t> (shown)].proposal;
-        const auto& progression = state.getProgression();
-
-        // What is replaced, then why.
-        juce::String replaced;
-        for (int i = p.first; i <= p.last && i < static_cast<int> (progression.size()); ++i)
-            replaced << (replaced.isEmpty() ? "" : " ") << utf8 (progression[static_cast<std::size_t> (i)].symbol);
-        juce::String lead = utf8 (p.label) + juce::String::fromUTF8 (" (remplace ") + replaced + ")";
-        if (p.melodyFit >= 0.0)
-            lead << juce::String::fromUTF8 (" · mélodie ") << juce::roundToInt (p.originalFit * 100.0) << juce::String::fromUTF8 (" % → ")
-                 << juce::roundToInt (p.melodyFit * 100.0) << " %";
-        lead << " : ";
-        g.setColour (familyColour (theory::familyOf (p.technique)));
-        const int leadWidth = juce::jmin (header.getWidth() / 2, juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), lead) + 4);
-        g.drawText (lead, header.removeFromLeft (leadWidth), juce::Justification::centredLeft, true);
-        g.setColour (colours::text);
-        g.drawFittedText (utf8 (p.reason), header, juce::Justification::centredLeft, 1, 0.8f);
-    }
-    else
-    {
-        g.setColour (colours::textDim);
-        g.drawText (contextText + juce::String::fromUTF8 ("  ·  clic : avant puis après  ·  + ou double-clic : remplacer"),
-                    header, juce::Justification::centredLeft, true);
-    }
-
+    g.setColour (colours::textDim);
+    drawSectionText (g, contextText + (cards.empty() ? juce::String() : juce::String::fromUTF8 ("\nClic : avant puis après  ·  + : remplacer")),
+                     getLocalBounds().removeFromTop (kHeaderHeight));
     if (cards.empty() && ! state.getProgression().empty())
-    {
-        g.setColour (colours::textDim);
-        g.drawText (juce::String::fromUTF8 ("Aucune réharmonisation pour cet accord."), viewport.getBounds(), juce::Justification::centredLeft);
-    }
+        g.drawFittedText (juce::String::fromUTF8 ("Aucune réharmonisation pour cet accord."), cardsView.getBounds(), juce::Justification::topLeft, 2);
 }
 
 void ReharmPanel::Cards::paint (juce::Graphics& g)
@@ -263,7 +254,7 @@ void ReharmPanel::Cards::paint (juce::Graphics& g)
         const bool isHeard = static_cast<int> (i) == panel.heard;
         auto r = card.bounds.toFloat().reduced (0.5f);
 
-        g.setColour (colours::panel.brighter (isHovered ? 0.12f : 0.0f));
+        g.setColour (colours::panel.brighter (isHovered ? 0.2f : 0.08f));
         g.fillRoundedRectangle (r, 5.0f);
         g.setColour (isHeard ? colour : colour.withAlpha (0.35f));
         g.drawRoundedRectangle (r, 5.0f, isHeard ? 2.0f : 1.0f);
@@ -304,7 +295,7 @@ void ReharmPanel::Cards::paint (juce::Graphics& g)
         }
         if (p.melodyFit >= 0.0)
         {
-            const auto fitArea = card.bounds.reduced (7, 0).withTrimmedBottom (8).removeFromBottom (16).withTrimmedLeft (108);
+            const auto fitArea = card.bounds.reduced (7, 0).withTrimmedBottom (8).removeFromBottom (16).withTrimmedLeft (116);
             const bool worse = p.melodyFit < p.originalFit - 0.05;
             g.setColour (worse ? juce::Colour (0xffffb74d) : colours::textDim);
             g.setFont (juce::FontOptions (11.0f));
@@ -373,7 +364,7 @@ void ReharmPanel::setHovered (int index)
     if (index == hovered)
         return;
     hovered = index;
-    repaint();
+    cardsView.setTooltip (explanation (index));
     cardsView.repaint();
 }
 

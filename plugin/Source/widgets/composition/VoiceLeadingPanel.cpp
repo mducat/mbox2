@@ -10,7 +10,7 @@ namespace
     const juce::Colour textDim    { 0xff8a8f99 };
     const juce::Colour good       { 0xff81c784 };
 
-    constexpr float kHeaderHeight = 22.0f;
+    constexpr float kHeaderHeight = static_cast<float> (VoiceLeadingPanel::kCollapsedHeight);
     constexpr float kPad = 6.0f;
     constexpr float kIndent = 18.0f;
 
@@ -133,7 +133,17 @@ VoiceLeadingPanel::VoiceLeadingPanel() : list (std::make_unique<List> (*this))
 {
     viewport.setViewedComponent (list.get(), false);
     viewport.setScrollBarsShown (true, false);
-    addAndMakeVisible (viewport);
+    addChildComponent (viewport);
+    expandButton.onClick = [this]
+    {
+        expanded = ! expanded;
+        expandButton.setButtonText (expanded ? juce::String::fromUTF8 ("Réduire") : juce::String ("Tout voir"));
+        viewport.setVisible (expanded);
+        repaint();
+        if (onExpandedChanged)
+            onExpandedChanged();
+    };
+    addChildComponent (expandButton);
 }
 
 VoiceLeadingPanel::~VoiceLeadingPanel() = default;
@@ -143,6 +153,7 @@ void VoiceLeadingPanel::setIssues (std::vector<theory::VoiceLeadingIssue> newIss
     issues = std::move (newIssues);
     locations = std::move (newLocations);
     chordCount = numChords;
+    expandButton.setVisible (! issues.empty() || expanded);
     highlighted = -1;
     list->layoutRows (viewport.getMaximumVisibleWidth());
     repaint();
@@ -167,6 +178,8 @@ void VoiceLeadingPanel::paint (juce::Graphics& g)
         (issue.severity == theory::VoiceLeadingSeverity::error ? errors : warnings)++;
 
     auto header = getLocalBounds().toFloat().removeFromTop (kHeaderHeight).reduced (8.0f, 0.0f);
+    if (expandButton.isVisible())
+        header.setRight (static_cast<float> (expandButton.getX()) - 6.0f);
     g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
 
     if (chordCount < 2 && issues.empty())
@@ -191,15 +204,27 @@ void VoiceLeadingPanel::paint (juce::Graphics& g)
         summary.append (juce::String::fromUTF8 (" \xc2\xb7 "), juce::FontOptions (13.0f), textDim);
     if (warnings > 0)
         summary.append (plural (warnings, "avertissement"), juce::FontOptions (13.0f, juce::Font::bold), voiceLeadingColours::warning);
-    summary.append (juce::String::fromUTF8 ("   (clic = sélectionner l'accord)"), juce::FontOptions (12.0f), textDim);
+    if (expanded)
+    {
+        summary.append (juce::String::fromUTF8 ("   (clic = sélectionner l'accord)"), juce::FontOptions (12.0f), textDim);
+    }
+    else
+    {
+        const auto& first = issues.front();
+        const auto location = ! locations.empty() && locations.front().isNotEmpty() ? locations.front() : where (first);
+        summary.append ("   " + location + " : " + juce::String::fromUTF8 (first.title.c_str()), juce::FontOptions (12.5f), textDim);
+    }
+    summary.setWordWrap (juce::AttributedString::none);
     summary.setJustification (juce::Justification::centredLeft);
+    const juce::Graphics::ScopedSaveState clip (g);
+    g.reduceClipRegion (header.toNearestInt()); // a long summary must not run under the button
     summary.draw (g, header);
 }
 
 void VoiceLeadingPanel::resized()
 {
     auto area = getLocalBounds();
-    area.removeFromTop (static_cast<int> (kHeaderHeight));
+    expandButton.setBounds (area.removeFromTop (static_cast<int> (kHeaderHeight)).removeFromRight (84).reduced (4));
     viewport.setBounds (area.reduced (2, 0).withTrimmedBottom (2));
     list->layoutRows (viewport.getMaximumVisibleWidth());
 }

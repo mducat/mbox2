@@ -13,7 +13,7 @@ namespace mbox::composition
 {
 
 /**
-    "Variations du motif": shown under the score while several notes of the
+    "Variations du motif": section of the side menu, there while several notes of the
     melody (or of the bass line) are selected (Shift + click, Shift + arrows).
     It lists the classic transformations of the motif, computed by
     theory::motifVariations in the current key and tuning: tonal and real
@@ -54,11 +54,18 @@ public:
     /** The "×" button. */
     std::function<void()> onClose;
 
+    /** Height that shows everything in this width (the panel is a section of a side menu that scrolls). */
+    int heightForWidth (int width) const;
+
+    /** Called when that height may have changed. */
+    std::function<void()> onHeightChanged;
+
     void paint (juce::Graphics&) override;
     void resized() override;
 
 private:
-    class Cards final : public juce::Component
+    class Cards final : public juce::Component,
+                        public juce::SettableTooltipClient
     {
     public:
         explicit Cards (MotifVariationsPanel& p) : panel (p) {}
@@ -78,6 +85,7 @@ private:
     void insert (int index, Placement);
     void setHovered (int index);
     void updateButtons();
+    juce::String explanation (int index) const;
 
     AppState& state;
     theory::Motif motif;
@@ -95,7 +103,6 @@ private:
     juce::ToggleButton withChordsToggle { juce::String::fromUTF8 ("Avec les accords") };
     juce::TextButton closeButton { juce::String::fromUTF8 ("\xc3\x97") };
 
-    juce::Viewport viewport;
     Cards cardsView { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MotifVariationsPanel)

@@ -24,7 +24,7 @@ namespace mbox::composition
     chosen at once to avoid the faults that "Fautes" reports (parallel fifths
     and octaves, unresolved leading tone or seventh...).
 
-    The boxes of the header choose the soprano ("Libre", or "Mélodie": the
+    The boxes above the cards choose the soprano ("Libre", or "Mélodie": the
     notes of the melody staff are kept on top and the three other voices are
     written under them), the start (octave, third or fifth position) and the
     spacing (close / open position). The cards are the best realisations:
@@ -55,6 +55,12 @@ public:
     std::function<std::vector<std::optional<int>>()> melodyNotes;
     /** Called once voicings were written into the progression. */
     std::function<void()> onWritten;
+
+    /** Height that shows everything in this width (the panel is a section of a side menu that scrolls). */
+    int heightForWidth (int width) const;
+
+    /** Called when that height may have changed. */
+    std::function<void()> onHeightChanged;
 
     void paint (juce::Graphics&) override;
     void resized() override;

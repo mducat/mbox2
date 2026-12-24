@@ -2,6 +2,7 @@
 
 #include "TensionPanel.h"
 #include "../SoundSupport.h"
+#include "../SectionMenu.h"
 #include "../Widget.h"
 
 #include <mbox/theory/Modes.h>
@@ -13,8 +14,8 @@ namespace mbox::composition
 
 namespace
 {
-    constexpr int kHeaderHeight = 20, kStripHeight = 24;
-    constexpr int kCardGap = 6, kChipWidth = 27, kChipGap = 3, kOpenSize = 20;
+    constexpr int kHeaderHeight = 32, kCardHeight = 104, kChordHeight = 22, kChordsTitle = 24;
+    constexpr int kCardGap = 5, kChipWidth = 27, kChipGap = 3, kOpenSize = 20;
 
     const juce::Colour chordToneColour { 0xff4fc3f7 };
     const juce::Colour tensionColour   { 0xff81c784 };
@@ -29,12 +30,6 @@ namespace
         return text.substring (0, 1).toUpperCase() + text.substring (1);
     }
 
-    int cardWidth (const theory::ChordScale& s)
-    {
-        const int chips = static_cast<int> (s.notes.size());
-        return juce::jmax (196, 14 + chips * (kChipWidth + kChipGap));
-    }
-
     /** "ré dorien" -> "dorien" when the note is the chord root already shown. */
     juce::String modeOnly (const theory::ChordScale& s)
     {
@@ -46,10 +41,7 @@ namespace
 
 ChordScalePanel::ChordScalePanel (AppState& s) : state (s)
 {
-    viewport.setViewedComponent (&cardsView, false);
-    viewport.setScrollBarsShown (false, true);
-    viewport.setScrollBarThickness (6);
-    addAndMakeVisible (viewport);
+    addAndMakeVisible (cardsView);
     refresh();
 }
 
@@ -87,46 +79,66 @@ void ChordScalePanel::refresh()
 
     choices = theory::progressionChordScales (request);
     hovered = heard = hoveredChip = -1;
-    layoutStrip();
     layoutCards();
+    layoutChords();
     repaint();
+    if (onHeightChanged)
+        onHeightChanged();
 }
 
-void ChordScalePanel::layoutStrip()
+int ChordScalePanel::heightForWidth (int) const
 {
-    stripChips.clear();
-    if (choices.empty())
-        return;
-    auto strip = getLocalBounds().withTrimmedTop (kHeaderHeight + 1).removeFromTop (kStripHeight - 2);
-    const int count = static_cast<int> (choices.size());
-    const int width = juce::jlimit (64, 170, (strip.getWidth() - 4 * (count - 1)) / juce::jmax (1, count));
-    for (int i = 0; i < count; ++i)
-        stripChips.push_back (strip.withX (strip.getX() + i * (width + 4)).withWidth (width));
+    const auto* scales = selectedScales();
+    if (scales == nullptr)
+        return kHeaderHeight;
+    const int shown = juce::jmax (1, static_cast<int> (scales->size()));
+    const int rows = (static_cast<int> (choices.size()) + 1) / 2;
+    return kHeaderHeight + 4 + shown * (kCardHeight + kCardGap) + kChordsTitle + rows * (kChordHeight + 4);
+}
+
+void ChordScalePanel::layoutChords()
+{
+    chordChips.clear();
+    // Two columns, under the cards.
+    const auto area = getLocalBounds().withTrimmedTop (cardsView.getBottom() + kChordsTitle);
+    const int width = (area.getWidth() - 4) / 2;
+    for (int i = 0; i < static_cast<int> (choices.size()); ++i)
+        chordChips.push_back ({ area.getX() + (i % 2) * (width + 4), area.getY() + (i / 2) * (kChordHeight + 4), width, kChordHeight });
 }
 
 void ChordScalePanel::layoutCards()
 {
     cards.clear();
-    const int height = juce::jmax (40, viewport.getHeight() - viewport.getScrollBarThickness() - 2);
-    int x = 0;
-    if (const auto* scales = selectedScales())
-        for (const auto& s : *scales)
-        {
-            Card c;
-            c.bounds = { x, 0, cardWidth (s), height };
-            c.openBounds = c.bounds.withTrimmedLeft (c.bounds.getWidth() - kOpenSize - 4).withTrimmedTop (4).withSize (kOpenSize, kOpenSize);
-            cards.push_back (c);
-            x += c.bounds.getWidth() + kCardGap;
-        }
-    cardsView.setSize (juce::jmax (x - kCardGap, viewport.getWidth()), height);
+    const auto* scales = selectedScales();
+    const int count = scales != nullptr ? static_cast<int> (scales->size()) : 0;
+    cardsView.setBounds (getLocalBounds().withTrimmedTop (kHeaderHeight + 4).withHeight (scales != nullptr ? juce::jmax (1, count) * (kCardHeight + kCardGap) : 0));
+    for (int i = 0; i < count; ++i)
+    {
+        Card c;
+        c.bounds = { 0, i * (kCardHeight + kCardGap), cardsView.getWidth(), kCardHeight };
+        c.openBounds = c.bounds.withTrimmedLeft (c.bounds.getWidth() - kOpenSize - 4).withTrimmedTop (4).withSize (kOpenSize, kOpenSize);
+        cards.push_back (c);
+    }
     cardsView.repaint();
 }
 
 void ChordScalePanel::resized()
 {
-    viewport.setBounds (getLocalBounds().withTrimmedTop (kHeaderHeight + kStripHeight + 4));
-    layoutStrip();
     layoutCards();
+    layoutChords();
+}
+
+juce::String ChordScalePanel::explanation (int index) const
+{
+    const auto* scales = selectedScales();
+    if (scales == nullptr || ! juce::isPositiveAndBelow (index, static_cast<int> (scales->size())))
+        return {};
+    const auto& s = (*scales)[static_cast<std::size_t> (index)];
+    juce::String text = capitalised (s.name) + " : " + utf8 (s.reason);
+    for (const auto& note : s.notes)
+        if (note.role == theory::ChordScaleRole::Avoid)
+            text << "\n" << utf8 (note.label) << juce::String::fromUTF8 (" \xc3\xa0 \xc3\xa9viter : ") << utf8 (note.avoidReason);
+    return text;
 }
 
 void ChordScalePanel::paint (juce::Graphics& g)
@@ -135,52 +147,36 @@ void ChordScalePanel::paint (juce::Graphics& g)
     const int selected = selectedChord();
     const auto& progression = state.getProgression();
     g.setFont (juce::FontOptions (12.0f));
+    g.setColour (colours::textDim);
 
     if (selected < 0 || choices.empty())
     {
-        g.setColour (colours::textDim);
-        g.drawText (juce::String::fromUTF8 ("Ajoutez des accords pour voir quelle gamme jouer sur chacun."), header, juce::Justification::centredLeft, true);
+        g.drawFittedText (juce::String::fromUTF8 ("Ajoutez des accords pour voir quelle gamme jouer sur chacun."), header, juce::Justification::topLeft, 2, 0.8f);
         return;
     }
 
     const auto& choice = choices[static_cast<std::size_t> (selected)];
-    const int shown = hovered >= 0 ? hovered : heard;
-    if (juce::isPositiveAndBelow (shown, static_cast<int> (choice.scales.size())))
-    {
-        const auto& s = choice.scales[static_cast<std::size_t> (shown)];
-        juce::String lead = capitalised (s.name) + " : ";
-        g.setColour (chordToneColour);
-        const int leadWidth = juce::jmin (header.getWidth() / 3, juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), lead) + 4);
-        g.drawText (lead, header.removeFromLeft (leadWidth), juce::Justification::centredLeft, true);
-        juce::String text = utf8 (s.reason);
-        for (const auto& note : s.notes)
-            if (note.role == theory::ChordScaleRole::Avoid)
-                text << juce::String::fromUTF8 ("  \xc2\xb7  ") << utf8 (note.label) << juce::String::fromUTF8 (" \xc3\xa0 \xc3\xa9viter (") << utf8 (note.avoidReason) << ")";
-        g.setColour (colours::text);
-        g.drawFittedText (text, header, juce::Justification::centredLeft, 1, 0.8f);
-    }
-    else
-    {
-        g.setColour (colours::textDim);
-        g.drawText (utf8 (progression[static_cast<std::size_t> (selected)].symbol) + " : " + utf8 (choice.contextLabel)
-                        + juce::String::fromUTF8 ("  \xc2\xb7  r\xc3\xa9""f\xc3\xa9rence : ") + utf8 (choice.referenceLabel)
-                        + juce::String::fromUTF8 ("  \xc2\xb7  clic : \xc3\xa9""couter l'accord puis la gamme  \xc2\xb7  \xe2\x86\x97 : ouvrir dans Modes et gammes"),
-                    header, juce::Justification::centredLeft, true);
-    }
+    drawSectionText (g, utf8 (progression[static_cast<std::size_t> (selected)].symbol) + " : " + utf8 (choice.contextLabel)
+                          + juce::String::fromUTF8 ("  \xc2\xb7  r\xc3\xa9""f\xc3\xa9rence : ") + utf8 (choice.referenceLabel)
+                          + juce::String::fromUTF8 ("\nClic : \xc3\xa9""couter  \xc2\xb7  \xe2\x86\x97 : ouvrir dans Modes et gammes"),
+                     header);
 
-    // The strip: every chord and its first scale.
-    for (std::size_t i = 0; i < stripChips.size() && i < choices.size() && i < progression.size(); ++i)
+    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    g.drawText ("Tous les accords", getLocalBounds().withTrimmedTop (cardsView.getBottom()).removeFromTop (kChordsTitle), juce::Justification::centredLeft);
+
+    // Every chord and its first scale.
+    for (std::size_t i = 0; i < chordChips.size() && i < choices.size() && i < progression.size(); ++i)
     {
-        const auto r = stripChips[i].toFloat();
+        const auto r = chordChips[i].toFloat();
         const bool isSelected = static_cast<int> (i) == selected;
-        g.setColour (isSelected ? colours::accent.withAlpha (0.3f) : colours::panel.brighter (static_cast<int> (i) == hoveredChip ? 0.12f : 0.0f));
+        g.setColour (isSelected ? colours::accent.withAlpha (0.3f) : colours::panel.brighter (static_cast<int> (i) == hoveredChip ? 0.2f : 0.08f));
         g.fillRoundedRectangle (r, 4.0f);
         if (isSelected)
         {
             g.setColour (colours::accent);
             g.drawRoundedRectangle (r.reduced (0.5f), 4.0f, 1.2f);
         }
-        auto text = stripChips[i].reduced (6, 0);
+        auto text = chordChips[i].reduced (6, 0);
         const auto symbol = utf8 (progression[i].symbol);
         g.setColour (colours::text);
         g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
@@ -216,7 +212,7 @@ void ChordScalePanel::Cards::paint (juce::Graphics& g)
         const bool isHeard = static_cast<int> (i) == panel.heard;
         auto r = card.bounds.toFloat().reduced (0.5f);
 
-        g.setColour (colours::panel.brighter (isHovered ? 0.12f : 0.0f));
+        g.setColour (colours::panel.brighter (isHovered ? 0.2f : 0.08f));
         g.fillRoundedRectangle (r, 5.0f);
         g.setColour (isHeard ? colours::accent : colours::accent.withAlpha (i == 0 ? 0.55f : 0.25f));
         g.drawRoundedRectangle (r, 5.0f, isHeard ? 2.0f : 1.0f);
@@ -245,11 +241,13 @@ void ChordScalePanel::Cards::paint (juce::Graphics& g)
 
         // Notes: degree label above, note name below.
         auto chipsRow = content.removeFromTop (juce::jmin (32, content.getHeight()));
+        const int noteCount = juce::jmax (1, static_cast<int> (s.notes.size()));
+        const int chipWidth = juce::jmin (kChipWidth, (chipsRow.getWidth() - kChipGap * (noteCount - 1)) / noteCount);
         const auto names = theory::modes::noteNames (s.scale); // one letter per degree: Bb, not A#, for a b9
         for (std::size_t k = 0; k < s.notes.size(); ++k)
         {
             const auto& note = s.notes[k];
-            const auto chip = chipsRow.removeFromLeft (kChipWidth).toFloat();
+            const auto chip = chipsRow.removeFromLeft (chipWidth).toFloat();
             chipsRow.removeFromLeft (kChipGap);
             const auto colour = note.role == theory::ChordScaleRole::ChordTone ? chordToneColour
                               : note.role == theory::ChordScaleRole::Avoid     ? avoidColour
@@ -334,7 +332,7 @@ void ChordScalePanel::Cards::mouseMove (const juce::MouseEvent& e)
     panel.setHovered (i);
     setMouseCursor (i >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
     const bool overOpen = i >= 0 && panel.cards[static_cast<std::size_t> (i)].openBounds.expanded (2).contains (e.getPosition());
-    setTooltip (overOpen ? juce::String::fromUTF8 ("Ouvrir cette gamme dans Modes et gammes (sans changer la tonalit\xc3\xa9)") : juce::String());
+    setTooltip (overOpen ? juce::String::fromUTF8 ("Ouvrir cette gamme dans Modes et gammes (sans changer la tonalit\xc3\xa9)") : panel.explanation (i));
 }
 
 void ChordScalePanel::Cards::mouseExit (const juce::MouseEvent&) { panel.setHovered (-1); }
@@ -353,8 +351,8 @@ void ChordScalePanel::Cards::mouseDown (const juce::MouseEvent& e)
 void ChordScalePanel::mouseMove (const juce::MouseEvent& e)
 {
     int chip = -1;
-    for (std::size_t i = 0; i < stripChips.size(); ++i)
-        if (stripChips[i].contains (e.getPosition()))
+    for (std::size_t i = 0; i < chordChips.size(); ++i)
+        if (chordChips[i].contains (e.getPosition()))
             chip = static_cast<int> (i);
     if (chip != hoveredChip)
     {
@@ -375,8 +373,8 @@ void ChordScalePanel::mouseExit (const juce::MouseEvent&)
 
 void ChordScalePanel::mouseDown (const juce::MouseEvent& e)
 {
-    for (std::size_t i = 0; i < stripChips.size(); ++i)
-        if (stripChips[i].contains (e.getPosition()))
+    for (std::size_t i = 0; i < chordChips.size(); ++i)
+        if (chordChips[i].contains (e.getPosition()))
         {
             state.setSelectedChordIndex (static_cast<int> (i));
             return;
@@ -388,7 +386,6 @@ void ChordScalePanel::setHovered (int index)
     if (index == hovered)
         return;
     hovered = index;
-    repaint();
     cardsView.repaint();
 }
 
