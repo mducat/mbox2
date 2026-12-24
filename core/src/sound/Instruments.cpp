@@ -326,8 +326,8 @@ double PianoTone::stringLevel (int n, double partialHz, double f0, double veloci
 {
     constexpr double kHammerPos = 1.0 / 7.6; // striking point along the string
     const double comb = std::sin (std::numbers::pi * n * kHammerPos);
-    const double felt = (650.0 + 1500.0 * velocity) * std::pow (f0 / 261.63, 0.08); // softer = duller; the treble hammers are harder
-    return (comb + std::copysign (0.08, comb)) / std::pow (static_cast<double> (n), 0.75) / std::pow (1.0 + std::pow (partialHz / felt, 2.0), 1.25);
+    const double felt = (1500.0 + 3800.0 * velocity) * std::pow (f0 / 261.63, -0.2); // softer = duller; the low strings, longer, keep more partials
+    return (comb + std::copysign (0.08, comb)) / n / (1.0 + std::pow (partialHz / felt, 2.0));
 }
 
 void PianoTone::start (double frequencyHz, double sr, float velocity, std::uint32_t noiseSeed)
@@ -340,7 +340,7 @@ void PianoTone::start (double frequencyHz, double sr, float velocity, std::uint3
 
     const double B = inharmonicityFor (f0);
     const double maxFreq = std::min (0.42 * sr, 10000.0);
-    const int strings = f0 < 180.0 ? 2 : 3;
+    const int threeStrings = f0 < 180.0 ? 0 : 16; // partials that get the third string: higher up it would not be heard
 
     double power = 0.0;
     for (int n = 1; n <= kMaxPartials; ++n)
@@ -364,7 +364,7 @@ void PianoTone::start (double frequencyHz, double sr, float velocity, std::uint3
         const double spread = std::exp2 ((0.35 + 0.25 * grain.next()) / 1200.0);
         bank.add (fn, 0.7 * a, 0.7 * t60, phase);
         bank.add (fn * spread, 0.2 * a, 1.7 * t60, phase);
-        if (strings == 3)
+        if (n <= threeStrings)
             bank.add (fn / spread, 0.1 * a, 1.9 * t60, phase);
         power += 0.5 * a * a;
     }
@@ -376,16 +376,16 @@ void PianoTone::start (double frequencyHz, double sr, float velocity, std::uint3
     for (std::size_t i = 0; i < 9; ++i)
     {
         const auto& r = kSoundboard[i];
-        bank.add (r.frequency, 0.22 * level * v * r.gain, 0.05 + 9.0 / (r.frequency + 40.0), 0.0, false);
+        bank.add (r.frequency, 0.17 * level * v * r.gain, 0.05 + 9.0 / (r.frequency + 40.0), 0.0, false);
     }
 
     thumpLevel = static_cast<float> (0.1 * v * v);
     thumpDecay = static_cast<float> (decayPerSample (0.035, sr));
-    thumpCoef = static_cast<float> (1.0 - std::exp (-kTwoPi * std::min (1200.0, 2.0 * f0 + 250.0) / sr));
+    thumpCoef = static_cast<float> (1.0 - std::exp (-kTwoPi * std::min (2000.0, 2.0 * f0 + 600.0) / sr));
     thumpState = 0.0f;
 
     // Contact of the hammer: longer in the bass and when played softly.
-    const double contact = std::clamp (0.0042 * std::pow (f0 / 110.0, -0.4), 0.0012, 0.005) * (1.25 - 0.4 * v);
+    const double contact = std::clamp (0.0030 * std::pow (f0 / 110.0, -0.4), 0.0009, 0.004) * (1.25 - 0.4 * v);
     attack = 0.0f;
     attackStep = static_cast<float> (1.0 / (contact * sr));
     damperSeconds = std::clamp (0.22 * std::pow (f0 / 261.63, -0.5), 0.12, 0.5);

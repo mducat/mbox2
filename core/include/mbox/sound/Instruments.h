@@ -119,7 +119,7 @@ private:
 class PianoTone
 {
 public:
-    static constexpr int kMaxPartials = 40;
+    static constexpr int kMaxPartials = 50;
 
     void start (double frequencyHz, double sampleRate, float velocity, std::uint32_t noiseSeed);
 
