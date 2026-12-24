@@ -11,6 +11,7 @@ SpectrumStateSync::SpectrumStateSync (AppState& s, SpectrumEngine& e) : state (s
     state.addListener (this);
     updateTuning();
     updateManualNotes();
+    updateIntonation();
 }
 
 SpectrumStateSync::~SpectrumStateSync()
@@ -25,6 +26,14 @@ void SpectrumStateSync::appStateChanged (AppState&, int changes)
 
     if ((changes & (AppState::tuningChanged | AppState::activeNotesChanged)) != 0)
         updateManualNotes();
+
+    if ((changes & AppState::intonationChanged) != 0)
+        updateIntonation();
+}
+
+void SpectrumStateSync::updateIntonation()
+{
+    engine.getInstruments().intonation.store (static_cast<float> (state.getIntonation().heardAmount()));
 }
 
 void SpectrumStateSync::updateTuning()

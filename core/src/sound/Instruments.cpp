@@ -70,18 +70,33 @@ void PluckedString::setDecay (double t60Seconds) noexcept
     loopGain = static_cast<float> (std::min (0.99995, perPeriod / std::max (filterGain, 1.0e-3)));
 }
 
+void PluckedString::setPeriod (double samples) noexcept
+{
+    // Loop delay = integer line + one-zero filter + allpass (fractional part, in [0.1, 1.1)).
+    period = samples;
+    delayInt = std::clamp (static_cast<int> (std::floor (period - loopFilterDelay - 0.1)), 1, kMaxDelay - 1);
+    const double frac = period - loopFilterDelay - delayInt;
+    apCoef = static_cast<float> ((1.0 - frac) / (1.0 + frac));
+}
+
+void PluckedString::retune (double ratio) noexcept
+{
+    if (! active || ! (ratio > 0.0))
+        return;
+    frequency = std::clamp (startFrequency * ratio, sampleRate / (kMaxDelay - 2), sampleRate / 4.0);
+    setPeriod (sampleRate / frequency);
+}
+
 void PluckedString::start (double frequencyHz, double sr, float velocity, std::uint32_t noiseSeed)
 {
     sampleRate = sr;
     frequency = std::clamp (frequencyHz, sr / (kMaxDelay - 2), sr / 4.0);
     velocity = std::clamp (velocity, 0.05f, 1.0f);
 
-    // Loop delay = integer line + one-zero filter (d samples) + allpass (fractional part).
+    startFrequency = frequency;
     damping = 0.42f - 0.12f * velocity; // harder pluck = brighter string
-    period = sampleRate / frequency;
-    delayInt = std::clamp (static_cast<int> (std::floor (period - damping - 0.1)), 1, kMaxDelay - 1);
-    const double frac = period - damping - delayInt; // in [0.1, 1.1)
-    apCoef = static_cast<float> ((1.0 - frac) / (1.0 + frac));
+    loopFilterDelay = damping;
+    setPeriod (sampleRate / frequency);
     apIn = apOut = filterPrev = 0.0f;
     dcIn = dcOut = 0.0f;
 
@@ -115,8 +130,12 @@ void PluckedString::start (double frequencyHz, double sr, float velocity, std::u
     body[0].set (98.0, 6.0, sampleRate, 0.35f);  // air cavity
     body[1].set (205.0, 5.0, sampleRate, 0.25f); // top plate
 
+    // The string before the pluck repeats it: read if the note is bent down during its first period.
+    for (int i = 1; i <= std::min (delayInt, kMaxDelay - delayInt); ++i)
+        line[static_cast<std::size_t> (kMaxDelay - i)] = line[static_cast<std::size_t> (delayInt - i)];
+
     level = 0.9f * velocity;
-    writePos = 0;
+    writePos = delayInt;
     silentSamples = 0;
     active = true;
 }
@@ -134,17 +153,15 @@ float PluckedString::next() noexcept
     if (! active)
         return 0.0f;
 
-    auto& slot = line[static_cast<std::size_t> (writePos)];
-    const float out = slot;
+    const float out = line[static_cast<std::size_t> ((writePos - delayInt) & (kMaxDelay - 1))];
 
     const float filtered = (1.0f - damping) * out + damping * filterPrev;
     filterPrev = out;
     const float ap = apCoef * filtered + apIn - apCoef * apOut;
     apIn = filtered;
     apOut = ap;
-    slot = ap * loopGain;
-    if (++writePos >= delayInt)
-        writePos = 0;
+    line[static_cast<std::size_t> (writePos)] = ap * loopGain;
+    writePos = (writePos + 1) & (kMaxDelay - 1);
 
     float y = out + body[0].process (out) + body[1].process (out);
 
@@ -221,9 +238,11 @@ void PianoTone::start (double frequencyHz, double sr, float velocity, std::uint3
 
     auto addMode = [&] (double f, double amplitude, double t60)
     {
-        auto& m = modes[static_cast<std::size_t> (numModes++)];
+        const auto index = static_cast<std::size_t> (numModes++);
+        auto& m = modes[index];
         const double w = kTwoPi * f / sr;
         const double r = decayPerSample (t60, sr);
+        tunings[index] = { w, r };
         m.c1 = static_cast<float> (2.0 * r * std::cos (w));
         m.c2 = static_cast<float> (r * r);
         // y[n] = A r^n sin (n w): seed y[-1] and y[-2] so the first output is 0 (no click).
@@ -261,6 +280,16 @@ void PianoTone::start (double frequencyHz, double sr, float velocity, std::uint3
 void PianoTone::release() noexcept
 {
     released = true;
+}
+
+void PianoTone::retune (double ratio) noexcept
+{
+    for (int i = 0; i < numModes; ++i)
+    {
+        const auto k = static_cast<std::size_t> (i);
+        const double w = std::min (tunings[k].w * ratio, 0.98 * std::numbers::pi);
+        modes[k].c1 = static_cast<float> (2.0 * tunings[k].r * std::cos (w));
+    }
 }
 
 float PianoTone::next() noexcept
@@ -305,7 +334,8 @@ float PianoTone::next() noexcept
 //==============================================================================
 
 std::vector<NoteEvent> chordEvents (std::span<const double> frequenciesHz, Instrument instrument, float velocity,
-                                    double startSeconds, double lengthSeconds, double sampleRate, double strumSeconds)
+                                    double startSeconds, double lengthSeconds, double sampleRate, double strumSeconds,
+                                    std::span<const double> intonationCents)
 {
     const auto samples = [sampleRate] (double seconds) { return static_cast<std::int64_t> (std::llround (seconds * sampleRate)); };
     std::vector<NoteEvent> events;
@@ -321,9 +351,20 @@ std::vector<NoteEvent> chordEvents (std::span<const double> frequenciesHz, Instr
         e.velocity = std::clamp (velocity * (1.0f - 0.04f * static_cast<float> (i)), 0.0f, 1.0f);
         e.startSample = samples (std::max (0.0, startSeconds + offset));
         e.lengthSamples = lengthSeconds > 0.0 ? samples (std::max (0.05, lengthSeconds - offset)) : 0;
+        if (i < intonationCents.size())
+            e.intonationCents = intonationCents[i];
         events.push_back (e);
     }
     return events;
+}
+
+void applyIntonation (std::vector<NoteEvent>& events, double amount)
+{
+    for (auto& e : events)
+    {
+        e.frequencyHz *= std::exp2 (amount * e.intonationCents / 1200.0);
+        e.intonationCents = 0.0;
+    }
 }
 
 //==============================================================================
@@ -336,6 +377,7 @@ void VoicePool::prepare (double newSampleRate)
 {
     sampleRate = newSampleRate;
     numPendingEvents = 0;
+    heardIntonation = intonation;
     for (auto& v : voices)
         v = {};
 }
@@ -382,14 +424,36 @@ void VoicePool::startVoice (const NoteEvent& e) noexcept
                 v.release();
 
     chosen->instrument = e.instrument;
+    chosen->intonationCents = e.intonationCents;
+    chosen->startedCents = heardIntonation * e.intonationCents;
+    const double hz = e.frequencyHz * std::exp2 (chosen->startedCents / 1200.0);
     if (e.instrument == Instrument::drum)
         chosen->drum.start (e.drum, sampleRate, e.velocity, nextRandom (seed));
     else if (e.instrument == Instrument::guitar)
-        chosen->string.start (e.frequencyHz, sampleRate, e.velocity, nextRandom (seed));
+        chosen->string.start (hz, sampleRate, e.velocity, nextRandom (seed));
     else
-        chosen->piano.start (e.frequencyHz, sampleRate, e.velocity, nextRandom (seed));
+        chosen->piano.start (hz, sampleRate, e.velocity, nextRandom (seed));
     chosen->samplesToRelease = e.lengthSamples > 0 ? e.lengthSamples : -1;
     chosen->startedAt = now;
+}
+
+void VoicePool::Voice::retune (double cents) noexcept
+{
+    const double ratio = std::exp2 ((cents - startedCents) / 1200.0);
+    if (instrument == Instrument::guitar)
+        string.retune (ratio);
+    else if (instrument == Instrument::piano)
+        piano.retune (ratio);
+}
+
+void VoicePool::glide (int numSamples) noexcept
+{
+    const double step = numSamples / (kGlideSeconds * sampleRate);
+    const double left = intonation - heardIntonation;
+    heardIntonation = std::abs (left) <= step ? intonation : heardIntonation + std::copysign (step, left);
+    for (auto& v : voices)
+        if (v.isActive() && v.intonationCents != 0.0)
+            v.retune (heardIntonation * v.intonationCents);
 }
 
 void VoicePool::render (float* out, int numSamples) noexcept
@@ -412,7 +476,13 @@ void VoicePool::render (float* out, int numSamples) noexcept
             ++i;
         }
 
-        const int count = static_cast<int> (nextDue - now);
+        int count = static_cast<int> (nextDue - now);
+        if (heardIntonation != intonation)
+        {
+            constexpr int kGlideStep = 32;
+            count = std::min (count, kGlideStep);
+            glide (count);
+        }
         for (auto& v : voices)
         {
             if (! v.isActive())

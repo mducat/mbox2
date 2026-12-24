@@ -124,6 +124,9 @@ struct ReharmResult
 
 ReharmResult suggestReharmonizations (const ReharmRequest& request);
 
+/** Roman numeral of any 12-TET chord in a key, root position: as the key's map spells it, else from its root and quality ("bIIIM7"). */
+std::string numeralIn (const Key& key, const Chord& chord);
+
 /**
     Share (0..1) of the melody notes sounding over [start, start + beats) that
     `chord` holds: chord tones count fully, available tensions (9, 11, 13 and

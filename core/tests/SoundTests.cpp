@@ -186,3 +186,75 @@ TEST_CASE ("VoicePool steals voices when full and stopAll cancels pending notes"
     pool.render (tail.data(), static_cast<int> (tail.size()));
     CHECK (pool.numActiveVoices() == 0);
 }
+
+TEST_CASE ("A sounding note glides to its intonation and back")
+{
+    for (const auto instrument : { Instrument::piano, Instrument::guitar })
+        for (const double hz : { 82.4, 329.6, 987.8 })
+        {
+            CAPTURE (static_cast<int> (instrument), hz);
+            VoicePool pool;
+            pool.prepare (kRate);
+            NoteEvent e;
+            e.frequencyHz = hz;
+            e.instrument = instrument;
+            e.intonationCents = -31.0;
+            pool.queue (e);
+
+            const auto render = [&pool] (double seconds)
+            {
+                std::vector<float> out (static_cast<std::size_t> (kRate * seconds), 0.0f);
+                pool.render (out.data(), static_cast<int> (out.size()));
+                return out;
+            };
+            const auto steepest = [] (const std::vector<float>& x)
+            {
+                float most = 0.0f;
+                for (std::size_t i = 1; i < x.size(); ++i)
+                    most = std::max (most, std::abs (x[i] - x[i - 1]));
+                return most;
+            };
+            const auto cents = [hz] (double heard) { return 1200.0 * std::log2 (heard / hz); };
+
+            const auto before = render (0.4);
+            CHECK (cents (peakFrequency (before, hz * 0.96, hz * 1.04)) == Approx (0.0).margin (2.0));
+
+            pool.intonation = 1.0f;
+            const auto gliding = render (VoicePool::kGlideSeconds + 0.01);
+            CHECK (steepest (gliding) < 1.2f * steepest (before)); // no click
+            CHECK (cents (peakFrequency (render (0.4), hz * 0.96, hz * 1.04)) == Approx (-31.0).margin (2.0));
+
+            pool.intonation = 0.0f;
+            render (VoicePool::kGlideSeconds + 0.01);
+            CHECK (cents (peakFrequency (render (0.4), hz * 0.96, hz * 1.04)) == Approx (0.0).margin (2.0));
+        }
+}
+
+TEST_CASE ("Intonation: a note starts in tune, and can be written into the events")
+{
+    std::vector<NoteEvent> events (1);
+    events[0].frequencyHz = 329.6;
+    events[0].intonationCents = -14.0;
+
+    VoicePool pool;
+    pool.intonation = 0.5f;
+    pool.prepare (kRate);
+    pool.queue (events[0]);
+    std::vector<float> live (4800, 0.0f);
+    pool.render (live.data(), static_cast<int> (live.size()));
+
+    applyIntonation (events, 0.5);
+    CHECK (events[0].frequencyHz == Approx (329.6 * std::exp2 (-7.0 / 1200.0)));
+    CHECK (events[0].intonationCents == 0.0);
+    VoicePool fixed;
+    fixed.prepare (kRate);
+    fixed.queue (events[0]);
+    std::vector<float> written (4800, 0.0f);
+    fixed.render (written.data(), static_cast<int> (written.size()));
+    CHECK (live == written);
+
+    const std::vector<double> hz { 220.0, 0.0, 330.0 }, cents { 1.0, 2.0, 3.0 };
+    const auto chord = chordEvents (hz, Instrument::guitar, 0.8f, 0.0, 1.0, kRate, 0.018, cents);
+    REQUIRE (chord.size() == 2);
+    CHECK (chord[1].intonationCents == 3.0);
+}

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "TimbreSettings.h"
+
 #include <juce_data_structures/juce_data_structures.h>
 #include <juce_events/juce_events.h>
 
@@ -26,6 +28,7 @@ struct ProgressionChord
     std::string symbol;       // chord symbol: "D7", "Bdim7/Ab"... (chord.symbol() if left empty)
     int ticks = 0;            // duration in ticks (theory::kTicksPerQuarter per quarter note); 0 = one bar of the time signature
     std::vector<int> omitted; // chord tones the user left out (steps above the root, current tuning), to put them back (theory::chordTones)
+    std::vector<int> frets;   // shape picked for the tablature (a fret per string from the lowest, -1 = muted), empty = automatic; ignored when it no longer fits (instrument::chosenShapeFits)
 
     static constexpr int kTicksPerQuarter = theory::kTicksPerQuarter;
     static constexpr int kMinTicks = kTicksPerQuarter / 2;  // an eighth note
@@ -37,7 +40,7 @@ struct ProgressionChord
     friend bool operator== (const ProgressionChord& a, const ProgressionChord& b)
     {
         return a.chord == b.chord && a.notes == b.notes && a.degree == b.degree && a.symbol == b.symbol
-            && a.ticks == b.ticks && a.omitted == b.omitted;
+            && a.ticks == b.ticks && a.omitted == b.omitted && a.frets == b.frets;
     }
 };
 
@@ -98,6 +101,23 @@ struct HostSync
     friend bool operator== (const HostSync&, const HostSync&) = default;
 };
 
+/**
+    Adaptive intonation of the composition's playback (theory::ji::adaptProgression):
+    every chord is retuned towards pure ratios while it sounds.
+*/
+struct AdaptiveIntonation
+{
+    bool enabled = false;
+    double amount = 1.0; // 0 = as tuned, 1 = pure
+    int primeLimit = 5;  // 5 (pure thirds) or 7 (harmonic sevenths too)
+    theory::ji::Anchor anchor = theory::ji::Anchor::steady;
+
+    /** What is heard of it. */
+    double heardAmount() const noexcept { return enabled ? amount : 0.0; }
+
+    friend bool operator== (const AdaptiveIntonation&, const AdaptiveIntonation&) = default;
+};
+
 /** The two lines that can be written by hand on the composition. */
 enum class WrittenVoice
 {
@@ -143,7 +163,8 @@ public:
         historyChanged     = 1 << 14, // what undo / redo would do (see canUndo)
         patternsChanged    = 1 << 15, // library of melodic blocks (MelodyPatternWidget)
         hostSyncChanged    = 1 << 16, // how the playback follows the DAW
-        allChanged         = 0x1ffff
+        intonationChanged  = 1 << 17, // adaptive intonation of the playback
+        allChanged         = 0x3ffff
     };
 
     struct Listener
@@ -273,6 +294,16 @@ public:
     double getTensionSensoryWeight() const noexcept { return tensionSensoryWeight; }
     void setTensionSensoryWeight (double weight);
 
+    // -- Dissonance curve ---------------------------------------------------------
+
+    /**
+        Timbres studied in the "Dissonance" tab, saved with the project. Only
+        that tab reads them: changing them notifies nobody and is not a step
+        of the history (loading a project notifies allChanged).
+    */
+    const TimbreSettings& getTimbreSettings() const noexcept { return timbreSettings; }
+    void setTimbreSettings (TimbreSettings settings) { timbreSettings = std::move (settings); }
+
     // -- Accompaniment ----------------------------------------------------------
 
     /** How the composition plays (and exports) its chords: block chords, arpeggios, Alberti bass, strumming... */
@@ -322,6 +353,12 @@ public:
     /** What plays along with the DAW. Saved with the project, not part of the undo history. */
     const HostSync& getHostSync() const noexcept { return hostSync; }
     void setHostSync (HostSync settings);
+
+    // -- Adaptive intonation -----------------------------------------------------
+
+    /** Retuning of the chords while they play. Saved with the project, not part of the undo history (a way of listening). */
+    const AdaptiveIntonation& getIntonation() const noexcept { return intonation; }
+    void setIntonation (AdaptiveIntonation settings);
 
     // -- Note naming -----------------------------------------------------------
 
@@ -489,6 +526,8 @@ private:
     rhythm::Section rhythmSection = rhythm::defaultSection();
     std::vector<theory::MelodyPattern> patterns;
     HostSync hostSync;
+    TimbreSettings timbreSettings;
+    AdaptiveIntonation intonation;
 
     std::vector<UndoStep> undoSteps, redoSteps; // most recent last
     std::optional<Document> committed;          // the piece when the last step closed

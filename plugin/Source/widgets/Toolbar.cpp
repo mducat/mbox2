@@ -189,6 +189,14 @@ namespace
                 arrowHead (s, 20.0f, 4.0f, -pi / 4.0f, 6.0f);
                 break;
 
+            case Icon::mirror:
+                // Two triangles facing each other across a dashed axis: one plain, one outlined.
+                for (float y : { 3.0f, 8.0f, 13.0f, 18.0f })
+                    line (s, 12.0f, y, 12.0f, y + 3.0f);
+                f.addTriangle (9.0f, 6.0f, 9.0f, 18.0f, 3.0f, 18.0f);
+                s.addTriangle (15.5f, 7.0f, 15.5f, 17.5f, 20.5f, 17.5f);
+                break;
+
             case Icon::chordNotes:
                 // A chord: three stacked heads on one stem.
                 f.addEllipse (7.5f, 15.0f, 5.5f, 4.0f);

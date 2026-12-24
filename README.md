@@ -17,12 +17,16 @@ mbox2/
 │   │   ├── PitchClass.h  # classes de hauteur sur N pas par octave, ensembles, cercle des quintes
 │   │   ├── Tuning.h      # tempéraments : N-TET, tables de cents, fréquences, noms de notes
 │   │   ├── JustIntonation.h # rapports justes, écarts des tempéraments, commas, cohérence, treillis, dérive des progressions
+│   │   ├── AdaptiveIntonation.h # intonation adaptative : chaque accord ajusté vers les rapports justes, battements
 │   │   ├── Scala.h       # import / export des fichiers Scala (.scl, .kbm)
 │   │   ├── Scale.h       # gammes et modes, degrés, quantification
 │   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
 │   │   ├── ChordScale.h  # gammes d'accord : quelle gamme jouer sur chaque accord, notes à éviter
+│   │   ├── UpperStructures.h # triades superposées : structures supérieures (E sur G7 = G13(b9)), polyaccords (F#|C)
 │   │   ├── ChordTones.h  # notes optionnelles d'un accord (quinte, fondamentale, 9e/11e d'un 13e) : les retirer, les remettre, pourquoi
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
+│   │   ├── NegativeHarmony.h # harmonie négative : reflet des accords et des lignes autour de l'axe tonique-quinte
+│   │   ├── StyleProgression.h # grilles d'accords complètes par style (jazz, pop, modal, baroque)
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   ├── MelodyGenerator.h # mélodie générée sur la grille : contour, densité, sauts, courbe de tension
 │   │   ├── VoiceLeadingCheck.h # fautes de conduite des voix (quintes parallèles, sensible...)
@@ -34,12 +38,14 @@ mbox2/
 │   │   ├── Form.h        # forme : sections (A, B, pont...), reprises, phrases et cadences par section
 │   │   ├── ToneRow.h     # séries (dodécaphonisme généralisé à N sons) : formes P, R, I, RI, matrice
 │   │   ├── MotifVariations.h # variations d'un motif : renversement, rétrograde, séquences...
+│   │   ├── FamousProgressions.h # progressions célèbres (anatole, Pachelbel, blues...) : écriture dans tout ton, reconnaissance
 │   │   ├── NeoRiemannian.h # transformations P, L, R (et N, S, H), chemins, Tonnetz
 │   │   ├── SetTheory.h   # théorie des ensembles : formes normale / première, numéros de Forte, vecteur d'intervalles, relation Z, Fourier (N-TET)
 │   │   └── EarTraining.h # entraînement de l'oreille : intervalles, accords, degrés, cadences (N-TET, niveau microtonal), score adaptatif
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
 │   │   ├── Dissonance.h  # rugosité d'un accord joué (spectres piano / guitare), courbe de dissonance
+│   │   ├── TimbreScale.h # intervalles consonants, gamme et divisions égales adaptées à un timbre ; mesure d'un spectre
 │   │   └── Transcription.h # analyse d'un enregistrement : tempo, accords, mélodie, basse, tonalité
 │   ├── include/mbox/instrument/
 │   │   ├── Keyboard.h    # disposition d'un clavier pour n'importe quel N-TET
@@ -73,14 +79,14 @@ mbox2/
 
 ### Navigation : groupes et onglets
 
-Les 18 onglets sont rangés en cinq groupes, choisis sur la première ligne
+Les 19 onglets sont rangés en cinq groupes, choisis sur la première ligne
 sous l'en-tête ; la seconde ligne montre les onglets du groupe :
 
 | Groupe | Onglets |
 |---|---|
 | **Composer** | Composition, Blocs mélodiques, Harmonisation, Contrepoint, Rythmes |
 | **Harmonie** | Carte tonale, Cercle des quintes, Tonnetz, Espace des accords 3D |
-| **Gammes et tempéraments** | Modes et gammes, Tempéraments, Spectre harmonique |
+| **Gammes et tempéraments** | Modes et gammes, Tempéraments, Spectre harmonique, Dissonance |
 | **Analyser** | Statistiques, Ensembles (Forte), Matrice sérielle, Analyse audio |
 | **Pratiquer** | Piano / guitare, Oreille |
 
@@ -102,9 +108,10 @@ l'info-bulle).
 - **Menu de gauche** (`SectionMenu`) : des sections nommées, une seule ouverte
   à la fois. Un clic sur un titre l'ouvre et ferme la précédente, un second
   clic la referme. Dans l'ordre : *Accord sélectionné* (durée, voicing, octave,
-  notes, supprimer), *Prochain accord*, *Réharmoniser*, *Gammes*, *Mélodie et
-  basse*, *Générer une mélodie*, *Choral à 4 voix*, *Affichage et analyses*,
-  *Glisser vers le DAW*.
+  notes, supprimer), *Générer une grille*, *Prochain accord*, *Progressions
+  célèbres*, *Réharmoniser*, *Harmonie négative*, *Gammes*, *Polyaccords*,
+  *Doigtés et tablature*, *Mélodie et basse*, *Générer une mélodie*, *Choral à
+  4 voix*, *Intonation*, *Affichage et analyses*, *Glisser vers le DAW*.
   Les titres suivent la sélection (« Accord G7, mesure 4 », « Gammes sur G7 »).
   *Variations du motif* s'ajoute tant qu'un motif est sélectionné.
 - **Sous la portée** : seulement les affichages activés. Les fautes de conduite
@@ -196,6 +203,40 @@ audio), et il est sauvegardé avec le projet :
   ces fichiers : plage de bend (RPN 0), zone MPE, accords MTS et pistes à
   touches mappées sont reconnus, et les notes retrouvent le tempérament.
 
+### Générer une grille par style (onglet « Composition », section « Générer une grille »)
+
+Pour partir d'une progression complète plutôt que d'un accord à la fois
+(`mbox::theory::generateStyleProgressions`,
+`core/include/mbox/theory/StyleProgression.h`). Réglages :
+
+- **style** :
+  - *jazz* : cellules de quatre mesures (ii – V – I, anatole, dominantes
+    secondaires, backdoor...) enchaînées selon ce qu'elles appellent ; blues
+    en 12 mesures, AA' en 16, AABA avec pont en 32 ;
+  - *pop* : boucles de quatre accords tirées des enchaînements usuels, une par
+    section (couplet, pré-refrain, refrain, pont) ;
+  - *modal* (dorien, phrygien, lydien, mixolydien, éolien) : la tonique et les
+    accords qui portent la note caractéristique du mode, sans V7 – I ;
+  - *baroque* : une ouverture, une marche (quintes descendantes, romanesca,
+    folia, lamento...), une cadence dans un ton voisin et la cadence finale,
+    avec les renversements chiffrés, écrites à quatre voix sans quintes ni
+    octaves parallèles ;
+- **mode**, sur la tonique de la tonalité de l'en-tête ;
+- **longueur** : 4, 8, 12, 16 ou 32 mesures ;
+- **couleur** : simple, courante ou riche. Les grilles gardent leur squelette
+  et sont plus ou moins habillées (extensions, substitutions tritoniques,
+  diminués de passage, emprunts, sixte napolitaine, tierce picarde...) ;
+- **où** l'écrire : à la fin, après l'accord sélectionné, ou à la place de tout.
+
+Trois grilles s'affichent mesure par mesure, avec leurs sections et ce qui les
+compose (les degrés sont dans l'info-bulle). Un clic en joue une au tempo de la
+composition (un second clic l'arrête), un double-clic ou « Écrire » l'écrit,
+« ↻ » en propose trois autres. Sur une composition vide ou « à la place de
+tout », le mode devient celui de la tonalité et les sections celles de la forme.
+
+Les accords sont calculés en degrés : en 19-TET ou 31-TET, chaque fondamentale
+tombe sur le pas de son nom (mi♭ et ré♯ y diffèrent).
+
 ### Prochain accord (onglet « Composition »)
 
 La section « Prochain accord » du menu liste des suggestions classées pour l'accord à insérer
@@ -218,6 +259,37 @@ Chaque carte montre l'accord, son degré et la raison (survol) ; un clic fait
 entendre l'accord courant puis la suggestion, « + » ou un double-clic
 l'insère avec une conduite des voix proche du précédent et la sélectionne,
 pour enchaîner les suggestions.
+
+### Progressions célèbres (onglet « Composition »)
+
+La section « Progressions célèbres » du menu est une bibliothèque de grilles
+connues (`mbox::theory::famousProgressions`,
+`core/include/mbox/theory/FamousProgressions.h`), rangées par style :
+
+- **Jazz** : II – V – I majeur et mineur, anatole, backdoor, turnaround de Tadd
+  Dameron, I – II7 – ii – V, cycle des quintes, chaîne de dominantes, Coltrane
+  changes, rhythm changes (32 mesures), AABA modal ;
+- **Blues** : 12 mesures, quick change, jazz, Charlie Parker, mineur, 8 mesures ;
+- **Pop et rock** : I – V – vi – IV et sa version mineure, doo-wop, I – IV – V,
+  I – bVII – IV, royal road, I – III – IV – iv, i – VII – VI – VII, Hotel California ;
+- **Baroque et traditions** : canon de Pachelbel, cadence andalouse, Folia,
+  passamezzo antico, romanesca, House of the Rising Sun.
+
+Un clic fait entendre une progression (un second l'arrête), « + » ou un
+double-clic l'insère après l'accord sélectionné (un seul Ctrl+Z la retire).
+Elle est écrite dans la tonalité du morceau, ou dans son relatif quand les
+modes diffèrent, ou sur la tonique choisie ; une mesure de la grille dure une
+mesure du morceau, quel que soit le chiffrage.
+
+« **Dans ce morceau** » liste les progressions reconnues dans la composition,
+importée ou non (`recogniseFamous`), avec leur tonalité et leurs mesures ; un
+clic y mène. L'import MIDI les annonce aussi. Triades et septièmes sont
+confondues, pas majeur et mineur. Les progressions se reconnaissent à l'ordre
+de leurs accords, quelles que soient les durées, et les plus longues tolèrent un
+accord changé ou ajouté (« variante ») ; les formes (blues, rhythm changes)
+se reconnaissent mesure par mesure, à 75 % du temps au moins. Les boucles de
+trois accords ne comptent que répétées. L'analyse lit les accords au plus près
+en 12-TET.
 
 ### Planifier une modulation (onglet « Composition », bouton « Moduler… »)
 
@@ -394,6 +466,34 @@ double-clic remplace les accords dans la progression, avec une conduite des
 voix proche : les notes écrites à la main restent à leur place dans le temps
 et passent à l'accord qui sonne sous elles.
 
+### Harmonie négative (onglet « Composition »)
+
+La section « Harmonie négative » du menu reflète la progression autour de
+l'axe qui passe entre la tonique et la quinte
+(`mbox::theory::negativeChord`, `core/include/mbox/theory/NegativeHarmony.h`).
+En do : do ↔ sol, ré ↔ fa, mi ↔ mib, la ↔ sib, si ↔ lab, fa# ↔ réb. Majeur et
+mineur s'échangent : Dm7 – G7 – Cmaj7 devient Gm7 – Fm6 – Abmaj7.
+
+- **Axe** : la tonalité du morceau, ou la tonalité locale de chaque accord
+  quand la progression module ;
+- **Portée** : toute la progression, la section (« Forme ») de l'accord
+  sélectionné, ou cet accord seul ;
+- la liste montre chaque accord **avant → après**, avec ses degrés. La case
+  d'un accord le garde tel quel, pour n'emprunter que quelques reflets (Fm6 à
+  la place de G7, par exemple) ; un clic sur la ligne joue l'accord puis son
+  reflet ;
+- « Avant » et « Après » jouent tout le passage, avec les lignes écrites ;
+- **Mélodie et basse aussi** retourne les lignes écrites à la main dans leur
+  registre : ce qui monte descend ;
+- « Écrire » remplace les accords, fondamentale à la basse et voix proches de
+  l'accord précédent (un seul Ctrl+Z). Refléter deux fois redonne les notes de
+  départ.
+
+Les notes sont inversées exactement dans tous les tempéraments (en 31-TET, le
+pas p devient 18 - p en do) ; un accord simple devient l'accord correspondant
+du tempérament. Les notes ajoutées aux accords (9e, 13e,
+pédale) sont reflétées aussi : G9 devient Bb9.
+
 ### Blocs mélodiques (onglet « Blocs mélodiques »)
 
 Un rouleau de piano, comme celui de l'onglet Harmonisation, pour écrire la
@@ -507,6 +607,40 @@ Un clic joue l'accord puis la gamme par-dessus ; « ↗ » ouvre la gamme dans
 « Modes et gammes » **sans changer la tonalité** : l'en-tête indique l'accord
 d'origine, « Revenir à la tonalité » ramène la tonalité de l'éditeur et « En
 faire la tonalité » adopte la gamme.
+
+### Polyaccords et structures supérieures (onglet « Composition », section « Polyaccords »)
+
+Cette section du menu superpose une triade à l'accord sélectionné
+(`core/include/mbox/theory/UpperStructures.h`). Deux listes au choix :
+
+- **Structures supérieures** (`mbox::theory::upperStructures`) : des triades
+  faites de notes de l'accord et de ses tensions, avec au moins une tension.
+  L'accord s'enrichit sans changer de fonction : mi majeur sur G7 donne 13, b9
+  et 3, donc G13(b9). Main gauche : basse, tierce, septième ; main droite : la
+  triade en position serrée. La quinte juste est laissée de côté (« Notes… »
+  la remet). L'ordre suit la place de l'accord : notes de la tonalité locale ou
+  de la tonalité visée d'abord, tensions altérées bienvenues sur une dominante
+  qui se résout, triades qui frottent contre la mélodie écrite en dernier. Une
+  simple triade reçoit la septième sous-entendue (V devient V7, un autre
+  accord majeur maj7, un mineur m7). La gamme qui contient le tout est indiquée.
+- **Polyaccords** (`mbox::theory::polychords`) : toutes les triades majeures et
+  mineures par-dessus l'accord complet, de la plus douce à la plus dure
+  (demi-tons et tritons entre les deux accords), avec les cas connus (accord
+  de Pétrouchka, accord d'Elektra). Le symbole est `F#|C`, écrit en fraction
+  sur la portée.
+
+Chaque carte montre les deux accords l'un sur l'autre, le nom du tout et le
+rôle de chaque note de la triade : bleu, déjà dans l'accord ; vert, tension
+dans la tonalité ; orange, hors de la tonalité. La barre du bas va du doux au
+dur. Un clic fait entendre l'accord, puis la triade par-dessus, puis l'accord
+suivant ; « ↻ » renverse la triade ; « + » ou un double-clic l'écrit. La carte
+déjà écrite est marquée « en place ». La basse de l'accord est gardée. Changer
+de « Voicing » dans *Accord sélectionné* revient à l'accord simple.
+
+En N-TET, la triade est posée de façon à partager exactement les pas de
+l'accord (en 31-TET, le mi majeur sur G7 prend le si de l'accord, donc un sol♯
+et non un la♭). L'export MusicXML garde toutes les notes d'un polyaccord, mais
+n'en chiffre que l'accord du bas.
 
 ### Widget « Piano / guitare »
 
@@ -1016,6 +1150,40 @@ Les percussions de l'onglet « Rythmes » ne sont pas exportées (l'export MIDI
 les contient). Le format est écrit par `mbox::notation::writeMusicXml` dans
 `core/` (testé dans `MusicXmlTests.cpp`).
 
+### Intonation adaptative (onglet « Composition », section « Intonation »)
+
+Pendant la lecture, chaque accord s'ajuste vers des rapports justes, comme le
+font un chœur ou un quatuor à cordes, et se compare à l'oreille avec le
+tempérament courant.
+
+- **Tempéré / Juste** : change ce qu'on entend tout de suite, même au milieu
+  d'un accord ; les notes qui sonnent glissent vers leur nouvelle hauteur
+  (0,12 s). Vaut pour « Play », le suivi du DAW, le clic sur un accord de la
+  portée et l'export WAV.
+- **Comparer** : joue l'accord sélectionné tempéré, puis juste.
+- **Justesse** : de 0 à 100 %, pour n'aller qu'une partie du chemin.
+- **Accords** : *tierces pures* (5-limite : 5/4, 6/5) ou *septièmes pures
+  aussi* (7-limite) : un accord de septième devient 4:5:6:7 et sa septième
+  baisse de 31 cents par rapport au 12-TET.
+- **Hauteur** : *stable* (les notes de l'accord bougent le moins possible, le
+  morceau garde sa hauteur, une note commune à deux accords peut bouger de
+  quelques cents) ou *notes communes tenues* (elles ne bougent pas, mais le
+  morceau peut dériver : I vi ii V I finit un comma syntonique, 21,5 cents,
+  plus bas).
+- **L'accord sélectionné** : rapport de chaque note à la fondamentale, écart en
+  cents avec le tempérament, et battements par seconde de l'intervalle le plus
+  rugueux avant et après.
+
+La mélodie et la basse suivent l'accord sur lequel elles commencent ; une note
+étrangère à l'accord prend le rapport le plus simple avec lui. Tout part du
+tempérament courant (12, 19, 31-TET, gamme Scala...) tant qu'il se répète à
+l'octave. Les réglages sont sauvegardés avec le projet, hors de l'historique
+d'annulation. Les fichiers MIDI exportés restent tempérés.
+
+Le calcul est dans `core/` (`mbox::theory::ji::adaptProgression`, testé dans
+`AdaptiveIntonationTests.cpp`) ; le glissement des voix est dans
+`VoicePool::intonation`.
+
 ### Exporter l'audio en WAV (onglet « Composition », bouton « MIDI »)
 
 « Exporter l'audio en WAV… » écrit le morceau entier tel que « Play » le joue :
@@ -1069,6 +1237,44 @@ justes 5/4, 7 = septième harmonique 7/4, 11 = intervalles neutres 11/9, 13)
   (21,5 c) plus bas. « Écouter juste » joue la progression avec sa dérive,
   « Juste puis tempéré » enchaîne les deux. Un clic sur un nœud ajoute ou
   retire la note (notes jouées).
+
+### Dissonance selon le timbre (onglet « Dissonance »)
+
+Quels intervalles, et donc quelle gamme, conviennent à un son ? L'onglet trace
+la **courbe de dissonance** de Sethares : la rugosité entre deux notes, de
+l'unisson à un peu plus d'une octave. Elle a un creux partout où des partiels
+des deux notes se rejoignent (`mbox::analysis::consonantIntervals`,
+`core/include/mbox/analysis/TimbreScale.h`). Avec des sons harmoniques, les
+creux sont les rapports justes (3/2, 5/4...) ; avec une cloche ou un gong, ils
+tombent ailleurs.
+
+- **Timbres** de la note grave et de la note aiguë : harmonique, piano et
+  guitare de Music Box, clarinette (harmoniques impairs), cloche d'église,
+  barre métallique, renat thaï et bonang (mesures de Sethares). Les deux notes
+  peuvent avoir des timbres différents : une voix et un bonang donnent à peu
+  près le slendro (5 notes presque égales). **Étirement** écarte ou resserre
+  les partiels ; à 1284 c (2,1 au lieu de 2), l'octave consonante est étirée
+  elle aussi ;
+- **Mesurer un son** relève les partiels d'une note dans un fichier audio, ou
+  de ce qui arrive sur l'entrée sidechain (un synthé de la DAW) ;
+- **Courbe** : points verts = intervalles consonants (pleins s'ils sont dans la
+  gamme proposée), traits orange = pas du tempérament courant, courbe grise =
+  son harmonique. Un clic fait entendre l'intervalle avec ces timbres ;
+- **Partiels** des deux notes à l'intervalle pointé : en vert, ceux qui se
+  rejoignent. Glisser un partiel de la note grave change sa fréquence et son
+  niveau (il s'accroche aux multiples entiers, sauf avec Maj), double-clic en
+  ajoute un, clic droit le retire ;
+- à droite, les **intervalles consonants** avec le pas le plus proche du
+  tempérament courant et son écart ; la **gamme du timbre**, faite des creux
+  les plus profonds (3 à 24 notes ; « Utiliser » en fait le tempérament de tout
+  l'éditeur, exportable ensuite avec le bouton « Scala ») ; et les **divisions
+  égales** qui s'approchent le mieux de ces intervalles (12, 19, 31, 41, 53
+  pour un son harmonique ; 13 pas pour 3/1, la gamme de Bohlen-Pierce, pour la
+  clarinette).
+
+La gamme se répète à l'octave si le timbre la rend consonante, sinon à son
+creux le plus profond (octave étirée, 3/1...). Les réglages et le son mesuré
+sont sauvegardés avec le projet.
 
 ### Analyse audio (onglet « Analyse audio »)
 

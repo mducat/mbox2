@@ -240,11 +240,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
         highlightedIssue = index;
         state.setSelectedChordIndex (issue.chord);
         updateIssueMarks();
-
-        // Bring the chord into view.
-        const auto chordX = score.getWidth() * issue.chord / juce::jmax (1, static_cast<int> (state.getProgression().size()));
-        if (chordX < viewport.getViewPositionX() || chordX > viewport.getViewPositionX() + viewport.getViewWidth() - 100)
-            viewport.setViewPosition (juce::jmax (0, chordX - 60), viewport.getViewPositionY());
+        bringChordIntoView (issue.chord);
     };
     voiceLeadingPanel.onExpandedChanged = [this] { resized(); };
     addChildComponent (voiceLeadingPanel);
@@ -277,7 +273,6 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     tabToggle.onClick = [this]
     {
         score.setShowTablature (tabToggle.getToggleState());
-        tuningBox.setEnabled (tabToggle.getToggleState());
         updateScoreSize();
     };
     viewPane.addAndMakeVisible (tabToggle);
@@ -289,18 +284,14 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     analysisToggle.onClick = [this] { refreshScore(); };
     viewPane.addAndMakeVisible (analysisToggle);
 
-    const auto presets = instrument::stringTunings::presets();
-    for (std::size_t i = 0; i < presets.size(); ++i)
-        tuningBox.addItem (juce::String (std::string (presets[i]->name)), static_cast<int> (i) + 1);
-    tuningBox.setSelectedItemIndex (0, juce::dontSendNotification);
-    tuningBox.onChange = [this]
+    shapesPanel.onInstrumentChanged = [this] (const instrument::TuningPreset& preset)
     {
-        const auto all = instrument::stringTunings::presets();
-        if (const int i = tuningBox.getSelectedItemIndex(); i >= 0 && i < static_cast<int> (all.size()))
-            score.setTuning (*all[static_cast<std::size_t> (i)]);
+        score.setTuning (preset);
         updateScoreSize();
     };
-    viewPane.addAndMakeVisible (tuningBox);
+    shapesPanel.onWillPlay = [this] { stopPlayback(); };
+    shapesPanel.onNotice = [this] (const juce::String& text) { notice.setText (text, juce::dontSendNotification); };
+    shapesPanel.tempoBpm = [this] { return tempoBpm(); };
 
     playButton.setTooltip (juce::String::fromUTF8 ("Joue la progression (depuis l'accord sélectionné s'il y en a un)"));
     playButton.setClickingTogglesState (false);
@@ -489,7 +480,11 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
         state.setSelectedChordIndex (index);
         // Hear the chord clicked on the staff (not while the progression plays).
         if (! playing && hostChord < 0 && juce::isPositiveAndBelow (index, static_cast<int> (state.getProgression().size())))
-            playNotes (*this, state, state.getProgression()[static_cast<std::size_t> (index)].notes, std::nullopt, 0.75f, 0.0, 2.0);
+        {
+            const auto& notes = state.getProgression()[static_cast<std::size_t> (index)].notes;
+            playNotes (*this, state, notes, std::nullopt, 0.75f, 0.0, 2.0, false,
+                       centsForNotes (state.getTuning(), intoneChord (state, index), notes));
+        }
     };
     score.onChordMenuRequested = [this] (int index) { showChordMenu (index); };
     score.onDeleteRequested = [this] (int index) { deleteChord (index); };
@@ -513,6 +508,11 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     viewport.setScrollBarsShown (true, true); // vertical: only when a written line keeps the staves from shrinking
     addAndMakeVisible (viewport);
 
+    gridPanel.onWillPlay = [this] { stopPlayback(); };
+    gridPanel.onWillWrite = [this] { stopPlayback(); clearLineSelection(); };
+    gridPanel.secondsPerQuarter = [this] { return secondsPerQuarter(); };
+    gridPanel.onWritten = [this] (const juce::String& summary) { notice.setText (summary, juce::dontSendNotification); };
+
     suggestions.onWillPlay = [this] { stopPlayback(); };
     tensionPanel.onWillEdit = [this] { stopPlayback(); };
     addChildComponent (tensionPanel);
@@ -529,8 +529,24 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     reharmPanel.secondsPerBeat = [this] { return secondsPerQuarter(); };
     reharmPanel.melodyShown = [this] { return state.getCounterLine().enabled && state.getCounterLine().written; };
 
+    negativePanel.onWillPlay = [this] { stopPlayback(); };
+    negativePanel.secondsPerBeat = [this] { return secondsPerQuarter(); };
+
     scalesPanel.onWillPlay = [this] { stopPlayback(); };
     scalesPanel.melodyShown = [this] { return state.getCounterLine().enabled && state.getCounterLine().written; };
+
+    famousPanel.onWillPlay = [this] { stopPlayback(); };
+    famousPanel.secondsPerBeat = [this] { return secondsPerQuarter(); };
+    famousPanel.onShowChord = [this] (int chord) { bringChordIntoView (chord); };
+
+    polychordPanel.onWillPlay = [this] { stopPlayback(); };
+    polychordPanel.melodyShown = [this] { return state.getCounterLine().enabled && state.getCounterLine().written; };
+    polychordPanel.onWritten = [this]
+    {
+        // Show the voicing as written, not re-voiced.
+        if (voiceLeadingToggle.getToggleState())
+            voiceLeadingToggle.setToggleState (false, juce::sendNotificationSync);
+    };
 
     melodyPanel.onWillPlay = [this] { stopPlayback(); };
     melodyPanel.onWillWrite = [this] { stopPlayback(); clearLineSelection(); };
@@ -547,6 +563,8 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
         if (! checkToggle.getToggleState())
             checkToggle.setToggleState (true, juce::sendNotificationSync);
     };
+
+    intonationPanel.onWillPlay = [this] { stopPlayback(); };
 
     // Motifs: Shift + click selects several notes of a line, the panel varies them.
     score.onLineNoteShiftClicked = [this] (bool bass, int index) { extendLineSelection (bass, index); };
@@ -627,7 +645,6 @@ void CompositionWidget::buildMenu()
         halves (nextRow (area), analysisToggle, tabToggle);
         halves (nextRow (area), voiceLeadingToggle, checkToggle);
         halves (nextRow (area), formToggle, tensionToggle);
-        tuningBox.setBounds (nextRow (area).reduced (0, 1));
         auto row = nextRow (area);
         reductionLabel.setBounds (row.removeFromLeft (kLabel));
         reductionBox.setBounds (row.reduced (0, 1));
@@ -652,14 +669,28 @@ void CompositionWidget::buildMenu()
     motifSection = addPanel (Icon::melody, "Variations du motif",
                              "Renversement, rétrograde, augmentation, séquences... du motif sélectionné", motifPanel);
     sideMenu.setSectionVisible (motifSection, false);
+    gridSection = addPanel (Icon::chords, "Générer une grille",
+                            "Partir d'une grille d'accords complète dans un style : jazz, pop, modal ou baroque", gridPanel);
     nextSection = addPanel (Icon::insert, "Prochain accord",
                             "Suggestions pour l'accord à insérer après l'accord sélectionné", suggestions);
+    famousSection = addPanel (Icon::chords, "Progressions célèbres",
+                              "Anatole, Pachelbel, blues, rhythm changes, cadence andalouse… à écouter et à insérer "
+                              "dans toutes les tonalités, et celles reconnues dans le morceau", famousPanel);
     reharmSection = addPanel (Icon::refresh, "Réharmoniser",
                               "Réharmoniser l'accord sélectionné : substitution tritonique, ii – V, diminués de passage, "
                               "emprunts, médiantes, pédales, Coltrane… avec écoute avant / après", reharmPanel);
+    negativeSection = addPanel (Icon::mirror, "Harmonie négative",
+                                "Refléter la progression autour de l'axe tonique – quinte : majeur et mineur s'échangent, "
+                                "G7 → C devient Fm6 → Cm, avec écoute avant / après", negativePanel);
     scalesSection = addPanel (Icon::scales, "Gammes",
                               "Quelle gamme jouer sur chaque accord : modes, tensions disponibles et notes à éviter, "
                               "selon la tonalité locale et la mélodie écrite", scalesPanel);
+    polychordSection = addPanel (Icon::chords, "Polyaccords",
+                                 "Superposer une triade à l'accord sélectionné : structures supérieures "
+                                 "(mi sur G7 = G13(b9)) ou polyaccords (F#|C)", polychordPanel);
+    shapesSection = addPanel (Icon::tablature, "Doigtés et tablature",
+                              "Doigtés de l'accord sélectionné à la guitare, à la basse ou au ukulélé : les écouter, en choisir un pour "
+                              "la tablature, et exporter les diagrammes et la tablature (PDF, SVG, PNG, texte)", shapesPanel);
     sideMenu.addSection (Icon::layers, juce::String::fromUTF8 ("Mélodie et basse"),
                      juce::String::fromUTF8 ("Lignes au-dessus et au-dessous des accords : écrites à la main ou générées"),
                      linesPane, [=] (int) { return rowsHeight (4); });
@@ -670,9 +701,12 @@ void CompositionWidget::buildMenu()
                               "Écrire la progression à quatre voix (soprano, alto, ténor, basse) "
                               "selon les règles de l'harmonie classique, sans quintes ni octaves parallèles, "
                               "la mélodie au soprano ou non", choralPanel);
+    intonationSection = addPanel (Icon::sound, "Intonation",
+                                  "Intonation adaptative : chaque accord s'ajuste vers la justesse pure pendant la lecture, "
+                                  "à comparer à l'oreille avec le tempérament", intonationPanel);
     sideMenu.addSection (Icon::analysis, juce::String::fromUTF8 ("Affichage et analyses"),
                      juce::String::fromUTF8 ("Ce que montre la partition (degrés, tablature...) et les analyses sous la portée"),
-                     viewPane, [=] (int) { return rowsHeight (5); });
+                     viewPane, [=] (int) { return rowsHeight (4); });
     sideMenu.addSection (Icon::dragOut, juce::String::fromUTF8 ("Glisser vers le DAW"),
                      juce::String::fromUTF8 ("Boutons à attraper et à lâcher sur une piste du DAW : tout, ou une seule ligne en MIDI"),
                      dragPane, [=] (int) { return rowsHeight (2); });
@@ -684,12 +718,14 @@ void CompositionWidget::buildMenu()
 
 void CompositionWidget::updateMenuTitles()
 {
+    sideMenu.setTitle (intonationSection, state.getIntonation().enabled ? "Intonation : juste" : "Intonation");
     const auto* chord = state.getSelectedChord();
     if (chord == nullptr)
     {
         sideMenu.setTitle (chordSection, juce::String::fromUTF8 ("Accord sélectionné"));
         sideMenu.setTitle (reharmSection, juce::String::fromUTF8 ("Réharmoniser"));
         sideMenu.setTitle (scalesSection, "Gammes");
+        sideMenu.setTitle (polychordSection, "Polyaccords");
         return;
     }
     const auto symbol = juce::String::fromUTF8 ((chord->symbol.empty() ? chord->chord.symbol() : chord->symbol).c_str());
@@ -698,6 +734,7 @@ void CompositionWidget::updateMenuTitles()
     sideMenu.setTitle (chordSection, "Accord " + symbol + ", mesure " + juce::String (bar));
     sideMenu.setTitle (reharmSection, juce::String::fromUTF8 ("Réharmoniser ") + symbol);
     sideMenu.setTitle (scalesSection, "Gammes sur " + symbol);
+    sideMenu.setTitle (polychordSection, "Polyaccords sur " + symbol.fromLastOccurrenceOf ("|", false, false));
 }
 
 void CompositionWidget::appStateChanged (AppState&, int changes)
@@ -748,6 +785,10 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
         formPanel.updateControls();
     }
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
+                    | AppState::keyChanged | AppState::notationChanged | AppState::meterChanged)) != 0
+        && sideMenu.getOpenSection() == gridSection)
+        gridPanel.refresh();
+    if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
                     | AppState::keyChanged | AppState::notationChanged | AppState::tensionChanged)) != 0
         && sideMenu.getOpenSection() == nextSection)
         suggestions.refresh();
@@ -761,9 +802,26 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
         reharmPanel.refresh();
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
                     | AppState::keyChanged | AppState::notationChanged | AppState::linesChanged
+                    | AppState::formChanged)) != 0
+        && sideMenu.getOpenSection() == negativeSection)
+        negativePanel.refresh();
+    if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
+                    | AppState::keyChanged | AppState::notationChanged | AppState::linesChanged
                     | AppState::meterChanged)) != 0
         && sideMenu.getOpenSection() == scalesSection)
         scalesPanel.refresh();
+    if ((changes & (AppState::progressionChanged | AppState::tuningChanged | AppState::keyChanged
+                    | AppState::notationChanged | AppState::meterChanged)) != 0
+        && sideMenu.getOpenSection() == famousSection)
+        famousPanel.refresh();
+    if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
+                    | AppState::keyChanged | AppState::notationChanged)) != 0
+        && sideMenu.getOpenSection() == shapesSection)
+        shapesPanel.refresh(); // after refreshScore: it shows the shapes of the score
+    if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
+                    | AppState::keyChanged | AppState::notationChanged | AppState::linesChanged)) != 0
+        && sideMenu.getOpenSection() == polychordSection)
+        polychordPanel.refresh();
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
                     | AppState::keyChanged | AppState::linesChanged | AppState::meterChanged | AppState::tensionChanged)) != 0
         && sideMenu.getOpenSection() == melodySection)
@@ -772,6 +830,23 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
                     | AppState::notationChanged | AppState::linesChanged | AppState::meterChanged)) != 0
         && sideMenu.getOpenSection() == choralSection)
         choralPanel.refresh();
+    if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged | AppState::formChanged
+                    | AppState::notationChanged | AppState::intonationChanged)) != 0
+        && sideMenu.getOpenSection() == intonationSection)
+        intonationPanel.refresh();
+    if ((changes & AppState::intonationChanged) != 0)
+    {
+        updateMenuTitles();
+        // On / off and the amount are heard at once; the other settings give the notes other pitches.
+        const auto& now = state.getIntonation();
+        if (playing && (now.primeLimit != playedIntonation.primeLimit || now.anchor != playedIntonation.anchor))
+        {
+            stopPlayback();
+            startPlayback();
+        }
+    }
+    if ((changes & AppState::notationChanged) != 0)
+        updateMenuTitles();
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged | AppState::meterChanged)) != 0)
     {
         updateVoicingControls();
@@ -1520,16 +1595,30 @@ void CompositionWidget::refreshOpenSection()
 {
     // These panels are not kept up to date while their section is closed.
     const int section = sideMenu.getOpenSection();
-    if (section == nextSection)
+    if (section != gridSection)
+        gridPanel.stopPreview();
+    if (section == gridSection)
+        gridPanel.refresh();
+    else if (section == nextSection)
         suggestions.refresh();
     else if (section == reharmSection)
         reharmPanel.refresh();
+    else if (section == negativeSection)
+        negativePanel.refresh();
     else if (section == scalesSection)
         scalesPanel.refresh();
+    else if (section == shapesSection)
+        shapesPanel.refresh();
+    else if (section == famousSection)
+        famousPanel.refresh();
+    else if (section == polychordSection)
+        polychordPanel.refresh();
     else if (section == melodySection)
         melodyPanel.refresh();
     else if (section == choralSection)
         choralPanel.refresh();
+    else if (section == intonationSection)
+        intonationPanel.refresh();
 }
 
 std::vector<std::optional<int>> CompositionWidget::melodyOverChords() const
@@ -1715,6 +1804,13 @@ void CompositionWidget::cycleVoicing (int delta)
     // From a voicing that is not in the list (set elsewhere), the first step lands on the closest one.
     const int next = voicings[static_cast<std::size_t> (current)] == chord.notes ? (current + delta + count) % count : current;
 
+    if (theory::upperTriadOf (chord.chord, chord.notes))
+    {
+        // The voicings hold the chord alone: the stacked triad goes, and its name with it (E|G7, G13(b9) -> G7).
+        const auto name = chord.symbol.substr (chord.symbol.rfind ('|') + 1); // npos + 1 = 0
+        const bool flats = name.starts_with (chord.chord.root().name (true));
+        chord.symbol = withSlashBass (chord.chord.symbol (flats), chord, state.getDivisions());
+    }
     chord.notes = voicings[static_cast<std::size_t> (next)];
     chord.omitted.clear(); // the voicings take every tone of the chord again
     chord.symbol = withoutNoFifth (chord.symbol);
@@ -1827,6 +1923,7 @@ void CompositionWidget::startPlayback()
     if (syncButton.isFollowing() && syncButton.getHost().playing)
         return; // the DAW is playing it
 
+    gridPanel.stopPreview();
     stopAllNotes (*this);
 
     // The chords in playing order: repeated sections come back.
@@ -1851,10 +1948,11 @@ void CompositionWidget::startPlayback()
         if (e.drum)
             playDrum (*this, *e.drum, e.velocity, e.start * beatSeconds);
         else
-            playNotes (*this, state, e.notes, e.instrument, e.velocity, e.start * beatSeconds, e.length * beatSeconds, e.strumUp);
+            playNotes (*this, state, e.notes, e.instrument, e.velocity, e.start * beatSeconds, e.length * beatSeconds, e.strumUp, e.cents);
     }
 
     playing = true;
+    playedIntonation = state.getIntonation();
     playingIndex = -1;
     playStartMs = juce::Time::getMillisecondCounterHiRes();
     playButton.setButtonText ("Stop");
@@ -2032,6 +2130,7 @@ void CompositionWidget::exportAudio()
         const double rate = processor->getSpectrumEngine().getInstruments().getSampleRate();
         auto events = toNoteEvents (performComposition (state), state.getTuning(),
                                     SoundSelector::chosenInstrument (*this).value_or (sound::Instrument::piano), secondsPerQuarter(), rate);
+        sound::applyIntonation (events, state.getIntonation().heardAmount());
         if (audioExporter == nullptr)
         {
             audioExporter = &processor->getAudioExporter();
@@ -2102,6 +2201,7 @@ void CompositionWidget::showMidiMenu()
                   [this] { exportMidi(); });
     menu.addItem (juce::String::fromUTF8 ("Exporter la partition en MusicXML\xe2\x80\xa6"), ! state.getProgression().empty(), false,
                   [this] { exportMusicXml(); });
+    menu.addSubMenu (juce::String::fromUTF8 ("Exporter les diagrammes et la tablature"), shapesPanel.exportMenu(), ! state.getProgression().empty());
     if (audioExporter != nullptr && audioExporter->isRunning())
         menu.addItem (juce::String::fromUTF8 ("Annuler l'export audio en cours"), [this] { audioExporter->cancel(); });
     else
@@ -2206,6 +2306,8 @@ void CompositionWidget::importMidi (bool replace)
             text << " (" << content.numerator << "/" << content.denominator << ")";
         if (content.approximated)
             text << juce::String::fromUTF8 (" · notes arrondies au tempérament");
+        if (const auto famous = composition::famousSummary (composition::famousIn (state)); famous.isNotEmpty())
+            text << juce::String::fromUTF8 (" · reconnu : ") << famous;
         notice.setText (text, juce::dontSendNotification);
     });
 }
@@ -2316,7 +2418,7 @@ void CompositionWidget::refreshScore()
 
     for (const auto& pc : state.getProgression())
     {
-        composition::ScoreChord c { theory::Chord (pc.chord.root().convertedTo (theory::kDefaultDivisions), pc.chord.quality()), {}, 0, {}, 0, {}, {}, {}, std::nullopt };
+        composition::ScoreChord c { theory::Chord (pc.chord.root().convertedTo (theory::kDefaultDivisions), pc.chord.quality()), {}, 0, {}, 0, {}, {}, {} };
 
         for (const int note : pc.notes)
             c.notes.push_back (noteTo12 (note, n));
@@ -2331,13 +2433,7 @@ void CompositionWidget::refreshScore()
             c.symbol = pc.symbol;
 
         // Tablature in the real tuning: N-TET frets, with the notes the voicing adds to the chord (9th, 11th...).
-        auto tabSet = pc.chord.pitchClasses();
-        for (const int note : pc.notes)
-            tabSet.insert (theory::PitchClass::fromNote (note, n));
-        for (const auto p : tabSet.toVector())
-            c.tabClasses.push_back (p.value());
-        if (! pc.notes.empty())
-            c.tabBass = theory::PitchClass::fromNote (pc.notes.front(), n).value();
+        c.fretting = instrument::frettingRequest (pc.chord, pc.notes, pc.omitted, pc.frets);
 
         in.chords.push_back (std::move (c));
     }
@@ -3007,6 +3103,13 @@ void CompositionWidget::resized()
     }
     viewport.setBounds (area);
     updateScoreSize();
+}
+
+void CompositionWidget::bringChordIntoView (int chord)
+{
+    const auto chordX = score.getWidth() * chord / juce::jmax (1, static_cast<int> (state.getProgression().size()));
+    if (chordX < viewport.getViewPositionX() || chordX > viewport.getViewPositionX() + viewport.getViewWidth() - 100)
+        viewport.setViewPosition (juce::jmax (0, chordX - 60), viewport.getViewPositionY());
 }
 
 void CompositionWidget::updateScoreSize()

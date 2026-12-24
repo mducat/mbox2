@@ -92,7 +92,7 @@ std::string convertNoteNames (std::string_view text, NoteNaming from, NoteNaming
         }
         const char c = text[i++];
         out += c;
-        atNameStart = (c == '/');
+        atNameStart = (c == '/' || c == '|');
     }
     return out;
 }

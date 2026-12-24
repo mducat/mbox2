@@ -12,7 +12,8 @@ namespace mbox::spectrum
       - the synth's MIDI note -> Hz table follows the current tuning (a MIDI key
         sounds the closest note of the tuning, like AppState::setHeldMidiNotes);
       - notes toggled by hand in widgets are sustained by the synth, so they
-        show up in the spectrogram too.
+        show up in the spectrogram too;
+      - the piano / guitar voices hear the adaptive intonation as it is set.
 */
 class SpectrumStateSync final : private AppState::Listener
 {
@@ -24,6 +25,7 @@ private:
     void appStateChanged (AppState&, int changes) override;
     void updateTuning();
     void updateManualNotes();
+    void updateIntonation();
 
     AppState& state;
     SpectrumEngine& engine;
