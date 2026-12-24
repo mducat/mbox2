@@ -3,6 +3,7 @@
 #include "MidiOutputLookup.h"
 #include "TonalMapComponent.h"
 #include "TonalMapWidget.h"
+#include "../state/CompositionPerformance.h"
 #include "../state/MidiExport.h"
 #include "../state/MidiImport.h"
 #include <mbox/notation/MusicXml.h>
@@ -1682,65 +1683,23 @@ void CompositionWidget::startPlayback()
     if (juce::isPositiveAndBelow (selected, static_cast<int> (progression.size())) && selected < static_cast<int> (progression.size()) - 1)
         playStartIndex = static_cast<int> (std::find (order.begin(), order.end(), selected) - order.begin());
     const double beatSeconds = secondsPerQuarter();
-    const double tickSeconds = beatSeconds / WrittenNote::kTicksPerBeat;
-
-    // The lines, tied notes held as one, grouped by the chord they start in (timed from its start).
-    struct LineNote { HeardNote heard; float velocity; };
-    const auto starts = chordStartTicks();
-    std::vector<std::vector<LineNote>> heardByChord (progression.size());
-    for (const auto* line : { &bassLine, &counterLine })
-        for (auto h : heardNotes (*line, starts, [] (const ShownLineNote& s) -> const WrittenNote& { return s.note; }))
-        {
-            const auto c = static_cast<std::size_t> (std::upper_bound (starts.begin(), starts.end(), h.start) - starts.begin() - 1);
-            if (c < progression.size())
-            {
-                h.start -= starts[c];
-                heardByChord[c].push_back ({ h, line == &bassLine ? 0.8f : 0.75f });
-            }
-        }
-
-    // The voices of the "Rythmes" tab, when sent to the composition: an "accords" voice replaces the accompaniment.
-    const auto& rhythmSection = state.getRhythm();
-    const bool withRhythm = rhythmSection.withComposition;
-    bool rhythmComps = false;
-    for (int v = 0; withRhythm && v < static_cast<int> (rhythmSection.voices.size()); ++v)
-        rhythmComps = rhythmComps || (rhythmSection.isAudible (v)
-                                      && rhythmSection.voices[static_cast<std::size_t> (v)].sound.kind == rhythm::VoiceSound::Kind::chord);
-    std::vector<rhythm::ChordSpan> spans;
-    double quarters = 0.0;
+    const auto performance = performComposition (state, playStartIndex);
 
     // Everything is scheduled now, sample-accurately, on the audio thread.
     playEnds.clear();
     playChords.clear();
-    double start = 0.0;
-    for (std::size_t step = static_cast<std::size_t> (playStartIndex); step < order.size(); ++step)
+    for (const auto& step : performance.steps)
     {
-        const auto i = static_cast<std::size_t> (order[step]);
-        playChords.push_back (static_cast<int> (i));
-        const double length = progression[i].ticks * tickSeconds;
-        spans.push_back (rhythmSpan (progression[i], quarters));
-        quarters += progression[i].beats();
-        for (const auto& e : rhythmComps ? std::vector<theory::AccompanimentEvent> {}
-                                         : theory::realiseAccompaniment (progression[i].notes, progression[i].beats(),
-                                                                         state.getAccompaniment(), state.getDivisions()))
-            playNotes (*this, state, e.notes, std::nullopt, e.velocity, start + e.start * beatSeconds,
-                       e.length * beatSeconds * 0.97, e.upStroke);
-        for (const auto& [h, velocity] : heardByChord[i])
-            playNotes (*this, state, { h.note }, std::nullopt, velocity,
-                       start + h.start * tickSeconds, h.length * tickSeconds * 0.95);
-        start += length;
-        playEnds.push_back (start);
+        playChords.push_back (step.chord);
+        playEnds.push_back (step.end * beatSeconds);
     }
-
-    if (withRhythm)
-        for (const auto& e : rhythm::realise (rhythmSection, quarters, spans))
-        {
-            if (e.isDrum)
-                playDrum (*this, e.drum, e.velocity, e.start * beatSeconds);
-            else
-                playNotes (*this, state, e.notes, e.guitar ? sound::Instrument::guitar : sound::Instrument::piano,
-                           e.velocity * (e.notes.size() > 1 ? 0.7f : 0.9f), e.start * beatSeconds, e.length * beatSeconds * 0.95);
-        }
+    for (const auto& e : performance.events)
+    {
+        if (e.drum)
+            playDrum (*this, *e.drum, e.velocity, e.start * beatSeconds);
+        else
+            playNotes (*this, state, e.notes, e.instrument, e.velocity, e.start * beatSeconds, e.length * beatSeconds, e.strumUp);
+    }
 
     playing = true;
     playingIndex = -1;

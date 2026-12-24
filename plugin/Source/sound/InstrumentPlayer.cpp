@@ -29,13 +29,14 @@ void InstrumentPlayer::play (double frequencyHz, Instrument instrument, float ve
 void InstrumentPlayer::playChord (std::span<const double> frequenciesHz, Instrument instrument, float velocity,
                                   double delaySeconds, double lengthSeconds, double strumSeconds)
 {
-    const bool strum = instrument == Instrument::guitar;
-    for (std::size_t i = 0; i < frequenciesHz.size(); ++i)
+    if (! enabled.load())
+        return;
+
+    for (const auto& e : chordEvents (frequenciesHz, instrument, velocity, delaySeconds, lengthSeconds, sampleRate.load(), strumSeconds))
     {
-        const double offset = strum ? strumSeconds * static_cast<double> (i) : 0.0;
-        // Slightly softer upper voices, as when a chord is played by hand.
-        const float v = velocity * (1.0f - 0.04f * static_cast<float> (i));
-        play (frequenciesHz[i], instrument, v, delaySeconds + offset, lengthSeconds > 0.0 ? juce::jmax (0.05, lengthSeconds - offset) : 0.0);
+        Command c;
+        c.event = e;
+        push (c);
     }
 }
 
