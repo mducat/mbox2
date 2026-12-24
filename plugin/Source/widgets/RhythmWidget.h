@@ -1,5 +1,6 @@
 #pragma once
 
+#include "HostSyncButton.h"
 #include "Widget.h"
 #include "rhythm/VoiceLane.h"
 
@@ -30,6 +31,7 @@ namespace mbox
 
     The section is part of AppState (saved with the project). Playback is
     scheduled ahead on the audio clock, so it keeps time whatever the UI does.
+    "DAW" makes the voices follow the DAW's transport instead (HostSyncButton).
 */
 class RhythmWidget final : public Widget,
                            private juce::Timer
@@ -54,13 +56,17 @@ private:
     // Playback
     void start();
     void stop();
+    void showStopped(); // the transport as before "Lecture"
+    void showPlayhead();
+    void updateHostSync();
+    void followHost();
     double sampleToQuarter (std::int64_t sample) const;
     std::int64_t quarterToSample (double q) const;
     void schedule (double fromQ, double toQ);
     void trigger (const rhythm::Voice& v, double q, float velocity, double stepQuarterNotes);
     void preview (int voiceIndex);
-    std::vector<int> chordNotesAt (double q, int* chordIndex = nullptr) const;
     double loopQuarterNotes() const;
+    double tempoBpm() const; // quarter notes per minute, the DAW's while following it
     juce::String noteLabel (const rhythm::Voice& v) const;
 
     int selected = 0;
@@ -78,6 +84,8 @@ private:
     juce::ToggleButton followButton { "Suivre la progression" };
     juce::ToggleButton compositionButton { juce::String::fromUTF8 ("Jouer avec la composition") };
     juce::TextButton addButton { "+ Voix" };
+    HostSyncButton hostSyncButton { state, HostSync::Source::rhythm };
+    juce::Label hostTempoLabel;
     juce::Label tempoLabel, meterLabel, swingLabel, chordLabel;
 
     // Lanes

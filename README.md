@@ -64,7 +64,8 @@ mbox2/
 │       ├── PluginEditor.*     # fenêtre : en-tête (tempérament, tonalité) + navigation groupes / onglets
 │       ├── state/AppState.*   # état partagé par les widgets
 │       ├── spectrum/          # synthé additif, entrée sidechain et FFT du spectrogramme
-│       ├── sound/             # InstrumentPlayer : notes piano / guitare jouées depuis les widgets
+│       ├── sound/             # InstrumentPlayer : notes piano / guitare jouées depuis les widgets ;
+│       │                      # HostPlayback : composition / rythmes joués avec le DAW
 │       └── widgets/           # Widget.h (classe de base), WidgetRegistry.cpp (liste et groupes),
 │                              # TabNavigator (navigation), Toolbar (icônes, boutons, groupes), widgets
 └── CMakeLists.txt
@@ -1161,6 +1162,33 @@ Pour utiliser une copie locale de JUCE au lieu du téléchargement :
 5. En 19 ou 31-TET, choisissez le mode de sortie avec le bouton **MIDI** :
    « Touches mappées » + MTS-ESP est le plus simple avec un synthé compatible
    (Surge XT, Vital...), sinon MPE ou pitch bend multicanal.
+
+### Suivre la lecture du DAW
+
+Le bouton **DAW** (à côté du tempo dans **Composition**, à côté de « Lecture »
+dans **Rythmes**) cale le plugin sur le transport de l'hôte :
+
+- Play / Stop du DAW joue la composition (ou les voix du rythme, en boucle), à
+  son **tempo** et depuis sa **position** : déplacer le curseur, boucler une
+  zone ou automatiser le tempo est suivi à l'échantillon près ;
+- la pièce commence à la mesure 1 du DAW. Un **clic droit** sur le bouton la
+  fait commencer à la mesure où se trouve le curseur du DAW ;
+- **Boucle** répète la composition jusqu'à l'arrêt du DAW ;
+- l'accord entendu est sélectionné, comme avec « Play ». Les modifications
+  s'entendent sans arrêter la lecture ;
+- DAW arrêté, « Play » du plugin sert encore à écouter, au tempo du DAW ;
+- un seul onglet suit le DAW à la fois. Pour entendre rythmes et composition
+  ensemble, cochez « Jouer avec la composition » dans Rythmes ;
+- cela marche fenêtre fermée et à l'export du DAW, et le réglage est sauvegardé
+  avec le projet.
+
+Dans FL Studio, utilisez le mode **Song** : en mode *Pattern*, la position
+repart de zéro à chaque tour du pattern et seul le début de la pièce est joué.
+Le bouton n'existe pas dans la version Standalone, qui n'a pas de DAW à suivre.
+
+Le suivi du transport (`core/include/mbox/sound/TransportFollower.h`) est
+testé sans JUCE ; `plugin/Source/sound/HostPlayback` écrit les notes et lit la
+position de l'hôte.
 
 Astuce de développement : la version Standalone permet de tester l'interface
 avec un clavier MIDI sans lancer FL Studio (*Options → Audio/MIDI settings*).

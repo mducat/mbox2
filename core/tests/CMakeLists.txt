@@ -55,6 +55,7 @@ add_executable(mbox_theory_tests
     NeoRiemannianTests.cpp
     TrichordSpaceTests.cpp
     SoundTests.cpp
+    TransportFollowerTests.cpp
     RhythmTests.cpp
     MusicXmlTests.cpp
 )

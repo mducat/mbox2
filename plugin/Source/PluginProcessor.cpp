@@ -12,6 +12,7 @@ MusicBox2Processor::MusicBox2Processor()
 void MusicBox2Processor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     spectrumEngine.prepare (sampleRate, samplesPerBlock);
+    hostPlayback.prepare();
     heldNotes[0].store (0);
     heldNotes[1].store (0);
 }
@@ -60,6 +61,9 @@ void MusicBox2Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         }
     }
 
+    // Notes of the composition / the rhythms due in this block, when they follow the DAW.
+    hostPlayback.process (getPlayHead(), buffer.getNumSamples(), getSampleRate(), spectrumEngine.getInstruments());
+
     // Silent output, unless the spectrogram's internal synth is made audible.
     // Reads the sidechain input (if enabled) before overwriting the buffer.
     spectrumEngine.process (buffer, getTotalNumInputChannels(), midi);
@@ -91,11 +95,15 @@ void MusicBox2Processor::queueUiMessage (const mbox::midi::Message& message) noe
 void MusicBox2Processor::applyPendingState()
 {
     juce::ValueTree app, midiOutput;
+    int sound = 0;
     {
         const juce::SpinLock::ScopedLockType lock (pendingStateLock);
         std::swap (app, pendingState);
         std::swap (midiOutput, pendingMidiOutput);
+        std::swap (sound, pendingSound);
     }
+    if (sound != 0)
+        soundChoice = sound;
     if (app.isValid())
         appState.restoreFromValueTree (app);
     if (midiOutput.isValid())
@@ -156,7 +164,14 @@ void MusicBox2Processor::setStateInformation (const void* data, int sizeInBytes)
         lastEditorHeight = editor.getProperty ("height", 640);
         const int sound = editor.getProperty ("sound", 1);
         if (juce::MessageManager::existsAndIsCurrentThread())
+        {
             soundChoice = juce::jlimit (1, 3, sound);
+        }
+        else
+        {
+            const juce::SpinLock::ScopedLockType lock (pendingStateLock);
+            pendingSound = juce::jlimit (1, 3, sound);
+        }
     }
 
     if (const auto spectrum = state.getChildWithName ("Spectrum"); spectrum.isValid())
@@ -173,14 +188,18 @@ void MusicBox2Processor::setStateInformation (const void* data, int sizeInBytes)
     {
         appState.restoreFromValueTree (app);
         manualNoteOutput.restoreFromValueTree (state.getChildWithName ("MidiOutput"));
+        hostPlayback.update(); // ready to play with the DAW at once
     }
     else
     {
         // Rare: some hosts restore state off the message thread. Keep it for
-        // the message thread (applied by the editor / applyPendingState()).
-        const juce::SpinLock::ScopedLockType lock (pendingStateLock);
-        pendingState = app.createCopy();
-        pendingMidiOutput = state.getChildWithName ("MidiOutput").createCopy();
+        // the message thread (applyPendingState(), called by the update or the editor).
+        {
+            const juce::SpinLock::ScopedLockType lock (pendingStateLock);
+            pendingState = app.createCopy();
+            pendingMidiOutput = state.getChildWithName ("MidiOutput").createCopy();
+        }
+        triggerAsyncUpdate();
     }
 }
 

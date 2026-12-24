@@ -301,6 +301,32 @@ float PianoTone::next() noexcept
 }
 
 //==============================================================================
+// Chords
+//==============================================================================
+
+std::vector<NoteEvent> chordEvents (std::span<const double> frequenciesHz, Instrument instrument, float velocity,
+                                    double startSeconds, double lengthSeconds, double sampleRate, double strumSeconds)
+{
+    const auto samples = [sampleRate] (double seconds) { return static_cast<std::int64_t> (std::llround (seconds * sampleRate)); };
+    std::vector<NoteEvent> events;
+    for (std::size_t i = 0; i < frequenciesHz.size(); ++i)
+    {
+        if (! (frequenciesHz[i] > 0.0))
+            continue;
+        const double offset = instrument == Instrument::guitar ? strumSeconds * static_cast<double> (i) : 0.0;
+        NoteEvent e;
+        e.frequencyHz = frequenciesHz[i];
+        e.instrument = instrument;
+        // Slightly softer upper voices, as when a chord is played by hand.
+        e.velocity = std::clamp (velocity * (1.0f - 0.04f * static_cast<float> (i)), 0.0f, 1.0f);
+        e.startSample = samples (std::max (0.0, startSeconds + offset));
+        e.lengthSamples = lengthSeconds > 0.0 ? samples (std::max (0.05, lengthSeconds - offset)) : 0;
+        events.push_back (e);
+    }
+    return events;
+}
+
+//==============================================================================
 // VoicePool
 //==============================================================================
 
