@@ -27,7 +27,8 @@ public:
         video::Style style;
         double time = 0.0;
         juce::Point<int> size;          // of the large picture, in pixels
-        juce::Point<int> thumbnailSize; // empty: none wanted
+        juce::Point<int> thumbnailSize;
+        std::vector<int> thumbnails;    // the motifs to draw small as well
         bool allThumbnails = false;     // redraw them all rather than one in turn
     };
 
@@ -70,34 +71,45 @@ private:
     int aspectWidth = 16, aspectHeight = 9;
 };
 
-/** The library: one thumbnail per motif, on two rows. A click chooses it. */
-class MotifLibrary final : public juce::Component,
-                           public juce::SettableTooltipClient
+/**
+    The library: a button per family, then the thumbnails, as many to a row as
+    there is room for. The rest is reached by scrolling, so that the list can grow.
+    A click chooses a motif.
+*/
+class MotifLibrary final : public juce::Component
 {
 public:
     MotifLibrary();
+    ~MotifLibrary() override;
 
+    /** Scrolls to the motif when it was not the one selected. */
     void setSelected (const video::Motif*);
     void setThumbnail (int motif, juce::Image);
+
     juce::Point<int> thumbnailSize() const;
+    std::vector<int> motifsInView() const; // the only ones worth drawing
 
     std::function<void (const video::Motif&)> onChoose;
+    std::function<void()> onViewChanged; // other motifs came into view
 
-    static constexpr int kCaptionHeight = 16, kRowGap = 4;
-    static int columns();
-    static int heightFor (int thumbnailHeight) { return 2 * (thumbnailHeight + kCaptionHeight) + kRowGap; }
+    /** Height that shows whole rows, for a given width: two of them if they fit in `most`, else one. */
+    static int heightFor (int width, int most);
 
-    void paint (juce::Graphics&) override;
-    void mouseMove (const juce::MouseEvent&) override;
-    void mouseExit (const juce::MouseEvent&) override;
-    void mouseDown (const juce::MouseEvent&) override;
+    void resized() override;
 
 private:
-    juce::Rectangle<int> cell (int index) const;
-    int indexAt (juce::Point<int>) const;
+    class Grid;
+    struct View final : public juce::Viewport
+    {
+        std::function<void()> onMove;
+        void visibleAreaChanged (const juce::Rectangle<int>&) override { if (onMove) onMove(); }
+    };
 
-    std::vector<juce::Image> thumbnails;
-    int selected = 0, hovered = -1;
+    void showFamily (int family); // -1: all of them
+
+    std::vector<std::unique_ptr<juce::TextButton>> families;
+    std::unique_ptr<Grid> grid;
+    View view;
 };
 
 } // namespace mbox

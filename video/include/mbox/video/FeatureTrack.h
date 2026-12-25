@@ -26,12 +26,23 @@ struct Onset
     float strength = 0.0f; // 0..1
 };
 
+/** A voice going from one note of a chord to one of the next (indices in their steps). */
+struct VoiceMove
+{
+    int from = 0, to = 0;
+    float cents = 0.0f; // up or down, by the shortest way
+};
+
 /** A chord held for some time: the notes that stand out between two changes of harmony. */
 struct HeldChord
 {
     double start = 0.0, end = 0.0; // seconds
     std::vector<int> steps;        // of the tuning, ascending; at least one
     int root = 0;                  // one of the steps: the root when the chord has a name, else the bass
+
+    // Voice leading. When two chords do not have as many notes, voices part or meet.
+    std::vector<VoiceMove> moves; // from the chord before; empty for the first one
+    std::vector<float> heights;   // of each step, in cents: follows the voices, without a jump of an octave
 };
 
 /**

@@ -31,6 +31,11 @@ struct Style
 /** Colour at `position` of the palette, cyclic with a period of 1. */
 Colour paletteColour (Palette, float position) noexcept;
 
+/** How the motifs are sorted in the library. */
+enum class Family { spectrum, chords, voices, tuning, count };
+
+const char* familyName (Family) noexcept; // UTF-8, French
+
 /**
     A way of turning sound into shapes. Drawing is a pure function of the time:
     no state is kept from one frame to the next, trails are read from the past
@@ -43,12 +48,14 @@ Colour paletteColour (Palette, float position) noexcept;
 struct Motif
 {
     const char* id;          // saved in projects: never change it
+    Family family;
     const char* name;        // UTF-8, French
     const char* description; // the same, one sentence
     void (*draw) (Canvas&, const FeatureTrack&, double time, const Style&);
     bool names = false;      // names the notes: Style::names applies
 };
 
+/** All of them, family by family. */
 const std::vector<Motif>& allMotifs();
 
 /** nullptr when there is none by that id. */
