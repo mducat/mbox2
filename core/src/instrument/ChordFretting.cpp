@@ -152,8 +152,7 @@ bool chosenShapeFits (const Fretboard& board, const FrettingRequest& request)
 {
     const GuitarVoicing shape { request.chosen };
     if (static_cast<int> (shape.frets.size()) != board.numStrings() || shape.numSounding() == 0
-        || std::any_of (shape.frets.begin(), shape.frets.end(), [&] (int f) { return f < -1 || f > board.numFrets(); })
-        || ! fingerVoicing (shape.frets, board.stepsPerOctave()))
+        || std::any_of (shape.frets.begin(), shape.frets.end(), [&] (int f) { return f < -1 || f > board.numFrets(); }))
         return false;
 
     const auto sounding = soundingClasses (board, shape);

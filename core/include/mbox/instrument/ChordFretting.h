@@ -57,7 +57,7 @@ struct FrettedChord
 */
 std::vector<FrettedChord> frettedShapes (const Fretboard& board, const FrettingRequest& request, std::size_t maxShapes = 24);
 
-/** Whether the shape picked by the user still plays the chord (its notes, its tuning or its instrument may have changed). */
+/** Whether the shape picked by the user still plays the chord (its notes, its tuning or its instrument may have changed). Its fingers are not checked: a tablature may use the thumb, or let an arpeggio ring. */
 bool chosenShapeFits (const Fretboard& board, const FrettingRequest& request);
 
 /**

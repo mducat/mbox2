@@ -74,6 +74,9 @@ struct ParsedProgression
     std::vector<ProgressionError> errors;
 };
 
+/** Ticks of each of `shares` parts of a bar: whole beats of `meter` when they can, else its units or eighths, else equal parts. */
+std::vector<int> barShares (const TimeSignature& meter, int shares);
+
 /**
     Reads a chord progression: chord symbols separated by spaces, commas,
     semicolons or new lines ("Ebm7 Em7 GbM7 Bb7sus4").

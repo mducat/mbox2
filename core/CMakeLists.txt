@@ -54,6 +54,7 @@ add_library(mbox_theory STATIC
     src/instrument/Fretboard.cpp
     src/instrument/GuitarVoicing.cpp
     src/instrument/ChordFretting.cpp
+    src/instrument/ShapeChord.cpp
     src/NeoRiemannian.cpp
     src/TrichordSpace.cpp
     src/sound/Instruments.cpp
@@ -62,6 +63,7 @@ add_library(mbox_theory STATIC
     src/rhythm/Rhythm.cpp
     src/notation/MusicXml.cpp
     src/notation/ChordSheet.cpp
+    src/notation/TabReader.cpp
     src/midi/MicrotonalOutput.cpp
 )
 add_library(mbox::theory ALIAS mbox_theory)

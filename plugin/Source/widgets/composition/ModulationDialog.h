@@ -82,6 +82,7 @@ private:
     void selectKey (juce::ComboBox&, const theory::Key&);
 
     AppState& state;
+    juce::Component::SafePointer<juce::Component> soundSource; // in the editor: this window is outside of it, and has no sound of its own
     std::vector<theory::ModulationPlan> plans;
     std::vector<theory::VoicedStep> voiced; // the selected plan, voiced in the current tuning
     int selected = -1;
