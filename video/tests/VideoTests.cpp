@@ -221,7 +221,8 @@ TEST_CASE ("The motifs of the frequencies ignore the tuning", "[video]")
     const auto samples = notes ({ { 0.2, 110.0 }, { 0.2, 440.0 }, { 0.7, 1760.0 } }, 1.5);
     const auto twelve = FeatureTrack::analyse (samples, kRate, theory::Tuning::equal (12));
     const auto other = FeatureTrack::analyse (samples, kRate, theory::Tuning::equal (31));
-    for (const auto* id : { "bars", "sparks", "lava", "planet", "city", "knot", "galaxy" })
+    for (const auto* id : { "bars", "sparks", "lava", "planet", "city", "knot", "galaxy",
+                            "attractor", "tornado", "ripples", "hyperspace", "morph", "supernova" })
     {
         INFO (id);
         const auto* motif = findMotif (id);

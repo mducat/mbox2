@@ -1358,7 +1358,7 @@ AAC, avec le son).
   audio », ou la composition telle que « Play » la joue (au tempo choisi dans l'onglet ;
   après une modification, la choisir à nouveau pour la mettre à jour).
   Sans son choisi, quelques accords montrent ce que font les motifs.
-- **La bibliothèque**, en bas : vingt et un motifs, tous animés en miniature.
+- **La bibliothèque**, en bas : vingt-sept motifs, tous animés en miniature.
 
 | Motif | Ce qu'il montre |
 |---|---|
@@ -1383,9 +1383,15 @@ AAC, avec le son).
 | Ville 3D | des tours : les graves au centre, les aigus en périphérie |
 | Nœud 3D | un tube noué qui gonfle là où sa fréquence sonne |
 | Galaxie 3D | des milliers d'étoiles, les graves au cœur, une onde par attaque |
+| Attracteur 3D | des particules emportées par un courant chaotique, écartées par leur fréquence |
+| Tornade 3D | un entonnoir : les graves au sol, les aigus au sommet |
+| Océan 3D | une nappe : le son tombe au centre et s'éloigne en vagues |
+| Hyperespace 3D | des étoiles foncent vers l'écran et s'étirent quand leur fréquence sonne |
+| Métamorphose 3D | un nuage passe de la sphère au tore, au cube et à la double hélice |
+| Supernova 3D | chaque attaque fait exploser une étoile, chaque fréquence y lance ses éclats |
 
-Les sept derniers ne suivent que les fréquences : ils ignorent les notes, les
-accords et le tempérament (`video/src/SpectrumMotifs.cpp`).
+Les treize derniers ne suivent que les fréquences : ils ignorent les notes, les
+accords et le tempérament (`video/src/SpectrumMotifs.cpp` et `ParticleMotifs.cpp`).
 
 Étoiles, mosaïque, quasi-cristal, tore et fractale tirent leur forme du tempérament lui-même : la même musique ne
 dessine pas la même chose en 12, 19 ou 31 notes, ni dans une gamme inégale

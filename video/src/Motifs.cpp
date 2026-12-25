@@ -1268,6 +1268,12 @@ const std::vector<Motif>& allMotifs()
         { "city", "Ville 3D", "Des tours qui montent avec le spectre : les graves au centre, les aigus en périphérie.", drawCity },
         { "knot", "Nœud 3D", "Un tube noué sur lui-même, qui gonfle là où sa fréquence sonne.", drawKnot },
         { "galaxy", "Galaxie 3D", "Des milliers d'étoiles : les graves au cœur, les aigus au bord, une onde à chaque attaque.", drawGalaxy },
+        { "attractor", "Attracteur 3D", "Des particules emportées par un courant chaotique, écartées par le son de leur fréquence.", drawAttractor },
+        { "tornado", "Tornade 3D", "Un entonnoir de particules : les graves au sol, les aigus au sommet, élargi là où ça sonne.", drawTornado },
+        { "ripples", "Océan 3D", "Une nappe de particules : le son tombe au centre et s'éloigne en vagues.", drawRipples },
+        { "hyperspace", "Hyperespace 3D", "Des étoiles foncent vers l'écran et s'étirent quand leur fréquence sonne.", drawHyperspace },
+        { "morph", "Métamorphose 3D", "Un nuage de particules passe de la sphère au tore, au cube et à la double hélice, soulevé par le spectre.", drawMorph },
+        { "supernova", "Supernova 3D", "Chaque attaque fait exploser une étoile, chaque fréquence y lance ses éclats.", drawSupernova },
     };
     return list;
 }
