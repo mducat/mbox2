@@ -15,6 +15,8 @@ namespace mbox::video::spectrum
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 using Bands = std::array<float, FeatureTrack::kBands>;
 
+inline int whole (float v) { return static_cast<int> (std::lround (v)); }
+
 /** 1 for the default setting, 0.25 .. 2.5 at the ends. */
 inline float gainOf (float setting) { return setting < 0.5f ? 0.25f + 1.5f * setting : 1.0f + 3.0f * (setting - 0.5f); }
 

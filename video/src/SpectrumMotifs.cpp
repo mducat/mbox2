@@ -113,11 +113,12 @@ namespace
 // -- Bars: the equaliser, with its peaks and its reflection --------------------------------
 void drawBars (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
 {
+    const auto [density, width, reflection, peaks] = parameters<4> (style);
     const auto w = static_cast<float> (canvas.width()), h = static_cast<float> (canvas.height());
     const float size = 0.5f * std::min (w, h);
     const float gain = gainOf (style.reaction);
-    const int bars = std::clamp (static_cast<int> (std::lround (18.0f * w / size)), 24, 96);
-    const float margin = 0.05f * w, pitch = (w - 2.0f * margin) / static_cast<float> (bars), thick = 0.68f * pitch;
+    const int bars = std::clamp (static_cast<int> (std::lround (density * w / size)), 12, 160);
+    const float margin = 0.05f * w, pitch = (w - 2.0f * margin) / static_cast<float> (bars), thick = width * pitch;
     const float ground = 0.70f * h, tallest = 0.58f * h;
 
     // Peaks: held by what the bar was during the last second, then falling.
@@ -156,8 +157,10 @@ void drawBars (Canvas& canvas, const FeatureTrack& track, double time, const Sty
             const float away = 0.45f * b * level;
             const std::array<Point, 4> mirrored { { { x - half, ground + 0.012f * h + 0.42f * a * tall }, { x + half, ground + 0.012f * h + 0.42f * a * tall },
                                                     { x + half, ground + 0.012f * h + 0.42f * b * tall }, { x - half, ground + 0.012f * h + 0.42f * b * tall } } };
-            canvas.fill (mirrored, colour * (0.24f * (1.0f - b) * (1.0f - away)));
+            canvas.fill (mirrored, colour * (reflection * (1.0f - b) * (1.0f - away)));
         }
+        if (whole (peaks) == 0)
+            continue;
         const float y = ground - std::max (tall, peak * tallest) - 0.012f * h;
         canvas.line ({ x - half, y }, { x + half, y }, std::max (1.0f, 0.007f * h), mix (colour, { 1.0f, 1.0f, 1.0f }, 0.35f) * (0.15f + 0.85f * std::min (1.0f, 2.0f * peak)));
     }
@@ -166,6 +169,7 @@ void drawBars (Canvas& canvas, const FeatureTrack& track, double time, const Sty
 // -- Sparks: a fountain where each frequency throws its own, and a burst per attack ------------
 void drawSparks (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
 {
+    const auto [jets, height, rays, thickness] = parameters<4> (style);
     const auto w = static_cast<float> (canvas.width()), h = static_cast<float> (canvas.height());
     const float size = 0.5f * std::min (w, h);
     const float gain = gainOf (style.reaction);
@@ -175,7 +179,7 @@ void drawSparks (Canvas& canvas, const FeatureTrack& track, double time, const S
     // The fountain. Sparks leave at fixed instants, so each one keeps its path from a frame to the next.
     constexpr double kEvery = 1.0 / 30.0;
     constexpr float kLife = 1.5f;
-    constexpr int kColumns = 56;
+    const int columns = whole (jets);
     const auto newest = static_cast<std::int64_t> (std::floor (time / kEvery));
     const int emissions = static_cast<int> (kLife / pace / static_cast<float> (kEvery));
     const float gravity = 1.9f * h;
@@ -188,27 +192,27 @@ void drawSparks (Canvas& canvas, const FeatureTrack& track, double time, const S
         const float age = static_cast<float> (time - born) * pace;
         if (age < 0.0f || age >= kLife)
             continue;
-        for (int c = 0; c < kColumns; ++c)
+        for (int c = 0; c < columns; ++c)
         {
-            const float across = (static_cast<float> (c) + 0.5f) / kColumns;
+            const float across = (static_cast<float> (c) + 0.5f) / static_cast<float> (columns);
             const float v = std::min (1.3f, gain * levelAt (bands, across));
-            const auto id = static_cast<std::uint32_t> (tick * kColumns + c);
+            const auto id = static_cast<std::uint32_t> (tick * columns + c);
             if (v < 0.03f + 0.35f * scatter (id, 1))
                 continue;
-            const float rise = (0.55f + 1.15f * std::sqrt (v)) * (0.8f + 0.2f * scatter (id, 2)) * h;
+            const float rise = (0.55f + 1.15f * std::sqrt (v)) * (0.8f + 0.2f * scatter (id, 2)) * height * h;
             const float drift = (scatter (id, 3) - 0.5f) * 0.35f * size;
             const auto place = [&] (float t) { return Point { (0.05f + 0.90f * across) * w + drift * t, ground - rise * t + 0.5f * gravity * t * t }; };
             const float left = 1.0f - age / kLife;
             const Point head = place (age), tail = place (std::max (0.0f, age - 0.035f));
             if (head.y > h)
                 continue;
-            canvas.line (tail, head, size * (0.007f + 0.010f * v), mix (tint (style, across), { 1.0f, 1.0f, 1.0f }, 0.5f * std::max (0.0f, 1.0f - 4.0f * age)) * (std::sqrt (left) * (0.55f + 0.75f * std::min (1.0f, v))));
+            canvas.line (tail, head, thickness * size * (0.007f + 0.010f * v), mix (tint (style, across), { 1.0f, 1.0f, 1.0f }, 0.5f * std::max (0.0f, 1.0f - 4.0f * age)) * (std::sqrt (left) * (0.55f + 0.75f * std::min (1.0f, v))));
         }
     }
 
     // One burst per attack: the louder a frequency at that moment, the further its sparks fly.
     constexpr double kBurst = 1.3;
-    constexpr int kRays = 90;
+    const int count = whole (rays);
     const auto& onsets = track.onsets();
     const auto end = std::upper_bound (onsets.begin(), onsets.end(), time, [] (double t, const Onset& o) { return t < o.time; });
     for (auto it = end; it != onsets.begin();)
@@ -222,7 +226,7 @@ void drawSparks (Canvas& canvas, const FeatureTrack& track, double time, const S
         const float left = std::max (0.0f, 1.0f - age / static_cast<float> (kBurst));
         const float power = std::sqrt (std::max (0.1f, it->strength));
         track.bands (it->time + 0.05, bands);
-        for (int r = 0; r < kRays; ++r)
+        for (int r = 0; r < count; ++r)
         {
             const auto ray = id * 131u + static_cast<std::uint32_t> (r);
             const float across = scatter (ray, 23), angle = kTurn * scatter (ray, 24);
@@ -233,7 +237,7 @@ void drawSparks (Canvas& canvas, const FeatureTrack& track, double time, const S
                 const float out = reach * (1.0f - std::exp (-3.5f * t)); // slowed down by the air
                 return Point { centre.x + std::cos (angle) * out, centre.y + std::sin (angle) * out + 0.16f * size * t * t };
             };
-            canvas.line (place (std::max (0.0f, age - 0.06f)), place (age), size * 0.013f * (0.5f + 0.5f * left), tint (style, across) * (1.3f * power * left * (0.5f + 0.5f * std::min (1.0f, v))));
+            canvas.line (place (std::max (0.0f, age - 0.06f)), place (age), thickness * size * 0.013f * (0.5f + 0.5f * left), tint (style, across) * (1.3f * power * left * (0.5f + 0.5f * std::min (1.0f, v))));
         }
         canvas.glow (centre, size * 0.42f * power, Colour { 1.0f, 0.93f, 0.80f } * (0.40f * power * std::max (0.0f, 1.0f - 6.0f * age)));
     }
@@ -242,42 +246,43 @@ void drawSparks (Canvas& canvas, const FeatureTrack& track, double time, const S
 // -- Lava: one drop per zone of the spectrum, which merge when they swell ------------------------
 void drawLava (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
 {
+    const auto [howMany, size, shine, aura] = parameters<4> (style);
     const int w = canvas.width(), h = canvas.height();
-    const float size = 0.5f * static_cast<float> (std::min (w, h));
-    const float wide = static_cast<float> (w) / (2.0f * size), high = static_cast<float> (h) / (2.0f * size);
+    const float unit = 0.5f * static_cast<float> (std::min (w, h));
+    const float wide = static_cast<float> (w) / (2.0f * unit), high = static_cast<float> (h) / (2.0f * unit);
     const float gain = gainOf (style.reaction);
     Bands bands;
     track.bands (time, bands);
 
-    constexpr int kDrops = 14;
+    const int count = whole (howMany);
     struct Drop { float x, y, power; Colour colour; };
-    std::array<Drop, kDrops> drops;
+    std::vector<Drop> drops (static_cast<std::size_t> (count));
     const double slow = time * 0.16 * static_cast<double> (style.speed);
-    for (int i = 0; i < kDrops; ++i)
+    for (int i = 0; i < count; ++i)
     {
         const auto n = static_cast<std::uint32_t> (i);
-        const float across = (static_cast<float> (i) + 0.5f) / kDrops;
-        const float v = std::min (1.6f, gain * peakIn (bands, static_cast<float> (i) / kDrops, static_cast<float> (i + 1) / kDrops));
+        const float across = (static_cast<float> (i) + 0.5f) / static_cast<float> (count);
+        const float v = std::min (1.6f, gain * peakIn (bands, static_cast<float> (i) / static_cast<float> (count), static_cast<float> (i + 1) / static_cast<float> (count)));
         const float a = kTurn * (turnsAt (slow, 0.7 + 0.6 * scatter (n, 31)) + scatter (n, 32));
         const float b = kTurn * (turnsAt (slow, 0.5 + 0.7 * scatter (n, 33)) + scatter (n, 34));
         // Large and slow at the bass end, small at the treble end.
-        const float radius = (0.17f - 0.08f * across) * (0.55f + 1.30f * std::sqrt (v));
+        const float radius = size * (0.17f - 0.08f * across) * (0.55f + 1.30f * std::sqrt (v));
         drops[static_cast<std::size_t> (i)] = { wide * 0.78f * std::sin (a), high * 0.72f * std::sin (b + 0.5f * a), radius * radius, tint (style, across) * (0.30f + 0.85f * std::min (1.0f, v)) };
     }
 
     // One row at a time, drop after drop: loops that the compiler turns into vector code.
     enum { kField, kDx, kDy, kRed, kGreen, kBlue, kSums };
-    const auto count = static_cast<std::size_t> (w);
+    const auto columnCount = static_cast<std::size_t> (w);
     std::array<std::vector<float>, kSums> sums;
     for (auto& s : sums)
-        s.resize (count);
-    std::vector<float> columns (count), pull (count);
-    for (std::size_t x = 0; x < count; ++x)
-        columns[x] = (static_cast<float> (x) + 0.5f) / size - wide;
+        s.resize (columnCount);
+    std::vector<float> columns (columnCount), pull (columnCount);
+    for (std::size_t x = 0; x < columnCount; ++x)
+        columns[x] = (static_cast<float> (x) + 0.5f) / unit - wide;
 
     for (int y = 0; y < h; ++y)
     {
-        const float py = (static_cast<float> (y) + 0.5f) / size - high;
+        const float py = (static_cast<float> (y) + 0.5f) / unit - high;
         for (auto& s : sums)
             std::fill (s.begin(), s.end(), 0.0f);
         for (const auto& d : drops)
@@ -311,7 +316,7 @@ void drawLava (Canvas& canvas, const FeatureTrack& track, double time, const Sty
         }
 
         float* out = canvas.row (y);
-        for (std::size_t x = 0; x < count; ++x, out += 3)
+        for (std::size_t x = 0; x < columnCount; ++x, out += 3)
         {
             const float field = sums[kField][x], dx = sums[kDx][x], dy = sums[kDy][x];
             if (field < 0.25f)
@@ -320,16 +325,16 @@ void drawLava (Canvas& canvas, const FeatureTrack& track, double time, const Sty
 
             // Distance to the surface (field = 1), in pixels: an edge as sharp at any size.
             const float slope = std::sqrt (dx * dx + dy * dy) + 1.0e-4f;
-            const float inside = std::clamp ((field - 1.0f) / slope * size + 0.5f, 0.0f, 1.0f);
+            const float inside = std::clamp ((field - 1.0f) / slope * unit + 0.5f, 0.0f, 1.0f);
             // A rounded thickness: flat in the middle, steep at the edge, lit from the upper left.
             const float up = std::sqrt (std::max (0.0f, 1.0f - 1.0f / std::max (1.0f, field)));
             const float tilt = std::sqrt (std::max (0.0f, 1.0f - up * up)) / (slope + 4.0f * field); // no crease where two drops meet
             const float lit = std::max (0.0f, 0.42f * dx * tilt + 0.55f * dy * tilt + 0.72f * up);
-            const float shine = std::pow (std::max (0.0f, 0.23f * dx * tilt + 0.30f * dy * tilt + 0.93f * up), 40.0f);
-            const float amount = inside * (0.20f + 0.85f * lit) + (1.0f - inside) * 0.16f * (field * field * field - 0.0156f);
-            out[0] += colour.r * amount + 0.16f * inside * shine;
-            out[1] += colour.g * amount + 0.16f * inside * shine;
-            out[2] += colour.b * amount + 0.16f * inside * shine;
+            const float spark = shine * std::pow (std::max (0.0f, 0.23f * dx * tilt + 0.30f * dy * tilt + 0.93f * up), 40.0f);
+            const float amount = inside * (0.20f + 0.85f * lit) + (1.0f - inside) * aura * (field * field * field - 0.0156f);
+            out[0] += colour.r * amount + inside * spark;
+            out[1] += colour.g * amount + inside * spark;
+            out[2] += colour.b * amount + inside * spark;
         }
     }
 }
@@ -337,6 +342,7 @@ void drawLava (Canvas& canvas, const FeatureTrack& track, double time, const Sty
 // -- Planet: a ball whose regions rise with their frequency ---------------------------------------
 void drawPlanet (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
 {
+    const auto [extent, relief, regions, facets] = parameters<4> (style);
     const float gain = gainOf (style.reaction);
     const auto now = track.at (time);
     const Camera camera (canvas, turnsAt (time, 0.10 * style.speed), 0.35f, 4.2f, 1.0f);
@@ -346,35 +352,36 @@ void drawPlanet (Canvas& canvas, const FeatureTrack& track, double time, const S
     Bands bands;
     track.bands (time, bands);
     bands = softened (bands);
-    constexpr int kRound = 144, kUp = 72;
-    const float radius = 0.52f + 0.05f * gain * now.bass;
+    const int up = whole (facets) / 2, round = 2 * up;
+    const float radius = extent + 0.05f * gain * now.bass;
 
     canvas.glow (camera.flat ({}), size * (0.95f + 0.35f * now.bass), tint (style, 0.1f) * (0.08f + 0.30f * now.bass + 0.15f * now.onset));
 
     struct Node { Vec at; float across, v; };
-    std::vector<Node> nodes (static_cast<std::size_t> ((kUp + 1) * kRound));
-    for (int j = 0; j <= kUp; ++j)
-        for (int i = 0; i < kRound; ++i)
+    std::vector<Node> nodes (static_cast<std::size_t> ((up + 1) * round));
+    for (int j = 0; j <= up; ++j)
+        for (int i = 0; i < round; ++i)
         {
-            const float a = kTurn * static_cast<float> (i) / kRound, b = 0.5f * kTurn * static_cast<float> (j) / kUp;
+            const float a = kTurn * static_cast<float> (i) / static_cast<float> (round), b = 0.5f * kTurn * static_cast<float> (j) / static_cast<float> (up);
             const Vec d { std::sin (b) * std::cos (a), -std::cos (b), std::sin (b) * std::sin (a) };
             // Soft patches over the ball, each one tied to a frequency.
-            const float patch = std::sin (3.1f * d.x + 1.7f * std::sin (2.3f * d.y + 0.6f)) + std::sin (2.7f * d.y + 1.9f * std::sin (2.1f * d.z + 2.0f))
-                              + std::sin (3.3f * d.z + 1.5f * std::sin (2.6f * d.x + 4.0f));
+            const Vec q = d * regions;
+            const float patch = std::sin (3.1f * q.x + 1.7f * std::sin (2.3f * q.y + 0.6f)) + std::sin (2.7f * q.y + 1.9f * std::sin (2.1f * q.z + 2.0f))
+                              + std::sin (3.3f * q.z + 1.5f * std::sin (2.6f * q.x + 4.0f));
             const float across = std::clamp (0.5f + 0.24f * patch, 0.0f, 1.0f);
             const float v = bounded (2.0f * gain * levelAt (bands, across), 1.2f);
-            nodes[static_cast<std::size_t> (j * kRound + i)] = { camera.turn (d * (radius + 0.34f * v)), across, v };
+            nodes[static_cast<std::size_t> (j * round + i)] = { camera.turn (d * (radius + relief * v)), across, v };
         }
 
     std::vector<Face> faces;
-    faces.reserve (static_cast<std::size_t> (kUp * kRound));
-    for (int j = 0; j < kUp; ++j)
-        for (int i = 0; i < kRound; ++i)
+    faces.reserve (static_cast<std::size_t> (up * round));
+    for (int j = 0; j < up; ++j)
+        for (int i = 0; i < round; ++i)
         {
-            const auto& a = nodes[static_cast<std::size_t> (j * kRound + i)];
-            const auto& b = nodes[static_cast<std::size_t> (j * kRound + (i + 1) % kRound)];
-            const auto& c = nodes[static_cast<std::size_t> ((j + 1) * kRound + (i + 1) % kRound)];
-            const auto& d = nodes[static_cast<std::size_t> ((j + 1) * kRound + i)];
+            const auto& a = nodes[static_cast<std::size_t> (j * round + i)];
+            const auto& b = nodes[static_cast<std::size_t> (j * round + (i + 1) % round)];
+            const auto& c = nodes[static_cast<std::size_t> ((j + 1) * round + (i + 1) % round)];
+            const auto& d = nodes[static_cast<std::size_t> ((j + 1) * round + i)];
             const Vec middle = (a.at + b.at + c.at + d.at) * 0.25f;
             Vec normal = unit (cross (c.at - a.at, d.at - b.at)); // the diagonals: right at the poles too
             if (dot (normal, middle) < 0.0f)
@@ -395,12 +402,13 @@ void drawPlanet (Canvas& canvas, const FeatureTrack& track, double time, const S
 // -- City: towers, the bass in the middle and the treble in the suburbs -----------------------------
 void drawCity (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
 {
+    const auto [streets, height, width, tilt] = parameters<4> (style);
     const float gain = gainOf (style.reaction);
     const auto now = track.at (time);
-    const Camera camera (canvas, 0.09f + turnsAt (time, 0.05 * style.speed), 0.60f, 4.4f, 0.70f, 0.10f);
+    const Camera camera (canvas, 0.09f + turnsAt (time, 0.05 * style.speed), tilt, 4.4f, 0.70f, 0.10f);
 
-    constexpr int kSide = 19;
-    constexpr float kCell = 2.7f / kSide, kHalf = 0.38f * kCell;
+    const int side = whole (streets);
+    const float cell = 2.7f / static_cast<float> (side), half = width * cell;
     // The sound spreads from the centre: the outer rings are a little late.
     constexpr int kRings = 12;
     std::array<Bands, kRings> rings;
@@ -409,19 +417,19 @@ void drawCity (Canvas& canvas, const FeatureTrack& track, double time, const Sty
 
     struct Tower { float x, z, depth, height, across, v; };
     std::vector<Tower> towers;
-    towers.reserve (kSide * kSide);
-    for (int i = 0; i < kSide; ++i)
-        for (int j = 0; j < kSide; ++j)
+    towers.reserve (static_cast<std::size_t> (side * side));
+    for (int i = 0; i < side; ++i)
+        for (int j = 0; j < side; ++j)
         {
-            const float x = (static_cast<float> (i) - 0.5f * (kSide - 1)) * kCell, z = (static_cast<float> (j) - 0.5f * (kSide - 1)) * kCell;
-            const float far = std::sqrt (x * x + z * z) / (0.5f * kSide * kCell);
+            const float x = (static_cast<float> (i) - 0.5f * static_cast<float> (side - 1)) * cell, z = (static_cast<float> (j) - 0.5f * static_cast<float> (side - 1)) * cell;
+            const float far = std::sqrt (x * x + z * z) / (0.5f * static_cast<float> (side) * cell);
             if (far > 1.02f)
                 continue;
             const float own = scatter (static_cast<std::uint32_t> (i), static_cast<std::uint32_t> (j));
             const float across = std::clamp (0.92f * far + 0.16f * (own - 0.5f), 0.0f, 1.0f);
             const auto ring = static_cast<std::size_t> (std::min (kRings - 1, static_cast<int> (far * (kRings - 1))));
             const float v = bounded (1.9f * gain * peakIn (rings[ring], across - 0.02f, across + 0.02f), 1.7f);
-            towers.push_back ({ x, z, camera.turn ({ x, 0.0f, z }).z, 0.035f + 0.05f * own + 0.95f * v, across, v });
+            towers.push_back ({ x, z, camera.turn ({ x, 0.0f, z }).z, 0.035f + 0.05f * own + height * v, across, v });
         }
     std::sort (towers.begin(), towers.end(), [] (const Tower& a, const Tower& b) { return a.depth > b.depth; });
 
@@ -434,7 +442,7 @@ void drawCity (Canvas& canvas, const FeatureTrack& track, double time, const Sty
         {
             constexpr std::array<Point, 4> square { { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 1.0f } } };
             const Point q = square[static_cast<std::size_t> (c & 3)];
-            return camera.turn ({ t.x + kHalf * q.x, y, t.z + kHalf * q.y });
+            return camera.turn ({ t.x + half * q.x, y, t.z + half * q.y });
         };
         for (int s = 0; s < 4; ++s)
         {
@@ -460,6 +468,7 @@ void drawCity (Canvas& canvas, const FeatureTrack& track, double time, const Sty
 // -- Knot: a tube that swells where its frequency sounds ----------------------------------------------
 void drawKnot (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
 {
+    const auto [loops, thickness, swelling] = parameters<3> (style);
     const float gain = gainOf (style.reaction);
     const auto now = track.at (time);
     const Camera camera (canvas, turnsAt (time, 0.08 * style.speed), 0.45f + 0.25f * std::sin (kTurn * turnsAt (time, 0.03 * style.speed)), 4.6f, 0.94f);
@@ -470,9 +479,10 @@ void drawKnot (Canvas& canvas, const FeatureTrack& track, double time, const Sty
     Bands bands;
     track.bands (time, bands);
     bands = softened (bands);
-    const auto curve = [] (float u) // trefoil, u in turns
+    const float lobes = 3.0f + 2.0f * loops; // odd, or the tube would close after one turn
+    const auto curve = [lobes] (float u) // u in turns; three lobes: the trefoil
     {
-        const float a = 2.0f * kTurn * u, b = 3.0f * kTurn * u, r = 0.52f + 0.21f * std::cos (b);
+        const float a = 2.0f * kTurn * u, b = lobes * kTurn * u, r = 0.52f + 0.21f * std::cos (b);
         return Vec { r * std::cos (a), 0.30f * std::sin (b), r * std::sin (a) };
     };
 
@@ -485,12 +495,12 @@ void drawKnot (Canvas& canvas, const FeatureTrack& track, double time, const Sty
         const float u = static_cast<float> (i) / kAlong;
         const Vec p = curve (u), q = curve (u + 0.002f);
         const Vec along = unit (q - p), side = unit (cross (along, p + q)), up = cross (side, along);
-        // The spectrum three times there and back: every lobe shows all of it, and the ends meet.
-        const float w = 1.0f - std::abs (2.0f * (3.0f * u - std::floor (3.0f * u)) - 1.0f);
+        // The spectrum there and back on every lobe: the ends meet.
+        const float w = 1.0f - std::abs (2.0f * (lobes * u - std::floor (lobes * u)) - 1.0f);
         const float v = bounded (2.0f * gain * levelAt (bands, w), 1.8f);
         across[static_cast<std::size_t> (i)] = w;
         level[static_cast<std::size_t> (i)] = v;
-        const float radius = 0.050f + 0.018f * gain * now.bass + 0.125f * v;
+        const float radius = thickness + 0.018f * gain * now.bass + swelling * v;
         for (int k = 0; k < kAround; ++k)
         {
             const float a = kTurn * static_cast<float> (k) / kAround;
@@ -529,9 +539,10 @@ void drawKnot (Canvas& canvas, const FeatureTrack& track, double time, const Sty
 // -- Galaxy: thousands of stars, the bass in the core and the treble at the rim --------------------------
 void drawGalaxy (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
 {
+    const auto [branches, winding, stars, tilt] = parameters<4> (style);
     const float gain = gainOf (style.reaction);
     const auto now = track.at (time);
-    const Camera camera (canvas, -turnsAt (time, 0.045 * style.speed), 0.62f, 3.4f, 0.98f);
+    const Camera camera (canvas, -turnsAt (time, 0.045 * style.speed), tilt, 3.4f, 0.98f);
     const float size = 0.5f * static_cast<float> (std::min (canvas.width(), canvas.height()));
     skyOfStars (canvas, turnsAt (time, 0.003 * style.speed), 0.5f);
 
@@ -552,14 +563,13 @@ void drawGalaxy (Canvas& canvas, const FeatureTrack& track, double time, const S
         waves.push_back ({ 1.1f * age, it->strength * (1.0f - age / 1.4f) });
     }
 
-    constexpr std::uint32_t kStars = 5200;
-    constexpr int kArms = 2;
-    for (std::uint32_t i = 0; i < kStars; ++i)
+    const auto count = static_cast<std::uint32_t> (whole (stars)), arms = static_cast<std::uint32_t> (whole (branches));
+    for (std::uint32_t i = 0; i < count; ++i)
     {
         const float r = 0.04f + 1.12f * std::pow (scatter (i, 41), 0.62f);
         const float spread = (scatter (i, 42) + scatter (i, 43) + scatter (i, 44) - 1.5f) * 0.13f;
-        const float arm = static_cast<float> (i % kArms) / kArms;
-        const float angle = kTurn * (arm + spread + 0.42f * std::log (r + 0.10f));
+        const float arm = static_cast<float> (i % arms) / static_cast<float> (arms);
+        const float angle = kTurn * (arm + spread + winding * std::log (r + 0.10f));
         const float across = std::clamp ((r - 0.04f) / 1.12f, 0.0f, 1.0f);
         const float v = std::min (1.6f, gain * levelAt (bands, std::clamp (across + 0.05f * (scatter (i, 45) - 0.5f), 0.0f, 1.0f)));
 
