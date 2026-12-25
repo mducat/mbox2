@@ -28,7 +28,7 @@ MusicBox2Editor::MusicBox2Editor (MusicBox2Processor& p)
     // Tuning
     for (int i = 0; i < static_cast<int> (tuningPresets.size()); ++i)
         tuningBox.addItem (juce::String (tuningPresets[static_cast<std::size_t> (i)].name()), i + 1);
-    tuningBox.setTooltip ("Tempérament");
+    tuningBox.setTooltip (juce::String::fromUTF8 ("Tempérament"));
     tuningBox.onChange = [this]
     {
         const int i = tuningBox.getSelectedItemIndex();

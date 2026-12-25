@@ -41,6 +41,7 @@ mbox2/
 │   │   ├── FamousProgressions.h # progressions célèbres (anatole, Pachelbel, blues...) : écriture dans tout ton, reconnaissance
 │   │   ├── NeoRiemannian.h # transformations P, L, R (et N, S, H), chemins, Tonnetz
 │   │   ├── SetTheory.h   # théorie des ensembles : formes normale / première, numéros de Forte, vecteur d'intervalles, relation Z, Fourier (N-TET)
+│   │   ├── SightReading.h # lecture de notes : partitions par exercice / niveau / clé, correction à son rythme ou en mesure
 │   │   └── EarTraining.h # entraînement de l'oreille : intervalles, accords, degrés, cadences (N-TET, niveau microtonal), score adaptatif
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
@@ -89,7 +90,7 @@ mbox2/
 
 ### Navigation : groupes et onglets
 
-Les 20 onglets sont rangés en cinq groupes, choisis sur la première ligne
+Les 21 onglets sont rangés en cinq groupes, choisis sur la première ligne
 sous l'en-tête ; la seconde ligne montre les onglets du groupe :
 
 | Groupe | Onglets |
@@ -98,7 +99,7 @@ sous l'en-tête ; la seconde ligne montre les onglets du groupe :
 | **Harmonie** | Carte tonale, Cercle des quintes, Tonnetz, Espace des accords 3D |
 | **Gammes et tempéraments** | Modes et gammes, Tempéraments, Spectre harmonique, Dissonance |
 | **Analyser** | Statistiques, Ensembles (Forte), Matrice sérielle, Analyse audio, Vidéo |
-| **Pratiquer** | Piano / guitare, Oreille |
+| **Pratiquer** | Piano / guitare, Oreille, Lecture |
 
 Chaque groupe retient son dernier onglet : y revenir rouvre cet onglet.
 Les onglets gardent leur état en changeant de groupe, et l'onglet courant
@@ -141,8 +142,8 @@ curseur) compte pour une seule étape, tout comme une action qui change
 plusieurs choses à la fois : « écrire la mélodie générée »,
 « écrire le choral », « insérer une modulation » (Moduler…),
 « changer de tempérament » (onglet Tempéraments) s'annulent d'un seul Ctrl+Z
-(`AppState::NamedUndoStep`). Les exercices des onglets Contrepoint et
-Oreille, et les réglages de la sortie MIDI, ne font pas partie du morceau ni
+(`AppState::NamedUndoStep`). Les exercices des onglets Contrepoint,
+Oreille et Lecture, et les réglages de la sortie MIDI, ne font pas partie du morceau ni
 de l'historique. L'accord sélectionné, les notes jouées
 et la notation (C D E / Do Ré Mi) ne font pas partie de l'historique, qui
 repart de zéro au chargement d'un projet (`AppState::undo`, `AppState::redo`).
@@ -959,6 +960,42 @@ courant (le panneau donne la taille de l'intervalle en cents et en pas, par
 ex. sixte majeure = 890 cents, 23 pas en 31-TET). Le moteur est dans `core/`
 (`mbox::theory::checkCounterpoint`, `writeCounterpoint`,
 `SpeciesCounterpoint.h`) et testé.
+
+### Lecture de notes au clavier MIDI (onglet « Lecture »)
+
+De courtes partitions de quatre mesures à jouer sur le clavier MIDI, ou à la
+souris sur le clavier dessiné en bas. Le menu de gauche choisit trois choses ;
+chaque choix s'explique dans son info-bulle :
+
+- **Exercice** : *Notes*, *Intervalles* et *Accords* se lisent à son rythme (la
+  partition attend la bonne touche) ; *Rythme* (n'importe quelle touche) et
+  *Mélodie* se jouent au métronome, après une mesure pour rien ;
+- **Niveau**, de *Débutant* (cinq notes à partir du do, noires et blanches) à
+  *Expert* (trois lignes supplémentaires, toutes les armures, doubles
+  altérations, triolets) ;
+- **Clé** : sol, fa, les deux portées du piano, ut 3, ut 4, ou une clé au hasard
+  à chaque partition.
+
+Une note lue du premier coup devient verte, orange après une erreur ; la touche
+jouée par erreur s'affiche en rouge à côté. En mesure, une note compte jusqu'à
+140 ms du temps ; au-delà de 60 ms elle est marquée « tôt » ou « tard », et le
+bilan donne l'écart moyen. Une lecture arrêtée en route, ou sans aucune note
+reçue, ne compte pas dans le score.
+
+- **Aide** : noms des notes jamais, après une erreur (la touche s'allume aussi
+  au bout de trois erreurs) ou toujours ; C D E ou Do Ré Mi selon l'en-tête.
+- **Armure** : tirée au sort selon le niveau, ou celle de la tonalité de l'appli.
+- **Octave exacte** : à décocher pour jouer sur un petit clavier.
+- Dans « Notes », les positions souvent ratées reviennent plus souvent et sont
+  listées sous la partition.
+- **Raccourcis** : Entrée pour une nouvelle partition, Espace pour démarrer,
+  arrêter ou recommencer.
+
+Les partitions sont écrites pour un clavier de 12 touches par octave ; dans un
+autre tempérament, chaque touche sonne au pas le plus proche. La génération et
+la correction sont dans `core/` (`mbox::theory::reading`, testées dans
+`SightReadingTests.cpp`). `NoteOnLog` garde l'instant exact de chaque touche,
+mesuré par le thread audio, pour juger le rythme.
 
 ### Espace des accords de 3 notes (onglet « Espace des accords 3D »)
 

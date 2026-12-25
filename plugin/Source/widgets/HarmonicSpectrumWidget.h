@@ -66,7 +66,6 @@ private:
     juce::ToggleButton interferenceButton;
     juce::Label partialsLabel { {}, "Partiels" };
     juce::Slider partialsSlider { juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight };
-    juce::TooltipWindow tooltips { this, 600 };
 
     // Layout
     juce::Rectangle<int> axisArea, waterfallArea, spectrumArea, waveformArea, interferenceArea, infoArea;

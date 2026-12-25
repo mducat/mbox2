@@ -46,12 +46,17 @@ void MusicBox2Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
 {
     juce::ScopedNoDenormals noDenormals;
 
+    const double blockTimeMs = juce::Time::getMillisecondCounterHiRes();
+    const double msPerSample = getSampleRate() > 0.0 ? 1000.0 / getSampleRate() : 0.0;
     for (const auto metadata : midi)
     {
         const auto msg = metadata.getMessage();
 
         if (msg.isNoteOn())
+        {
             setNote (msg.getNoteNumber(), true);
+            noteOnLog.push (msg.getNoteNumber(), blockTimeMs + metadata.samplePosition * msPerSample);
+        }
         else if (msg.isNoteOff())
             setNote (msg.getNoteNumber(), false);
         else if (msg.isAllNotesOff() || msg.isAllSoundOff())

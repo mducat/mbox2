@@ -55,6 +55,7 @@ add_executable(mbox_theory_tests
     ToneRowTests.cpp
     SetTheoryTests.cpp
     EarTrainingTests.cpp
+    SightReadingTests.cpp
     ChordScaleTests.cpp
     UpperStructureTests.cpp
     InstrumentTests.cpp

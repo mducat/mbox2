@@ -97,6 +97,8 @@ private:
     std::unique_ptr<juce::FileChooser> scalaChooser;
     juce::File scalaFolder;
 
+    juce::TooltipWindow tooltips { this, 600 }; // one for the whole window: every tab only has to set its tooltips
+
     FullScreenKeys fullScreenKeys { *this };
     juce::Component::SafePointer<juce::DocumentWindow> hostWindow;
 
