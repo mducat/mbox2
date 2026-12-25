@@ -5,6 +5,8 @@
 #include "../Widget.h"
 
 #include <algorithm>
+#include <cstdlib>
+#include <iterator>
 
 namespace mbox::composition
 {
@@ -12,7 +14,7 @@ namespace mbox::composition
 namespace
 {
     constexpr int kRow = 28, kRowGap = 5, kHeaderHeight = 32, kCardGap = 5;
-    constexpr int kControls = 2 * (kRow + kRowGap) + kHeaderHeight + 4;
+    constexpr int kControls = 3 * (kRow + kRowGap) + kHeaderHeight + 4;
 
     juce::String u8 (const char* text) { return juce::String::fromUTF8 (text); }
     juce::String utf8 (const std::string& text) { return juce::String::fromUTF8 (text.c_str()); }
@@ -94,7 +96,15 @@ ChordShapesPanel::ChordShapesPanel (AppState& s, const ScoreComponent& shownScor
     };
     addAndMakeVisible (instrumentBox);
 
-    automaticButton.setTooltip (u8 ("Laisser l'application choisir le doigté, au plus près de l'accord précédent"));
+    modeBox.addItem (u8 ("Auto : les plus faciles"), 1);
+    modeBox.addItem (u8 ("Auto : proches de la portée"), 2);
+    modeBox.setTooltip (u8 ("Comment l'application choisit les doigtés : les plus faciles, avec le moins de déplacements de la main, "
+                            "ou ceux qui jouent les notes écrites sur la portée (mêmes octaves, même basse, même note du haut), "
+                            "au plus près quand la main ne peut pas toutes les prendre. Les doigtés choisis à la main sont gardés."));
+    modeBox.onChange = [this] { state.setShapesFollowNotes (modeBox.getSelectedId() == 2); };
+    addAndMakeVisible (modeBox);
+
+    automaticButton.setTooltip (u8 ("Oublier le doigté choisi pour cet accord et laisser l'application choisir"));
     automaticButton.onClick = [this] { choose ({}); };
     addAndMakeVisible (automaticButton);
 
@@ -122,6 +132,7 @@ int ChordShapesPanel::selectedChord() const
 
 void ChordShapesPanel::refresh()
 {
+    modeBox.setSelectedId (state.getShapesFollowNotes() ? 2 : 1, juce::dontSendNotification);
     shapes.clear();
     current = -1;
     const int chord = selectedChord();
@@ -179,6 +190,8 @@ void ChordShapesPanel::resized()
     auto area = getLocalBounds();
     instrumentBox.setBounds (area.removeFromTop (kRow).reduced (0, 1));
     area.removeFromTop (kRowGap);
+    modeBox.setBounds (area.removeFromTop (kRow).reduced (0, 1));
+    area.removeFromTop (kRowGap);
     auto row = area.removeFromTop (kRow);
     const int half = (row.getWidth() - kRowGap) / 2;
     automaticButton.setBounds (row.removeFromLeft (half));
@@ -188,7 +201,7 @@ void ChordShapesPanel::resized()
 
 void ChordShapesPanel::paint (juce::Graphics& g)
 {
-    const auto header = getLocalBounds().withTrimmedTop (2 * (kRow + kRowGap)).withHeight (kHeaderHeight);
+    const auto header = getLocalBounds().withTrimmedTop (3 * (kRow + kRowGap)).withHeight (kHeaderHeight);
     g.setFont (juce::FontOptions (12.0f));
     g.setColour (colours::textDim);
 
@@ -214,7 +227,35 @@ void ChordShapesPanel::paint (juce::Graphics& g)
         if (! shape.bassKept)
             text << u8 (", autre basse");
     }
-    drawSectionText (g, text + u8 ("\nClic : écouter et choisir"), header);
+    const auto* request = score.frettingOf (chord);
+    const auto second = current >= 0 && request != nullptr && ! request->written.empty()
+                          ? staffText (*request, shapes[static_cast<std::size_t> (current)].voicing) : u8 ("Clic : écouter et choisir");
+    drawSectionText (g, text + "\n" + second, header);
+}
+
+/** What a shape plays of the notes on the staff. */
+juce::String ChordShapesPanel::staffText (const instrument::FrettingRequest& request, const instrument::GuitarVoicing& shape) const
+{
+    auto played = shape.pitches (score.getFretboard());
+    auto written = request.written;
+    for (auto* notes : { &played, &written })
+    {
+        std::sort (notes->begin(), notes->end());
+        notes->erase (std::unique (notes->begin(), notes->end()), notes->end());
+    }
+    if (played == written)
+        return u8 ("Mêmes notes que la portée");
+
+    // The whole chord in another octave (a low piano part on a ukulele).
+    const int n = score.getFretboard().stepsPerOctave();
+    if (const int shift = played.front() - written.front(); played.size() == written.size() && shift % n == 0
+        && std::equal (played.begin(), played.end(), written.begin(), [shift] (int p, int w) { return p == w + shift; }))
+        return u8 ("Mêmes notes, ") + juce::String (std::abs (shift) / n) + (std::abs (shift) > n ? " octaves " : " octave ")
+             + (shift > 0 ? u8 ("au-dessus de la portée") : u8 ("sous la portée"));
+
+    std::vector<int> common;
+    std::set_intersection (played.begin(), played.end(), written.begin(), written.end(), std::back_inserter (common));
+    return juce::String (static_cast<int> (common.size())) + " des " + juce::String (static_cast<int> (written.size())) + u8 (" notes de la portée");
 }
 
 std::vector<std::string> ChordShapesPanel::degreesOf (const instrument::FrettingRequest& request, const instrument::GuitarVoicing& shape) const

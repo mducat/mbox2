@@ -763,6 +763,8 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
         stopPlayback(); // the scheduled notes no longer match the score
         refreshScore();
     }
+    else if ((changes & AppState::shapesChanged) != 0)
+        refreshScore();
     if ((changes & AppState::accompanimentChanged) != 0)
     {
         updateAccompanimentBox();
@@ -815,7 +817,7 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
         && sideMenu.getOpenSection() == famousSection)
         famousPanel.refresh();
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
-                    | AppState::keyChanged | AppState::notationChanged)) != 0
+                    | AppState::keyChanged | AppState::notationChanged | AppState::shapesChanged)) != 0
         && sideMenu.getOpenSection() == shapesSection)
         shapesPanel.refresh(); // after refreshScore: it shows the shapes of the score
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
@@ -2431,13 +2433,14 @@ void CompositionWidget::refreshScore()
 
     composition::ScoreInput in;
     in.divisions = n;
+    in.shapesFollowNotes = state.getShapesFollowNotes();
     in.approximated = n != theory::kDefaultDivisions;
     in.key = theory::SpelledKey::fromScale (state.getKey());
     in.meter = state.getTimeSignature();
 
     for (const auto& pc : state.getProgression())
     {
-        composition::ScoreChord c { theory::Chord (pc.chord.root().convertedTo (theory::kDefaultDivisions), pc.chord.quality()), {}, 0, {}, 0, {}, {}, {} };
+        composition::ScoreChord c { theory::Chord (pc.chord.root().convertedTo (theory::kDefaultDivisions), pc.chord.quality()), {}, 0, {}, 0, {}, {}, {}, {} };
 
         for (const int note : pc.notes)
             c.notes.push_back (noteTo12 (note, n));
@@ -2453,6 +2456,7 @@ void CompositionWidget::refreshScore()
 
         // Tablature in the real tuning: N-TET frets, with the notes the voicing adds to the chord (9th, 11th...).
         c.fretting = instrument::frettingRequest (pc.chord, pc.notes, pc.omitted, pc.frets);
+        c.voicing = pc.notes;
 
         in.chords.push_back (std::move (c));
     }

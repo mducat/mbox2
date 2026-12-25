@@ -33,6 +33,7 @@ namespace
         const juce::Identifier beats { "beats" }; // before time signatures: duration in quarter notes
         const juce::Identifier ticks { "ticks" };
         const juce::Identifier frets { "frets" }; // shape picked for the tablature
+        const juce::Identifier shapesFollowNotes { "shapesFollowNotes" };
         const juce::Identifier omitted { "omitted" }; // chord tones left out, steps above the root
         const juce::Identifier meter { "meter" };
         const juce::Identifier tickUnit { "ticksPerQuarter" }; // of the written notes (absent: 2, eighth notes)
@@ -889,6 +890,14 @@ void AppState::setIntonation (AdaptiveIntonation settings)
     notify (intonationChanged);
 }
 
+void AppState::setShapesFollowNotes (bool shouldFollow)
+{
+    if (shouldFollow == shapesFollowNotes)
+        return;
+    shapesFollowNotes = shouldFollow;
+    notify (shapesChanged);
+}
+
 void AppState::setAccompaniment (theory::AccompanimentStyle style)
 {
     if (style == accompaniment)
@@ -1132,6 +1141,7 @@ juce::ValueTree AppState::toValueTree() const
     adaptive.setProperty (ids::holdsNotes, intonation.anchor == theory::ji::Anchor::heldNotes, nullptr);
     root.appendChild (adaptive, nullptr);
 
+    root.setProperty (ids::shapesFollowNotes, shapesFollowNotes, nullptr);
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
     return root;
@@ -1290,6 +1300,8 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
         intonation.primeLimit = static_cast<int> (adaptive.getProperty (ids::primeLimit, 5)) >= 7 ? 7 : 5;
         intonation.anchor = adaptive.getProperty (ids::holdsNotes, false) ? theory::ji::Anchor::heldNotes : theory::ji::Anchor::steady;
     }
+
+    shapesFollowNotes = tree.getProperty (ids::shapesFollowNotes, false);
 
     manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
     sortUnique (manualNotes);

@@ -25,7 +25,8 @@ struct ScoreChord
     std::string symbol;       // overrides the computed chord symbol when not empty
 
     // Tablature, in the *current* tuning (frets follow its steps).
-    instrument::FrettingRequest fretting;
+    instrument::FrettingRequest fretting; // `written` is set by the score
+    std::vector<int> voicing;             // `notes` in that tuning
 
     int ticks = 48;           // duration in ticks (kTicksPerBeat per quarter note); tied notes when one value cannot write it
 };
@@ -77,6 +78,7 @@ struct ScoreInput
     theory::SpelledKey key = theory::SpelledKey::fromPitchClass (theory::PitchClass (0), false);
     theory::TimeSignature meter;  // bar lines, time signature, how durations are cut into tied values
     std::vector<ScoreChord> chords;
+    bool shapesFollowNotes = false; // automatic shapes: the closest to the notes on the staff, instead of the easiest
     int divisions = 12;        // steps per octave of the current tuning (frets of the tablature)
     bool approximated = false; // notation rounded to 12-TET
     bool analysis = false;     // reserve the rows of the functional analysis (notes and brackets)

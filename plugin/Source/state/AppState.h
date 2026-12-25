@@ -164,7 +164,8 @@ public:
         patternsChanged    = 1 << 15, // library of melodic blocks (MelodyPatternWidget)
         hostSyncChanged    = 1 << 16, // how the playback follows the DAW
         intonationChanged  = 1 << 17, // adaptive intonation of the playback
-        allChanged         = 0x3ffff
+        shapesChanged      = 1 << 18, // how the shapes of the tablature are chosen
+        allChanged         = 0x7ffff
     };
 
     struct Listener
@@ -360,6 +361,16 @@ public:
     const AdaptiveIntonation& getIntonation() const noexcept { return intonation; }
     void setIntonation (AdaptiveIntonation settings);
 
+    // -- Tablature ---------------------------------------------------------------
+
+    /**
+        Automatic shapes of the tablature: the closest to the notes on the
+        staff (true), or the easiest ones (false). Saved with the project, not
+        part of the undo history (a way of reading the piece).
+    */
+    bool getShapesFollowNotes() const noexcept { return shapesFollowNotes; }
+    void setShapesFollowNotes (bool);
+
     // -- Note naming -----------------------------------------------------------
 
     /** English (C D E...) or solfege (Do Re Mi...) names, used by every widget (process-wide, see theory::NoteNaming). */
@@ -528,6 +539,7 @@ private:
     HostSync hostSync;
     TimbreSettings timbreSettings;
     AdaptiveIntonation intonation;
+    bool shapesFollowNotes = false;
 
     std::vector<UndoStep> undoSteps, redoSteps; // most recent last
     std::optional<Document> committed;          // the piece when the last step closed
