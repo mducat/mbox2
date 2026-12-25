@@ -62,7 +62,7 @@ void MotifPainter::run()
                 r = request;
             pending = false;
         }
-        if (r.sound == nullptr || r.motif == nullptr || r.size.x < 2 || r.size.y < 2)
+        if (r.sound == nullptr || r.size.x < 2 || r.size.y < 2)
         {
             wait (-1);
             continue;
@@ -70,7 +70,7 @@ void MotifPainter::run()
 
         const auto start = juce::Time::getMillisecondCounterHiRes();
         video::Canvas canvas (juce::jmax (2, juce::roundToInt (r.size.x * scale)), juce::jmax (2, juce::roundToInt (r.size.y * scale)));
-        video::drawFrame (canvas, *r.motif, r.sound->track, r.time, r.style);
+        video::drawFrame (canvas, *r.settings.motif, r.sound->track, r.time, r.settings.styleFor (*r.settings.motif));
         auto image = toImage (canvas);
         const double elapsed = juce::Time::getMillisecondCounterHiRes() - start;
         // About 30 pictures a second, the thumbnail in turn included.
@@ -92,9 +92,11 @@ void MotifPainter::run()
                 const auto index = static_cast<std::size_t> (r.thumbnails[static_cast<std::size_t> (nextThumbnail)]);
                 // Drawn twice as large: thin lines would vanish at this size.
                 video::Canvas small (r.thumbnailSize.x * 2, r.thumbnailSize.y * 2);
-                auto style = r.style;
+                const auto& motif = video::allMotifs()[index];
+                auto style = r.settings.styleFor (motif);
                 style.names = false; // unreadable at this size
-                video::drawFrame (small, video::allMotifs()[index], r.sound->track, r.time, style);
+                style.effects.clear(); // the shapes, to tell the motifs apart
+                video::drawFrame (small, motif, r.sound->track, r.time, style);
                 auto drawn = toImage (small);
                 {
                     const juce::ScopedLock sl (lock);

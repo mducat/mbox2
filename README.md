@@ -1490,12 +1490,23 @@ La famille « Tempérament » et la fractale tirent leur forme du tempérament l
 dessine pas la même chose en 12, 19 ou 31 notes, ni dans une gamme inégale
 (les directions suivent les cents réels).
 
-- **Les réglages** valent pour tous : couleurs (une par note, ou une palette),
+- **Les réglages**, à droite, tiennent en deux pages. En haut de « Motif », ceux qui valent pour tous : couleurs (une par note, ou une palette),
   réaction au son, halo, mouvement. Les notes sont celles du tempérament courant.
   « Polygones d'accords » et « Fractale d'accord » dessinent une figure par
   accord, repéré dans le son, et la gardent jusqu'au suivant ; « Mouvement » règle
   la durée du passage de l'un à l'autre, « Noms des notes » écrit les notes et
-  l'accord.
+  l'accord. En dessous, les trois ou quatre réglages **propres au motif** choisi
+  (nombre de particules, hauteur des tours, forme du nuage…). Chaque motif garde
+  les siens quand on en choisit un autre.
+- **« Effets »** retouche l'image finie, quel que soit le motif, comme des shaders
+  de post-production : objectif (kaléidoscope, lentille, ondulation, zoom des
+  graves, secousse, glitch, aberration, pixels, rayons, contours), couleur
+  (exposition, contraste, saturation, teinte, aplats, négatif, flash) et texture
+  (vignette, grain, lignes d'écran). « Ambiance » propose des combinaisons toutes
+  prêtes. L'aperçu et la vidéo passent par le même calcul ; les miniatures restent
+  sans effet.
+- Un double clic sur un curseur le remet à sa valeur de départ. Tous ces réglages
+  sont enregistrés avec le projet.
 - **« Lancer un rendu… »** ajoute la vidéo à une file : paysage, portrait ou
   carré, jusqu'en 4K, à 30 ou 60 images par seconde. Les rendus passent l'un
   après l'autre en tâche de fond et continuent si la fenêtre est fermée (pas si
@@ -1506,12 +1517,15 @@ rien à installer, sauf le « Media Feature Pack » sur les éditions N. Sous Li
 et macOS, il faut la commande `ffmpeg`.
 
 Pour ajouter un motif, il suffit d'une fonction de dessin et d'une ligne dans la
-liste de `video/src/Motifs.cpp`. L'outil `mbox_render_video` permet de l'essayer
+liste de `video/src/Motifs.cpp`, avec ses réglages (identifiant, nom, bornes, valeur
+de départ) : l'onglet, l'enregistrement et les tests suivent. Un effet s'ajoute de
+même dans `video/src/Effects.cpp`, à la fin de sa liste. L'outil `mbox_render_video` permet de l'essayer
 sans le plugin :
 
 ```
 mbox_render_video son.wav video.mp4 --motif spiral --size 1080x1920 --fps 60
 mbox_render_video son.wav image.ppm --motif spiral --at 12.5
+mbox_render_video son.wav video.mp4 --motif knot --set loops=2 --effect kaleidoscope=8 --effect grain=0.4
 ```
 
 ### Ajouter un widget

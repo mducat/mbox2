@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iterator>
 #include <numbers>
+#include <set>
 #include <string>
 
 using namespace mbox;
@@ -256,6 +257,119 @@ TEST_CASE ("Motif identifiers are unique", "[video]")
     for (const auto& m : allMotifs())
         CHECK (findMotif (m.id) == &m);
     CHECK (findMotif ("?") == nullptr);
+}
+
+TEST_CASE ("Parameters are well formed", "[video]")
+{
+    const auto check = [] (const std::vector<Parameter>& parameters)
+    {
+        std::set<std::string> ids { "id" }; // taken: names the motif in a saved project
+        for (const auto& p : parameters)
+        {
+            INFO (p.id);
+            CHECK (ids.insert (p.id).second);
+            CHECK (p.low < p.high);
+            CHECK (p.usual >= p.low);
+            CHECK (p.usual <= p.high);
+            if (p.whole)
+                CHECK (p.usual == std::round (p.usual));
+            if (! p.choices.empty())
+            {
+                CHECK (p.whole);
+                CHECK (static_cast<float> (p.choices.size()) == p.high - p.low + 1.0f);
+            }
+        }
+    };
+    for (const auto& m : allMotifs())
+    {
+        INFO (m.id);
+        CHECK (m.parameters.size() >= 3);
+        check (m.parameters);
+    }
+    check (effectParameters());
+
+    const std::vector<Parameter> two { { "a", "", "", 0.0f, 1.0f, 0.25f }, { "b", "", "", 1.0f, 9.0f, 3.0f, true } };
+    CHECK (completed (two, {}) == Values { 0.25f, 3.0f });
+    CHECK (completed (two, { 7.0f, 4.4f, 5.0f }) == Values { 1.0f, 4.0f });
+    CHECK (completed (two, { std::nanf (""), -2.0f }) == Values { 0.25f, 1.0f });
+}
+
+TEST_CASE ("Every parameter of every motif changes the picture", "[video][parameters]")
+{
+    // Seven chords, the last one of eight notes: enough for the longest trails and the largest sets of notes.
+    std::vector<std::pair<double, double>> played;
+    for (int chord = 0; chord < 7; ++chord)
+        for (const int step : { 0, 4, 7 })
+            played.push_back ({ 0.1 + 0.8 * chord, 220.0 * std::exp2 ((step + 5 * chord % 12) / 12.0) });
+    for (const int step : { -21, 2, 9, 11, 14, 18, 37 })
+        played.push_back ({ 4.9, 220.0 * std::exp2 (step / 12.0) });
+    const auto samples = notes (played, 5.6);
+    const auto track = FeatureTrack::analyse (samples, kRate, theory::Tuning::equal (12));
+    REQUIRE (track.chords().size() >= 6);
+    for (const auto& motif : allMotifs())
+    {
+        const auto usual = picture (motif, track, 5.2, 160, 90);
+        Style same;
+        same.own = completed (motif.parameters, {});
+        CHECK (picture (motif, track, 5.2, 160, 90, same) == usual);
+        for (std::size_t i = 0; i < motif.parameters.size(); ++i)
+        {
+            const auto& p = motif.parameters[i];
+            for (const float value : { p.low, p.high })
+            {
+                INFO (motif.id << ", " << p.id << " = " << value);
+                auto style = same;
+                style.own[i] = value;
+                const auto changed = picture (motif, track, 5.2, 160, 90, style);
+                CHECK (brightness (changed) > 3.0);
+                CHECK ((changed == usual) == (value == p.usual));
+            }
+        }
+        // All of them at one end: nothing divides by zero or runs away.
+        for (const bool high : { false, true })
+        {
+            auto style = same;
+            for (std::size_t i = 0; i < motif.parameters.size(); ++i)
+                style.own[i] = high ? motif.parameters[i].high : motif.parameters[i].low;
+            INFO (motif.id << (high ? ", all high" : ", all low"));
+            CHECK (picture (motif, track, 5.2, 160, 90, style) == picture (motif, track, 5.2, 160, 90, style));
+        }
+    }
+}
+
+TEST_CASE ("Effects change the finished picture and nothing else", "[video][effects]")
+{
+    const auto samples = notes ({ { 0.2, 98.0 }, { 0.2, 261.6 }, { 0.2, 329.6 }, { 0.2, 392.0 } }, 1.5);
+    const auto track = FeatureTrack::analyse (samples, kRate, theory::Tuning::equal (12));
+    const auto& motif = *findMotif ("bars");
+    const auto& parameters = effectParameters();
+    const double attack = 0.24;
+    const auto usual = picture (motif, track, attack, 160, 90);
+
+    Style style;
+    style.effects = completed (parameters, {});
+    CHECK (picture (motif, track, attack, 160, 90, style) == usual);
+    CHECK (effectPresets().front().values == style.effects);
+
+    for (std::size_t i = 0; i < parameters.size(); ++i)
+        for (const float value : { parameters[i].low, parameters[i].high })
+        {
+            INFO (parameters[i].id << " = " << value);
+            style.effects = completed (parameters, {});
+            style.effects[i] = value;
+            const auto changed = picture (motif, track, attack, 160, 90, style);
+            CHECK ((changed == usual) == (value == parameters[i].usual));
+            CHECK (changed == picture (motif, track, attack, 160, 90, style));
+            CHECK (brightness (picture (motif, track, attack, 90, 160, style)) > 1.0); // upright
+        }
+    for (const auto& preset : effectPresets())
+    {
+        INFO (preset.name);
+        style.effects = preset.values;
+        CHECK (preset.values.size() == parameters.size());
+        CHECK (brightness (picture (motif, track, attack, 160, 90, style)) > 3.0);
+        CHECK (picture (motif, track, -5.0, 7, 3, style) == picture (motif, track, -5.0, 7, 3, style)); // tiny, before the sound
+    }
 }
 
 TEST_CASE ("Soundtrack conversion", "[video]")

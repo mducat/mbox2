@@ -86,11 +86,38 @@ namespace
                    "  --at <s>            instant of a picture (.ppm)\n"
                    "  --reaction / --halo / --speed <0..1>\n"
                    "  --names <0|1>       names of the notes and chords, on the motifs that write them\n"
-                   "  --divisions <N>     equal temperament (default 12)\n\nMotifs:");
+                   "  --divisions <N>     equal temperament (default 12)\n"
+                   "  --preset <n>        effects ready to use (see below)\n"
+                   "  --set <id>=<value>  a parameter of the motif (after --motif), or --effect <id>=<value>\n\nMotifs:");
+        const auto print = [] (const video::Parameter& p) { std::printf ("      %-13s %g..%g (%g)  %s\n", p.id, p.low, p.high, p.usual, p.name); };
         for (const auto& m : video::allMotifs())
+        {
             std::printf ("  %-9s %s : %s\n", m.id, m.name, m.description);
+            for (const auto& p : m.parameters)
+                print (p);
+        }
+        std::puts ("\nEffects:");
+        for (const auto& p : video::effectParameters())
+            print (p);
+        std::puts ("\nPresets:");
+        for (std::size_t i = 0; i < video::effectPresets().size(); ++i)
+            std::printf ("  %zu  %s\n", i, video::effectPresets()[i].name);
         return 1;
     }
+}
+
+/** "id=value" into the values of these parameters; false when there is no such id. */
+static bool assign (const std::vector<video::Parameter>& parameters, video::Values& values, const std::string& text)
+{
+    const auto equals = text.find ('=');
+    for (std::size_t i = 0; i < parameters.size() && equals != std::string::npos; ++i)
+        if (text.substr (0, equals) == parameters[i].id)
+        {
+            values = video::completed (parameters, values);
+            values[i] = std::stof (text.substr (equals + 1));
+            return true;
+        }
+    return false;
 }
 
 int main (int argc, char** argv)
@@ -119,6 +146,9 @@ try
         else if (option == "--speed") request.style.speed = std::stof (value);
         else if (option == "--names") request.style.names = value != "0";
         else if (option == "--divisions") divisions = std::stoi (value);
+        else if (option == "--preset") request.style.effects = video::effectPresets().at (std::stoul (value)).values;
+        else if (option == "--effect") { if (! assign (video::effectParameters(), request.style.effects, value)) return usage(); }
+        else if (option == "--set") { if (request.motif == nullptr || ! assign (request.motif->parameters, request.style.own, value)) return usage(); }
         else return usage();
     }
     if (request.motif == nullptr)

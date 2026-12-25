@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace mbox
 {
@@ -254,7 +255,7 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
     title.setColour (juce::Label::textColourId, colours::text);
     addAndMakeVisible (title);
 
-    for (auto* l : { &soundLabel, &notice, &timeLabel, &tempoLabel, &paletteLabel, &reactionLabel, &haloLabel, &speedLabel, &formatLabel, &queueLabel })
+    for (auto* l : { &soundLabel, &notice, &timeLabel, &tempoLabel, &paletteLabel, &reactionLabel, &haloLabel, &speedLabel, &formatLabel, &queueLabel, &presetLabel })
     {
         l->setFont (juce::FontOptions (12.0f));
         l->setColour (juce::Label::textColourId, colours::textDim);
@@ -266,6 +267,7 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
     tempoLabel.setText ("Tempo", juce::dontSendNotification);
     paletteLabel.setText ("Couleurs", juce::dontSendNotification);
     reactionLabel.setText (utf8 ("Réaction"), juce::dontSendNotification);
+    presetLabel.setText (utf8 ("Ambiance"), juce::dontSendNotification);
     haloLabel.setText ("Halo", juce::dontSendNotification);
     speedLabel.setText ("Mouvement", juce::dontSendNotification);
     formatLabel.setText ("Format", juce::dontSendNotification);
@@ -324,7 +326,10 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
     for (const auto& [slider, tip] : sliders)
     {
         slider->setSliderStyle (juce::Slider::LinearHorizontal);
-        slider->setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0);
+        slider->setTextBoxStyle (juce::Slider::TextBoxRight, false, 48, 20);
+        slider->setScrollWheelEnabled (false); // the wheel scrolls the settings
+        slider->textFromValueFunction = [] (double v) { return juce::String (juce::roundToInt (100.0 * v)) + " %"; };
+        slider->valueFromTextFunction = [] (const juce::String& t) { return 0.01 * t.getDoubleValue(); };
         slider->setRange (0.0, 1.0);
         slider->setDoubleClickReturnValue (true, 0.5);
         slider->setTooltip (utf8 (tip));
@@ -336,6 +341,72 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
     namesToggle.setColour (juce::ToggleButton::textColourId, colours::textDim);
     namesToggle.onClick = [this] { settingsChanged(); };
     addAndMakeVisible (namesToggle);
+
+    // -- The two pages of settings
+    ownList.onChange = [this]
+    {
+        if (auto* s = studio())
+            s->settings.own[s->settings.motif->id] = ownList.getValues();
+        updatePreview();
+    };
+    resetButton.setTooltip (utf8 ("Remet les réglages propres à ce motif à leur valeur de départ (un double clic sur un curseur ne remet que lui)"));
+    resetButton.onClick = [this]
+    {
+        if (auto* s = studio())
+            s->settings.own.erase (s->settings.motif->id);
+        refreshMotif();
+        updatePreview();
+    };
+    for (auto* c : std::initializer_list<juce::Component*> { &paletteLabel, &paletteBox, &reactionLabel, &reactionSlider, &haloLabel, &haloSlider,
+                                                             &speedLabel, &speedSlider, &namesToggle, &ownList, &resetButton })
+        motifPage.addAndMakeVisible (c);
+
+    const auto& presets = video::effectPresets();
+    for (int i = 0; i < static_cast<int> (presets.size()); ++i)
+        presetBox.addItem (utf8 (presets[static_cast<std::size_t> (i)].name), i + 1);
+    presetBox.setTextWhenNothingSelected (utf8 ("Personnalisée"));
+    presetBox.setTooltip (utf8 ("Des effets prêts à l'emploi, à retoucher ensuite"));
+    presetBox.onChange = [this]
+    {
+        auto* s = studio();
+        const int chosen = presetBox.getSelectedId() - 1;
+        if (s == nullptr || chosen < 0)
+            return;
+        s->settings.style.effects = video::effectPresets()[static_cast<std::size_t> (chosen)].values;
+        refreshEffects();
+        updatePreview (false);
+    };
+    std::vector<ParameterList::Heading> headings;
+    const auto& effects = video::allEffects();
+    for (std::size_t i = 0; i < effects.size(); ++i)
+        if (i == 0 || effects[i].group != effects[i - 1].group)
+            headings.push_back ({ i, utf8 (video::effectGroupName (effects[i].group)) });
+    effectList.setParameters (video::effectParameters(), std::move (headings));
+    effectList.onChange = [this]
+    {
+        if (auto* s = studio())
+            s->settings.style.effects = effectList.getValues();
+        refreshEffects();
+        updatePreview (false);
+    };
+    for (auto* c : std::initializer_list<juce::Component*> { &presetLabel, &presetBox, &effectList })
+        effectsPage.addAndMakeVisible (c);
+
+    motifTab.setTooltip (utf8 ("Couleurs, mouvement et réglages propres au motif choisi"));
+    effectsTab.setTooltip (utf8 ("Effets appliqués à l'image finie, quel que soit le motif, dans l'aperçu comme dans la vidéo"));
+    for (auto* b : { &motifTab, &effectsTab })
+    {
+        b->setClickingTogglesState (true);
+        b->setRadioGroupId (1);
+        b->setColour (juce::TextButton::buttonOnColourId, colours::accent.withAlpha (0.45f));
+        b->onClick = [this, b] { if (b->getToggleState()) showPage (b == &effectsTab); };
+        addAndMakeVisible (b);
+    }
+    motifTab.setToggleState (true, juce::dontSendNotification);
+    settingsView.setScrollBarsShown (true, false);
+    settingsView.setScrollBarThickness (8);
+    settingsView.setViewedComponent (&motifPage, false);
+    addAndMakeVisible (settingsView);
 
     renderButton.setTooltip (utf8 ("Écrit la vidéo MP4 avec le son, en tâche de fond. Plusieurs rendus peuvent attendre leur tour."));
     renderButton.onClick = [this] { chooseRender(); };
@@ -356,7 +427,7 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
         if (auto* s = studio())
             s->settings.motif = &m;
         library.setSelected (&m);
-        namesToggle.setEnabled (m.names);
+        refreshMotif();
         updatePreview();
     };
     library.onViewChanged = [this] { updatePreview(); };
@@ -371,8 +442,12 @@ VideoWidget::~VideoWidget()
     stopJob();
     stopPlayback();
     queueView.setViewedComponent (nullptr, false);
+    settingsView.setViewedComponent (nullptr, false);
     if (processor != nullptr)
+    {
+        processor->getVideoStudio().restored.removeChangeListener (this);
         processor->getVideoStudio().queue.removeChangeListener (this); // the renders go on
+    }
 }
 
 void VideoWidget::parentHierarchyChanged()
@@ -385,6 +460,7 @@ void VideoWidget::parentHierarchyChanged()
 
     auto& s = processor->getVideoStudio();
     s.queue.addChangeListener (this);
+    s.restored.addChangeListener (this);
     queueList = std::make_unique<QueueList> (s.queue);
     queueView.setViewedComponent (queueList.get(), false);
     refreshControls();
@@ -646,7 +722,8 @@ void VideoWidget::refreshControls()
     haloSlider.setValue (settings.style.halo, juce::dontSendNotification);
     speedSlider.setValue (settings.style.speed, juce::dontSendNotification);
     namesToggle.setToggleState (settings.style.names, juce::dontSendNotification);
-    namesToggle.setEnabled (settings.motif->names);
+    refreshMotif();
+    refreshEffects();
     tempoSlider.setValue (settings.tempo, juce::dontSendNotification);
     library.setSelected (settings.motif);
     const auto& size = video::videoSizes()[static_cast<std::size_t> (settings.formatIndex)];
@@ -668,6 +745,65 @@ void VideoWidget::refreshControls()
     resized();
 }
 
+void VideoWidget::refreshMotif()
+{
+    const auto* s = studio();
+    if (s == nullptr)
+        return;
+    const auto& m = *s->settings.motif;
+    namesToggle.setEnabled (m.names);
+    ownList.setParameters (m.parameters, { { 0, utf8 (m.name) } });
+    ownList.setValues (s->settings.styleFor (m).own);
+    layoutPages();
+}
+
+void VideoWidget::refreshEffects()
+{
+    const auto* s = studio();
+    if (s == nullptr)
+        return;
+    const auto values = video::completed (video::effectParameters(), s->settings.style.effects);
+    effectList.setValues (values);
+    const auto& presets = video::effectPresets();
+    const auto same = std::find_if (presets.begin(), presets.end(), [&] (const auto& p) { return p.values == values; });
+    presetBox.setSelectedId (same != presets.end() ? static_cast<int> (same - presets.begin()) + 1 : 0, juce::dontSendNotification);
+}
+
+void VideoWidget::showPage (bool effects)
+{
+    settingsView.setViewedComponent (effects ? &effectsPage : &motifPage, false);
+    settingsView.setViewPosition (0, 0);
+    layoutPages();
+}
+
+void VideoWidget::layoutPages()
+{
+    constexpr int row = ParameterList::kRowHeight, label = ParameterList::kLabelWidth;
+    const int width = settingsView.getWidth() - settingsView.getScrollBarThickness() - 2;
+    int y = 0;
+    const auto place = [&] (juce::Label& l, juce::Component& control)
+    {
+        l.setBounds (0, y, label, row - 3);
+        control.setBounds (label, y, width - label, row - 3);
+        y += row;
+    };
+    place (paletteLabel, paletteBox);
+    place (reactionLabel, reactionSlider);
+    place (haloLabel, haloSlider);
+    place (speedLabel, speedSlider);
+    namesToggle.setBounds (0, y, width, row - 3);
+    y += row;
+    ownList.setBounds (0, y, width, ownList.heightNeeded());
+    y += ownList.getHeight() + 4;
+    resetButton.setBounds (label, y, width - label, 22);
+    motifPage.setSize (width, y + 24);
+
+    y = 0;
+    place (presetLabel, presetBox);
+    effectList.setBounds (0, y, width, effectList.heightNeeded());
+    effectsPage.setSize (width, y + effectList.getHeight());
+}
+
 void VideoWidget::settingsChanged()
 {
     auto* s = studio();
@@ -686,21 +822,20 @@ void VideoWidget::settingsChanged()
     updatePreview();
 }
 
-void VideoWidget::updatePreview()
+void VideoWidget::updatePreview (bool thumbnails)
 {
     const auto* s = studio();
     if (s == nullptr)
         return;
     MotifPainter::Request r;
     r.sound = shownSound();
-    r.motif = s->settings.motif;
-    r.style = s->settings.style;
+    r.settings = s->settings;
     r.time = position;
     const auto area = preview.pictureArea();
     r.size = { area.getWidth(), area.getHeight() };
     r.thumbnailSize = library.thumbnailSize();
     r.thumbnails = library.motifsInView();
-    r.allThumbnails = ! playing && r.sound != demo;
+    r.allThumbnails = thumbnails && ! playing && r.sound != demo;
     painter.draw (r);
 }
 
@@ -716,7 +851,7 @@ void VideoWidget::chooseRender()
     video::RenderRequest request;
     const auto& size = video::videoSizes()[static_cast<std::size_t> (s->settings.formatIndex)];
     request.motif = s->settings.motif;
-    request.style = s->settings.style;
+    request.style = s->settings.styleFor (*request.motif);
     request.format = { size.width, size.height, s->settings.framesPerSecond };
 
     const auto folder = juce::File::getSpecialLocation (juce::File::userMoviesDirectory);
@@ -746,13 +881,21 @@ void VideoWidget::chooseRender()
     });
 }
 
-void VideoWidget::changeListenerCallback (juce::ChangeBroadcaster*)
+void VideoWidget::changeListenerCallback (juce::ChangeBroadcaster* source)
 {
+    if (source == &processor->getVideoStudio().restored)
+    {
+        refreshControls();
+        updatePreview();
+        return;
+    }
     const auto items = processor->getVideoStudio().queue.getItems();
     clearButton.setVisible (std::any_of (items.begin(), items.end(), [] (const auto& i)
     {
         return i.status != video::RenderQueue::Status::waiting && i.status != video::RenderQueue::Status::running;
     }));
+    if (std::exchange (anyRender, ! items.empty()) != anyRender)
+        resized(); // the settings make room for the list
     queueList->setSize (queueView.getMaximumVisibleWidth(), queueList->getHeight());
     queueList->refresh();
 }
@@ -792,25 +935,24 @@ void VideoWidget::resized()
     library.setBounds (area.removeFromBottom (MotifLibrary::heightFor (area.getWidth(), area.getHeight() * 9 / 20)));
     area.removeFromBottom (8);
 
+    auto tabs = side.removeFromTop (24);
+    motifTab.setBounds (tabs.removeFromLeft (tabs.getWidth() / 2).withTrimmedRight (2));
+    effectsTab.setBounds (tabs.withTrimmedLeft (2));
+    side.removeFromTop (8);
+    // The settings scroll, what follows them stays in sight.
+    settingsView.setBounds (side.removeFromTop (side.getHeight() - 94 - (anyRender ? juce::jlimit (44, 126, side.getHeight() / 4) : 0)));
+    side.removeFromTop (8);
+    layoutPages();
+
     auto row = [&side] (int height = 24)
     {
         const auto r = side.removeFromTop (height);
         side.removeFromTop (5);
         return r;
     };
-    auto labelled = [&row] (juce::Label& label, juce::Component& control)
-    {
-        auto r = row();
-        label.setBounds (r.removeFromLeft (76));
-        control.setBounds (r);
-    };
-    labelled (paletteLabel, paletteBox);
-    labelled (reactionLabel, reactionSlider);
-    labelled (haloLabel, haloSlider);
-    labelled (speedLabel, speedSlider);
-    namesToggle.setBounds (row (22));
-    side.removeFromTop (6);
-    labelled (formatLabel, formatBox);
+    auto format = row();
+    formatLabel.setBounds (format.removeFromLeft (76));
+    formatBox.setBounds (format);
     auto actions = row (26);
     rateBox.setBounds (actions.removeFromLeft (76));
     actions.removeFromLeft (6);

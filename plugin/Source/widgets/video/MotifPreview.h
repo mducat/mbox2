@@ -23,8 +23,7 @@ public:
     struct Request
     {
         std::shared_ptr<const video::VideoSound> sound;
-        const video::Motif* motif = nullptr;
-        video::Style style;
+        video::VideoSettings settings;  // the motif chosen, and how to draw it and the others
         double time = 0.0;
         juce::Point<int> size;          // of the large picture, in pixels
         juce::Point<int> thumbnailSize;

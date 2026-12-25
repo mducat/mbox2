@@ -40,6 +40,7 @@ namespace
         float px (float size) const { return size * unit; } // size in units -> pixels
     };
 
+    int whole (float v) { return static_cast<int> (std::lround (v)); }
     float fraction (float v) { return v - std::floor (v); }
     float turnsAt (double time, double turnsPerSecond) { return static_cast<float> (std::fmod (time * turnsPerSecond, 1.0)); }
 
@@ -90,19 +91,20 @@ namespace
     // -- Halo: the spectrum around a circle, its past flying outwards ----------------
     void drawHalo (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [size, echoes, rays, symmetry] = parameters<4> (style);
         const Frame f (canvas);
         const auto now = track.at (time);
         const float gain = gainOf (style.reaction);
         const float turn = turnsAt (time, 0.04 * style.speed);
-        const float base = 0.42f + 0.05f * gain * now.bass;
+        const float base = size + 0.05f * gain * now.bass;
 
         constexpr int kPoints = 240;
         std::array<Point, kPoints> shape;
         Bands bands;
-        constexpr int kTrails = 9;
-        for (int k = kTrails; k >= 0; --k)
+        const int trails = whole (echoes);
+        for (int k = trails; k >= 0; --k)
         {
-            const float age = static_cast<float> (k) / kTrails;
+            const float age = static_cast<float> (k) / static_cast<float> (std::max (1, trails));
             track.bands (time - 0.07 * k, bands);
             const float level = track.at (time - 0.07 * k).level;
             if (k > 0 && level <= 0.01f)
@@ -111,7 +113,7 @@ namespace
             {
                 // Mirrored: the bass at the bottom, the treble meets at the top.
                 const float a = static_cast<float> (i) / kPoints;
-                const float across = 1.0f - std::abs (2.0f * a - 1.0f);
+                const float across = 1.0f - std::abs (2.0f * fraction (a * symmetry) - 1.0f);
                 const float v = bandAt (bands, 0.06f + 0.8f * (1.0f - across));
                 const float bump = v * v * 0.40f * gain;
                 shape[static_cast<std::size_t> (i)] = f.polar (a + 0.5f + turn * (1.0f - age), base + bump * (1.0f - 0.35f * age) + 0.5f * age * age);
@@ -126,9 +128,9 @@ namespace
         for (int i = 0; i < kRays; ++i)
         {
             const float a = (static_cast<float> (i) + 0.5f) / kRays;
-            const float across = 1.0f - std::abs (2.0f * a - 1.0f);
+            const float across = 1.0f - std::abs (2.0f * fraction (a * symmetry) - 1.0f);
             const float v = bandAt (bands, 0.06f + 0.8f * (1.0f - across));
-            const float length = v * v * 0.2f * gain;
+            const float length = v * v * rays * gain;
             canvas.line (f.polar (a + 0.5f + turn, base - 0.015f), f.polar (a + 0.5f + turn, base - 0.015f - length),
                          f.px (0.006f), paletteColour (style.palette, across * 0.8f) * (0.25f + 0.75f * v));
         }
@@ -138,6 +140,7 @@ namespace
     // -- Spiral: one turn per octave, so that octaves line up --------------------------
     void drawSpiral (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [width, trails, spokes] = parameters<3> (style);
         const Frame f (canvas);
         const float gain = gainOf (style.reaction);
         const auto now = track.at (time);
@@ -155,16 +158,16 @@ namespace
             const float at = positionOf (tuning, s);
             const float v = chroma[static_cast<std::size_t> (s)];
             canvas.line (f.polar (at + turn, 0.1f), f.polar (at + turn, 0.95f), f.px (0.002f + 0.004f * v),
-                         paletteColour (style.palette, at) * (0.05f + 0.35f * v * v));
+                         paletteColour (style.palette, at) * (spokes * (0.05f + 0.35f * v * v)));
         }
 
         Bands bands;
         constexpr int kSteps = FeatureTrack::kBands * 4;
-        constexpr int kEchoes = 5;
-        for (int e = kEchoes; e >= 0; --e)
+        const int echoes = whole (trails);
+        for (int e = echoes; e >= 0; --e)
         {
             track.bands (time - 0.09 * e, bands);
-            const float fade = e == 0 ? 1.0f : 0.22f * (1.0f - static_cast<float> (e) / (kEchoes + 1));
+            const float fade = e == 0 ? 1.0f : 0.22f * (1.0f - static_cast<float> (e) / static_cast<float> (echoes + 1));
             const float spread = 1.0f + 0.025f * static_cast<float> (e);
             Point previousIn {}, previousOut {};
             for (int i = 0; i <= kSteps - 4; ++i)
@@ -174,7 +177,7 @@ namespace
                 const float peak = v * v * v;
                 const float radius = (kFirst + kPitch * octave) * breathe * spread + (e == 0 ? 0.0f : 0.02f * peak);
                 // A ribbon as wide as the level: its pieces share their edges, so no seam shows.
-                const float half = 0.5f * (e == 0 ? 0.003f + 0.055f * gain * peak : 0.03f * gain * peak);
+                const float half = 0.5f * (e == 0 ? 0.003f + width * gain * peak : 0.55f * width * gain * peak);
                 const Point in = f.polar (octave + turn, radius - half), out = f.polar (octave + turn, radius + half);
                 if (i > 0 && (e == 0 || peak > 0.05f))
                 {
@@ -265,10 +268,13 @@ namespace
     // -- Chord polygons: each chord on the circle of fifths, the previous ones sinking behind it --------
     void drawChordPolygons (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [circle, echoes, filling, thickness] = parameters<4> (style);
         const Frame f (canvas);
         const float gain = gainOf (style.reaction);
         const auto& tuning = track.getTuning();
-        const auto order = circleOrder (tuning);
+        auto order = circleOrder (tuning);
+        if (whole (circle) == 1)
+            std::iota (order.begin(), order.end(), 0);
         const std::size_t n = order.size();
         std::vector<float> place (n), chroma (n); // place: on the circle, by step
         for (std::size_t i = 0; i < n; ++i)
@@ -276,7 +282,7 @@ namespace
         track.chroma (time, chroma);
 
         constexpr float kRadius = 0.76f;
-        constexpr int kPast = 3;
+        const int past = whole (echoes);
         const auto& chords = track.chords();
         const int current = chordAt (track, time);
         const HeldChord* held = current >= 0 ? &chords[static_cast<std::size_t> (current)] : nullptr;
@@ -286,13 +292,13 @@ namespace
 
         canvas.ring (f.centre, f.px (kRadius), f.px (0.003f), paletteColour (style.palette, 0.6f) * 0.2f);
         std::vector<Point> corners;
-        for (int k = std::min (kPast, current); k >= 0; --k)
+        for (int k = std::min (past, current); k >= 0; --k)
         {
             const auto& chord = chords[static_cast<std::size_t> (current - k)];
             // Each change of chord pushes the previous ones one step deeper.
             const float depth = k == 0 ? 0.0f : static_cast<float> (k - 1) + arrived;
             const float radius = kRadius * std::pow (0.62f, depth);
-            const float light = k == 0 ? arrived * (0.45f + 0.55f * sounding) : std::pow (0.42f, depth) * (k == kPast ? 1.0f - arrived : 1.0f);
+            const float light = k == 0 ? arrived * (0.45f + 0.55f * sounding) : std::pow (0.42f, depth) * (k == past ? 1.0f - arrived : 1.0f);
 
             auto steps = chord.steps;
             std::sort (steps.begin(), steps.end(), [&] (int a, int b) { return place[static_cast<std::size_t> (a)] < place[static_cast<std::size_t> (b)]; });
@@ -300,7 +306,7 @@ namespace
             for (const int s : steps)
                 corners.push_back (f.polar (place[static_cast<std::size_t> (s)], radius));
 
-            canvas.fill (corners, chordColour (tuning, chord, style.palette) * (0.20f * light));
+            canvas.fill (corners, chordColour (tuning, chord, style.palette) * (filling * light));
             const std::size_t sides = corners.size() > 2 ? corners.size() : corners.size() - 1;
             for (std::size_t i = 0; i < sides; ++i)
             {
@@ -308,7 +314,7 @@ namespace
                 const Point a = corners[i], b = corners[j];
                 const float drawn = k == 0 ? arrived : 1.0f; // a new side runs from one note to the next
                 const auto colour = vivid (paletteColour (style.palette, positionOf (tuning, steps[i])) + paletteColour (style.palette, positionOf (tuning, steps[j])));
-                canvas.line (a, { a.x + drawn * (b.x - a.x), a.y + drawn * (b.y - a.y) }, f.px (0.014f / (1.0f + depth)), colour * (0.9f * light));
+                canvas.line (a, { a.x + drawn * (b.x - a.x), a.y + drawn * (b.y - a.y) }, f.px (thickness / (1.0f + depth)), colour * (0.9f * light));
             }
         }
 
@@ -333,6 +339,7 @@ namespace
     // -- Rosette: the chord drawn by turning circles, one per note --------------------------
     void drawRosette (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [size, turns, trails, thickness] = parameters<4> (style);
         const Frame f (canvas);
         const auto now = track.at (time);
         const auto& tuning = track.getTuning();
@@ -340,8 +347,8 @@ namespace
         const float gain = gainOf (style.reaction);
 
         std::vector<float> chroma (n), bass (n);
-        constexpr int kLayers = 3;
-        for (int layer = kLayers - 1; layer >= 0; --layer)
+        const int layers = whole (trails);
+        for (int layer = layers - 1; layer >= 0; --layer)
         {
             const double past = time - 0.13 * layer;
             track.chroma (past, chroma);
@@ -368,13 +375,13 @@ namespace
             if (total < 1.0e-3f)
                 continue;
             const float presence = std::min (1.0f, 2.0f * total);
-            const float size = (0.72f + 0.20f * gain * track.at (past).level) * presence / std::pow (std::max (total, 0.5f), 0.85f);
+            const float reach = (size + 0.20f * gain * track.at (past).level) * presence / std::pow (std::max (total, 0.5f), 0.85f);
 
             // Enough turns to show whether the figure closes: a consonance does, a dissonance fills the disc.
-            constexpr int kTurns = 12, kPerTurn = 220;
+            constexpr int kPerTurn = 220;
             std::array<Point, 45> piece;
-            const int count = kTurns * kPerTurn;
-            const float thickness = f.px (layer == 0 ? 0.0045f : 0.003f);
+            const int count = whole (turns) * kPerTurn;
+            const float wide = thickness * f.px (layer == 0 ? 0.0045f : 0.003f);
             const float light = presence * (layer == 0 ? 0.38f : 0.10f);
             for (int start = 0; start < count; start += static_cast<int> (piece.size()) - 1)
             {
@@ -388,12 +395,12 @@ namespace
                         x += wheel.size * std::cos (angle);
                         y += wheel.size * std::sin (angle);
                     }
-                    piece[i] = { f.centre.x + f.px (size) * x, f.centre.y + f.px (size) * y };
+                    piece[i] = { f.centre.x + f.px (reach) * x, f.centre.y + f.px (reach) * y };
                 }
                 const float along = static_cast<float> (start) / static_cast<float> (count);
                 const auto own = style.palette == Palette::notes ? vivid (tint) : paletteColour (style.palette, along);
                 const float ends = std::min (1.0f, 8.0f * std::min (along, 1.0f - along) + 0.1f);
-                canvas.polyline (piece, thickness, mix (own, vivid (mix (own, paletteColour (style.palette, along), 0.5f)), 0.6f) * (light * ends));
+                canvas.polyline (piece, wide, mix (own, vivid (mix (own, paletteColour (style.palette, along), 0.5f)), 0.6f) * (light * ends));
             }
         }
         canvas.glow (f.centre, f.px (0.9f), paletteColour (style.palette, 0.55f) * (0.03f + 0.12f * now.onset));
@@ -402,6 +409,7 @@ namespace
     // -- Chladni: sand gathering on the still lines of a vibrating plate --------------------
     void drawChladni (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [size, thickness, areas] = parameters<3> (style);
         // Symmetric modes (n, m) of a square plate held at its centre, in order of
         // frequency (n2 + m2): each listens to its part of the spectrum. Beyond
         // the plate the pattern repeats, which fills any picture.
@@ -428,7 +436,7 @@ namespace
             // Slow swell of each mode, so that a held chord keeps moving.
             weights[i] *= (0.75f + 0.5f * std::sin (kTurn * turnsAt (time, 0.11 * style.speed * (1.0 + 0.37 * static_cast<double> (i))))) / total;
 
-        const float side = 0.98f * f.unit;
+        const float side = size * f.unit;
         const int w = canvas.width();
         std::array<std::vector<float>, kHighest + 1> cosX;
         for (int k = 0; k <= kHighest; ++k)
@@ -443,7 +451,7 @@ namespace
         const Colour lineColour = paletteColour (style.palette, 0.08f + turnsAt (time, 0.02 * style.speed));
         const Colour areaColour = paletteColour (style.palette, 0.55f + turnsAt (time, 0.02 * style.speed));
         const float brightness = 0.25f + 0.75f * std::min (1.0f, 1.5f * now.level);
-        const float sharpness = 1.0f / (0.022f + 0.03f * now.onset);
+        const float sharpness = 1.0f / (thickness + 0.03f * now.onset);
         std::vector<float> field (static_cast<std::size_t> (w));
         const float corner = std::hypot (f.centre.x, f.centre.y);
         for (int y = 0; y < canvas.height(); ++y)
@@ -469,7 +477,7 @@ namespace
                 const float edge = std::hypot (static_cast<float> (x) - f.centre.x, static_cast<float> (y) - f.centre.y) / corner;
                 const float vignette = 1.0f - 0.75f * edge * edge;
                 const float line = vignette * brightness / (1.0f + s * s * s * s);
-                const float area = 0.28f * vignette * brightness * std::min (1.0f, z);
+                const float area = areas * vignette * brightness * std::min (1.0f, z);
                 out[x * 3] += lineColour.r * line + areaColour.r * area;
                 out[x * 3 + 1] += lineColour.g * line + areaColour.g * area;
                 out[x * 3 + 2] += lineColour.b * line + areaColour.b * area;
@@ -480,10 +488,11 @@ namespace
     // -- Relief: the last seconds of the spectrum as a mountain range ----------------------------
     void drawRelief (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [lines, height, perspective] = parameters<3> (style);
         const Frame f (canvas);
         const float gain = gainOf (style.reaction);
         const int w = canvas.width(), h = canvas.height();
-        constexpr int kLines = 46;
+        const int count = whole (lines);
         const double spacing = 0.05 + 0.10 * (1.0 - style.speed); // seconds between two lines
         const float across = std::min (0.46f * static_cast<float> (w), 1.25f * f.unit);
         const float bottom = f.centre.y + 0.80f * f.unit, top = f.centre.y - 0.55f * f.unit;
@@ -496,11 +505,11 @@ namespace
         std::vector<float> horizon (static_cast<std::size_t> (w), static_cast<float> (h));
         std::vector<float> heights (static_cast<std::size_t> (w));
         Bands bands;
-        for (int k = 0; k < kLines; ++k)
+        for (int k = 0; k < count; ++k)
         {
-            const float depth = (static_cast<float> (k) + glide) / kLines; // 0 = front
+            const float depth = (static_cast<float> (k) + glide) / static_cast<float> (count); // 0 = front
             track.bands ((newest - k) * spacing, bands);
-            const float scale = 1.0f - 0.45f * depth;
+            const float scale = 1.0f - perspective * depth;
             const float base = bottom + (top - bottom) * (1.0f - (1.0f - depth) * (1.0f - depth));
             const float half = across * scale;
             const auto colour = paletteColour (style.palette, 0.8f * depth);
@@ -515,7 +524,7 @@ namespace
                 {
                     const float v = bandAt (bands, 0.05f + 0.85f * (0.5f * u + 0.5f));
                     const float window = 1.0f - u * u * u * u;
-                    y -= v * v * v * window * 0.55f * gain * f.unit * scale;
+                    y -= v * v * v * window * height * gain * f.unit * scale;
                 }
                 heights[static_cast<std::size_t> (x)] = y;
             }
@@ -551,6 +560,7 @@ namespace
     // -- Tunnel: the spectrum on the walls, the past far away ------------------------------------------
     void drawTunnel (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [sectors, rings, twist, opening] = parameters<4> (style);
         const Frame f (canvas);
         const float gain = gainOf (style.reaction);
         const auto now = track.at (time);
@@ -559,7 +569,6 @@ namespace
 
         // Spectra by age, once: the pixels then only look up a table.
         constexpr int kAges = 320;
-        constexpr int kSectors = 6; // the spectrum, mirrored, this many times around
         constexpr float kFarthest = 14.0f;
         std::vector<Bands> table (kAges + 1);
         std::vector<Colour> colours (kAges + 1);
@@ -570,11 +579,11 @@ namespace
             for (auto& v : table[static_cast<std::size_t> (i)])
                 v = std::pow (v, 2.2f / std::sqrt (gain));
             // Rings along the wall, darker with the distance.
-            const float rib = 0.65f + 0.35f * std::cos (kTurn * (depth * 2.0f + static_cast<float> (std::fmod (time / pace * 2.0, 1.0))));
+            const float rib = 0.65f + 0.35f * std::cos (kTurn * (depth * rings + static_cast<float> (std::fmod (time / pace * static_cast<double> (rings), 1.0))));
             colours[static_cast<std::size_t> (i)] = paletteColour (style.palette, depth * 0.09f + turn) * (rib * std::exp (-0.24f * depth) * 1.25f);
         }
 
-        const float mouth = 0.10f + 0.03f * gain * now.bass;
+        const float mouth = opening + 0.03f * gain * now.bass;
         for (int y = 0; y < canvas.height(); ++y)
         {
             float* out = canvas.row (y);
@@ -588,8 +597,8 @@ namespace
                 const float depth = std::max (0.0f, 1.25f / r - 0.65f); // 0 near the edges
                 if (depth >= kFarthest)
                     continue;
-                const float angle = std::atan2 (dx, -dy) / kTurn + turn + 0.03f * depth * style.speed;
-                const float sector = fraction (angle * kSectors);
+                const float angle = std::atan2 (dx, -dy) / kTurn + turn + twist * depth * style.speed;
+                const float sector = fraction (angle * sectors); // the spectrum, mirrored, this many times around
                 const float position = 0.06f + 0.72f * std::abs (2.0f * sector - 1.0f);
 
                 const float p = depth / kFarthest * kAges;
@@ -609,6 +618,7 @@ namespace
     // -- Tonnetz: a net of fifths and thirds, chords are the lit triangles ---------------------------------
     void drawTonnetz (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [cell, nodes, triangles] = parameters<3> (style);
         const Frame f (canvas);
         const auto now = track.at (time);
         const float gain = gainOf (style.reaction);
@@ -618,7 +628,6 @@ namespace
         std::vector<float> chroma (static_cast<std::size_t> (n));
         track.chroma (time, chroma);
 
-        const float cell = 0.34f;
         const float drift = static_cast<float> (0.03 * style.speed * 2.0);
         const float angle = 0.12f * std::sin (kTurn * turnsAt (time, 0.02 * style.speed));
         const float shiftX = drift * std::sin (kTurn * turnsAt (time, 0.05)), shiftY = drift * std::cos (kTurn * turnsAt (time, 0.037));
@@ -652,14 +661,14 @@ namespace
                     if (const float light = std::cbrt (level); level > 0.002f)
                     {
                         const std::array<Point, 3> triangle { a, b, corner };
-                        canvas.fill (triangle, vivid (colourOf (sa) + colourOf (sb) + colourOf (third_)) * (light * light * (0.38f + 0.2f * gain * now.onset)));
+                        canvas.fill (triangle, vivid (colourOf (sa) + colourOf (sb) + colourOf (third_)) * (light * light * (triangles + 0.2f * gain * now.onset)));
                     }
 
                 const Colour quiet = paletteColour (style.palette, 0.6f) * 0.07f;
                 for (const auto& [to, s, l] : { std::tuple { b, sb, lb }, std::tuple { c, sc, lc }, std::tuple { d, sd, ld } })
                     canvas.line (a, to, f.px (0.003f + 0.010f * la * l), quiet + mix (colourOf (sa), colourOf (s), 0.5f) * (0.8f * la * l));
 
-                canvas.disc (a, f.px (0.014f + 0.032f * la * std::sqrt (gain)), colourOf (sa) * (0.18f + 0.85f * la));
+                canvas.disc (a, f.px (nodes * (0.014f + 0.032f * la * std::sqrt (gain))), colourOf (sa) * (0.18f + 0.85f * la));
                 if (la > 0.05f)
                     canvas.glow (a, f.px (0.17f), colourOf (sa) * (la * (0.12f + 0.3f * now.onset)));
             }
@@ -669,11 +678,12 @@ namespace
     // -- Bloom: every attack opens a flower of the notes heard at that moment ----------------------------------
     void drawBloom (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [leaves, roundness, duration, size] = parameters<4> (style);
         const Frame f (canvas);
         const float gain = gainOf (style.reaction);
         const auto& tuning = track.getTuning();
         const auto n = static_cast<std::size_t> (tuning.divisions());
-        const double life = 3.6 - 2.0 * style.speed;
+        const double life = (3.6 - 2.0 * style.speed) * static_cast<double> (duration);
         const float turn = turnsAt (time, 0.02 * style.speed);
         std::vector<float> chroma (n);
 
@@ -700,14 +710,14 @@ namespace
                     continue;
                 const float at = positionOf (tuning, static_cast<int> (s));
                 const auto colour = paletteColour (style.palette, at);
-                const int petals = 5 + 2 * (rank % 4);
-                const float radius = 1.05f * reach * (0.55f + 0.45f * v) * (1.0f - 0.10f * static_cast<float> (rank % 4));
+                const int petals = whole (leaves) + 2 * (rank % 4);
+                const float radius = 1.05f * size * reach * (0.55f + 0.45f * v) * (1.0f - 0.10f * static_cast<float> (rank % 4));
                 std::array<Point, 200> outline;
                 for (std::size_t i = 0; i < outline.size(); ++i)
                 {
                     const float a = static_cast<float> (i) / static_cast<float> (outline.size());
                     const float petal = std::abs (std::cos (0.5f * kTurn * a * static_cast<float> (petals)));
-                    outline[i] = f.polar (a + tilt + at, radius * (0.42f + 0.58f * std::pow (petal, 0.7f)));
+                    outline[i] = f.polar (a + tilt + at, radius * (0.42f + 0.58f * std::pow (petal, 1.4f - roundness)));
                 }
                 canvas.fill (outline, colour * (0.09f * light * v));
                 canvas.polyline (outline, f.px (0.0055f * (1.0f - 0.5f * age)), colour * (1.6f * light * v), true);
@@ -769,6 +779,7 @@ namespace
     // -- Stars: each interval heard, repeated until it closes on itself -------------------------
     void drawStars (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [echoes, most, thickness] = parameters<3> (style);
         const Frame f (canvas);
         const auto now = track.at (time);
         const float gain = gainOf (style.reaction);
@@ -781,10 +792,10 @@ namespace
         std::vector<float> chroma (count);
         track.chroma (time, chroma);
 
-        constexpr int kEchoes = 3;
-        for (int e = kEchoes; e >= 0; --e)
+        const int trails = whole (echoes);
+        for (int e = trails; e >= 0; --e)
         {
-            const auto notes = soundingNotes (track, time - 0.22 * e, 6);
+            const auto notes = soundingNotes (track, time - 0.22 * e, static_cast<std::size_t> (whole (most)));
             std::vector<float> intervals (count / 2 + 1);
             for (std::size_t i = 0; i < notes.size(); ++i)
                 for (std::size_t j = i + 1; j < notes.size(); ++j)
@@ -810,7 +821,7 @@ namespace
                     const int to = (s + k) % n;
                     const float own = e == 0 ? chroma[static_cast<std::size_t> (s)] * chroma[static_cast<std::size_t> (to)] : 0.0f;
                     canvas.line (f.polar (positionOf (tuning, s) + twist, radius), f.polar (positionOf (tuning, to) + twist, radius),
-                                 f.px (0.0035f + 0.009f * own), colour * (fade * w * (0.30f * thin + 0.25f * now.onset * thin + 0.7f * own)));
+                                 f.px (thickness * (0.0035f + 0.009f * own)), colour * (fade * w * (0.30f * thin + 0.25f * now.onset * thin + 0.7f * own)));
                 }
             }
         }
@@ -828,6 +839,7 @@ namespace
     // -- Mosaic: a rosette of rhombi with one tile, and only one, for every pair of notes ---------------
     void drawMosaic (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [size, filling, edges] = parameters<3> (style);
         const Frame f (canvas);
         const auto now = track.at (time);
         const float gain = gainOf (style.reaction);
@@ -847,7 +859,7 @@ namespace
             direction[static_cast<std::size_t> (s)] = { std::sin (a), -std::cos (a) };
         }
         const int rings = (n - 1) / 2;
-        const float scale = f.px (0.94f * (1.0f + 0.015f * gain * now.bass)) * std::sin (0.5f * kTurn / static_cast<float> (n));
+        const float scale = f.px (size * (1.0f + 0.015f * gain * now.bass)) * std::sin (0.5f * kTurn / static_cast<float> (n));
 
         std::vector<float> chroma (count);
         track.chroma (time, chroma);
@@ -877,9 +889,9 @@ namespace
                 }
                 const std::array<Point, 4> tile { p0, p1, p2, p3 };
                 // A single note shows as the two spirals of tiles it belongs to.
-                canvas.fill (tile, colour * (0.025f + 0.10f * std::max (la, lb) * (0.4f + now.level) + (0.65f + 0.3f * gain * now.onset) * both * both));
-                canvas.line (p0, p1, thickness, colour * (0.10f + 0.6f * both));
-                canvas.line (p1, p2, thickness, colour * (0.10f + 0.6f * both));
+                canvas.fill (tile, colour * (filling * (0.025f + 0.10f * std::max (la, lb) * (0.4f + now.level) + (0.65f + 0.3f * gain * now.onset) * both * both)));
+                canvas.line (p0, p1, thickness, colour * (edges * (0.10f + 0.6f * both)));
+                canvas.line (p1, p2, thickness, colour * (edges * (0.10f + 0.6f * both)));
             }
         }
     }
@@ -887,6 +899,7 @@ namespace
     // -- Quasicrystal: one plane wave per note of the tuning, in its direction on the octave ----------------
     void drawQuasicrystal (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [scale, sharpness, outlines] = parameters<3> (style);
         const Frame f (canvas);
         const auto now = track.at (time);
         const float gain = gainOf (style.reaction);
@@ -899,7 +912,7 @@ namespace
 
         // Waves of equal strength make a pattern with the symmetry of the tuning, which never
         // repeats (except for 2, 3, 4 or 6 directions); the notes heard pull it their way.
-        const float density = kTurn * 4.6f / (1.0f + 0.06f * gain * now.bass);
+        const float density = kTurn * scale / (1.0f + 0.06f * gain * now.bass);
         const float swell = kTurn * turnsAt (time, 0.12 * style.speed);
         const float quiet = 1.0f / std::sqrt (static_cast<float> (n));
 
@@ -960,8 +973,8 @@ namespace
 
                 // Bright islands where the waves agree, thin lines around them.
                 const float island = v > 0.0f ? std::min (1.1f, v * v * 2.2f) : 0.0f;
-                const float edge = (v - 0.18f) * 14.0f;
-                const float light = brightness * (1.0f - 0.65f * (px * px + py * py) / corner) * (island + 0.30f / (1.0f + edge * edge));
+                const float edge = (v - 0.18f) * sharpness;
+                const float light = brightness * (1.0f - 0.65f * (px * px + py * py) / corner) * (island + outlines / (1.0f + edge * edge));
                 const auto c = vivid (tint) * light;
                 out[0] += c.r;
                 out[1] += c.g;
@@ -1012,6 +1025,7 @@ namespace
 
     void drawTorus (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [thickness, angle, mesh] = parameters<3> (style);
         const Frame f (canvas);
         const auto now = track.at (time);
         const float gain = gainOf (style.reaction);
@@ -1026,8 +1040,8 @@ namespace
         auto colourOf = [&] (int s) { return paletteColour (style.palette, positionOf (tuning, s)); };
 
         const float spin = kTurn * turnsAt (time, 0.05 * style.speed), roll = turnsAt (time, 0.03 * style.speed);
-        const float tilt = 0.95f + 0.25f * std::sin (kTurn * turnsAt (time, 0.03 * style.speed));
-        const float tube = 0.36f * (1.0f + 0.08f * gain * now.bass);
+        const float tilt = angle + 0.25f * std::sin (kTurn * turnsAt (time, 0.03 * style.speed));
+        const float tube = thickness * (1.0f + 0.08f * gain * now.bass);
         // Wider than high: a square or upright picture must still hold it whole.
         const float fit = 3.6f * std::min (1.0f, 0.74f * f.centre.x / f.unit);
         struct Spot { Point p; float depth; }; // depth: 0 at the back, 1 at the front
@@ -1055,7 +1069,7 @@ namespace
             {
                 const Spot next = place (static_cast<float> (i) / static_cast<float> (pieces));
                 const float depth = 0.5f * (previous.depth + next.depth);
-                canvas.line (previous.p, next.p, f.px (0.0025f), wall * (0.03f + 0.16f * depth * depth));
+                canvas.line (previous.p, next.p, f.px (0.0025f), wall * (mesh * (0.03f + 0.16f * depth * depth)));
                 previous = next;
             }
         };
@@ -1119,7 +1133,7 @@ namespace
         Canvas& canvas;
         std::vector<Corner> corners;
         float root;                 // position of the root: its corner bears the chord untransposed
-        float ratio, thickness;
+        float ratio, thickness, filling;
         static constexpr std::size_t kMostLevels = 5;
         std::array<float, kMostLevels> grown; // 0..1 for each level: they come out one after the other
         int depth;
@@ -1135,7 +1149,7 @@ namespace
                 const float a = (c.at + transposed) * kTurn;
                 points.push_back ({ centre.x + grow * radius * std::sin (a), centre.y - grow * radius * std::cos (a) });
             }
-            canvas.fill (points, colour * ((level == 0 ? 0.10f : 0.16f) * light));
+            canvas.fill (points, colour * ((level == 0 ? 0.10f : 0.16f) * filling * light));
             canvas.polyline (points, thickness * std::pow (0.6f, static_cast<float> (level)), colour * light, points.size() > 2);
             if (level + 1 < depth)
                 for (std::size_t i = 0; i < corners.size(); ++i)
@@ -1146,6 +1160,7 @@ namespace
 
     void drawFractal (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [levels, proportion, thickness, filling] = parameters<4> (style);
         const Frame f (canvas);
         const float gain = gainOf (style.reaction);
         const auto& tuning = track.getTuning();
@@ -1175,9 +1190,9 @@ namespace
                 continue;
 
             const auto count = chord.steps.size();
-            const int depth = count <= 3 ? 5 : count == 4 ? 4 : 3;
-            const float ratio = count <= 2 ? 0.5f : count == 3 ? 0.44f : count == 4 ? 0.37f : 0.33f;
-            Fractal fractal { canvas, {}, positionOf (tuning, chord.root), ratio, f.px (0.013f), {}, depth };
+            const int depth = std::min (whole (levels), count <= 3 ? 5 : count == 4 ? 4 : 3);
+            const float ratio = proportion * (count <= 2 ? 0.5f : count == 3 ? 0.44f : count == 4 ? 0.37f : 0.33f);
+            Fractal fractal { canvas, {}, positionOf (tuning, chord.root), ratio, f.px (thickness), filling, {}, depth };
             for (const int s : chord.steps)
                 fractal.corners.push_back ({ positionOf (tuning, s), std::min (1.0f, chroma[static_cast<std::size_t> (s)] * std::sqrt (gain)),
                                              paletteColour (style.palette, positionOf (tuning, s)) });
@@ -1330,14 +1345,15 @@ namespace
     // -- Voice lines: time runs to the left, one line per voice -----------------------------------
     void drawVoiceLines (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [height, cursor, thickness, staff] = parameters<4> (style);
         const Frame f (canvas);
         const auto& tuning = track.getTuning();
         const auto& chords = track.chords();
         const int n = tuning.divisions();
         const float width = static_cast<float> (canvas.width());
-        const float nowX = 0.62f * width;
+        const float nowX = cursor * width;
         const float perSecond = f.px (0.20f + 0.34f * style.speed);
-        const float perCent = f.px (1.15f) / 1200.0f;
+        const float perCent = f.px (height) / 1200.0f;
         const auto passage = passageAt (track, time, style);
         if (chords.empty())
             return;
@@ -1350,7 +1366,7 @@ namespace
         };
         const float camera = middle (passage.chord - 1) + passage.progress * (middle (passage.chord) - middle (passage.chord - 1));
         const auto xOf = [&] (double t) { return nowX + static_cast<float> (t - time) * perSecond; };
-        const auto yOf = [&] (float height) { return f.centre.y - (height - camera) * perCent; };
+        const auto yOf = [&] (float cents) { return f.centre.y - (cents - camera) * perCent; };
         const auto lightOf = [&] (double t) { return t > time ? 0.16f : 0.45f + 0.55f * std::exp (static_cast<float> (t - time) * 0.5f); };
         const double first = time - static_cast<double> (nowX / perSecond), last = time + static_cast<double> ((width - nowX) / perSecond);
 
@@ -1362,7 +1378,7 @@ namespace
                 for (int s = 0; s < n; ++s)
                 {
                     const float y = yOf (static_cast<float> (octave) * period + static_cast<float> (tuning.stepCents (s)));
-                    canvas.line ({ 0.0f, y }, { width, y }, f.px (0.0025f), paletteColour (style.palette, positionOf (tuning, s)) * 0.07f);
+                    canvas.line ({ 0.0f, y }, { width, y }, f.px (0.0025f), paletteColour (style.palette, positionOf (tuning, s)) * staff);
                 }
         }
         canvas.line ({ nowX, 0.0f }, { nowX, static_cast<float> (canvas.height()) }, f.px (0.003f), { 0.12f, 0.12f, 0.14f });
@@ -1398,7 +1414,7 @@ namespace
             }
         }
 
-        const float half = f.px (0.0075f);
+        const float half = f.px (thickness);
         forEachStrand (track, style, first, last, time, 0.4, [&] (const Strand& s)
         {
             const Point a { xOf (s.from), yOf (s.fromHeight) }, b { xOf (s.to), yOf (s.toHeight) };
@@ -1422,6 +1438,7 @@ namespace
     // -- Glides: the chord on the circle of pitches, each note sliding to its next place --------------
     void drawVoiceGlides (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [trail, filling, thickness] = parameters<3> (style);
         const Frame f (canvas);
         const auto& tuning = track.getTuning();
         const auto& chords = track.chords();
@@ -1474,8 +1491,8 @@ namespace
                 for (int i = 0; i < kPieces && m.cents != 0.0f; ++i)
                 {
                     const float x = static_cast<float> (i) / kPieces, y = static_cast<float> (i + 1) / kPieces;
-                    const std::array<Point, 4> piece { f.polar (start + turn * x, kRadius - 0.022f * x), f.polar (start + turn * y, kRadius - 0.022f * y),
-                                                       f.polar (start + turn * y, kRadius + 0.022f * y), f.polar (start + turn * x, kRadius + 0.022f * x) };
+                    const std::array<Point, 4> piece { f.polar (start + turn * x, kRadius - trail * x), f.polar (start + turn * y, kRadius - trail * y),
+                                                       f.polar (start + turn * y, kRadius + trail * y), f.polar (start + turn * x, kRadius + trail * x) };
                     canvas.fill (piece, mix (a, b, y) * (0.15f + 0.75f * y));
                 }
             }
@@ -1488,12 +1505,12 @@ namespace
         auto tint = chordColour (tuning, *chord, style.palette);
         if (passage.chord > 0)
             tint = mix (chordColour (tuning, chords[static_cast<std::size_t> (passage.chord - 1)], style.palette), tint, passage.progress);
-        canvas.fill (corners, tint * (0.20f * sounding));
+        canvas.fill (corners, tint * (filling * sounding));
         const std::size_t sides = corners.size() > 2 ? corners.size() : corners.size() - 1;
         for (std::size_t i = 0; i < sides; ++i)
         {
             const std::size_t j = (i + 1) % corners.size();
-            canvas.line (corners[i], corners[j], f.px (0.012f), vivid (voices[i].colour + voices[j].colour) * (0.85f * sounding));
+            canvas.line (corners[i], corners[j], f.px (thickness), vivid (voices[i].colour + voices[j].colour) * (0.85f * sounding));
         }
         for (std::size_t i = 0; i < voices.size(); ++i)
         {
@@ -1507,11 +1524,12 @@ namespace
     // -- Braid: the same circle seen along time, the voices as threads from chord to chord -------------
     void drawVoiceBraid (Canvas& canvas, const FeatureTrack& track, double time, const Style& style)
     {
+        const auto [depth, thickness, frames] = parameters<3> (style);
         const Frame f (canvas);
         const auto& tuning = track.getTuning();
         const auto& chords = track.chords();
         const auto period = static_cast<float> (tuning.periodCents());
-        const double pace = 0.25 + 0.7 * static_cast<double> (style.speed); // depth per second
+        const double pace = static_cast<double> (depth) * (0.25 + 0.7 * static_cast<double> (style.speed)); // depth per second
         const auto scaleOf = [&] (double t) { return 1.0f / (1.0f + static_cast<float> (pace * (time - t))); };
         const auto lightOf = [&] (double t) { return std::pow (scaleOf (t), 0.7f); };
         const auto place = [&] (double t, float height) { return f.polar (height / period, 0.78f * scaleOf (t)); };
@@ -1531,8 +1549,8 @@ namespace
                 corners.push_back (place (chords[c].start, h));
             const float light = lightOf (chords[c].start);
             const auto colour = chordColour (tuning, chords[c], style.palette);
-            canvas.fill (corners, colour * (0.09f * light));
-            canvas.polyline (corners, f.px (0.007f * scaleOf (chords[c].start) + 0.001f), colour * (0.5f * light), corners.size() > 2);
+            canvas.fill (corners, colour * (0.18f * frames * light));
+            canvas.polyline (corners, f.px (0.007f * scaleOf (chords[c].start) + 0.001f), colour * (frames * light), corners.size() > 2);
         }
 
         forEachStrand (track, style, first, time, time, 0.12, [&] (const Strand& s)
@@ -1542,7 +1560,7 @@ namespace
             if (length < 1.0e-3f)
                 return;
             const Point side { (a.y - b.y) / length, (b.x - a.x) / length };
-            const float wide = f.px (0.011f) * scaleOf (s.from) + 0.35f, wider = f.px (0.011f) * scaleOf (s.to) + 0.35f;
+            const float wide = f.px (thickness) * scaleOf (s.from) + 0.35f, wider = f.px (thickness) * scaleOf (s.to) + 0.35f;
             ribbon (canvas, a, b, { side.x * wide, side.y * wide }, { side.x * wider, side.y * wider }, s.colour * (0.95f * lightOf (0.5 * (s.from + s.to))));
         });
 
@@ -1629,38 +1647,147 @@ const char* familyName (Family f) noexcept
 const std::vector<Motif>& allMotifs()
 {
     static const std::vector<Motif> list {
-        { "halo", Family::spectrum, "Halo", "Le spectre autour d'un cercle, son passé s'éloigne en ondes.", drawHalo },
-        { "spiral", Family::spectrum, "Spirale des octaves", "Un tour par octave : les notes et leurs octaves s'alignent sur un même rayon.", drawSpiral },
-        { "relief", Family::spectrum, "Relief", "Les dernières secondes du spectre en chaîne de montagnes.", drawRelief },
-        { "tunnel", Family::spectrum, "Tunnel", "Le spectre en kaléidoscope sur les parois, le passé au fond.", drawTunnel },
-        { "chladni", Family::spectrum, "Plaque de Chladni", "Le sable sur une plaque qui vibre : chaque zone du spectre excite un mode.", drawChladni },
-        { "bloom", Family::spectrum, "Éclosion", "Chaque attaque ouvre une fleur aux couleurs des notes jouées.", drawBloom },
+        { "halo", Family::spectrum, "Halo", "Le spectre autour d'un cercle, son passé s'éloigne en ondes.", drawHalo, false, {
+            { "radius", "Rayon", "Taille du cercle", 0.2f, 0.6f, 0.42f },
+            { "echoes", "Ondes", "Nombre d'ondes qui s'éloignent", 0.0f, 16.0f, 9.0f, true },
+            { "rays", "Rayons", "Longueur des rayons vers le centre", 0.0f, 0.5f, 0.2f },
+            { "symmetry", "Symétrie", "Nombre de fois où le spectre se répète autour du cercle", 1.0f, 8.0f, 1.0f, true } } },
+        { "spiral", Family::spectrum, "Spirale des octaves", "Un tour par octave : les notes et leurs octaves s'alignent sur un même rayon.", drawSpiral, false, {
+            { "width", "Épaisseur", "Largeur du ruban là où ça sonne", 0.015f, 0.14f, 0.055f },
+            { "echoes", "Échos", "Nombre de rubans passés", 0.0f, 8.0f, 5.0f, true },
+            { "spokes", "Rayons", "Lumière des rayons des notes", 0.0f, 3.0f, 1.0f } } },
+        { "relief", Family::spectrum, "Relief", "Les dernières secondes du spectre en chaîne de montagnes.", drawRelief, false, {
+            { "lines", "Lignes", "Nombre de lignes, donc durée visible", 15.0f, 80.0f, 46.0f, true },
+            { "height", "Hauteur", "Hauteur des montagnes", 0.15f, 1.1f, 0.55f },
+            { "perspective", "Perspective", "Rétrécissement vers le fond", 0.0f, 0.85f, 0.45f } } },
+        { "tunnel", Family::spectrum, "Tunnel", "Le spectre en kaléidoscope sur les parois, le passé au fond.", drawTunnel, false, {
+            { "sectors", "Facettes", "Nombre de répétitions du spectre autour du tunnel", 1.0f, 16.0f, 6.0f, true },
+            { "rings", "Anneaux", "Nombre d'anneaux le long du tunnel", 0.0f, 6.0f, 2.0f, true },
+            { "twist", "Torsion", "Enroulement des parois (dépend aussi du mouvement)", -0.3f, 0.3f, 0.03f },
+            { "opening", "Fond", "Taille du trou noir au fond", 0.04f, 0.45f, 0.1f } } },
+        { "chladni", Family::spectrum, "Plaque de Chladni", "Le sable sur une plaque qui vibre : chaque zone du spectre excite un mode.", drawChladni, false, {
+            { "size", "Taille", "Taille de la plaque : petite, le dessin se répète", 0.35f, 1.8f, 0.98f },
+            { "thickness", "Sable", "Largeur des lignes de sable", 0.006f, 0.08f, 0.022f },
+            { "areas", "Zones", "Lumière des zones qui vibrent", 0.0f, 0.8f, 0.28f } } },
+        { "bloom", Family::spectrum, "Éclosion", "Chaque attaque ouvre une fleur aux couleurs des notes jouées.", drawBloom, false, {
+            { "petals", "Pétales", "Nombre de pétales de la première fleur", 3.0f, 12.0f, 5.0f, true },
+            { "roundness", "Rondeur", "Forme des pétales, de pointue à ronde", -0.6f, 1.2f, 0.7f },
+            { "duration", "Durée", "Temps que met une fleur à s'éteindre", 0.4f, 2.0f, 1.0f },
+            { "size", "Taille", "Taille des fleurs", 0.5f, 1.6f, 1.0f } } },
         // These only follow the frequencies, whatever the notes are (SpectrumMotifs.cpp, ParticleMotifs.cpp).
-        { "bars", Family::spectrum, "Égaliseur", "Une barre par bande de fréquences, des graves aux aigus, avec ses crêtes et son reflet.", drawBars },
-        { "sparks", Family::spectrum, "Étincelles", "Chaque fréquence projette ses étincelles, chaque attaque fait éclater un feu d'artifice.", drawSparks },
-        { "lava", Family::spectrum, "Lave", "Une goutte par zone du spectre : elle gonfle avec le son et se fond dans ses voisines.", drawLava },
-        { "planet", Family::spectrum, "Planète 3D", "Une boule dont chaque région se soulève avec sa fréquence.", drawPlanet },
-        { "city", Family::spectrum, "Ville 3D", "Des tours qui montent avec le spectre : les graves au centre, les aigus en périphérie.", drawCity },
-        { "knot", Family::spectrum, "Nœud 3D", "Un tube noué sur lui-même, qui gonfle là où sa fréquence sonne.", drawKnot },
-        { "galaxy", Family::particles, "Galaxie 3D", "Des milliers d'étoiles : les graves au cœur, les aigus au bord, une onde à chaque attaque.", drawGalaxy },
-        { "attractor", Family::particles, "Attracteur 3D", "Des particules emportées par un courant chaotique, écartées par le son de leur fréquence.", drawAttractor },
-        { "tornado", Family::particles, "Tornade 3D", "Un entonnoir de particules : les graves au sol, les aigus au sommet, élargi là où ça sonne.", drawTornado },
-        { "ripples", Family::particles, "Océan 3D", "Une nappe de particules : le son tombe au centre et s'éloigne en vagues.", drawRipples },
-        { "hyperspace", Family::particles, "Hyperespace 3D", "Des étoiles foncent vers l'écran et s'étirent quand leur fréquence sonne.", drawHyperspace },
-        { "morph", Family::particles, "Métamorphose 3D", "Un nuage de particules passe de la sphère au tore, au cube et à la double hélice, soulevé par le spectre.", drawMorph },
-        { "supernova", Family::particles, "Supernova 3D", "Chaque attaque fait exploser une étoile, chaque fréquence y lance ses éclats.", drawSupernova },
+        { "bars", Family::spectrum, "Égaliseur", "Une barre par bande de fréquences, des graves aux aigus, avec ses crêtes et son reflet.", drawBars, false, {
+            { "density", "Barres", "Finesse du découpage en fréquences", 8.0f, 40.0f, 18.0f },
+            { "width", "Largeur", "Largeur des barres dans leur case", 0.2f, 1.0f, 0.68f },
+            { "reflection", "Reflet", "Lumière du reflet", 0.0f, 0.8f, 0.24f },
+            { "peaks", "Crêtes", "Traits qui retiennent le niveau le plus haut", 0.0f, 1.0f, 1.0f, true, { "Cachées", "Visibles" } } } },
+        { "sparks", Family::spectrum, "Étincelles", "Chaque fréquence projette ses étincelles, chaque attaque fait éclater un feu d'artifice.", drawSparks, false, {
+            { "columns", "Jets", "Nombre de jets de la fontaine", 16.0f, 110.0f, 56.0f, true },
+            { "height", "Hauteur", "Hauteur des jets", 0.5f, 1.4f, 1.0f },
+            { "rays", "Feux", "Nombre d'éclats par feu d'artifice", 0.0f, 240.0f, 90.0f, true },
+            { "thickness", "Épaisseur", "Épaisseur des étincelles", 0.4f, 2.5f, 1.0f } } },
+        { "lava", Family::spectrum, "Lave", "Une goutte par zone du spectre : elle gonfle avec le son et se fond dans ses voisines.", drawLava, false, {
+            { "drops", "Gouttes", "Nombre de gouttes, donc de zones du spectre", 4.0f, 28.0f, 14.0f, true },
+            { "size", "Taille", "Taille des gouttes", 0.5f, 1.7f, 1.0f },
+            { "shine", "Reflets", "Brillance de la surface", 0.0f, 0.8f, 0.16f },
+            { "aura", "Aura", "Lumière autour des gouttes", 0.0f, 0.6f, 0.16f } } },
+        { "planet", Family::spectrum, "Planète 3D", "Une boule dont chaque région se soulève avec sa fréquence.", drawPlanet, false, {
+            { "size", "Taille", "Rayon de la planète", 0.3f, 0.7f, 0.52f },
+            { "relief", "Relief", "Hauteur des montagnes", 0.05f, 0.8f, 0.34f },
+            { "regions", "Régions", "Finesse du découpage en régions", 0.4f, 2.5f, 1.0f },
+            { "facets", "Facettes", "Nombre de facettes : peu, la planète devient un cristal", 12.0f, 192.0f, 144.0f, true } } },
+        { "city", Family::spectrum, "Ville 3D", "Des tours qui montent avec le spectre : les graves au centre, les aigus en périphérie.", drawCity, false, {
+            { "streets", "Tours", "Nombre de tours sur un côté", 7.0f, 31.0f, 19.0f, true },
+            { "height", "Hauteur", "Hauteur des tours", 0.3f, 1.7f, 0.95f },
+            { "width", "Largeur", "Largeur des tours dans leur case", 0.15f, 0.5f, 0.38f },
+            { "tilt", "Vue", "De la rue (à gauche) au ciel (à droite)", 0.2f, 1.4f, 0.6f } } },
+        { "knot", Family::spectrum, "Nœud 3D", "Un tube noué sur lui-même, qui gonfle là où sa fréquence sonne.", drawKnot, false, {
+            { "loops", "Nœud", "Nombre de lobes du nœud", 0.0f, 3.0f, 0.0f, true, { "3 lobes", "5 lobes", "7 lobes", "9 lobes" } },
+            { "thickness", "Épaisseur", "Épaisseur du tube au repos", 0.015f, 0.11f, 0.05f },
+            { "swelling", "Gonflement", "Épaisseur ajoutée par le son", 0.02f, 0.26f, 0.125f } } },
+        { "galaxy", Family::particles, "Galaxie 3D", "Des milliers d'étoiles : les graves au cœur, les aigus au bord, une onde à chaque attaque.", drawGalaxy, false, {
+            { "arms", "Bras", "Nombre de bras", 1.0f, 7.0f, 2.0f, true },
+            { "winding", "Enroulement", "Enroulement des bras", 0.0f, 1.2f, 0.42f },
+            { "stars", "Étoiles", "Nombre d'étoiles", 1000.0f, 10000.0f, 5200.0f, true },
+            { "tilt", "Vue", "De profil (à gauche) à dessus (à droite)", 0.1f, 1.5f, 0.62f } } },
+        { "attractor", Family::particles, "Attracteur 3D", "Des particules emportées par un courant chaotique, écartées par le son de leur fréquence.", drawAttractor, false, {
+            { "particles", "Particules", "Nombre de particules", 1500.0f, 13000.0f, 6500.0f, true },
+            { "size", "Taille", "Taille des particules", 0.4f, 2.5f, 1.0f },
+            { "spread", "Dispersion", "Écart des particules quand leur fréquence sonne", 0.0f, 0.7f, 0.16f },
+            { "tilt", "Vue", "De profil (à gauche) à dessus (à droite)", 0.0f, 1.5f, 0.62f } } },
+        { "tornado", Family::particles, "Tornade 3D", "Un entonnoir de particules : les graves au sol, les aigus au sommet, élargi là où ça sonne.", drawTornado, false, {
+            { "particles", "Particules", "Nombre de particules", 1500.0f, 13000.0f, 6000.0f, true },
+            { "width", "Largeur", "Largeur de l'entonnoir en haut", 0.15f, 0.9f, 0.5f },
+            { "twist", "Torsion", "Enroulement des particules", 0.0f, 1.6f, 0.45f },
+            { "sway", "Balancement", "Inclinaison du tourbillon", 0.0f, 0.4f, 0.13f } } },
+        { "ripples", Family::particles, "Océan 3D", "Une nappe de particules : le son tombe au centre et s'éloigne en vagues.", drawRipples, false, {
+            { "points", "Finesse", "Nombre de points sur un côté de la nappe", 40.0f, 150.0f, 104.0f, true },
+            { "height", "Hauteur", "Hauteur des vagues", 0.1f, 0.9f, 0.42f },
+            { "delay", "Lenteur", "Secondes que met une vague à atteindre le bord", 0.4f, 4.0f, 1.5f },
+            { "tilt", "Vue", "De profil (à gauche) à dessus (à droite)", 0.15f, 1.4f, 0.55f } } },
+        { "hyperspace", Family::particles, "Hyperespace 3D", "Des étoiles foncent vers l'écran et s'étirent quand leur fréquence sonne.", drawHyperspace, false, {
+            { "particles", "Étoiles", "Nombre d'étoiles", 500.0f, 6000.0f, 2600.0f, true },
+            { "trail", "Traînées", "Étirement des étoiles quand leur fréquence sonne", 0.0f, 0.6f, 0.2f },
+            { "thickness", "Épaisseur", "Épaisseur des étoiles", 0.4f, 2.5f, 1.0f },
+            { "roll", "Rotation", "Vitesse à laquelle tout tourne", -0.25f, 0.25f, 0.03f } } },
+        { "morph", Family::particles, "Métamorphose 3D", "Un nuage de particules passe de la sphère au tore, au cube et à la double hélice, soulevé par le spectre.", drawMorph, false, {
+            { "shape", "Forme", "Garder une forme, ou les enchaîner", 0.0f, 4.0f, 0.0f, true, { "Enchaînées", "Sphère", "Tore", "Cube", "Double hélice" } },
+            { "particles", "Particules", "Nombre de particules", 1500.0f, 13000.0f, 6400.0f, true },
+            { "size", "Taille", "Taille des particules", 0.4f, 2.5f, 1.0f },
+            { "spread", "Dispersion", "Écart des particules quand leur fréquence sonne", 0.0f, 1.2f, 0.4f } } },
+        { "supernova", Family::particles, "Supernova 3D", "Chaque attaque fait exploser une étoile, chaque fréquence y lance ses éclats.", drawSupernova, false, {
+            { "particles", "Éclats", "Nombre d'éclats par explosion", 300.0f, 3500.0f, 1700.0f, true },
+            { "reach", "Portée", "Distance que parcourent les éclats", 0.4f, 1.7f, 1.0f },
+            { "duration", "Durée", "Temps que met une explosion à s'éteindre", 0.8f, 4.0f, 2.2f },
+            { "core", "Étoile", "Taille de l'étoile au centre", 0.0f, 2.5f, 1.0f } } },
         // These read the notes, the chords or the tuning.
-        { "chords", Family::chords, "Polygones d'accords", "Chaque accord relie ses notes sur le cercle des quintes ; les accords précédents s'enfoncent derrière lui.", drawChordPolygons, true },
-        { "tonnetz", Family::chords, "Tonnetz", "Le réseau des quintes et des tierces : les accords allument leurs triangles.", drawTonnetz },
-        { "rosette", Family::chords, "Rosace", "Une roue par note : un accord consonant dessine une figure nette, un accord tendu la brouille.", drawRosette },
-        { "fractal", Family::chords, "Fractale d'accord", "L'accord, puis le même accord transposé sur chacune de ses notes, et ainsi de suite.", drawFractal, true },
-        { "voices", Family::voices, "Lignes des voix", "Le temps défile : chaque voix est une ligne qui va d'un accord au suivant par le plus court chemin.", drawVoiceLines, true },
-        { "glides", Family::voices, "Glissements", "Sur le cercle des hauteurs, chaque note glisse vers sa place dans l'accord suivant ; la traînée montre le chemin fait.", drawVoiceGlides, true },
-        { "braid", Family::voices, "Tresse", "Les voix en fils tendus d'accord en accord, le passé au fond.", drawVoiceBraid, true },
-        { "stars", Family::tuning, "Étoiles d'intervalles", "Chaque intervalle entendu, répété jusqu'à se refermer : l'étoile dépend du nombre de notes dans l'octave.", drawStars },
-        { "mosaic", Family::tuning, "Mosaïque", "Une rosace de losanges : une tuile pour chaque paire de notes du tempérament, un anneau par taille d'intervalle.", drawMosaic },
-        { "quasicrystal", Family::tuning, "Quasi-cristal", "Une onde par note du tempérament, dans sa direction sur l'octave : un ordre qui ne se répète jamais, attiré par les notes jouées.", drawQuasicrystal },
-        { "torus", Family::tuning, "Tore", "Les notes du tempérament sur un anneau où quintes et tierces se touchent ; les accords y allument leurs triangles.", drawTorus },
+        { "chords", Family::chords, "Polygones d'accords", "Chaque accord relie ses notes sur le cercle des quintes ; les accords précédents s'enfoncent derrière lui.", drawChordPolygons, true, {
+            { "circle", "Cercle", "Ordre des notes sur le cercle", 0.0f, 1.0f, 0.0f, true, { "Quintes", "Chromatique" } },
+            { "echoes", "Passé", "Nombre d'accords passés encore visibles", 0.0f, 6.0f, 3.0f, true },
+            { "filling", "Remplissage", "Lumière à l'intérieur des accords", 0.0f, 0.7f, 0.2f },
+            { "thickness", "Épaisseur", "Épaisseur des côtés", 0.004f, 0.035f, 0.014f } } },
+        { "tonnetz", Family::chords, "Tonnetz", "Le réseau des quintes et des tierces : les accords allument leurs triangles.", drawTonnetz, false, {
+            { "cell", "Maille", "Distance entre deux notes", 0.16f, 0.65f, 0.34f },
+            { "nodes", "Notes", "Taille des notes", 0.3f, 2.5f, 1.0f },
+            { "triangles", "Triangles", "Lumière des accords", 0.1f, 1.0f, 0.38f } } },
+        { "rosette", Family::chords, "Rosace", "Une roue par note : un accord consonant dessine une figure nette, un accord tendu la brouille.", drawRosette, false, {
+            { "size", "Taille", "Taille de la figure", 0.35f, 1.1f, 0.72f },
+            { "turns", "Tours", "Nombre de tours de roue dessinés", 2.0f, 24.0f, 12.0f, true },
+            { "trails", "Échos", "Nombre de figures superposées", 1.0f, 6.0f, 3.0f, true },
+            { "thickness", "Épaisseur", "Épaisseur du trait", 0.4f, 3.0f, 1.0f } } },
+        { "fractal", Family::chords, "Fractale d'accord", "L'accord, puis le même accord transposé sur chacune de ses notes, et ainsi de suite.", drawFractal, true, {
+            { "levels", "Niveaux", "Nombre de copies emboîtées (moins pour les accords riches)", 1.0f, 5.0f, 5.0f, true },
+            { "proportion", "Proportion", "Taille d'une copie par rapport à son modèle", 0.6f, 1.35f, 1.0f },
+            { "thickness", "Épaisseur", "Épaisseur du trait", 0.004f, 0.03f, 0.013f },
+            { "filling", "Remplissage", "Lumière à l'intérieur des accords", 0.0f, 4.0f, 1.0f } } },
+        { "voices", Family::voices, "Lignes des voix", "Le temps défile : chaque voix est une ligne qui va d'un accord au suivant par le plus court chemin.", drawVoiceLines, true, {
+            { "height", "Hauteur", "Écart entre les notes", 0.5f, 2.4f, 1.15f },
+            { "cursor", "Présent", "Place de l'instant présent, de gauche à droite", 0.15f, 0.95f, 0.62f },
+            { "thickness", "Épaisseur", "Épaisseur des voix", 0.002f, 0.025f, 0.0075f },
+            { "staff", "Portée", "Lumière des lignes de notes", 0.0f, 0.3f, 0.07f } } },
+        { "glides", Family::voices, "Glissements", "Sur le cercle des hauteurs, chaque note glisse vers sa place dans l'accord suivant ; la traînée montre le chemin fait.", drawVoiceGlides, true, {
+            { "trail", "Traînée", "Largeur du chemin parcouru", 0.0f, 0.08f, 0.022f },
+            { "filling", "Remplissage", "Lumière à l'intérieur de l'accord", 0.0f, 0.7f, 0.2f },
+            { "thickness", "Épaisseur", "Épaisseur des côtés", 0.004f, 0.035f, 0.012f } } },
+        { "braid", Family::voices, "Tresse", "Les voix en fils tendus d'accord en accord, le passé au fond.", drawVoiceBraid, true, {
+            { "depth", "Profondeur", "Vitesse à laquelle le passé s'éloigne", 0.3f, 2.5f, 1.0f },
+            { "thickness", "Épaisseur", "Épaisseur des fils", 0.003f, 0.035f, 0.011f },
+            { "frames", "Cadres", "Lumière des accords que traversent les fils", 0.0f, 1.2f, 0.5f } } },
+        { "stars", Family::tuning, "Étoiles d'intervalles", "Chaque intervalle entendu, répété jusqu'à se refermer : l'étoile dépend du nombre de notes dans l'octave.", drawStars, false, {
+            { "echoes", "Échos", "Nombre d'étoiles passées", 0.0f, 6.0f, 3.0f, true },
+            { "most", "Notes", "Nombre de notes prises en compte", 2.0f, 10.0f, 6.0f, true },
+            { "thickness", "Épaisseur", "Épaisseur du trait", 0.4f, 3.0f, 1.0f } } },
+        { "mosaic", Family::tuning, "Mosaïque", "Une rosace de losanges : une tuile pour chaque paire de notes du tempérament, un anneau par taille d'intervalle.", drawMosaic, false, {
+            { "size", "Taille", "Taille de la rosace", 0.4f, 1.9f, 0.94f },
+            { "filling", "Remplissage", "Lumière des tuiles", 0.2f, 2.5f, 1.0f },
+            { "edges", "Contours", "Lumière des contours", 0.0f, 4.0f, 1.0f } } },
+        { "quasicrystal", Family::tuning, "Quasi-cristal", "Une onde par note du tempérament, dans sa direction sur l'octave : un ordre qui ne se répète jamais, attiré par les notes jouées.", drawQuasicrystal, false, {
+            { "scale", "Densité", "Nombre d'ondes dans l'image", 1.5f, 11.0f, 4.6f },
+            { "sharpness", "Finesse", "Finesse des lignes", 4.0f, 45.0f, 14.0f },
+            { "outlines", "Lignes", "Lumière des lignes autour des îlots", 0.0f, 0.9f, 0.3f } } },
+        { "torus", Family::tuning, "Tore", "Les notes du tempérament sur un anneau où quintes et tierces se touchent ; les accords y allument leurs triangles.", drawTorus, false, {
+            { "thickness", "Épaisseur", "Épaisseur de l'anneau", 0.12f, 0.55f, 0.36f },
+            { "angle", "Vue", "Inclinaison de l'anneau", 0.1f, 1.6f, 0.95f },
+            { "mesh", "Maillage", "Lumière de la surface", 0.0f, 4.0f, 1.0f } } },
     };
     return list;
 }
@@ -1675,9 +1802,12 @@ const Motif* findMotif (std::string_view id)
 
 void drawFrame (Canvas& canvas, const Motif& motif, const FeatureTrack& track, double time, const Style& style)
 {
+    auto complete = style;
+    complete.own = completed (motif.parameters, style.own);
     canvas.clear ({ 0.012f, 0.013f, 0.020f });
-    motif.draw (canvas, track, time, style);
+    motif.draw (canvas, track, time, complete);
     canvas.finish (style.halo);
+    applyEffects (canvas, track, time, style.effects);
 }
 
 } // namespace mbox::video
