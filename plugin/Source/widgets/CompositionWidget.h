@@ -19,6 +19,7 @@
 #include "composition/ChordTonesPanel.h"
 #include "composition/ChordShapesPanel.h"
 #include "composition/ChordTextDialog.h"
+#include "composition/TabEntryPane.h"
 #include "composition/ModulationDialog.h"
 #include "composition/PolychordPanel.h"
 #include "composition/MotifVariationsPanel.h"
@@ -118,11 +119,16 @@ namespace mbox
     plays the composition at its tempo and position (sound::HostPlayback), the
     chord heard is selected here, and "Play" only auditions while it is stopped.
 
-    "Saisir…" opens a window (composition::ChordTextDialog) where a
+    "Saisir…" opens a window (composition::ChordEntryTabs) with two tabs. In
+    "Accords" (composition::ChordTextDialog), a
     progression is typed as chord symbols ("Ebm7 Em7 GbM7 Bb7sus4", bar lines
     for several chords per bar), read live (theory::parseChordProgression)
     and inserted at the end, after the selected chord or in place of the
     progression, voiced like the other chords.
+
+    In "Tablature" (composition::TabEntryPane), chords are written as on the
+    guitar, by fret numbers, on the neck or as pasted text, named as they are
+    written, and inserted with their notes and shapes.
 
     "Moduler…" opens a window (composition::ModulationDialog) that plans a
     modulation from the key heard at the insertion point to any key
@@ -285,7 +291,7 @@ private:
     bool showsReduction() const;
 
     void showMidiMenu();
-    void showChordTextDialog();
+    void showChordEntry();
     void showModulationDialog();
     void exportMidi();
     void setupMidiDrag();
@@ -328,9 +334,11 @@ private:
     sound::AudioExporter* audioExporter = nullptr; // the processor's, once an export was started from here
     bool musicXmlExactPitches = false; // N-TET: decimal <alter> (exact, Dorico / Finale) instead of 12-TET notation + cents
     ToolButton typeChordsButton { Icon::keyboard, juce::String::fromUTF8 ("Saisir\xe2\x80\xa6") };
-    juce::Component::SafePointer<juce::DialogWindow> chordTextWindow;
+    juce::Component::SafePointer<juce::DialogWindow> chordEntryWindow;
     juce::String lastChordText;
     composition::ChordTextPlacement lastChordPlacement = composition::ChordTextPlacement::append;
+    composition::TabEntryPane::Session lastTab;
+    bool lastEntryWasTab = false;
     ToolButton modulateButton { Icon::modulate, juce::String::fromUTF8 ("Moduler\xe2\x80\xa6") };
     juce::Component::SafePointer<juce::DialogWindow> modulationWindow;
     std::optional<theory::Key> lastModulationTarget;

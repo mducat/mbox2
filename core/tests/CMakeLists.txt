@@ -67,6 +67,8 @@ add_executable(mbox_theory_tests
     MusicXmlTests.cpp
     ChordFrettingTests.cpp
     ChordSheetTests.cpp
+    ShapeChordTests.cpp
+    TabReaderTests.cpp
     OfflineRenderTests.cpp
 )
 target_link_libraries(mbox_theory_tests PRIVATE mbox::theory Catch2::Catch2WithMain)

@@ -166,8 +166,8 @@ CompositionWidget::~CompositionWidget()
         audioExporter->removeChangeListener (this); // the export itself goes on
 
     // The window's callbacks point to this widget.
-    if (chordTextWindow != nullptr)
-        delete chordTextWindow.getComponent();
+    if (chordEntryWindow != nullptr)
+        delete chordEntryWindow.getComponent();
     if (modulationWindow != nullptr)
         delete modulationWindow.getComponent();
 }
@@ -337,8 +337,8 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     addAndMakeVisible (midiButton);
     setupMidiDrag();
 
-    typeChordsButton.setTooltip (juce::String::fromUTF8 ("Saisir une progression en texte (Ebm7 Em7 GbM7 Bb7sus4) et l'insérer dans la composition"));
-    typeChordsButton.onClick = [this] { showChordTextDialog(); };
+    typeChordsButton.setTooltip (juce::String::fromUTF8 ("Saisir une progression en texte (Ebm7 Em7 GbM7 Bb7sus4) ou en tablature de guitare, et l'insérer dans la composition"));
+    typeChordsButton.onClick = [this] { showChordEntry(); };
     addAndMakeVisible (typeChordsButton);
 
     modulateButton.setTooltip (juce::String::fromUTF8 ("Planifier une modulation vers une autre tonalité (accord pivot, enharmonie, "
@@ -2213,11 +2213,11 @@ void CompositionWidget::showMidiMenu()
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&midiButton));
 }
 
-void CompositionWidget::showChordTextDialog()
+void CompositionWidget::showChordEntry()
 {
-    if (chordTextWindow != nullptr)
+    if (chordEntryWindow != nullptr)
     {
-        chordTextWindow->toFront (true);
+        chordEntryWindow->toFront (true);
         return;
     }
 
@@ -2229,7 +2229,26 @@ void CompositionWidget::showChordTextDialog()
         lastChordPlacement = placement;
         notice.setText (summary, juce::dontSendNotification);
     };
-    chordTextWindow = composition::ChordTextDialog::launch (*this, std::move (dialog));
+
+    lastTab.tuning = &score.getStringTuning();
+    auto tablature = std::make_unique<composition::TabEntryPane> (state, lastTab, this);
+    tablature->beforeInsert = [this] { stopPlayback(); };
+    tablature->onInserted = [this] (const composition::TabEntryPane::Session& session, const juce::String& summary)
+    {
+        lastTab = session;
+        shapesPanel.setInstrument (*session.tuning); // the shapes are drawn on the instrument they were written for
+        if (! tabToggle.getToggleState())
+        {
+            tabToggle.setToggleState (true, juce::dontSendNotification);
+            score.setShowTablature (true);
+            updateScoreSize();
+        }
+        notice.setText (summary, juce::dontSendNotification);
+    };
+
+    auto tabs = std::make_unique<composition::ChordEntryTabs> (std::move (dialog), std::move (tablature), lastEntryWasTab);
+    tabs->onTabChanged = [this] (bool tab) { lastEntryWasTab = tab; };
+    chordEntryWindow = composition::ChordEntryTabs::launch (*this, std::move (tabs));
 }
 
 void CompositionWidget::showModulationDialog()

@@ -51,7 +51,8 @@ mbox2/
 │   ├── include/mbox/instrument/
 │   │   ├── Keyboard.h    # disposition d'un clavier pour n'importe quel N-TET
 │   │   ├── Fretboard.h   # manche (accordages de cordes, frettes en N-TET)
-│   │   └── GuitarVoicing.h # recherche de doigtés jouables d'un accord
+│   │   ├── GuitarVoicing.h # recherche de doigtés jouables d'un accord
+│   │   └── ShapeChord.h  # l'accord joué par un doigté
 │   ├── include/mbox/sound/
 │   │   ├── Instruments.h # piano et guitare modaux, sans échantillons, polyphonie
 │   │   └── Percussion.h  # percussions synthétisées (grosse caisse, caisse claire, charleston, clave...)
@@ -213,6 +214,35 @@ audio), et il est sauvegardé avec le projet :
   toute la plage de canaux : une piste = un synthé). L'**import MIDI** relit
   ces fichiers : plage de bend (RPN 0), zone MPE, accords MTS et pistes à
   touches mappées sont reconnus, et les notes retrouvent le tempérament.
+
+### Écrire des accords en tablature (« Saisir… », onglet « Tablature »)
+
+La fenêtre « Saisir… » a deux onglets : *Accords* (symboles tapés) et
+*Tablature*. Dans le second, trois vues de la même tablature se suivent :
+
+- **les cases** : une colonne par accord, une ligne par corde. Un chiffre écrit
+  la case (deux chiffres de suite : `12`), `x` ou Suppr étouffe la corde, les
+  flèches déplacent, Entrée ajoute l'accord suivant. Le nom de l'accord
+  s'affiche au-dessus au fur et à mesure (un clic le joue), sa durée
+  au-dessous (un clic la change) ;
+- **le manche** : un clic pose ou lève un doigt de l'accord choisi ;
+- **le texte** : une tablature collée (une ligne par corde) ou des doigtés
+  depuis la corde grave, avec ou sans nom et barres de mesure :
+  `x02210 320003`, `| Am x02210 G 320003 | C x32010 |`, `x-10-12-12-11-10`.
+
+Lecture d'une tablature collée (`mbox::notation::parseTab`,
+`core/include/mbox/notation/TabReader.h`) : les chiffres d'une même colonne
+sonnent ensemble, un arpège forme un accord tant que ses notes peuvent résonner
+ensemble dans la mesure, un accord répété est tenu, et la place dans la mesure
+donne la durée. Les notes seules (mélodie) sont laissées de côté. Les noms
+d'accords écrits au-dessus sont gardés s'ils contiennent les notes jouées. Les
+lettres au début des lignes choisissent l'accordage (Drop D, DADGAD, basse,
+ukulélé...). La tablature en texte exportée par « Doigtés et tablature » se relit.
+
+« Insérer » écrit les accords avec exactement ces notes et ces doigtés
+(`mbox::instrument::chordOfShape`), et affiche la tablature sous la portée. Dans
+un autre tempérament, les numéros sont les frettes d'un manche en N-TET ;
+« Convertir depuis 12-TET » y transpose une tablature de guitare ordinaire.
 
 ### Générer une grille par style (onglet « Composition », section « Générer une grille »)
 

@@ -38,11 +38,38 @@ namespace
     }
 } // namespace
 
+void fillPlacementBox (juce::ComboBox& box, const AppState& state, ChordTextPlacement initial)
+{
+    box.addItem (utf8 ("À la fin de la progression"), 1);
+    box.addItem (utf8 ("Après l'accord sélectionné"), 2);
+    box.addItem (utf8 ("À la place de la progression"), 3);
+    box.setItemEnabled (2, state.getSelectedChord() != nullptr);
+    auto id = initial == ChordTextPlacement::replace ? 3 : initial == ChordTextPlacement::afterSelected ? 2 : 1;
+    if ((id == 2 && state.getSelectedChord() == nullptr) || state.getProgression().empty())
+        id = 1;
+    box.setSelectedId (id, juce::dontSendNotification);
+}
+
+ChordTextPlacement placementOf (const juce::ComboBox& box)
+{
+    switch (box.getSelectedId())
+    {
+        case 2:  return ChordTextPlacement::afterSelected;
+        case 3:  return ChordTextPlacement::replace;
+        default: return ChordTextPlacement::append;
+    }
+}
+
+std::string degreeInKey (const AppState& state, const theory::Chord& chord, std::optional<theory::PitchClass> slash)
+{
+    const auto mode = modeOf (state.getKey());
+    return mode ? analysis::romanNumeral (chord, slash, state.getKey().tonic(), *mode) : std::string();
+}
+
 std::vector<ProgressionChord> voiceTypedChords (const AppState& state, const theory::ParsedProgression& parsed, std::vector<int> previous)
 {
     const auto& tuning = state.getTuning();
     const int n = tuning.divisions();
-    const auto mode = modeOf (state.getKey());
 
     const int upperLow = tuning.noteOf (theory::PitchClass (0, n), 4);                        // C4
     const int centre = tuning.noteOf (theory::PitchClass (theory::edo::fromSemitones (7, n), n), 4); // G4
@@ -83,27 +110,30 @@ std::vector<ProgressionChord> voiceTypedChords (const AppState& state, const the
         previous = notes;
 
         const std::optional<theory::PitchClass> slash = symbol.bass ? std::optional (bass) : std::nullopt;
-        const auto degree = mode ? analysis::romanNumeral (chord, slash, state.getKey().tonic(), *mode) : std::string();
-        chords.push_back ({ chord, std::move (notes), degree, symbol.text, entry.ticks });
+        chords.push_back ({ chord, std::move (notes), degreeInKey (state, chord, slash), symbol.text, entry.ticks });
     }
     return chords;
 }
 
-int insertTypedChords (AppState& state, const theory::ParsedProgression& parsed, ChordTextPlacement placement)
+namespace
 {
-    if (parsed.chords.empty())
+    /** Where the first chord goes. */
+    int indexFor (const AppState& state, ChordTextPlacement placement)
+    {
+        if (placement == ChordTextPlacement::replace)
+            return 0;
+        if (placement == ChordTextPlacement::afterSelected && state.getSelectedChord() != nullptr)
+            return state.getSelectedChordIndex() + 1;
+        return static_cast<int> (state.getProgression().size());
+    }
+} // namespace
+
+int insertChords (AppState& state, std::vector<ProgressionChord> chords, ChordTextPlacement placement)
+{
+    if (chords.empty())
         return 0;
 
-    int index = static_cast<int> (state.getProgression().size()); // where the first chord goes
-    std::vector<int> previous;
-    if (placement == ChordTextPlacement::replace)
-        index = 0;
-    else if (placement == ChordTextPlacement::afterSelected && state.getSelectedChord() != nullptr)
-        index = state.getSelectedChordIndex() + 1;
-    if (placement != ChordTextPlacement::replace && index > 0)
-        previous = state.getProgression()[static_cast<std::size_t> (index - 1)].notes;
-
-    auto chords = voiceTypedChords (state, parsed, std::move (previous));
+    const int index = indexFor (state, placement);
     const int count = static_cast<int> (chords.size());
     if (placement == ChordTextPlacement::replace)
     {
@@ -118,6 +148,14 @@ int insertTypedChords (AppState& state, const theory::ParsedProgression& parsed,
 
     state.setSelectedChordIndex (index + count - 1);
     return count;
+}
+
+int insertTypedChords (AppState& state, const theory::ParsedProgression& parsed, ChordTextPlacement placement)
+{
+    std::vector<int> previous;
+    if (const int index = indexFor (state, placement); index > 0)
+        previous = state.getProgression()[static_cast<std::size_t> (index - 1)].notes;
+    return insertChords (state, voiceTypedChords (state, parsed, std::move (previous)), placement);
 }
 
 // ---------------------------------------------------------------------------
@@ -155,16 +193,7 @@ ChordTextDialog::ChordTextDialog (AppState& s, juce::String initialText, ChordTe
     preview.setMinimumHorizontalScale (1.0f);
     addAndMakeVisible (preview);
 
-    placementBox.addItem (utf8 ("À la fin de la progression"), 1);
-    placementBox.addItem (utf8 ("Après l'accord sélectionné"), 2);
-    placementBox.addItem (utf8 ("À la place de la progression"), 3);
-    placementBox.setItemEnabled (2, state.getSelectedChord() != nullptr);
-    auto id = initialPlacement == ChordTextPlacement::replace ? 3 : initialPlacement == ChordTextPlacement::afterSelected ? 2 : 1;
-    if (id == 2 && state.getSelectedChord() == nullptr)
-        id = 1;
-    if (state.getProgression().empty())
-        id = 1;
-    placementBox.setSelectedId (id, juce::dontSendNotification);
+    fillPlacementBox (placementBox, state, initialPlacement);
     addAndMakeVisible (placementBox);
 
     insertButton.setColour (juce::TextButton::buttonColourId, colours::accent.withAlpha (0.35f));
@@ -176,16 +205,6 @@ ChordTextDialog::ChordTextDialog (AppState& s, juce::String initialText, ChordTe
 
     setSize (620, 300);
     updatePreview();
-}
-
-ChordTextPlacement ChordTextDialog::placement() const
-{
-    switch (placementBox.getSelectedId())
-    {
-        case 2:  return ChordTextPlacement::afterSelected;
-        case 3:  return ChordTextPlacement::replace;
-        default: return ChordTextPlacement::append;
-    }
 }
 
 void ChordTextDialog::updatePreview()
@@ -234,7 +253,7 @@ void ChordTextDialog::insert()
     if (beforeInsert)
         beforeInsert();
 
-    const auto where = placement();
+    const auto where = placementOf (placementBox);
     const int count = insertTypedChords (state, parsed, where);
     juce::String summary;
     summary << count << (count > 1 ? utf8 (" accords insérés") : utf8 (" accord inséré"));
@@ -273,25 +292,10 @@ void ChordTextDialog::resized()
     editor.setBounds (area);
 }
 
-juce::Component::SafePointer<juce::DialogWindow> ChordTextDialog::launch (juce::Component& parent, std::unique_ptr<ChordTextDialog> dialog)
+void ChordTextDialog::focusEditor()
 {
-    auto* content = dialog.get();
-    juce::DialogWindow::LaunchOptions options;
-    options.content.setOwned (dialog.release());
-    options.dialogTitle = utf8 ("Saisir des accords");
-    options.dialogBackgroundColour = colours::panel;
-    options.componentToCentreAround = &parent;
-    options.escapeKeyTriggersCloseButton = true;
-    options.useNativeTitleBar = true;
-    options.resizable = true;
-    juce::Component::SafePointer<juce::DialogWindow> window (options.launchAsync());
-    if (window != nullptr)
-    {
-        window->setResizeLimits (480, 260, 1200, 700);
-        content->editor.grabKeyboardFocus();
-        content->editor.moveCaretToEnd();
-    }
-    return window;
+    editor.grabKeyboardFocus();
+    editor.moveCaretToEnd();
 }
 
 } // namespace mbox::composition

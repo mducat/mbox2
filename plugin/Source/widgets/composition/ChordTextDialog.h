@@ -7,6 +7,8 @@
 #include <mbox/theory/ChordSymbol.h>
 
 #include <functional>
+#include <optional>
+#include <string>
 #include <vector>
 
 namespace mbox::composition
@@ -19,6 +21,16 @@ enum class ChordTextPlacement
     afterSelected, // after the selected chord
     replace        // in place of the whole progression
 };
+
+/** Fills a box with the three places, and selects one that is possible in the current progression. */
+void fillPlacementBox (juce::ComboBox&, const AppState&, ChordTextPlacement initial);
+ChordTextPlacement placementOf (const juce::ComboBox&);
+
+/** Roman numeral of a chord in the key of the piece (`slash`: its bass when it is not the root); empty when it has none. */
+std::string degreeInKey (const AppState&, const theory::Chord&, std::optional<theory::PitchClass> slash);
+
+/** Writes chords into the progression and selects the last one. Returns their number. */
+int insertChords (AppState&, std::vector<ProgressionChord>, ChordTextPlacement);
 
 /**
     The chords read from text (theory::parseChordProgression) as chords of the
@@ -43,7 +55,7 @@ int insertTypedChords (AppState& state, const theory::ParsedProgression& parsed,
     bar, a live reading of what is understood (and of what is not), the place
     where the chords go, and "Insérer".
 
-    Shown in its own window by CompositionWidget (see launch()).
+    Shown by CompositionWidget as a tab of the "Saisir…" window (ChordEntryTabs).
 */
 class ChordTextDialog final : public juce::Component
 {
@@ -59,14 +71,12 @@ public:
     void resized() override;
     void paint (juce::Graphics&) override;
 
-    /** Opens the dialog in its own window, centred on `parent`. */
-    static juce::Component::SafePointer<juce::DialogWindow> launch (juce::Component& parent, std::unique_ptr<ChordTextDialog> dialog);
+    void focusEditor();
 
 private:
     void updatePreview();
     void insert();
     void close();
-    ChordTextPlacement placement() const;
 
     AppState& state;
     theory::ParsedProgression parsed;

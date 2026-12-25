@@ -540,24 +540,6 @@ namespace
         return parts;
     }
 
-    /** Ticks of each of `shares` equal-ish parts of a bar. */
-    std::vector<int> shareTicks (const TimeSignature& meter, int shares)
-    {
-        const int bar = meter.barTicks();
-        const int beat = meter.beatTicks();
-        const int eighth = kTicksPerQuarter / 2;
-        for (const int unit : { beat, meter.unitTicks(), eighth })
-        {
-            if (unit <= 0 || bar % unit != 0 || bar / unit < shares)
-                continue;
-            auto parts = split (bar / unit, shares);
-            for (auto& p : parts)
-                p *= unit;
-            return parts;
-        }
-        return split (bar, shares);
-    }
-
     std::vector<std::string_view> tokens (std::string_view text)
     {
         std::vector<std::string_view> out;
@@ -597,6 +579,23 @@ namespace
 
     bool isHold (std::string_view t) noexcept { return t == "/" || t == "." || t == "-" || t == "_"; }
 } // namespace
+
+std::vector<int> barShares (const TimeSignature& meter, int shares)
+{
+    const int bar = meter.barTicks();
+    const int beat = meter.beatTicks();
+    const int eighth = kTicksPerQuarter / 2;
+    for (const int unit : { beat, meter.unitTicks(), eighth })
+    {
+        if (unit <= 0 || bar % unit != 0 || bar / unit < shares)
+            continue;
+        auto parts = split (bar / unit, shares);
+        for (auto& p : parts)
+            p *= unit;
+        return parts;
+    }
+    return split (bar, shares);
+}
 
 ParsedProgression parseChordProgression (std::string_view text, const TimeSignature& meter, NoteNaming naming)
 {
@@ -679,7 +678,7 @@ ParsedProgression parseChordProgression (std::string_view text, const TimeSignat
         int shares = 0;
         for (const auto& item : bar)
             shares += item.shares;
-        const auto parts = shareTicks (meter, shares);
+        const auto parts = barShares (meter, shares);
         std::size_t part = 0;
         for (const auto& item : bar)
         {

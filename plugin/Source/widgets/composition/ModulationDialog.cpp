@@ -562,32 +562,34 @@ void ModulationDialog::playStep (int step)
 {
     if (step < 0 || step >= static_cast<int> (voiced.size()))
         return;
-    stopAllNotes (*this);
+    if (soundSource == nullptr)
+        return;
+    stopAllNotes (*soundSource);
     const auto& v = voiced[static_cast<std::size_t> (step)];
-    playNotes (*this, state, v.notes, std::nullopt, 0.75f, 0.0, v.respelled ? 0.7 : 1.4);
+    playNotes (*soundSource, state, v.notes, std::nullopt, 0.75f, 0.0, v.respelled ? 0.7 : 1.4);
     if (v.respelled)
-        playNotes (*this, state, *v.respelled, std::nullopt, 0.75f, 0.75, 1.0);
+        playNotes (*soundSource, state, *v.respelled, std::nullopt, 0.75f, 0.75, 1.0);
     view->flash (step);
 }
 
 void ModulationDialog::play()
 {
-    if (voiced.empty())
+    if (voiced.empty() || soundSource == nullptr)
         return;
     if (beforeInsert)
         beforeInsert();
-    stopAllNotes (*this);
+    stopAllNotes (*soundSource);
     const double beat = 0.95;
     double t = 0.0;
     for (const auto& v : voiced)
     {
         if (v.respelled)
         {
-            playNotes (*this, state, v.notes, std::nullopt, 0.75f, t, beat * 0.5);
-            playNotes (*this, state, *v.respelled, std::nullopt, 0.75f, t + beat * 0.5, beat * 0.5);
+            playNotes (*soundSource, state, v.notes, std::nullopt, 0.75f, t, beat * 0.5);
+            playNotes (*soundSource, state, *v.respelled, std::nullopt, 0.75f, t + beat * 0.5, beat * 0.5);
         }
         else
-            playNotes (*this, state, v.notes, std::nullopt, 0.75f, t, beat * 0.95);
+            playNotes (*soundSource, state, v.notes, std::nullopt, 0.75f, t, beat * 0.95);
         t += beat;
     }
 }
@@ -659,6 +661,7 @@ void ModulationDialog::resized()
 
 juce::Component::SafePointer<juce::DialogWindow> ModulationDialog::launch (juce::Component& parent, std::unique_ptr<ModulationDialog> dialog)
 {
+    dialog->soundSource = &parent;
     juce::DialogWindow::LaunchOptions options;
     options.content.setOwned (dialog.release());
     options.dialogTitle = utf8 ("Planifier une modulation");

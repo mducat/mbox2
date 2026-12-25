@@ -43,6 +43,9 @@ public:
 
     void refresh();
 
+    /** Chooses the instrument and its tuning, as the box does. */
+    void setInstrument (const instrument::TuningPreset&);
+
     enum class Format { pdf, svg, png, text };
     void exportSheet (Format);
     juce::PopupMenu exportMenu();

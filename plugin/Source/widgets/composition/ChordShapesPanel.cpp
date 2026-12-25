@@ -105,6 +105,14 @@ ChordShapesPanel::ChordShapesPanel (AppState& s, const ScoreComponent& shownScor
     addAndMakeVisible (cards);
 }
 
+void ChordShapesPanel::setInstrument (const instrument::TuningPreset& preset)
+{
+    const auto all = instrument::stringTunings::presets();
+    for (std::size_t i = 0; i < all.size(); ++i)
+        if (all[i] == &preset)
+            instrumentBox.setSelectedItemIndex (static_cast<int> (i), juce::sendNotificationSync);
+}
+
 int ChordShapesPanel::selectedChord() const
 {
     const int size = static_cast<int> (state.getProgression().size());
