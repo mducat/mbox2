@@ -7,6 +7,7 @@
 #include "state/AudioAnalysisSession.h"
 #include "state/ManualNoteOutput.h"
 #include "state/NoteOnLog.h"
+#include "state/ProjectFiles.h"
 #include "sound/AudioExporter.h"
 #include "video/VideoStudio.h"
 
@@ -94,6 +95,9 @@ public:
     /** Sound, settings and renders of the "Vidéo" tab (they go on while the window is closed). Message thread only. */
     mbox::video::VideoStudio& getVideoStudio() noexcept { return videoStudio; }
 
+    /** The project as a file: open, save, recent files. Message thread only. */
+    mbox::ProjectFiles& getProjectFiles() noexcept { return projectFiles; }
+
     /** Applies a state restored off the message thread, if any. Message thread only. */
     void applyPendingState();
 
@@ -130,6 +134,14 @@ private:
     juce::ValueTree pendingState, pendingMidiOutput, pendingVideo;
     bool videoPending = false; // pendingVideo is not valid for a project saved before it existed: the defaults
     int pendingSound = 0; // SoundChoice, 0 = none
+
+    /** The whole state; `forFile`: without the layout of the window. */
+    juce::ValueTree createState (bool forFile);
+    void restoreState (const juce::ValueTree&, bool fromFile);
+    void clearProject();
+    juce::ValueTree projectContent() const;
+    mbox::ProjectFiles projectFiles { { [this] { return createState (true); }, [this] (const juce::ValueTree& t) { restoreState (t, true); },
+                                        [this] { clearProject(); }, [this] { return projectContent(); } } }; // last: it reads the others
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MusicBox2Processor)
 };

@@ -105,6 +105,23 @@ private:
     SpaceButton spaceButton { state };
     void showSpaceMenu();
     void refreshProject();
+
+    // Project files (ProjectFiles does the work, the editor asks the questions).
+    juce::TextButton fileButton { "Fichier" };
+    std::unique_ptr<juce::FileChooser> projectChooser;
+    bool projectModified = false, checkModified = true;
+    int ticksToCheck = 0;
+    void showFileMenu();
+    bool handleFileKey (const juce::KeyPress&); // Ctrl+N / O / S / Shift+S, in the standalone
+    void newProject();
+    void chooseProjectToOpen();
+    void openProject (const juce::File&);
+    /** Saves to the project's file, or asks for one; then calls `next` if it was saved. */
+    void saveProject (bool elsewhere, std::function<void()> next = {});
+    void writeProject (const juce::File&, const std::function<void()>& next);
+    /** Calls `next` once the changes not saved are saved or given up. */
+    void withoutLosingChanges (std::function<void()> next);
+    void refreshModified();
     std::unique_ptr<juce::FileChooser> scalaChooser;
     juce::File scalaFolder;
 
