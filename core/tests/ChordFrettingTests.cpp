@@ -143,3 +143,79 @@ TEST_CASE ("The ukulele plays its usual open shapes, whatever the bass")
     REQUIRE (fretted.back());
     CHECK (fretted.back()->voicing.frets == std::vector<int> { 0, 0, 0, 0 });
 }
+
+TEST_CASE ("Shapes close to the written notes")
+{
+    const auto shapeFor = [] (const Fretboard& board, int root, const theory::ChordQuality& quality, const std::vector<int>& notes)
+    {
+        auto request = frettingRequest (theory::Chord (theory::PitchClass (root), quality), notes);
+        request.written = notes;
+        const auto fretted = fretProgression (board, { request });
+        REQUIRE (fretted.front());
+        return *fretted.front();
+    };
+    const auto pitches = [] (const Fretboard& board, const FrettedChord& c)
+    {
+        auto p = c.voicing.pitches (board);
+        std::sort (p.begin(), p.end());
+        return p;
+    };
+
+    // The same notes, in the same octaves, when a hand can take them.
+    for (const std::vector<int>& notes : { std::vector<int> { 48, 52, 55 }, { 60, 64, 67 }, { 48, 55, 64 }, { 52, 55, 60 }, { 55, 60, 64, 72 } })
+    {
+        const auto c = shapeFor (guitar, 0, theory::chords::major, notes);
+        CHECK (pitches (guitar, c) == notes);
+        CHECK (c.distance == 0);
+        CHECK (c.bassKept);
+    }
+    CHECK (shapeFor (guitar, 0, theory::chords::major, { 48, 52, 55 }).voicing.frets == std::vector<int> { -1, 3, 2, 0, -1, -1 });
+
+    // A bass under the lowest string: the other notes stay.
+    const auto low = pitches (guitar, shapeFor (guitar, 0, theory::chords::major, { 36, 55, 60, 64 }));
+    CHECK (low.front() == 48);
+    CHECK (std::vector<int> (low.end() - 3, low.end()) == std::vector<int> { 55, 60, 64 });
+
+    // Five notes for a wide hand: the bass and the top note stay, rather than the neighbours of each note.
+    const auto wide = pitches (guitar, shapeFor (guitar, 0, theory::chords::major7, { 48, 60, 64, 67, 71 }));
+    CHECK (wide.front() == 48);
+    CHECK (wide.back() == 71);
+
+    // Under the range of the ukulele: the same chord an octave higher.
+    const auto ukulele = Fretboard::fromPreset (stringTunings::ukulele);
+    CHECK (pitches (ukulele, shapeFor (ukulele, 0, theory::chords::major, { 48, 52, 55 })) == std::vector<int> { 60, 64, 67 });
+}
+
+TEST_CASE ("Distance from the written notes")
+{
+    CHECK (writtenDistance ({ 48, 52, 55 }, { 55, 48, 52 }, 12) == 0);
+    CHECK (writtenDistance ({ 48, 52, 55 }, {}, 12) == 0);
+    const int inner = writtenDistance ({ 48, 55, 60 }, { 48, 52, 55, 60 }, 12);
+    const int top = writtenDistance ({ 48, 52, 55 }, { 48, 52, 55, 60 }, 12);
+    CHECK (inner > 0);
+    CHECK (top > inner); // the melody note matters more
+    CHECK (writtenDistance ({ 60, 64, 67 }, { 48, 52, 55 }, 12) < writtenDistance ({ 55, 60, 64 }, { 48, 52, 55 }, 12));
+}
+
+TEST_CASE ("With written notes, the hand only chooses between equally close shapes, and the user's shape is kept")
+{
+    const theory::Chord c (theory::PitchClass (0), theory::chords::major);
+    auto high = frettingRequest (c, { 60, 64, 67 });
+    high.written = { 60, 64, 67 };
+    auto low = frettingRequest (c, { 48, 52, 55 });
+    low.written = { 48, 52, 55 };
+    const auto fretted = fretProgression (guitar, { high, low, high });
+    for (const auto& f : fretted)
+    {
+        REQUIRE (f);
+        CHECK (f->distance == 0);
+    }
+    CHECK (fretted[1]->voicing.frets == std::vector<int> { -1, 3, 2, 0, -1, -1 });
+
+    low.chosen = { -1, 3, 2, 0, 1, 0 };
+    const auto kept = fretProgression (guitar, { low }).front();
+    REQUIRE (kept);
+    CHECK (kept->chosen);
+    CHECK (kept->voicing.frets == low.chosen);
+    CHECK (kept->distance > 0);
+}

@@ -21,6 +21,7 @@ struct FrettingRequest
     std::optional<int> bass;    // class of the lowest note
     std::vector<int> droppable; // classes that can be left out when the hand cannot reach them all, the first ones first
     std::vector<int> chosen;    // shape picked by the user (a fret per string), empty = automatic
+    std::vector<int> written;   // notes on the staff (pitches of the board): the automatic shape plays them, or the closest ones it can; empty = the easiest shapes
     std::vector<std::pair<int, std::string>> degrees; // name of each class in the chord: "1", "b3", "5", "b7", "9"...
 
     /** "b3" for a class of the chord, empty for another one. */
@@ -44,9 +45,18 @@ struct FrettedChord
     std::vector<int> dropped; // classes left out
     bool bassKept = true;     // false: the asked bass is not the lowest note
     bool chosen = false;      // picked by the user
+    int distance = 0;         // from the written notes of the request (writtenDistance), 0 without any
 
     friend bool operator== (const FrettedChord&, const FrettedChord&) = default;
 };
+
+/**
+    How far played pitches are from the written ones: 0 = the same notes. Notes
+    left out, added or moved to another octave count, the outer voices more
+    than the inner ones. The whole chord played an octave away (a ukulele under
+    a piano part) counts less than its notes scattered over other octaves.
+*/
+int writtenDistance (std::vector<int> played, std::vector<int> written, int stepsPerOctave);
 
 /**
     The shapes that play a request, best first. Every tone and the asked bass
@@ -54,6 +64,10 @@ struct FrettedChord
     the middle, without the droppable tones, and over another bass. A shape
     that only mutes strings of a better one is left out. On a re-entrant
     instrument (the ukulele) any chord tone can be the lowest note.
+
+    With `request.written`, the closest shapes to these notes come first,
+    whatever their position, muted strings and droppable tones; the asked bass
+    is still kept when it can be.
 */
 std::vector<FrettedChord> frettedShapes (const Fretboard& board, const FrettingRequest& request, std::size_t maxShapes = 24);
 
@@ -63,7 +77,8 @@ bool chosenShapeFits (const Fretboard& board, const FrettingRequest& request);
 /**
     A shape for every chord of a progression: the one picked by the user when
     it still fits, else one of the best ones close to the previous position of
-    the hand. Empty for a chord nobody can play on this instrument.
+    the hand (with `written` notes: among the closest
+    shapes to them only, the easiest path of the hand over the progression). Empty for a chord nobody can play on this instrument.
 */
 std::vector<std::optional<FrettedChord>> fretProgression (const Fretboard& board, const std::vector<FrettingRequest>& requests);
 
