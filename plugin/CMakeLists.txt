@@ -108,3 +108,19 @@ if(MBOX_BUILD_CLAP)
         CLAP_ID "com.mducat.musicbox2"
         CLAP_FEATURES instrument note-effect utility)
 endif()
+
+# ---------------------------------------------------------------------------
+# Tests of what needs the plugin itself: the projects saved by older versions.
+# ---------------------------------------------------------------------------
+if(MBOX_BUILD_TESTS)
+    add_executable(mbox_plugin_tests tests/SavedStateTests.cpp)
+    target_link_libraries(mbox_plugin_tests PRIVATE MusicBox2 mbox::theory mbox::video Catch2::Catch2WithMain)
+    # The plugin keeps its JUCE modules private: their headers and options, without compiling them again.
+    target_include_directories(mbox_plugin_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/Source $<TARGET_PROPERTY:MusicBox2,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(mbox_plugin_tests PRIVATE
+        $<TARGET_PROPERTY:MusicBox2,COMPILE_DEFINITIONS>
+        MBOX_SAVES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/saves")
+    include(Catch)
+    catch_discover_tests(mbox_plugin_tests)
+endif()

@@ -84,6 +84,9 @@ MusicBox2Editor::MusicBox2Editor (MusicBox2Processor& p)
     setWantsKeyboardFocus (true);
 
     // Project
+    fileButton.setTooltip (juce::String::fromUTF8 ("Nouveau projet, ouvrir, enregistrer (fichiers .mbox2)"));
+    fileButton.onClick = [this] { showFileMenu(); };
+    addAndMakeVisible (fileButton);
     projectLabel.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     projectLabel.setBorderSize ({ 0, 0, 0, 0 });
     projectLabel.setMinimumHorizontalScale (0.75f);
@@ -190,6 +193,7 @@ void MusicBox2Editor::attachToStandaloneWindow()
     // (double-clicking the title bar maximises too).
     window->setTitleBarButtonsRequired (juce::DocumentWindow::allButtons, false);
     window->addKeyListener (&fullScreenKeys);
+    refreshProject(); // its title
 }
 
 bool MusicBox2Editor::isFullScreen() const
@@ -209,7 +213,7 @@ void MusicBox2Editor::setFullScreen (bool shouldBeFullScreen)
 
 bool MusicBox2Editor::FullScreenKeys::keyPressed (const juce::KeyPress& key, juce::Component*)
 {
-    if (editor.handleHistoryKey (key))
+    if (editor.handleHistoryKey (key) || editor.handleFileKey (key))
         return true;
     if (key == juce::KeyPress (juce::KeyPress::F11Key))
     {
@@ -344,6 +348,9 @@ void MusicBox2Editor::refreshHistoryButtons()
 void MusicBox2Editor::timerCallback()
 {
     processor.applyPendingState();
+    // Twice a second at most: comparing with the file writes the whole project.
+    if (checkModified && --ticksToCheck <= 0 && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
+        refreshModified();
 
     const auto held = processor.getHeldNotes();
     if (held != lastHeld)
@@ -369,6 +376,7 @@ void MusicBox2Editor::appStateChanged (mbox::AppState&, int changes)
     }
     if ((changes & mbox::AppState::historyChanged) != 0)
         refreshHistoryButtons();
+    checkModified = true;
     if ((changes & mbox::AppState::projectChanged) != 0)
         refreshProject();
     refreshHeader();
@@ -386,6 +394,188 @@ void MusicBox2Editor::refreshProject()
     projectLabel.setTooltip (name.isNotEmpty() ? name + juce::String::fromUTF8 ("\nCliquer pour renommer le projet")
                                                : juce::String ("Cliquer pour nommer le projet"));
     spaceButton.repaint();
+    if (hostWindow != nullptr)
+        hostWindow->setName (name.isNotEmpty() ? name + " - Music Box 2" : juce::String ("Music Box 2"));
+}
+
+// ---------------------------------------------------------------------------
+// Project files
+
+void MusicBox2Editor::refreshModified()
+{
+    checkModified = false;
+    ticksToCheck = 15;
+    if (const bool modified = processor.getProjectFiles().isModified(); modified != projectModified)
+    {
+        projectModified = modified;
+        repaint (0, 0, 160, kHeaderHeight);
+    }
+}
+
+void MusicBox2Editor::showFileMenu()
+{
+    const auto utf8 = [] (const char* s) { return juce::String::fromUTF8 (s); };
+    const bool standalone = processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone;
+    const auto item = [&] (int id, const juce::String& text, const char* keys)
+    {
+        juce::PopupMenu::Item i (text);
+        i.itemID = id;
+        if (standalone) // in a DAW these keys are the DAW's
+            i.shortcutKeyDescription = keys;
+        return i;
+    };
+    auto& files = processor.getProjectFiles();
+    juce::PopupMenu menu;
+    menu.addItem (item (1, "Nouveau projet", "Ctrl+N"));
+    menu.addItem (item (2, utf8 ("Ouvrir\xe2\x80\xa6"), "Ctrl+O"));
+    const auto recent = files.getRecentFiles();
+    constexpr int kRecent = 100;
+    juce::PopupMenu recentMenu;
+    for (int i = 0; i < recent.size(); ++i)
+        recentMenu.addItem (kRecent + i, recent[i].getFileNameWithoutExtension() + "   (" + recent[i].getParentDirectory().getFileName() + ")",
+                            true, recent[i] == files.getFile());
+    menu.addSubMenu (utf8 ("Projets r\xc3\xa9" "cents"), recentMenu, ! recent.isEmpty());
+    menu.addSeparator();
+    menu.addItem (item (3, "Enregistrer", "Ctrl+S"));
+    menu.addItem (item (4, utf8 ("Enregistrer sous\xe2\x80\xa6"), "Ctrl+Maj+S"));
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&fileButton),
+                        [safe = juce::Component::SafePointer<MusicBox2Editor> (this), recent] (int chosen)
+                        {
+                            if (safe == nullptr)
+                                return;
+                            if (chosen == 1)
+                                safe->newProject();
+                            else if (chosen == 2)
+                                safe->chooseProjectToOpen();
+                            else if (chosen == 3 || chosen == 4)
+                                safe->saveProject (chosen == 4);
+                            else if (chosen >= kRecent)
+                                safe->withoutLosingChanges ([safe, file = recent[chosen - kRecent]] { safe->openProject (file); });
+                        });
+}
+
+bool MusicBox2Editor::handleFileKey (const juce::KeyPress& key)
+{
+    const auto mods = key.getModifiers();
+    if (processor.wrapperType != juce::AudioProcessor::wrapperType_Standalone || ! mods.isCommandDown() || mods.isAltDown()
+        || juce::ModalComponentManager::getInstance()->getNumModalComponents() > 0)
+        return false;
+    const int code = juce::CharacterFunctions::toUpperCase (static_cast<juce::juce_wchar> (key.getKeyCode()));
+    if (code == 'S')
+        saveProject (mods.isShiftDown());
+    else if (code == 'O' && ! mods.isShiftDown())
+        chooseProjectToOpen();
+    else if (code == 'N' && ! mods.isShiftDown())
+        newProject();
+    else
+        return false;
+    return true;
+}
+
+void MusicBox2Editor::newProject()
+{
+    withoutLosingChanges ([this]
+    {
+        processor.getProjectFiles().startNew();
+        refreshProject();
+        refreshModified();
+    });
+}
+
+void MusicBox2Editor::chooseProjectToOpen()
+{
+    withoutLosingChanges ([this]
+    {
+        projectChooser = std::make_unique<juce::FileChooser> ("Ouvrir un projet", processor.getProjectFiles().getFolder(),
+                                                              juce::String ("*") + mbox::ProjectFiles::kExtension);
+        projectChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                                     [this] (const juce::FileChooser& fc)
+                                     {
+                                         if (fc.getResult() != juce::File())
+                                             openProject (fc.getResult());
+                                     });
+    });
+}
+
+void MusicBox2Editor::openProject (const juce::File& file)
+{
+    if (const auto result = processor.getProjectFiles().open (file); result.failed())
+        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Ouvrir un projet", result.getErrorMessage());
+    refreshProject();
+    refreshModified();
+}
+
+void MusicBox2Editor::saveProject (bool elsewhere, std::function<void()> next)
+{
+    auto& files = processor.getProjectFiles();
+    if (! elsewhere && files.getFile() != juce::File())
+        return writeProject (files.getFile(), next);
+
+    auto name = juce::File::createLegalFileName (juce::String::fromUTF8 (state.getProject().name.c_str())).trim();
+    if (name.isEmpty())
+        name = files.getFile() != juce::File() ? files.getFile().getFileNameWithoutExtension() : juce::String ("Mon projet");
+    projectChooser = std::make_unique<juce::FileChooser> ("Enregistrer le projet", files.getFolder().getChildFile (name + mbox::ProjectFiles::kExtension),
+                                                          juce::String ("*") + mbox::ProjectFiles::kExtension);
+    projectChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                     | juce::FileBrowserComponent::warnAboutOverwriting,
+                                 [this, next] (const juce::FileChooser& fc)
+                                 {
+                                     const auto chosen = fc.getResult(), file = mbox::ProjectFiles::withExtension (chosen);
+                                     if (chosen == juce::File())
+                                         return;
+                                     if (file == chosen || ! file.exists())
+                                         return writeProject (file, next);
+                                     // The dialog only warned about the name without its extension.
+                                     juce::AlertWindow::showAsync (juce::MessageBoxOptions().withIconType (juce::MessageBoxIconType::QuestionIcon)
+                                                                       .withTitle ("Enregistrer le projet")
+                                                                       .withMessage (file.getFileName() + juce::String::fromUTF8 (" existe d\xc3\xa9j\xc3\xa0. Le remplacer ?"))
+                                                                       .withButton ("Remplacer").withButton ("Annuler").withAssociatedComponent (this),
+                                                                   [safe = juce::Component::SafePointer<MusicBox2Editor> (this), file, next] (int answer)
+                                                                   {
+                                                                       if (safe != nullptr && answer == 1)
+                                                                           safe->writeProject (file, next);
+                                                                   });
+                                 });
+}
+
+void MusicBox2Editor::writeProject (const juce::File& file, const std::function<void()>& next)
+{
+    if (state.getProject().name.empty()) // an unnamed project takes the name of its file
+        state.setProjectName (file.getFileNameWithoutExtension().toStdString());
+    const auto result = processor.getProjectFiles().save (file);
+    refreshModified();
+    if (result.failed())
+        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Enregistrer le projet", result.getErrorMessage());
+    else if (next) // later: it may open another file dialog, and this can be the callback of the current one
+        juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<MusicBox2Editor> (this), next]
+        {
+            if (safe != nullptr)
+                next();
+        });
+}
+
+void MusicBox2Editor::withoutLosingChanges (std::function<void()> next)
+{
+    if (! processor.getProjectFiles().isModified())
+        return next();
+    const auto name = juce::String::fromUTF8 (state.getProject().name.c_str());
+    juce::AlertWindow::showAsync (juce::MessageBoxOptions().withIconType (juce::MessageBoxIconType::QuestionIcon)
+                                      .withTitle (juce::String::fromUTF8 ("Modifications non enregistr\xc3\xa9" "es"))
+                                      .withMessage (juce::String::fromUTF8 ("Enregistrer les modifications de ")
+                                                    + (name.isNotEmpty() ? juce::String::fromUTF8 ("\xc2\xab\xc2\xa0") + name + juce::String::fromUTF8 ("\xc2\xa0\xc2\xbb")
+                                                                         : juce::String ("ce projet"))
+                                                    + juce::String::fromUTF8 (" ? Sinon, elles seront perdues."))
+                                      .withButton ("Enregistrer").withButton ("Ne pas enregistrer").withButton ("Annuler")
+                                      .withAssociatedComponent (this),
+                                  [safe = juce::Component::SafePointer<MusicBox2Editor> (this), next] (int answer)
+                                  {
+                                      if (safe == nullptr)
+                                          return;
+                                      if (answer == 1)
+                                          safe->saveProject (false, next);
+                                      else if (answer == 2)
+                                          next();
+                                  });
 }
 
 void MusicBox2Editor::SpaceButton::paintButton (juce::Graphics& g, bool highlighted, bool down)
@@ -689,10 +879,13 @@ void MusicBox2Editor::paint (juce::Graphics& g)
 {
     g.fillAll (mbox::colours::background);
 
-    auto header = getLocalBounds().removeFromTop (kHeaderHeight).reduced (16, 0);
-    g.setColour (mbox::colours::textDim);
-    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-    g.drawText ("Music Box 2", header.removeFromTop (24).withTrimmedTop (9), juce::Justification::centredLeft); // the project's name goes under it
+    if (projectModified && processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone)
+    {
+        const auto r = fileButton.getBounds().withX (fileButton.getRight() + 6).withWidth (50);
+        g.setColour (mbox::colours::textDim);
+        g.setFont (juce::FontOptions (12.0f));
+        g.drawText (juce::String::fromUTF8 ("modifi\xc3\xa9"), r, juce::Justification::centredLeft);
+    }
 }
 
 void MusicBox2Editor::resized()
@@ -700,7 +893,9 @@ void MusicBox2Editor::resized()
     auto area = getLocalBounds();
     auto header = area.removeFromTop (kHeaderHeight).reduced (16, 12);
 
-    projectLabel.setBounds (header.removeFromLeft (122).withTrimmedTop (12).withHeight (22));
+    auto projectArea = header.removeFromLeft (122);
+    fileButton.setBounds (projectArea.getX(), 7, 64, 22);
+    projectLabel.setBounds (projectArea.withY (31).withHeight (20));
     header.removeFromLeft (6);
     undoButton.setBounds (header.removeFromLeft (30));
     header.removeFromLeft (2);

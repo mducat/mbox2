@@ -81,6 +81,8 @@ mbox2/
 │       ├── PluginProcessor.*  # MIDI + état sauvegardé avec le projet
 │       ├── PluginEditor.*     # fenêtre : en-tête (tempérament, tonalité) + navigation groupes / onglets
 │       ├── state/AppState.*   # état partagé par les widgets
+│       ├── state/ProjectFiles.* # projets en fichiers .mbox2 : enregistrer, ouvrir, projets récents
+│       ├── state/StateFormat.* # numéro de format des sauvegardes et mise à jour des anciennes
 │       ├── spectrum/          # synthé additif, entrée sidechain et FFT du spectrogramme
 │       ├── video/             # VideoStudio : son choisi, réglages et file de rendus de l'onglet Vidéo
 │       ├── sound/             # InstrumentPlayer : notes piano / guitare jouées depuis les widgets ;
@@ -115,8 +117,26 @@ l'info-bulle).
 
 ### Projet : sections et morceau complet (onglet « Projet »)
 
-Le **nom du projet** s'écrit sous « Music Box 2 », dans l'en-tête ; il sert
+Le **nom du projet** s'écrit sous le bouton « Fichier », dans l'en-tête ; il sert
 aussi de nom de fichier par défaut aux exports de la composition.
+
+Le menu **« Fichier »** enregistre le projet dans un fichier `.mbox2` et le
+rouvre : *Nouveau projet*, *Ouvrir…*, *Projets récents*, *Enregistrer*,
+*Enregistrer sous…*. Dans l'application autonome, les raccourcis sont Ctrl+N,
+Ctrl+O, Ctrl+S et Ctrl+Maj+S (Cmd sur Mac) ; « modifié » s'affiche à côté du
+menu tant que le projet diffère de son fichier, et *Nouveau* / *Ouvrir*
+proposent d'enregistrer avant de le remplacer. L'application rouvre au
+démarrage le travail en cours, avec son fichier. Le fichier contient la
+musique, les sections, les sons et les réglages vidéo, mais pas la disposition
+de la fenêtre. Un projet sans nom prend celui de son premier fichier.
+
+Les sauvegardes sont **rétrocompatibles** : un fichier `.mbox2`, un projet du
+DAW ou la session de l'application enregistrés par une version plus ancienne
+s'ouvrent toujours, et sont réenregistrés au format actuel. Un fichier venu
+d'une version plus récente, au format encore inconnu, est refusé avec un
+message plutôt qu'ouvert à moitié. La marche à suivre quand les données
+changent est dans `plugin/Source/state/StateFormat.h` ; les tests rouvrent de
+vraies sauvegardes d'anciennes versions (`plugin/tests/saves/`).
 
 Un projet a plusieurs **espaces de travail** : le *morceau complet*, et autant
 de *sections* que voulu, écrites chacune à part (« Couplet », « Idée du

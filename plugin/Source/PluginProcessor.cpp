@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "state/StateFormat.h"
 
 MusicBox2Processor::MusicBox2Processor()
     : AudioProcessor (BusesProperties()
@@ -128,15 +129,28 @@ juce::AudioProcessorEditor* MusicBox2Processor::createEditor()
 
 void MusicBox2Processor::getStateInformation (juce::MemoryBlock& destData)
 {
+    auto state = createState (false);
+    if (wrapperType == wrapperType_Standalone)
+        projectFiles.addSession (state); // the application starts again on the same file
+    if (auto xml = state.createXml())
+        copyXmlToBinary (*xml, destData);
+}
+
+juce::ValueTree MusicBox2Processor::createState (bool forFile)
+{
     juce::ValueTree state ("MusicBox2State");
+    mbox::stateformat::stamp (state);
     state.setProperty ("version", JucePlugin_VersionString, nullptr);
 
     juce::ValueTree editor ("Editor");
-    editor.setProperty ("tabId", lastTabId, nullptr);
-    // Index in the tab order of earlier versions, which only read this.
-    editor.setProperty ("tab", juce::jmax (0, mbox::legacyWidgetOrder().indexOf (lastTabId)), nullptr);
-    editor.setProperty ("width", lastEditorWidth, nullptr);
-    editor.setProperty ("height", lastEditorHeight, nullptr);
+    if (! forFile)
+    {
+        editor.setProperty ("tabId", lastTabId, nullptr);
+        // Index in the tab order of earlier versions, which only read this.
+        editor.setProperty ("tab", juce::jmax (0, mbox::legacyWidgetOrder().indexOf (lastTabId)), nullptr);
+        editor.setProperty ("width", lastEditorWidth, nullptr);
+        editor.setProperty ("height", lastEditorHeight, nullptr);
+    }
     editor.setProperty ("sound", static_cast<int> (soundChoice.getValue()), nullptr);
     state.appendChild (editor, nullptr);
 
@@ -151,9 +165,32 @@ void MusicBox2Processor::getStateInformation (juce::MemoryBlock& destData)
 
     // AppState is a message-thread object; hosts call this from the message thread in practice.
     state.appendChild (appState.toValueTree(), nullptr);
+    return state;
+}
 
-    if (auto xml = state.createXml())
-        copyXmlToBinary (*xml, destData);
+juce::ValueTree MusicBox2Processor::projectContent() const
+{
+    // Neither what is being looked at (selection, open space) nor the notes being tried out modify the project.
+    juce::ValueTree content ("Content");
+    auto app = appState.toValueTree();
+    app.removeProperty ("manualNotes", nullptr);
+    app.getChildWithName ("Progression").removeProperty ("selected", nullptr);
+    auto project = app.getChildWithName ("Project");
+    project.removeProperty ("current", nullptr);
+    project.removeProperty ("nextId", nullptr);
+    for (auto section : project)
+        section.getChildWithName ("Content").getChildWithName ("Progression").removeProperty ("selected", nullptr);
+    content.appendChild (app, nullptr);
+    content.appendChild (videoStudio.settings.toValueTree(), nullptr);
+    return content;
+}
+
+void MusicBox2Processor::clearProject()
+{
+    // The MIDI output and the spectrum belong to the installation more than to the piece: kept.
+    appState.restoreFromValueTree (mbox::AppState().toValueTree());
+    videoStudio.restore ({});
+    hostPlayback.update();
 }
 
 void MusicBox2Processor::setStateInformation (const void* data, int sizeInBytes)
@@ -165,14 +202,24 @@ void MusicBox2Processor::setStateInformation (const void* data, int sizeInBytes)
     const auto state = juce::ValueTree::fromXml (*xml);
     if (! state.hasType ("MusicBox2State"))
         return;
+    restoreState (state, false);
+    if (wrapperType == wrapperType_Standalone && juce::MessageManager::existsAndIsCurrentThread())
+        projectFiles.restoreSession (state);
+}
 
+void MusicBox2Processor::restoreState (const juce::ValueTree& saved, bool fromFile)
+{
+    const auto state = mbox::stateformat::upgraded (saved);
     if (const auto editor = state.getChildWithName ("Editor"); editor.isValid())
     {
-        lastTabId = editor.getProperty ("tabId", juce::String()).toString();
-        if (lastTabId.isEmpty()) // saved before the tabs were grouped: an index in their old order
-            lastTabId = mbox::legacyWidgetOrder()[static_cast<int> (editor.getProperty ("tab", 0))];
-        lastEditorWidth = editor.getProperty ("width", 900);
-        lastEditorHeight = editor.getProperty ("height", 640);
+        if (! fromFile)
+        {
+            lastTabId = editor.getProperty ("tabId", juce::String()).toString();
+            if (lastTabId.isEmpty()) // saved before the tabs were grouped: an index in their old order
+                lastTabId = mbox::legacyWidgetOrder()[static_cast<int> (editor.getProperty ("tab", 0))];
+            lastEditorWidth = editor.getProperty ("width", 900);
+            lastEditorHeight = editor.getProperty ("height", 640);
+        }
         const int sound = editor.getProperty ("sound", 1);
         if (juce::MessageManager::existsAndIsCurrentThread())
         {

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<MusicBox2State format="1" version="0.1.0">
+  <Editor sound="2"/>
+  <Spectrum source="0" synthAudible="0" numPartials="20"/>
+  <MidiOutput mode="0" channel="5" firstChannel="1" lastChannel="16" bendRange="2"
+              mpeChannels="15" mpeBendRange="48" mtsEsp="1"/>
+  <Video motif="halo" palette="0" reaction="0.5" halo="0.5" speed="0.5"
+         names="1" width="1920" height="1080" rate="60" tempo="120.0">
+    <Effects/>
+  </Video>
+  <AppState meter="3/4" accompaniment="arpeggioUp" shapesFollowNotes="0"
+            manualNotes="60 64" noteNaming="solfege">
+    <Key tonic="9" scale="Harmonic Minor"/>
+    <Progression selected="-1">
+      <Chord root="9" quality="Minor" notes="69 72 76" degree="" symbol="Lam"
+             ticks="36"/>
+      <Chord root="2" quality="Minor seventh" notes="62 65 69 72" degree=""
+             symbol="R&#233;m7" ticks="24"/>
+      <Chord root="4" quality="Dominant seventh" notes="64 68 71 74" degree=""
+             symbol="Mi7" ticks="24"/>
+      <Chord root="9" quality="Minor-major seventh" notes="69 72 76 80" degree=""
+             symbol="LamMaj7" ticks="36"/>
+    </Progression>
+    <Melody notes="69:0:1 72:1:1.5"/>
+    <Lines>
+      <BassLine enabled="1" written="1" notes="45:0:0:12 47:0:12:12 48:0:24:12 50:1:0:12 38:1:12:12 40:2:0:12 47:2:12:12 45:3:0:12 44:3:12:12 45:3:24:12"
+                ticksPerQuarter="12" rhythm="2" variant="1"/>
+      <CounterLine enabled="1" written="1" notes="76:0:0:18 74:1:6:12" ticksPerQuarter="12"
+                   rhythm="0" variant="0"/>
+    </Lines>
+    <Tension curve="0.250 0.750" sensoryWeight="0.25"/>
+    <Form phraseBars="8">
+      <Section label="Couplet" first="0" repeats="1"/>
+      <Section label="Refrain" first="2" repeats="1"/>
+    </Form>
+    <Rhythm numerator="3" denominator="4" grouping="" tempo="132.0" swing="0.5"
+            swingUnit="1" withComposition="1">
+      <Voice name="Cloche" kind="0" drum="0" guitar="0" note="60" pattern="x..x..x."
+             volume="0.5" muted="0" solo="0"/>
+    </Rhythm>
+    <Tuning name="12-TET" equal="1" divisions="12" period="1200.0" concertA="442.0"/>
+    <Patterns>
+      <Pattern name="Bloc 1" notes="69:0:12 71:12:6" length="24" chordRoot="9"
+               bass="0"/>
+    </Patterns>
+    <HostSync source="composition" origin="8.0" loop="1" rhythmFollowsChords="1"/>
+    <Timbre low="clarinet" high="same" octaveCents="1200.0" octave="4" scaleNotes="9"/>
+    <Intonation enabled="1" amount="0.5" primeLimit="7" holdsNotes="0"/>
+    <Project name="&#201;tude" current="0" nextId="7">
+      <Section id="2" name="Couplet">
+        <Content meter="3/4" accompaniment="arpeggioUp">
+          <Key tonic="9" scale="Harmonic Minor"/>
+          <Progression selected="-1">
+            <Chord root="9" quality="Minor" notes="69 72 76" degree="" symbol="Lam"
+                   ticks="36"/>
+            <Chord root="2" quality="Minor seventh" notes="62 65 69 72" degree=""
+                   symbol="R&#233;m7" ticks="24"/>
+          </Progression>
+          <Melody notes=""/>
+          <Lines>
+            <BassLine enabled="1" written="0" notes="" ticksPerQuarter="12" rhythm="2"
+                      variant="1"/>
+            <CounterLine enabled="1" written="1" notes="76:0:0:18 74:1:6:12" ticksPerQuarter="12"
+                         rhythm="0" variant="0"/>
+          </Lines>
+          <Tension curve="" sensoryWeight="0.25"/>
+          <Form phraseBars="8"/>
+          <Rhythm numerator="3" denominator="4" grouping="" tempo="132.0" swing="0.5"
+                  swingUnit="1" withComposition="1">
+            <Voice name="Cloche" kind="0" drum="0" guitar="0" note="60" pattern="x..x..x."
+                   volume="0.5" muted="0" solo="0"/>
+          </Rhythm>
+        </Content>
+      </Section>
+      <Section id="4" name="Refrain">
+        <Content meter="3/4" accompaniment="arpeggioUp">
+          <Key tonic="9" scale="Harmonic Minor"/>
+          <Progression selected="-1">
+            <Chord root="4" quality="Dominant seventh" notes="64 68 71 74" degree=""
+                   symbol="Mi7" ticks="24"/>
+            <Chord root="9" quality="Minor-major seventh" notes="69 72 76 80" degree=""
+                   symbol="LamMaj7" ticks="36"/>
+          </Progression>
+          <Melody notes=""/>
+          <Lines>
+            <BassLine enabled="1" written="0" notes="" ticksPerQuarter="12" rhythm="2"
+                      variant="1"/>
+            <CounterLine enabled="1" written="1" notes="" ticksPerQuarter="12" rhythm="0"
+                         variant="0"/>
+          </Lines>
+          <Tension curve="" sensoryWeight="0.25"/>
+          <Form phraseBars="8"/>
+          <Rhythm numerator="3" denominator="4" grouping="" tempo="132.0" swing="0.5"
+                  swingUnit="1" withComposition="1">
+            <Voice name="Cloche" kind="0" drum="0" guitar="0" note="60" pattern="x..x..x."
+                   volume="0.5" muted="0" solo="0"/>
+          </Rhythm>
+        </Content>
+      </Section>
+      <Plan>
+        <Node id="6" kind="group" depth="0" name="Exposition"/>
+        <Node id="3" kind="section" depth="0" section="2" chords="2"/>
+        <Node id="5" kind="section" depth="0" section="4" chords="2"/>
+      </Plan>
+    </Project>
+  </AppState>
+</MusicBox2State>
