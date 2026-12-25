@@ -26,8 +26,10 @@ void drawSheetItems (juce::Graphics&, const std::vector<notation::SheetItem>&, j
     (instrument::frettedShapes), as chord diagrams with the finger of each note
     and its degree in the chord. The one of the tablature is highlighted. A
     click plays a shape and picks it for the tablature
-    (ProgressionChord::frets); "Automatique" goes back to the shape chosen for
-    the smallest hand movement.
+    (ProgressionChord::frets); "Automatique" goes back to the shape chosen by
+    the application, in one of two ways (AppState::getShapesFollowNotes): the
+    easiest shapes with the smallest hand movement, or the closest ones to the
+    notes on the staff. The cards follow the same order.
 
     "Exporter…" writes the diagrams of the whole piece and its tablature
     (notation::ChordSheet) to a PDF, SVG, PNG or text file, or copies the text.
@@ -98,6 +100,7 @@ private:
     void choose (std::vector<int> frets);
     void play (const instrument::GuitarVoicing&);
     notation::ChordSheet makeSheet (const juce::String& title) const;
+    juce::String staffText (const instrument::FrettingRequest&, const instrument::GuitarVoicing&) const;
     void notify (const juce::String&) const;
 
     AppState& state;
@@ -105,7 +108,7 @@ private:
     std::vector<instrument::FrettedChord> shapes; // of the selected chord
     int current = -1;                             // the one of the tablature
 
-    juce::ComboBox instrumentBox;
+    juce::ComboBox instrumentBox, modeBox;
     ToolButton automaticButton, exportButton;
     Cards cards { *this };
     std::unique_ptr<juce::FileChooser> chooser;

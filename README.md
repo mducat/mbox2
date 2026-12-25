@@ -244,6 +244,22 @@ ukulélé...). La tablature en texte exportée par « Doigtés et tablature » s
 un autre tempérament, les numéros sont les frettes d'un manche en N-TET ;
 « Convertir depuis 12-TET » y transpose une tablature de guitare ordinaire.
 
+### Doigtés automatiques (section « Doigtés et tablature »)
+
+Les accords sans doigté choisi à la main en reçoivent un automatiquement, de
+deux façons au choix (enregistré avec le projet) :
+
+- **les plus faciles** : positions simples, avec peu de déplacements de la main ;
+- **proches de la portée** : les notes écrites pour le piano, aux mêmes octaves,
+  avec la même basse et la même note du haut. Quand la main ne peut pas toutes
+  les prendre, le doigté le plus proche est retenu
+  (`mbox::instrument::writtenDistance`,
+  `core/include/mbox/instrument/ChordFretting.h`) : la basse et la note du haut
+  comptent plus que les voix intérieures, et un accord hors du manche est joué
+  à une autre octave. Entre deux doigtés aussi proches, la main se déplace le
+  moins possible sur toute la progression. Le panneau indique combien de notes de la
+  portée sont jouées, et range les autres doigtés du plus proche au plus éloigné.
+
 ### Générer une grille par style (onglet « Composition », section « Générer une grille »)
 
 Pour partir d'une progression complète plutôt que d'un accord à la fois

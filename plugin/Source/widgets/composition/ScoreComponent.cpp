@@ -109,6 +109,16 @@ namespace
                 return theory::SpelledNote::fromMidi (midi, t);
         return theory::SpelledNote::fromMidi (midi, key.spellDegree (pc));
     }
+
+    /** A note rounded from another tuning can miss the chord tone it stands for by a step or two: the closest of `classes`, else the note itself. */
+    int closestTone (int pitch, const std::vector<int>& classes, int divisions)
+    {
+        for (int d = 0; d <= (divisions - 1) / 12; ++d)
+            for (const int candidate : { pitch - d, pitch + d })
+                if (std::find (classes.begin(), classes.end(), instrument::wrap (candidate, divisions)) != classes.end())
+                    return candidate;
+        return pitch;
+    }
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -234,7 +244,7 @@ void ScoreComponent::rebuild()
 
     for (std::size_t index = 0; index < input.chords.size(); ++index)
     {
-        const auto& item = input.chords[index];
+        auto& item = input.chords[index];
         EngravedChord e;
         e.ticks = juce::jlimit (1, 4 * kWhole, item.ticks);
         e.startTick = elapsed;
@@ -294,6 +304,18 @@ void ScoreComponent::rebuild()
         for (std::size_t i = 0; i < notes.size(); ++i)
             (notes[i].midi() < 60 || (i == 0 && notes[i].midi() < 62) ? e.bassNotes : e.trebleNotes).push_back (notes[i]);
 
+        // The notes of this staff for the tablature: the real ones of the voicing, or those of the voicer.
+        item.fretting.written.clear();
+        if (input.shapesFollowNotes)
+        {
+            if (voiceLeading || item.notes.empty())
+                for (const auto& note : notes)
+                    item.fretting.written.push_back (instrument::pitchFromTwelveTet (note.midi(), input.divisions));
+            else
+                item.fretting.written = item.voicing;
+            for (auto& pitch : item.fretting.written)
+                pitch = closestTone (pitch, item.fretting.classes, input.divisions);
+        }
         requests.push_back (item.fretting);
 
         e.symbol = item.symbol.empty() ? chordSymbol (e.tones, item.chord, item.inversion) : juce::String::fromUTF8 (item.symbol.c_str());
