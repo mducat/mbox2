@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<MusicBox2State version="0.1.0">
+  <Editor tabId="composition" tab="3" width="1100" height="720" sound="2"/>
+  <Spectrum source="0" synthAudible="0" numPartials="20"/>
+  <MidiOutput mode="0" channel="5" firstChannel="1" lastChannel="16" bendRange="2"
+              mpeChannels="15" mpeBendRange="48" mtsEsp="1"/>
+  <AppState meter="3/4" accompaniment="arpeggioUp" manualNotes="60 64" noteNaming="solfege">
+    <Tuning name="12-TET" equal="1" divisions="12" period="1200.0" concertA="442.0"/>
+    <Key tonic="9" scale="Harmonic Minor"/>
+    <Progression selected="2">
+      <Chord root="9" quality="Minor" notes="69 72 76" degree="" symbol="Lam"
+             ticks="36"/>
+      <Chord root="2" quality="Minor seventh" notes="62 65 69 72" degree=""
+             symbol="R&#233;m7" ticks="24"/>
+      <Chord root="4" quality="Dominant seventh" notes="64 68 71 74" degree=""
+             symbol="Mi7" ticks="24"/>
+      <Chord root="9" quality="Minor-major seventh" notes="69 72 76 80" degree=""
+             symbol="LamMaj7" ticks="36"/>
+    </Progression>
+    <Melody notes="69:0:1 72:1:1.5"/>
+    <Lines>
+      <BassLine enabled="1" written="0" notes="" ticksPerQuarter="12" rhythm="2"
+                variant="1"/>
+      <CounterLine enabled="1" written="1" notes="76:0:0:18 74:1:6:12" ticksPerQuarter="12"
+                   rhythm="0" variant="0"/>
+    </Lines>
+    <Tension curve="0.250 0.750" sensoryWeight="0.25"/>
+    <Form phraseBars="8">
+      <Section label="Couplet" first="0" repeats="2"/>
+      <Section label="Refrain" first="2" repeats="1"/>
+    </Form>
+    <Rhythm numerator="3" denominator="4" grouping="" tempo="132.0" swing="0.5"
+            swingUnit="1" withComposition="1">
+      <Voice name="Cloche" kind="0" drum="0" guitar="0" note="60" pattern="x..x..x."
+             volume="0.5" muted="0" solo="0"/>
+    </Rhythm>
+  </AppState>
+</MusicBox2State>

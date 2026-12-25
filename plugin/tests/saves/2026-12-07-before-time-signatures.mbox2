@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<MusicBox2State version="0.1.0">
+  <Editor tab="3" width="1100" height="720" sound="2"/>
+  <Spectrum source="0" synthAudible="0" numPartials="20"/>
+  <AppState manualNotes="60 64" noteNaming="solfege">
+    <Tuning name="12-TET" equal="1" divisions="12" period="1200.0" concertA="442.0"/>
+    <Key tonic="9" scale="Harmonic Minor"/>
+    <Progression selected="2">
+      <Chord root="9" quality="Minor" notes="69 72 76" degree="" symbol="Lam"
+             beats="4"/>
+      <Chord root="2" quality="Minor seventh" notes="62 65 69 72" degree=""
+             symbol="R&#233;m7" beats="2"/>
+      <Chord root="4" quality="Dominant seventh" notes="64 68 71 74" degree=""
+             symbol="Mi7" beats="2"/>
+      <Chord root="9" quality="Minor-major seventh" notes="69 72 76 80" degree=""
+             symbol="LamMaj7" beats="4"/>
+    </Progression>
+    <Melody notes="69:0:1 72:1:1.5"/>
+    <Lines>
+      <BassLine enabled="1" written="0" notes="" rhythm="2" variant="1"/>
+      <CounterLine enabled="1" written="1" notes="76:0:0:3 74:1:1:2" rhythm="0"
+                   variant="0"/>
+    </Lines>
+    <Tension curve="0.250 0.750" sensoryWeight="0.25"/>
+  </AppState>
+</MusicBox2State>

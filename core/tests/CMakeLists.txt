@@ -33,6 +33,7 @@ add_executable(mbox_theory_tests
     FunctionalAnalysisTests.cpp
     FormTests.cpp
     ProjectPlanTests.cpp
+    SavedNamesTests.cpp
     NextChordTests.cpp
     TensionTests.cpp
     ExtensionTests.cpp

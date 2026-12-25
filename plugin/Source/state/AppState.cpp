@@ -30,7 +30,6 @@ namespace
         const juce::Identifier notes { "notes" };
         const juce::Identifier degree { "degree" };
         const juce::Identifier symbol { "symbol" };
-        const juce::Identifier beats { "beats" }; // before time signatures: duration in quarter notes
         const juce::Identifier ticks { "ticks" };
         const juce::Identifier frets { "frets" }; // shape picked for the tablature
         const juce::Identifier shapesFollowNotes { "shapesFollowNotes" };
@@ -1342,8 +1341,7 @@ void AppState::contentFromTree (const juce::ValueTree& tree)
                                  intsFromString (ct.getProperty (ids::notes).toString()),
                                  ct.getProperty (ids::degree).toString().toStdString(),
                                  ct.getProperty (ids::symbol).toString().toStdString(),
-                                 ct.hasProperty (ids::ticks) ? static_cast<int> (ct.getProperty (ids::ticks))
-                                                             : static_cast<int> (ct.getProperty (ids::beats, 4)) * ProgressionChord::kTicksPerQuarter,
+                                 ct.getProperty (ids::ticks, 0),
                                  intsFromString (ct.getProperty (ids::omitted).toString()),
                                  intsFromString (ct.getProperty (ids::frets).toString()) };
             progression.push_back (normalised (std::move (c)));

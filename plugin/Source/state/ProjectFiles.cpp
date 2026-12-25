@@ -1,12 +1,14 @@
 #include "ProjectFiles.h"
 
+#include "StateFormat.h"
+
 namespace mbox
 {
 
 namespace
 {
     const juce::Identifier kFile { "projectFile" };
-    const juce::Identifier kSaved { "projectSaved" };
+    const juce::Identifier kModified { "projectModified" };
     constexpr const char* kRecentKey = "recentProjects";
     constexpr int kMaxRecent = 10;
 } // namespace
@@ -52,6 +54,9 @@ juce::Result ProjectFiles::open (const juce::File& source)
     const auto state = xml != nullptr ? juce::ValueTree::fromXml (*xml) : juce::ValueTree();
     if (! isProject (state))
         return juce::Result::fail (juce::String::fromUTF8 ("Ce fichier n'est pas un projet Music Box 2, ou il est ab\xc3\xaem\xc3\xa9 :\n") + source.getFullPathName());
+    if (stateformat::isTooRecent (state)) // saving it again would lose what this version does not know
+        return juce::Result::fail (juce::String::fromUTF8 ("Ce projet vient d'une version plus r\xc3\xa9" "cente de Music Box 2.\n"
+                                                           "Mets l'application \xc3\xa0 jour pour l'ouvrir :\n") + source.getFullPathName());
     access.read (state);
     file = source;
     savedFingerprint = fingerprint();
@@ -69,7 +74,7 @@ void ProjectFiles::startNew()
 void ProjectFiles::addSession (juce::ValueTree& state) const
 {
     state.setProperty (kFile, file.getFullPathName(), nullptr);
-    state.setProperty (kSaved, savedFingerprint, nullptr);
+    state.setProperty (kModified, isModified(), nullptr);
 }
 
 void ProjectFiles::restoreSession (const juce::ValueTree& state)
@@ -78,7 +83,8 @@ void ProjectFiles::restoreSession (const juce::ValueTree& state)
     if (juce::File::isAbsolutePath (path) && juce::File (path).existsAsFile())
     {
         file = juce::File (path);
-        savedFingerprint = state.getProperty (kSaved).toString();
+        // Not the fingerprint itself: another version may write the same project differently.
+        savedFingerprint = state.getProperty (kModified, false) ? juce::String() : fingerprint();
     }
 }
 
@@ -98,7 +104,7 @@ juce::Array<juce::File> ProjectFiles::getRecentFiles() const
 {
     // Read each time: several instances share the list.
     juce::Array<juce::File> files;
-    for (const auto& path : juce::StringArray::fromLines (juce::PropertiesFile (settingsOptions()).getValue (kRecentKey)))
+    for (const auto& path : juce::StringArray::fromLines (juce::PropertiesFile (settingsFile, settingsOptions()).getValue (kRecentKey)))
         if (juce::File::isAbsolutePath (path) && juce::File (path).existsAsFile())
             files.addIfNotAlreadyThere (juce::File (path));
     return files;
@@ -110,7 +116,7 @@ void ProjectFiles::addRecentFile (const juce::File& f)
     for (const auto& recent : getRecentFiles())
         if (recent != f && paths.size() < kMaxRecent)
             paths.add (recent.getFullPathName());
-    juce::PropertiesFile settings (settingsOptions());
+    juce::PropertiesFile settings (settingsFile, settingsOptions());
     settings.setValue (kRecentKey, paths.joinIntoString ("\n"));
     settings.saveIfNeeded();
 }

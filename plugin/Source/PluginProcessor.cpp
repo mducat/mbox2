@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "state/StateFormat.h"
 
 MusicBox2Processor::MusicBox2Processor()
     : AudioProcessor (BusesProperties()
@@ -138,6 +139,7 @@ void MusicBox2Processor::getStateInformation (juce::MemoryBlock& destData)
 juce::ValueTree MusicBox2Processor::createState (bool forFile)
 {
     juce::ValueTree state ("MusicBox2State");
+    mbox::stateformat::stamp (state);
     state.setProperty ("version", JucePlugin_VersionString, nullptr);
 
     juce::ValueTree editor ("Editor");
@@ -205,8 +207,9 @@ void MusicBox2Processor::setStateInformation (const void* data, int sizeInBytes)
         projectFiles.restoreSession (state);
 }
 
-void MusicBox2Processor::restoreState (const juce::ValueTree& state, bool fromFile)
+void MusicBox2Processor::restoreState (const juce::ValueTree& saved, bool fromFile)
 {
+    const auto state = mbox::stateformat::upgraded (saved);
     if (const auto editor = state.getChildWithName ("Editor"); editor.isValid())
     {
         if (! fromFile)

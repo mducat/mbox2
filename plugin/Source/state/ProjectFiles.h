@@ -49,8 +49,12 @@ public:
     /** Folder where a file dialog opens. */
     juce::File getFolder() const;
 
+    /** The session holds the file and whether it is up to date. Call restoreSession once the project is restored. */
     void addSession (juce::ValueTree& state) const;
     void restoreSession (const juce::ValueTree& state);
+
+    /** Where the recent files are remembered, for the tests: not the list of the user. */
+    void setSettingsFile (const juce::File& f) { settingsFile = f; }
 
     static juce::File withExtension (const juce::File&);
     static bool isProject (const juce::ValueTree&);
@@ -62,6 +66,7 @@ private:
 
     Access access;
     juce::File file;
+    juce::File settingsFile { settingsOptions().getDefaultFile() };
     juce::String savedFingerprint;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ProjectFiles)
