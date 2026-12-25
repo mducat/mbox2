@@ -3,6 +3,8 @@
 add_library(mbox_video STATIC
     src/FeatureTrack.cpp
     src/Canvas.cpp
+    src/Effects.cpp
+    src/Parameters.cpp
     src/Lettering.cpp
     src/Motifs.cpp
     src/SpectrumMotifs.cpp

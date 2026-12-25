@@ -127,7 +127,8 @@ private:
     mbox::sound::AudioExporter audioExporter;
     mbox::video::VideoStudio videoStudio;
     juce::SpinLock pendingStateLock;
-    juce::ValueTree pendingState, pendingMidiOutput;
+    juce::ValueTree pendingState, pendingMidiOutput, pendingVideo;
+    bool videoPending = false; // pendingVideo is not valid for a project saved before it existed: the defaults
     int pendingSound = 0; // SoundChoice, 0 = none
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MusicBox2Processor)

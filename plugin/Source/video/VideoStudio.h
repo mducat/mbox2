@@ -4,9 +4,12 @@
 
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_core/juce_core.h>
+#include <juce_data_structures/juce_data_structures.h>
 #include <juce_events/juce_events.h>
 
+#include <map>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace mbox::video
@@ -27,10 +30,18 @@ struct VideoSound
 struct VideoSettings
 {
     const Motif* motif = &allMotifs().front();
-    Style style;
+    Style style;                       // for every motif, but for `own`, which stays empty
+    std::map<std::string, Values> own; // by motif: each keeps its settings when another is chosen
     int formatIndex = 0; // in videoSizes()
     int framesPerSecond = 30;
     double tempo = 90.0; // of the composition, when it is the sound
+
+    /** With the parameters of this motif: ready to draw it. */
+    Style styleFor (const Motif&) const;
+
+    /** Saved with the project, by identifiers: what a later version adds takes its usual value. */
+    juce::ValueTree toValueTree() const;
+    static VideoSettings fromValueTree (const juce::ValueTree&); // the defaults when the tree is not valid
 };
 
 struct VideoSize
@@ -98,7 +109,14 @@ struct VideoStudio
 {
     std::shared_ptr<const VideoSound> sound; // nullptr: none chosen yet
     VideoSettings settings;
+    juce::ChangeBroadcaster restored; // the settings were replaced by those of a project
     RenderQueue queue;
+
+    void restore (const juce::ValueTree& tree)
+    {
+        settings = VideoSettings::fromValueTree (tree);
+        restored.sendChangeMessage();
+    }
 };
 
 } // namespace mbox::video

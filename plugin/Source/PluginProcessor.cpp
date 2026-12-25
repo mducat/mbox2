@@ -99,12 +99,15 @@ void MusicBox2Processor::queueUiMessage (const mbox::midi::Message& message) noe
 
 void MusicBox2Processor::applyPendingState()
 {
-    juce::ValueTree app, midiOutput;
+    juce::ValueTree app, midiOutput, video;
+    bool restored = false;
     int sound = 0;
     {
         const juce::SpinLock::ScopedLockType lock (pendingStateLock);
         std::swap (app, pendingState);
         std::swap (midiOutput, pendingMidiOutput);
+        std::swap (video, pendingVideo);
+        std::swap (restored, videoPending);
         std::swap (sound, pendingSound);
     }
     if (sound != 0)
@@ -113,6 +116,8 @@ void MusicBox2Processor::applyPendingState()
         appState.restoreFromValueTree (app);
     if (midiOutput.isValid())
         manualNoteOutput.restoreFromValueTree (midiOutput);
+    if (restored)
+        videoStudio.restore (video);
 }
 
 juce::AudioProcessorEditor* MusicBox2Processor::createEditor()
@@ -142,6 +147,7 @@ void MusicBox2Processor::getStateInformation (juce::MemoryBlock& destData)
     state.appendChild (spectrum, nullptr);
 
     state.appendChild (manualNoteOutput.toValueTree(), nullptr);
+    state.appendChild (videoStudio.settings.toValueTree(), nullptr);
 
     // AppState is a message-thread object; hosts call this from the message thread in practice.
     state.appendChild (appState.toValueTree(), nullptr);
@@ -193,6 +199,7 @@ void MusicBox2Processor::setStateInformation (const void* data, int sizeInBytes)
     {
         appState.restoreFromValueTree (app);
         manualNoteOutput.restoreFromValueTree (state.getChildWithName ("MidiOutput"));
+        videoStudio.restore (state.getChildWithName ("Video"));
         hostPlayback.update(); // ready to play with the DAW at once
     }
     else
@@ -203,6 +210,8 @@ void MusicBox2Processor::setStateInformation (const void* data, int sizeInBytes)
             const juce::SpinLock::ScopedLockType lock (pendingStateLock);
             pendingState = app.createCopy();
             pendingMidiOutput = state.getChildWithName ("MidiOutput").createCopy();
+            pendingVideo = state.getChildWithName ("Video").createCopy();
+            videoPending = true;
         }
         triggerAsyncUpdate();
     }
