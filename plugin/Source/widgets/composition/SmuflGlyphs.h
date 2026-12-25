@@ -14,7 +14,9 @@ namespace smufl
     {
         brace                 = 0xE000,
         gClef                 = 0xE050,
+        cClef                 = 0xE05C,
         fClef                 = 0xE062,
+        percussionClef        = 0xE069,
         tabClef6String        = 0xE06D,
         noteheadDoubleWhole   = 0xE0A0,
         noteheadWhole         = 0xE0A2,

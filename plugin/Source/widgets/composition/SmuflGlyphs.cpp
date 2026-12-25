@@ -26,6 +26,8 @@ namespace smufl
             case brace:                 return 0.28f;
             case gClef:                 return 2.684f;
             case fClef:                 return 2.736f;
+            case cClef:                 return 2.796f;
+            case percussionClef:        return 1.528f;
             case tabClef6String:        return 1.636f;
             case noteheadDoubleWhole:   return 2.528f;
             case noteheadWhole:         return 1.688f;

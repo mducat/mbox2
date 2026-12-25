@@ -98,7 +98,6 @@ private:
     juce::TextButton melodyButton { juce::String::fromUTF8 ("Ajouter à la mélodie") };
     juce::TextButton showButton { juce::String::fromUTF8 ("Afficher sur les instruments") };
 
-    juce::TooltipWindow tooltips { this, 600 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ToneRowWidget)
 };
