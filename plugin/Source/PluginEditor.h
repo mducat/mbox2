@@ -94,6 +94,17 @@ private:
     juce::TextButton scalaButton { "Scala" };
     HistoryButton undoButton { false }, redoButton { true };
     juce::TextButton midiButton { "MIDI" };
+    juce::Label projectLabel; // name of the project, under the title: a click edits it
+    /** Shows the space every tab works on (the piece or a section) and opens another one. */
+    struct SpaceButton final : public juce::Button
+    {
+        explicit SpaceButton (mbox::AppState& s) : juce::Button ("Espace de travail"), state (s) {}
+        void paintButton (juce::Graphics&, bool highlighted, bool down) override;
+        mbox::AppState& state;
+    };
+    SpaceButton spaceButton { state };
+    void showSpaceMenu();
+    void refreshProject();
     std::unique_ptr<juce::FileChooser> scalaChooser;
     juce::File scalaFolder;
 

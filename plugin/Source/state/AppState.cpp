@@ -155,6 +155,44 @@ namespace
                 return q;
         return nullptr;
     }
+
+    /** Rewrites the chord symbols in another naming. */
+    void renameNotes (SpaceContent& c, theory::NoteNaming naming)
+    {
+        if (naming == c.naming)
+            return;
+        for (auto& chord : c.progression)
+            chord.symbol = theory::convertNoteNames (chord.symbol, c.naming, naming);
+        c.naming = naming;
+    }
+
+    /** Moves everything a space holds to the closest pitches of another tuning. */
+    void retune (SpaceContent& c, const theory::Tuning& from, const theory::Tuning& to)
+    {
+        const int n = to.divisions();
+
+        // A scale native to another tuning (19-TET, 31-TET, quarter tones...) falls back to major where it does not fit.
+        const auto& keyType = theory::scales::usableIn (c.key.type(), n) ? c.key.type() : theory::scales::major;
+        c.key = theory::Scale (c.key.tonic().convertedTo (n), keyType);
+
+        for (auto& p : c.progression)
+        {
+            p.chord = theory::Chord (p.chord.root().convertedTo (n), p.chord.quality());
+            for (auto& note : p.notes)
+                note = to.convertNote (note, from);
+            sortUnique (p.notes);
+            for (auto& step : p.omitted)
+                step = theory::edo::convert (step, from.divisions(), n);
+        }
+
+        for (auto& m : c.melody)
+            m.note = to.convertNote (m.note, from);
+        for (auto* line : { &c.writtenMelody, &c.writtenBass })
+            for (auto& w : *line)
+                w.note = to.convertNote (w.note, from);
+        for (auto& v : c.rhythmSection.voices)
+            v.sound.note = to.convertNote (v.sound.note, from);
+    }
 } // namespace
 
 AppState::AppState()
@@ -193,7 +231,7 @@ void AppState::notify (int changes, const char* what)
         }
         else if (! stepOpen && (changes & selectionChanged) != 0 && committed)
         {
-            committed->selectedIndex = selectedIndex; // undo keeps the chord selected now
+            committed->content.selectedIndex = selectedIndex; // undo keeps the chord selected now
         }
     }
 
@@ -205,36 +243,48 @@ void AppState::notify (int changes, const char* what)
 
 AppState::Document AppState::capture() const
 {
-    return { tuning, key, timeSignature, progression, selectedIndex, bassLine, counterLine, writtenMelody, writtenBass,
+    return { tuning, captureContent(), patterns, project };
+}
+
+SpaceContent AppState::captureContent() const
+{
+    return { key, timeSignature, progression, selectedIndex, bassLine, counterLine, writtenMelody, writtenBass,
              melody, tensionCurve, tensionSensoryWeight, accompaniment, sections, phraseBars, rhythmSection,
-             patterns, theory::noteNaming() };
+             theory::noteNaming() };
+}
+
+void AppState::applyContent (const SpaceContent& c)
+{
+    key = c.key;
+    timeSignature = c.timeSignature;
+    progression = c.progression;
+    selectedIndex = juce::isPositiveAndBelow (c.selectedIndex, static_cast<int> (progression.size())) ? c.selectedIndex : -1;
+    bassLine = c.bassLine;
+    counterLine = c.counterLine;
+    writtenMelody = c.writtenMelody;
+    writtenBass = c.writtenBass;
+    melody = c.melody;
+    tensionCurve = c.tensionCurve;
+    tensionSensoryWeight = c.tensionSensoryWeight;
+    accompaniment = c.accompaniment;
+    sections = c.sections;
+    phraseBars = c.phraseBars;
+    rhythmSection = c.rhythmSection;
+
+    // The note naming is not undone: the symbols follow the current one.
+    if (const auto naming = theory::noteNaming(); naming != c.naming)
+        for (auto& chord : progression)
+            chord.symbol = theory::convertNoteNames (chord.symbol, c.naming, naming);
 }
 
 void AppState::apply (const Document& d)
 {
     const auto old = tuning;
     tuning = d.tuning;
-    key = d.key;
-    timeSignature = d.timeSignature;
-    progression = d.progression;
-    selectedIndex = juce::isPositiveAndBelow (d.selectedIndex, static_cast<int> (progression.size())) ? d.selectedIndex : -1;
-    bassLine = d.bassLine;
-    counterLine = d.counterLine;
-    writtenMelody = d.writtenMelody;
-    writtenBass = d.writtenBass;
-    melody = d.melody;
-    tensionCurve = d.tensionCurve;
-    tensionSensoryWeight = d.tensionSensoryWeight;
-    accompaniment = d.accompaniment;
-    sections = d.sections;
-    phraseBars = d.phraseBars;
-    rhythmSection = d.rhythmSection;
+    applyContent (d.content);
     patterns = d.patterns;
-
-    // The note naming is not undone: the symbols follow the current one.
-    if (const auto naming = theory::noteNaming(); naming != d.naming)
-        for (auto& c : progression)
-            c.symbol = theory::convertNoteNames (c.symbol, d.naming, naming);
+    project = d.project;
+    convertStoredSpaces ([] (SpaceContent& c) { renameNotes (c, theory::noteNaming()); });
 
     // The notes being played stay, in the restored tuning.
     if (! (old == tuning))
@@ -256,7 +306,16 @@ void AppState::closeUndoStep()
     if (! stepOpen)
         return;
     stepOpen = false;
+    // The step is over: the sections and the piece catch up with each other, as part of it.
+    const int synced = syncProject (undoSteps.back());
     committed = capture();
+    if (synced != 0)
+    {
+        undoSteps.back().changes |= synced & undoableChanges;
+        const juce::ScopedValueSetter<bool> guard (restoring, true);
+        notify (synced);
+        committed = capture(); // listeners may have adjusted something
+    }
 }
 
 AppState::NamedUndoStep::NamedUndoStep (AppState& s, std::string what) : state (s)
@@ -292,7 +351,9 @@ void AppState::restoreStep (std::vector<UndoStep>& from, std::vector<UndoStep>& 
     // The other stack gets the piece as it is now, to come back to it.
     to.push_back ({ std::move (*committed), step.changes, step.what });
 
-    int changes = step.changes | selectionChanged | historyChanged;
+    int changes = step.changes | selectionChanged | historyChanged | projectChanged;
+    if ((step.changes & projectChanged) != 0 || step.document.project.currentSpace != project.currentSpace)
+        changes |= spaceChanged; // a step made in another space goes back there
     if ((changes & tuningChanged) != 0)
         changes = allChanged;
 
@@ -346,6 +407,7 @@ std::string AppState::describe (const UndoStep& step)
         return step.what;
     struct Name { int change; const char* text; };
     static constexpr Name names[] = {
+        { projectChanged, "modifier le projet" },
         { tuningChanged, "changer de temp\xc3\xa9rament" }, { meterChanged, "changer de mesure" },
         { keyChanged, "changer de tonalit\xc3\xa9" }, { progressionChanged, "modifier les accords" },
         { formChanged, "modifier la forme" }, { linesChanged, "modifier la basse ou la m\xc3\xa9lodie" },
@@ -387,32 +449,14 @@ void AppState::setTuning (theory::Tuning newTuning)
     tuning = std::move (newTuning);
     const int n = tuning.divisions();
 
-    // A scale native to another tuning (19-TET, 31-TET, quarter tones...) falls back to major where it does not fit.
-    const auto& keyType = theory::scales::usableIn (key.type(), n) ? key.type() : theory::scales::major;
-    key = theory::Scale (key.tonic().convertedTo (n), keyType);
-
-    for (auto& p : progression)
-    {
-        p.chord = theory::Chord (p.chord.root().convertedTo (n), p.chord.quality());
-        for (auto& note : p.notes)
-            note = tuning.convertNote (note, old);
-        sortUnique (p.notes);
-        for (auto& step : p.omitted)
-            step = theory::edo::convert (step, old.divisions(), n);
-    }
-
-    for (auto& m : melody)
-        m.note = tuning.convertNote (m.note, old);
-    for (auto* line : { &writtenMelody, &writtenBass })
-        for (auto& w : *line)
-            w.note = tuning.convertNote (w.note, old);
+    auto content = captureContent();
+    retune (content, old, tuning);
+    applyContent (content);
+    convertStoredSpaces ([&] (SpaceContent& c) { retune (c, old, tuning); });
 
     for (auto& note : manualNotes)
         note = tuning.convertNote (note, old);
     sortUnique (manualNotes);
-
-    for (auto& v : rhythmSection.voices)
-        v.sound.note = tuning.convertNote (v.sound.note, old);
 
     for (auto& p : patterns)
     {
@@ -433,7 +477,7 @@ void AppState::setTuning (theory::Tuning newTuning)
 }
 
 // ---------------------------------------------------------------------------
-rhythm::Section AppState::withSignature (rhythm::Section section) const
+rhythm::Section AppState::withSignature (rhythm::Section section, const theory::TimeSignature& timeSignature)
 {
     // The rhythm tab follows the composition's time signature; it only adds the grouping of odd meters (7/8 = 2+2+3).
     if (section.meter.numerator == timeSignature.numerator && section.meter.denominator == timeSignature.denominator)
@@ -443,7 +487,7 @@ rhythm::Section AppState::withSignature (rhythm::Section section) const
 
 void AppState::setRhythm (rhythm::Section section)
 {
-    section = withSignature (std::move (section));
+    section = withSignature (std::move (section), timeSignature);
     if (section == rhythmSection)
         return;
     rhythmSection = std::move (section);
@@ -513,6 +557,7 @@ void AppState::setNoteNaming (theory::NoteNaming naming)
     theory::setNoteNaming (naming);
     for (auto& c : progression)
         c.symbol = theory::convertNoteNames (c.symbol, previous, naming);
+    convertStoredSpaces ([naming] (SpaceContent& c) { renameNotes (c, naming); });
     notify (notationChanged);
 }
 
@@ -546,7 +591,7 @@ void AppState::setTimeSignature (theory::TimeSignature meter)
     // Chords of whole bars keep their number of bars.
     const int oldBar = timeSignature.barTicks(), newBar = meter.barTicks();
     timeSignature = meter;
-    rhythmSection = withSignature (std::move (rhythmSection));
+    rhythmSection = withSignature (std::move (rhythmSection), timeSignature);
     bool resized = false;
     for (auto& c : progression)
         if (c.ticks % oldBar == 0)
@@ -571,6 +616,7 @@ std::vector<int> AppState::chordStartTicks() const
 int AppState::appendChord (ProgressionChord chord)
 {
     progression.push_back (normalised (std::move (chord)));
+    followPlan ({});
     notify (progressionChanged, "ajouter un accord");
     return static_cast<int> (progression.size()) - 1;
 }
@@ -581,6 +627,7 @@ void AppState::appendChords (std::vector<ProgressionChord> chords)
         return;
     for (auto& c : chords)
         progression.push_back (normalised (std::move (c)));
+    followPlan ({});
     notify (progressionChanged, "ajouter des accords");
 }
 
@@ -588,6 +635,7 @@ void AppState::insertChord (int index, ProgressionChord chord)
 {
     index = juce::jlimit (0, static_cast<int> (progression.size()), index);
     progression.insert (progression.begin() + index, normalised (std::move (chord)));
+    followPlan ([index] (theory::ProjectPlan& plan) { theory::planChordInserted (plan, index); });
     remapWrittenLines ([index] (int i) { return i >= index ? i + 1 : i; });
     // At the start of a section, the new chord ends the section before it (except at the very start).
     int changes = progressionChanged;
@@ -616,6 +664,7 @@ void AppState::removeChord (int index)
     if (! juce::isPositiveAndBelow (index, static_cast<int> (progression.size())))
         return;
     progression.erase (progression.begin() + index);
+    followPlan ([index] (theory::ProjectPlan& plan) { theory::planChordRemoved (plan, index); });
     remapWrittenLines ([index] (int i) { return i == index ? -1 : (i > index ? i - 1 : i); });
 
     int changes = progressionChanged;
@@ -694,6 +743,7 @@ void AppState::replaceChords (int first, int last, std::vector<ProgressionChord>
 
     progression.erase (progression.begin() + first, progression.begin() + last + 1);
     progression.insert (progression.begin() + first, chords.begin(), chords.end());
+    followPlan ([&] (theory::ProjectPlan& plan) { theory::planChordsReplaced (plan, first, last, static_cast<int> (chords.size())); });
     cleanUpWrittenLines();
 
     int changes = progressionChanged;
@@ -757,6 +807,7 @@ void AppState::clearProgression()
     if (progression.empty())
         return;
     progression.clear();
+    followPlan ([] (theory::ProjectPlan& plan) { plan.clear(); }); // the sections themselves stay in the project
     writtenMelody.clear();
     writtenBass.clear();
     const bool hadSections = ! sections.empty();
@@ -898,7 +949,7 @@ void AppState::setAccompaniment (theory::AccompanimentStyle style)
 }
 
 // ---------------------------------------------------------------------------
-std::vector<WrittenNote> AppState::cleanedUp (std::vector<WrittenNote> notes) const
+std::vector<WrittenNote> AppState::cleanedUp (std::vector<WrittenNote> notes, const std::vector<ProgressionChord>& progression)
 {
     const int numChords = static_cast<int> (progression.size());
     std::erase_if (notes, [numChords] (const WrittenNote& w)
@@ -947,8 +998,8 @@ std::vector<WrittenNote> AppState::cleanedUp (std::vector<WrittenNote> notes) co
 
 void AppState::cleanUpWrittenLines()
 {
-    writtenMelody = cleanedUp (std::move (writtenMelody));
-    writtenBass = cleanedUp (std::move (writtenBass));
+    writtenMelody = cleanedUp (std::move (writtenMelody), progression);
+    writtenBass = cleanedUp (std::move (writtenBass), progression);
 }
 
 void AppState::remapWrittenLines (const std::function<int (int)>& newChordIndex)
@@ -964,7 +1015,7 @@ void AppState::remapWrittenLines (const std::function<int (int)>& newChordIndex)
 
 void AppState::setWrittenLine (WrittenVoice voice, std::vector<WrittenNote> notes)
 {
-    notes = cleanedUp (std::move (notes));
+    notes = cleanedUp (std::move (notes), progression);
     auto& line = voice == WrittenVoice::bass ? writtenBass : writtenMelody;
     if (notes == line)
         return;
@@ -1021,24 +1072,9 @@ void AppState::setTensionSensoryWeight (double weight)
 }
 
 // ---------------------------------------------------------------------------
-juce::ValueTree AppState::toValueTree() const
+juce::ValueTree AppState::contentToTree (const juce::Identifier& type) const
 {
-    juce::ValueTree root (ids::state);
-
-    juce::ValueTree t (ids::tuning);
-    t.setProperty (ids::name, juce::String (tuning.name()), nullptr);
-    t.setProperty (ids::equal, tuning.isEqual(), nullptr);
-    t.setProperty (ids::divisions, tuning.divisions(), nullptr);
-    t.setProperty (ids::period, tuning.periodCents(), nullptr);
-    t.setProperty (ids::concertA, tuning.concertA(), nullptr);
-    if (! tuning.isEqual())
-    {
-        juce::StringArray cents;
-        for (int i = 0; i < tuning.divisions(); ++i)
-            cents.add (juce::String (tuning.stepCents (i), 6));
-        t.setProperty (ids::cents, cents.joinIntoString (" "), nullptr);
-    }
-    root.appendChild (t, nullptr);
+    juce::ValueTree root (type);
 
     juce::ValueTree k (ids::key);
     k.setProperty (ids::tonic, key.tonic().value(), nullptr);
@@ -1097,6 +1133,40 @@ juce::ValueTree AppState::toValueTree() const
     }
     root.appendChild (form, nullptr);
     root.appendChild (rhythmToTree (rhythmSection), nullptr);
+    return root;
+}
+
+juce::ValueTree AppState::toValueTree() const
+{
+    // The piece is written at the top level, as before the projects had sections,
+    // so that earlier versions open it.
+    juce::ValueTree root (ids::state);
+    if (isInPiece())
+    {
+        root = contentToTree (ids::state);
+    }
+    else
+    {
+        AppState piece;
+        piece.tuning = tuning;
+        piece.applyContent (*project.piece);
+        root = piece.contentToTree (ids::state);
+    }
+
+    juce::ValueTree t (ids::tuning);
+    t.setProperty (ids::name, juce::String (tuning.name()), nullptr);
+    t.setProperty (ids::equal, tuning.isEqual(), nullptr);
+    t.setProperty (ids::divisions, tuning.divisions(), nullptr);
+    t.setProperty (ids::period, tuning.periodCents(), nullptr);
+    t.setProperty (ids::concertA, tuning.concertA(), nullptr);
+    if (! tuning.isEqual())
+    {
+        juce::StringArray cents;
+        for (int i = 0; i < tuning.divisions(); ++i)
+            cents.add (juce::String (tuning.stepCents (i), 6));
+        t.setProperty (ids::cents, cents.joinIntoString (" "), nullptr);
+    }
+    root.appendChild (t, nullptr);
 
     juce::ValueTree library (ids::patterns);
     for (const auto& pattern : patterns)
@@ -1134,6 +1204,7 @@ juce::ValueTree AppState::toValueTree() const
 
     root.setProperty (ids::manualNotes, intsToString (manualNotes), nullptr);
     root.setProperty (ids::noteNaming, theory::noteNaming() == theory::NoteNaming::Solfege ? "solfege" : "english", nullptr);
+    root.appendChild (projectToTree(), nullptr);
     return root;
 }
 
@@ -1166,8 +1237,75 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
         tuning = restored.withConcertA (t.getProperty (ids::concertA, 440.0));
     }
 
+    contentFromTree (tree);
+
+    patterns.clear();
+    for (const auto& pt : tree.getChildWithName (ids::patterns))
+    {
+        if (! pt.hasType (ids::pattern))
+            continue;
+        theory::MelodyPattern pattern;
+        pattern.name = pt.getProperty (ids::name).toString().toStdString();
+        for (const auto& token : juce::StringArray::fromTokens (pt.getProperty (ids::notes).toString(), " ", ""))
+        {
+            const auto parts = juce::StringArray::fromTokens (token, ":", "");
+            if (parts.size() == 3 && parts[2].getIntValue() > 0)
+                pattern.notes.push_back ({ parts[0].getIntValue(), juce::jmax (0, parts[1].getIntValue()), parts[2].getIntValue() });
+        }
+        std::stable_sort (pattern.notes.begin(), pattern.notes.end(), [] (const auto& a, const auto& b) { return a.start < b.start; });
+        pattern.length = juce::jmax (1, static_cast<int> (pt.getProperty (ids::length, 0)), pattern.span());
+        if (pt.hasProperty (ids::chordRoot))
+            pattern.chordRoot = theory::PitchClass (static_cast<int> (pt.getProperty (ids::chordRoot)), tuning.divisions());
+        pattern.bass = pt.getProperty (ids::bass, false);
+        patterns.push_back (std::move (pattern));
+    }
+
+    hostSync = {};
+    if (const auto sync = tree.getChildWithName (ids::hostSync); sync.isValid())
+    {
+        const auto source = sync.getProperty (ids::source).toString();
+        hostSync.source = source == "composition" ? HostSync::Source::composition
+                        : source == "rhythm"      ? HostSync::Source::rhythm
+                                                  : HostSync::Source::off;
+        hostSync.origin = juce::jmax (0.0, static_cast<double> (sync.getProperty (ids::origin, 0.0)));
+        hostSync.loop = sync.getProperty (ids::loop, false);
+        hostSync.rhythmFollowsChords = sync.getProperty (ids::followsChords, true);
+    }
+
+    timbreSettings = TimbreSettings::fromValueTree (tree.getChildWithName (TimbreSettings::treeType));
+
+    intonation = {};
+    if (const auto adaptive = tree.getChildWithName (ids::intonation); adaptive.isValid())
+    {
+        intonation.enabled = adaptive.getProperty (ids::intonationEnabled, false);
+        intonation.amount = juce::jlimit (0.0, 1.0, static_cast<double> (adaptive.getProperty (ids::intonationAmount, 1.0)));
+        intonation.primeLimit = static_cast<int> (adaptive.getProperty (ids::primeLimit, 5)) >= 7 ? 7 : 5;
+        intonation.anchor = adaptive.getProperty (ids::holdsNotes, false) ? theory::ji::Anchor::heldNotes : theory::ji::Anchor::steady;
+    }
+
+    projectFromTree (tree.getChildWithName ("Project"));
+
+    manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
+    sortUnique (manualNotes);
+    heldNotes.clear();
+
+    // A loaded project starts a new history.
+    stepTimer.stopTimer();
+    stepOpen = false;
+    undoSteps.clear();
+    redoSteps.clear();
+    {
+        const juce::ScopedValueSetter<bool> guard (restoring, true);
+        notify (allChanged);
+    }
+    committed = capture();
+}
+
+void AppState::contentFromTree (const juce::ValueTree& tree)
+{
     const int n = tuning.divisions();
 
+    key = theory::Scale (theory::PitchClass (0, n), theory::scales::major);
     if (const auto k = tree.getChildWithName (ids::key); k.isValid())
         if (const auto* type = findScale (k.getProperty (ids::scale).toString()))
             key = theory::Scale (theory::PitchClass (k.getProperty (ids::tonic), n), *type);
@@ -1245,66 +1383,7 @@ void AppState::restoreFromValueTree (const juce::ValueTree& tree)
                                       static_cast<int> (st.getProperty (ids::repeats, 1)) });
         sections = theory::normaliseSections (std::move (restored), static_cast<int> (progression.size()));
     }
-    rhythmSection = withSignature (rhythmFromTree (tree.getChildWithName ("Rhythm")));
-
-    patterns.clear();
-    for (const auto& pt : tree.getChildWithName (ids::patterns))
-    {
-        if (! pt.hasType (ids::pattern))
-            continue;
-        theory::MelodyPattern pattern;
-        pattern.name = pt.getProperty (ids::name).toString().toStdString();
-        for (const auto& token : juce::StringArray::fromTokens (pt.getProperty (ids::notes).toString(), " ", ""))
-        {
-            const auto parts = juce::StringArray::fromTokens (token, ":", "");
-            if (parts.size() == 3 && parts[2].getIntValue() > 0)
-                pattern.notes.push_back ({ parts[0].getIntValue(), juce::jmax (0, parts[1].getIntValue()), parts[2].getIntValue() });
-        }
-        std::stable_sort (pattern.notes.begin(), pattern.notes.end(), [] (const auto& a, const auto& b) { return a.start < b.start; });
-        pattern.length = juce::jmax (1, static_cast<int> (pt.getProperty (ids::length, 0)), pattern.span());
-        if (pt.hasProperty (ids::chordRoot))
-            pattern.chordRoot = theory::PitchClass (static_cast<int> (pt.getProperty (ids::chordRoot)), n);
-        pattern.bass = pt.getProperty (ids::bass, false);
-        patterns.push_back (std::move (pattern));
-    }
-
-    hostSync = {};
-    if (const auto sync = tree.getChildWithName (ids::hostSync); sync.isValid())
-    {
-        const auto source = sync.getProperty (ids::source).toString();
-        hostSync.source = source == "composition" ? HostSync::Source::composition
-                        : source == "rhythm"      ? HostSync::Source::rhythm
-                                                  : HostSync::Source::off;
-        hostSync.origin = juce::jmax (0.0, static_cast<double> (sync.getProperty (ids::origin, 0.0)));
-        hostSync.loop = sync.getProperty (ids::loop, false);
-        hostSync.rhythmFollowsChords = sync.getProperty (ids::followsChords, true);
-    }
-
-    timbreSettings = TimbreSettings::fromValueTree (tree.getChildWithName (TimbreSettings::treeType));
-
-    intonation = {};
-    if (const auto adaptive = tree.getChildWithName (ids::intonation); adaptive.isValid())
-    {
-        intonation.enabled = adaptive.getProperty (ids::intonationEnabled, false);
-        intonation.amount = juce::jlimit (0.0, 1.0, static_cast<double> (adaptive.getProperty (ids::intonationAmount, 1.0)));
-        intonation.primeLimit = static_cast<int> (adaptive.getProperty (ids::primeLimit, 5)) >= 7 ? 7 : 5;
-        intonation.anchor = adaptive.getProperty (ids::holdsNotes, false) ? theory::ji::Anchor::heldNotes : theory::ji::Anchor::steady;
-    }
-
-    manualNotes = intsFromString (tree.getProperty (ids::manualNotes).toString());
-    sortUnique (manualNotes);
-    heldNotes.clear();
-
-    // A loaded project starts a new history.
-    stepTimer.stopTimer();
-    stepOpen = false;
-    undoSteps.clear();
-    redoSteps.clear();
-    {
-        const juce::ScopedValueSetter<bool> guard (restoring, true);
-        notify (allChanged);
-    }
-    committed = capture();
+    rhythmSection = withSignature (rhythmFromTree (tree.getChildWithName ("Rhythm")), timeSignature);
 }
 
 } // namespace mbox

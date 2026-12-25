@@ -3,6 +3,7 @@
 #include <mbox/theory/Scala.h>
 
 #include "widgets/MidiOutputPanel.h"
+#include "widgets/composition/FormPanel.h"
 
 namespace theory = mbox::theory;
 
@@ -82,6 +83,29 @@ MusicBox2Editor::MusicBox2Editor (MusicBox2Processor& p)
     // Clicking anywhere gives the editor the keyboard focus, so that Ctrl+Z reaches it.
     setWantsKeyboardFocus (true);
 
+    // Project
+    projectLabel.setFont (juce::FontOptions (15.0f, juce::Font::bold));
+    projectLabel.setBorderSize ({ 0, 0, 0, 0 });
+    projectLabel.setMinimumHorizontalScale (0.75f);
+    projectLabel.setEditable (true);
+    projectLabel.setColour (juce::Label::backgroundWhenEditingColourId, mbox::colours::panel);
+    projectLabel.onEditorShow = [this]
+    {
+        if (auto* editor = projectLabel.getCurrentTextEditor())
+        {
+            editor->setText (juce::String::fromUTF8 (state.getProject().name.c_str()), false); // not the invitation to name it
+            editor->selectAll();
+        }
+    };
+    projectLabel.onTextChange = [this]
+    {
+        state.setProjectName (projectLabel.getText().toStdString());
+        refreshProject();
+    };
+    addAndMakeVisible (projectLabel);
+    spaceButton.setTooltip (juce::String::fromUTF8 ("Espace de travail : le morceau complet, ou une section \xc3\xa9" "crite \xc3\xa0 part. Tous les onglets travaillent dessus."));
+    spaceButton.onClick = [this] { showSpaceMenu(); };
+
     chordLabel.setJustificationType (juce::Justification::centredRight);
     chordLabel.setFont (juce::FontOptions (24.0f, juce::Font::bold));
     chordLabel.setColour (juce::Label::textColourId, mbox::colours::text);
@@ -103,9 +127,11 @@ MusicBox2Editor::MusicBox2Editor (MusicBox2Processor& p)
     navigator.setCurrentTab (tabs.getCurrentTabIndex());
     addAndMakeVisible (navigator);
     addAndMakeVisible (tabs);
+    addAndMakeVisible (spaceButton); // over the navigator
 
     state.addListener (this);
     refreshHeader();
+    refreshProject();
     refreshHistoryButtons();
 
     setResizable (true, true);
@@ -343,7 +369,80 @@ void MusicBox2Editor::appStateChanged (mbox::AppState&, int changes)
     }
     if ((changes & mbox::AppState::historyChanged) != 0)
         refreshHistoryButtons();
+    if ((changes & mbox::AppState::projectChanged) != 0)
+        refreshProject();
     refreshHeader();
+}
+
+// ---------------------------------------------------------------------------
+// Project: its name and the space being worked on
+
+void MusicBox2Editor::refreshProject()
+{
+    const auto name = juce::String::fromUTF8 (state.getProject().name.c_str());
+    if (! projectLabel.isBeingEdited())
+        projectLabel.setText (name.isNotEmpty() ? name : juce::String::fromUTF8 ("Nommer le projet\xe2\x80\xa6"), juce::dontSendNotification);
+    projectLabel.setColour (juce::Label::textColourId, name.isNotEmpty() ? mbox::colours::text : mbox::colours::textDim);
+    projectLabel.setTooltip (name.isNotEmpty() ? name + juce::String::fromUTF8 ("\nCliquer pour renommer le projet")
+                                               : juce::String ("Cliquer pour nommer le projet"));
+    spaceButton.repaint();
+}
+
+void MusicBox2Editor::SpaceButton::paintButton (juce::Graphics& g, bool highlighted, bool down)
+{
+    const auto r = getLocalBounds().toFloat().reduced (0.5f);
+    const bool piece = state.isInPiece();
+    const auto name = state.getSpaceName (state.getCurrentSpace());
+    const auto colour = piece ? mbox::colours::textDim : mbox::composition::sectionColour (name);
+    g.setColour (colour.withAlpha (down ? 0.4f : (highlighted ? 0.3f : 0.18f)));
+    g.fillRoundedRectangle (r, 5.0f);
+    g.setColour (colour.withAlpha (0.8f));
+    g.drawRoundedRectangle (r, 5.0f, 1.0f);
+
+    auto content = getLocalBounds().reduced (8, 0);
+    const auto arrow = content.removeFromRight (10).toFloat().withSizeKeepingCentre (8.0f, 5.0f);
+    juce::Path triangle;
+    triangle.addTriangle (arrow.getTopLeft(), arrow.getTopRight(), { arrow.getCentreX(), arrow.getBottom() });
+    g.setColour (mbox::colours::text);
+    g.fillPath (triangle);
+    content.removeFromRight (4);
+    g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
+    g.drawFittedText ((piece ? juce::String() : juce::String ("Section : ")) + juce::String::fromUTF8 (name.c_str()), content,
+                      juce::Justification::centredLeft, 1, 0.75f);
+}
+
+void MusicBox2Editor::showSpaceMenu()
+{
+    const auto& project = state.getProject();
+    juce::PopupMenu menu;
+    constexpr int kSections = 100; // + index
+    menu.addItem (1, juce::String::fromUTF8 (state.getSpaceName (mbox::Project::kPiece).c_str()), true, state.isInPiece());
+    if (! project.sections.empty())
+        menu.addSectionHeader ("Sections");
+    std::vector<int> ids;
+    for (const auto& s : project.sections)
+    {
+        menu.addItem (kSections + static_cast<int> (ids.size()), juce::String::fromUTF8 (s.name.c_str()), true, s.id == project.currentSpace);
+        ids.push_back (s.id);
+    }
+    menu.addSeparator();
+    menu.addItem (2, "Nouvelle section");
+    menu.addItem (3, juce::String::fromUTF8 ("Organiser les sections (onglet Projet)"));
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&spaceButton),
+                        [safe = juce::Component::SafePointer<MusicBox2Editor> (this), ids] (int chosen)
+                        {
+                            if (safe == nullptr || chosen <= 0)
+                                return;
+                            auto& s = safe->state;
+                            if (chosen == 1)
+                                s.openSpace (mbox::Project::kPiece);
+                            else if (chosen == 2)
+                                s.openSpace (s.addSection ("Section " + std::to_string (s.getProject().sections.size() + 1)));
+                            else if (chosen == 3)
+                                safe->tabs.setCurrentTabIndex (mbox::findWidget ("project"));
+                            else
+                                s.openSpace (ids[static_cast<std::size_t> (chosen - kSections)]);
+                        });
 }
 
 void MusicBox2Editor::populateTonics()
@@ -591,9 +690,9 @@ void MusicBox2Editor::paint (juce::Graphics& g)
     g.fillAll (mbox::colours::background);
 
     auto header = getLocalBounds().removeFromTop (kHeaderHeight).reduced (16, 0);
-    g.setColour (mbox::colours::text);
-    g.setFont (juce::FontOptions (22.0f, juce::Font::bold));
-    g.drawText ("Music Box 2", header, juce::Justification::centredLeft);
+    g.setColour (mbox::colours::textDim);
+    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    g.drawText ("Music Box 2", header.removeFromTop (24).withTrimmedTop (9), juce::Justification::centredLeft); // the project's name goes under it
 }
 
 void MusicBox2Editor::resized()
@@ -601,7 +700,8 @@ void MusicBox2Editor::resized()
     auto area = getLocalBounds();
     auto header = area.removeFromTop (kHeaderHeight).reduced (16, 12);
 
-    header.removeFromLeft (128); // title
+    projectLabel.setBounds (header.removeFromLeft (122).withTrimmedTop (12).withHeight (22));
+    header.removeFromLeft (6);
     undoButton.setBounds (header.removeFromLeft (30));
     header.removeFromLeft (2);
     redoButton.setBounds (header.removeFromLeft (30));
@@ -621,5 +721,9 @@ void MusicBox2Editor::resized()
     chordLabel.setBounds (header);
 
     navigator.setBounds (area.removeFromTop (mbox::TabNavigator::kHeight));
+    const int spaceWidth = juce::jlimit (130, 220, getWidth() / 5);
+    navigator.setTabRowInset (spaceWidth + 16);
+    spaceButton.setBounds (navigator.getBounds().removeFromBottom (mbox::TabNavigator::kTabRowHeight)
+                               .removeFromRight (spaceWidth + 8).withTrimmedRight (8).withTrimmedTop (4).withTrimmedBottom (2));
     tabs.setBounds (area);
 }

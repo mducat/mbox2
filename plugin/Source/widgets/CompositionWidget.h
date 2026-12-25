@@ -293,6 +293,7 @@ private:
     void showMidiMenu();
     void showChordEntry();
     void showModulationDialog();
+    juce::File suggestedExport (const juce::File& last, const juce::String& extension) const;
     void exportMidi();
     void setupMidiDrag();
     void updateMidiDrag();

@@ -98,7 +98,7 @@ public:
     void applyPendingState();
 
     // Editor layout, remembered while the plugin instance lives (and saved).
-    juce::String lastTabId; // mbox::WidgetInfo::id of the current tab (empty: the first one)
+    juce::String lastTabId { "composition" }; // mbox::WidgetInfo::id of the current tab
     int lastEditorWidth = 900, lastEditorHeight = 640;
 
 private:

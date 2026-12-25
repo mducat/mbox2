@@ -190,10 +190,14 @@ void TabNavigator::resized()
         groupRow.removeFromLeft (4);
     }
 
-    auto tabRow = area.removeFromTop (kTabRowHeight).withTrimmedLeft (12);
+    auto tabRow = area.removeFromTop (kTabRowHeight).withTrimmedLeft (12).withTrimmedRight (tabRowInset);
+    int tabsWidth = 0;
+    for (auto& b : tabButtons)
+        tabsWidth += b->isVisible() ? b->getIdealWidth() : 0;
+    const float tabScale = tabsWidth > tabRow.getWidth() ? static_cast<float> (tabRow.getWidth()) / static_cast<float> (tabsWidth) : 1.0f;
     for (auto& b : tabButtons)
         if (b->isVisible())
-            b->setBounds (tabRow.removeFromLeft (juce::jmin (b->getIdealWidth(), tabRow.getWidth())));
+            b->setBounds (tabRow.removeFromLeft (static_cast<int> (static_cast<float> (b->getIdealWidth()) * tabScale)));
 }
 
 void TabNavigator::paint (juce::Graphics& g)

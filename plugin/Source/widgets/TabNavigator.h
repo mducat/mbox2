@@ -34,6 +34,9 @@ public:
     void setCurrentTab (int widgetIndex);
     int getCurrentTab() const noexcept { return current; }
 
+    /** Room kept free at the right of the row of tabs, for a control of the editor. */
+    void setTabRowInset (int width) { tabRowInset = width; resized(); }
+
     /** A tab was chosen with the mouse (or by choosing its group). */
     std::function<void (int widgetIndex)> onTabChosen;
 
@@ -53,6 +56,7 @@ private:
     std::vector<std::unique_ptr<TabButton>> tabButtons; // one per widget; only the current group's are visible
     std::vector<int> lastTabOfGroup;
     int current = 0;
+    int tabRowInset = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TabNavigator)
 };
