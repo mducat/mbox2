@@ -10,6 +10,7 @@
 #include "HarmonizationWidget.h"
 #include "InstrumentWidget.h"
 #include "MelodyPatternWidget.h"
+#include "ProjectWidget.h"
 #include "RhythmWidget.h"
 #include "ScaleExplorerWidget.h"
 #include "SetTheoryWidget.h"
@@ -39,7 +40,7 @@ const std::vector<WidgetGroup>& allWidgetGroups()
 {
     static const std::vector<WidgetGroup> list {
         { "compose", juce::String::fromUTF8 ("Composer"), Icon::compose,
-          juce::String::fromUTF8 ("Écrire le morceau : progression, mélodie et basse en blocs, harmonisation, contrepoint, rythmes") },
+          juce::String::fromUTF8 ("Écrire le morceau : sections du projet, progression, mélodie et basse en blocs, harmonisation, contrepoint, rythmes") },
         { "harmony", juce::String::fromUTF8 ("Harmonie"), Icon::harmony,
           juce::String::fromUTF8 ("Cartes des accords et des tonalités : carte tonale, cercle des quintes, Tonnetz, espace 3D") },
         { "scales", juce::String::fromUTF8 ("Gammes et tempéraments"), Icon::scales,
@@ -56,6 +57,7 @@ const std::vector<WidgetInfo>& allWidgets()
 {
     // One line per widget, in tab order, group by group.
     static const std::vector<WidgetInfo> list {
+        make<ProjectWidget>          ("project",           "Projet",                 "compose"),
         make<CompositionWidget>      ("composition",       "Composition",            "compose"),
         make<MelodyPatternWidget>    ("melody-patterns",   "Blocs mélodiques",       "compose"),
         make<HarmonizationWidget>    ("harmonization",     "Harmonisation",          "compose"),

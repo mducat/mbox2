@@ -38,18 +38,27 @@ namespace
 
 juce::Colour sectionColour (const std::string& label)
 {
+    // A part of a section of the project ("Couplet · A") has the colour of the section.
+    if (const auto end = label.find (" \xc2\xb7 "); end != std::string::npos)
+        return sectionColour (label.substr (0, end));
     if (label == "Intro" || label == "Coda" || label == "Outro")
         return juce::Colour (0xffb0bec5);
     if (label == "Couplet") return juce::Colour (0xff4fc3f7);
     if (label == "Refrain") return juce::Colour (0xfff06292);
     if (label == "Pont")    return juce::Colour (0xffffd54f);
+    static const juce::Colour letters[] { juce::Colour (0xff4fc3f7), juce::Colour (0xff81c784), juce::Colour (0xffffb74d),
+                                          juce::Colour (0xffce93d8), juce::Colour (0xff4db6ac), juce::Colour (0xffe57373) };
     if (! label.empty() && label[0] >= 'A' && label[0] <= 'Z' && (label.size() == 1 || label[1] == '\'' || std::isdigit (static_cast<unsigned char> (label[1]))))
     {
-        static const juce::Colour letters[] { juce::Colour (0xff4fc3f7), juce::Colour (0xff81c784), juce::Colour (0xffffb74d),
-                                              juce::Colour (0xffce93d8), juce::Colour (0xff4db6ac), juce::Colour (0xffe57373) };
         return letters[static_cast<std::size_t> (label[0] - 'A') % std::size (letters)];
     }
-    return juce::Colour (0xff90a4ae);
+    if (label.empty() || label.starts_with ("Passage"))
+        return juce::Colour (0xff90a4ae);
+    // Any other name: always the same colour for the same name.
+    unsigned sum = 0;
+    for (const char c : label)
+        sum = sum * 31u + static_cast<unsigned char> (c);
+    return letters[sum % std::size (letters)];
 }
 
 /** The scrolling list: the form, then one entry per section. */

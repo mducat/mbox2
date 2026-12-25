@@ -6,9 +6,12 @@
 #include <juce_events/juce_events.h>
 
 #include <mbox/rhythm/Rhythm.h>
+#include <mbox/theory/ProjectPlan.h>
 #include <mbox/theory/Theory.h>
 
 #include <functional>
+#include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -126,9 +129,66 @@ enum class WrittenVoice
 };
 
 /**
+    What a space of the project holds: the piece as a whole, or one of its
+    sections, written apart. Notes and pitch classes are in the project's tuning.
+*/
+struct SpaceContent
+{
+    theory::Scale key { theory::PitchClass (0), theory::scales::major };
+    theory::TimeSignature timeSignature;
+    std::vector<ProgressionChord> progression;
+    int selectedIndex = -1;
+    GeneratedLineSettings bassLine, counterLine;
+    std::vector<WrittenNote> writtenMelody, writtenBass;
+    std::vector<theory::MelodyNote> melody;
+    theory::TensionCurve tensionCurve;
+    double tensionSensoryWeight = 0.5;
+    theory::AccompanimentStyle accompaniment = theory::AccompanimentStyle::block;
+    std::vector<theory::FormSection> sections;
+    int phraseBars = 4;
+    rhythm::Section rhythmSection = rhythm::defaultSection();
+    theory::NoteNaming naming = theory::noteNaming(); // the chord symbols are written in it
+
+    int totalTicks() const noexcept;
+    /** Length in bars of its own time signature. */
+    double bars() const noexcept;
+};
+
+/** A section of the project: a small composition of its own ("Couplet", "Idée 3"). */
+struct ProjectSection
+{
+    int id = 0;
+    std::string name; // UTF-8
+    std::shared_ptr<const SpaceContent> content; // stale while its space is the current one: see AppState::getSpaceContent
+};
+
+/**
+    The project: its name, the sections written in their own space, and the
+    plan that gathers them into the piece (theory::ProjectPlan).
+*/
+struct Project
+{
+    std::string name; // UTF-8, empty until it is named
+    std::vector<ProjectSection> sections;
+    theory::ProjectPlan plan;
+    std::shared_ptr<const SpaceContent> piece = std::make_shared<SpaceContent>(); // stale while the piece is the current space
+    int currentSpace = 0; // kPiece or the id of a section
+    int nextId = 1;       // of a section or a node of the plan
+
+    static constexpr int kPiece = 0;
+
+    const ProjectSection* findSection (int id) const noexcept;
+};
+
+/**
     State shared by every widget of the editor. It lives in the processor (so
     it survives closing the editor and is saved with the project) and is only
     touched from the message thread.
+
+    It shows one space of the project at a time (see Project): the whole
+    piece, or a section written apart. The key, the time signature, the
+    progression, the lines, the form... below are those of the current space,
+    so every tab works on it; the tuning and the melodic blocks are shared.
 
     Four pieces:
       - tuning:       current Tuning (12-TET by default). Every note number and
@@ -165,7 +225,12 @@ public:
         hostSyncChanged    = 1 << 16, // how the playback follows the DAW
         intonationChanged  = 1 << 17, // adaptive intonation of the playback
         shapesChanged      = 1 << 18, // how the shapes of the tablature are chosen
-        allChanged         = 0x7ffff
+        projectChanged     = 1 << 19, // name, sections, plan of the piece or current space
+        allChanged         = 0xfffff,
+
+        /** Everything a space holds: what changes when another one is opened. */
+        spaceChanged       = keyChanged | progressionChanged | selectionChanged | linesChanged | melodyChanged | tensionChanged
+                           | meterChanged | accompanimentChanged | formChanged | rhythmChanged | projectChanged
     };
 
     struct Listener
@@ -189,6 +254,71 @@ public:
         converted to the closest pitches of the new tuning.
     */
     void setTuning (theory::Tuning newTuning);
+
+    // -- Project: sections and plan of the piece --------------------------------
+
+    /**
+        The sections are linked: the plan places them in the piece (the same
+        one as often as wanted), and a section edited in its own space changes
+        everywhere it is placed. The other way too: chords or notes edited in
+        the piece, over a placed section, are written back to that section
+        once the step of the history ends. When two placements of a section
+        were given different contents by one action, the second becomes a
+        section of its own ("Couplet (variante)").
+
+        The piece keeps its own key, time signature, accompaniment and rhythms
+        (taken from the first section placed in an empty piece). A generated
+        bass or melody of a section comes as the notes it has in the section.
+    */
+    const Project& getProject() const noexcept { return project; }
+
+    void setProjectName (const std::string& name);
+
+    int getCurrentSpace() const noexcept { return project.currentSpace; }
+    bool isInPiece() const noexcept { return project.currentSpace == Project::kPiece; }
+
+    /** Name of a space: the section's, or "Morceau complet". */
+    std::string getSpaceName (int space) const;
+
+    /** What a space holds now, the current one included. */
+    std::shared_ptr<const SpaceContent> getSpaceContent (int space) const;
+
+    /** Opens a space (Project::kPiece or a section): every tab shows it. Not a step of the history. */
+    void openSpace (int space);
+
+    /** Adds an empty section, in the key and time signature of the current space; returns its id. */
+    int addSection (const std::string& name);
+    void renameSection (int section, const std::string& name);
+    /** Copies a section under another name; returns the id of the copy. */
+    int duplicateSection (int section);
+    /** Deletes a section, and its placements in the piece. */
+    void removeSection (int section);
+    int countPlacements (int section) const;
+    /** A name no section has yet: "Couplet", "Couplet 2"... */
+    std::string freeSectionName (const std::string& wanted) const;
+
+    /** Places a section in the piece before plan[beforeIndex] (-1: at the end), at `depth`; returns the id of the node. */
+    int placeSection (int section, int beforeIndex = -1, int depth = 0);
+    int addPlanGroup (const std::string& name, int beforeIndex = -1, int depth = 0);
+    /** An empty passage of the piece: the next chords inserted there belong to it. */
+    int addPlanPassage (const std::string& name, int beforeIndex = -1, int depth = 0);
+    /** Renames a group or a passage; the section, for a placed section. */
+    void renamePlanNode (int node, const std::string& name);
+    void movePlanNode (int node, int beforeIndex, int depth);
+    /** Copies a node after itself, with what it holds. Placed sections stay linked to their section. */
+    void duplicatePlanNode (int node);
+    /** Takes a node out of the piece, with what it holds. The sections themselves stay in the project. */
+    void removePlanNode (int node);
+    /** Removes a group and keeps what it holds. */
+    void ungroupPlanNode (int node);
+    /** Gives a placement a section of its own, a copy of the one it was linked to. */
+    void unlinkPlanNode (int node);
+    /**
+        Turns a passage into a section, or into one per section of its form:
+        parts with the same label and the same notes become one section placed
+        several times, and so do repeats.
+    */
+    void passageToSections (int node);
 
     // -- Key -----------------------------------------------------------------
 
@@ -466,7 +596,7 @@ public:
     /** Changes that are recorded in the history. */
     static constexpr int undoableChanges = tuningChanged | keyChanged | progressionChanged | linesChanged | melodyChanged
                                          | tensionChanged | meterChanged | accompanimentChanged | formChanged | rhythmChanged
-                                         | patternsChanged;
+                                         | patternsChanged | projectChanged;
 
     static constexpr std::size_t maxUndoSteps = 200;
 
@@ -480,21 +610,9 @@ private:
     struct Document
     {
         theory::Tuning tuning;
-        theory::Scale key;
-        theory::TimeSignature timeSignature;
-        std::vector<ProgressionChord> progression;
-        int selectedIndex;
-        GeneratedLineSettings bassLine, counterLine;
-        std::vector<WrittenNote> writtenMelody, writtenBass;
-        std::vector<theory::MelodyNote> melody;
-        theory::TensionCurve tensionCurve;
-        double tensionSensoryWeight;
-        theory::AccompanimentStyle accompaniment;
-        std::vector<theory::FormSection> sections;
-        int phraseBars;
-        rhythm::Section rhythmSection;
+        SpaceContent content; // of the current space
         std::vector<theory::MelodyPattern> patterns;
-        theory::NoteNaming naming; // the stored chord symbols are written in it
+        Project project;
     };
 
     struct UndoStep
@@ -508,14 +626,41 @@ private:
     void notify (int changes, const char* what = nullptr);
     Document capture() const;
     void apply (const Document&); // without notifying
+    SpaceContent captureContent() const;
+    void applyContent (const SpaceContent&); // without notifying
+    juce::ValueTree contentToTree (const juce::Identifier& type) const;
+    void contentFromTree (const juce::ValueTree&);
+
+    // AppStateProject.cpp
+    /** Chords and notes of a leaf of the plan, timed from its start. */
+    struct Slice
+    {
+        std::vector<ProgressionChord> progression;
+        std::vector<WrittenNote> melody, bass;
+        std::vector<theory::FormSection> form;
+    };
+    static Slice sliceOf (const SpaceContent& piece, int first, int count);
+    Slice sectionSlice (const SpaceContent& section) const;
+    std::map<int, Slice> passageSlices() const; // by node id
+    SpaceContent assemblePiece (const std::map<int, Slice>& passages, const theory::ProjectPlan& oldPlan);
+    void editPlan (const char* what, const std::function<void (std::map<int, Slice>& passages)>& edit);
+    void followPlan (const std::function<void (theory::ProjectPlan&)>& edit); // after an edit of the chords
+    void fitPlanToPiece();
+    void storeCurrentSpace();
+    int syncProject (const UndoStep&); // returns what changed
+    void writeBackToSections (const UndoStep&);
+    void convertStoredSpaces (const std::function<void (SpaceContent&)>&);
+    ProjectSection* sectionWithId (int id) noexcept;
+    juce::ValueTree projectToTree() const;
+    void projectFromTree (const juce::ValueTree&);
     void restoreStep (std::vector<UndoStep>& from, std::vector<UndoStep>& to);
     void stepTimerTick();
     static std::string describe (const UndoStep&);
     ProgressionChord normalised (ProgressionChord c) const;
-    std::vector<WrittenNote> cleanedUp (std::vector<WrittenNote> notes) const;
+    static std::vector<WrittenNote> cleanedUp (std::vector<WrittenNote> notes, const std::vector<ProgressionChord>& progression);
     void cleanUpWrittenLines();
     void remapWrittenLines (const std::function<int (int)>& newChordIndex);
-    rhythm::Section withSignature (rhythm::Section) const;
+    static rhythm::Section withSignature (rhythm::Section, const theory::TimeSignature&);
     bool remapSections (const std::function<int (int)>& newFirstChord); // true if they changed
 
     theory::Tuning tuning;
@@ -536,6 +681,7 @@ private:
     int phraseBars = 4;
     rhythm::Section rhythmSection = rhythm::defaultSection();
     std::vector<theory::MelodyPattern> patterns;
+    Project project;
     HostSync hostSync;
     TimbreSettings timbreSettings;
     AdaptiveIntonation intonation;

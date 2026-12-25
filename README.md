@@ -36,6 +36,7 @@ mbox2/
 │   │   ├── Tension.h     # tension des accords (rugosité + fonction), courbe de tension, suggestions qui la suivent
 │   │   ├── Schenker.h    # analyse schenkérienne simplifiée (Urlinie, Bassbrechung, niveaux de réduction)
 │   │   ├── Form.h        # forme : sections (A, B, pont...), reprises, phrases et cadences par section
+│   │   ├── ProjectPlan.h # plan d'un projet : arbre de groupes, de sections placées et de passages, qui suit les accords du morceau
 │   │   ├── ToneRow.h     # séries (dodécaphonisme généralisé à N sons) : formes P, R, I, RI, matrice
 │   │   ├── MotifVariations.h # variations d'un motif : renversement, rétrograde, séquences...
 │   │   ├── FamousProgressions.h # progressions célèbres (anatole, Pachelbel, blues...) : écriture dans tout ton, reconnaissance
@@ -91,12 +92,12 @@ mbox2/
 
 ### Navigation : groupes et onglets
 
-Les 21 onglets sont rangés en cinq groupes, choisis sur la première ligne
+Les 22 onglets sont rangés en cinq groupes, choisis sur la première ligne
 sous l'en-tête ; la seconde ligne montre les onglets du groupe :
 
 | Groupe | Onglets |
 |---|---|
-| **Composer** | Composition, Blocs mélodiques, Harmonisation, Contrepoint, Rythmes |
+| **Composer** | Projet, Composition, Blocs mélodiques, Harmonisation, Contrepoint, Rythmes |
 | **Harmonie** | Carte tonale, Cercle des quintes, Tonnetz, Espace des accords 3D |
 | **Gammes et tempéraments** | Modes et gammes, Tempéraments, Spectre harmonique, Dissonance |
 | **Analyser** | Statistiques, Ensembles (Forte), Matrice sérielle, Analyse audio, Vidéo |
@@ -111,6 +112,39 @@ Les barres d'outils chargées (Carte tonale, Harmonisation) rangent leurs
 boutons en groupes titrés avec des icônes ; dans une fenêtre étroite, certains
 boutons ne gardent que leur icône (le nom et l'explication restent dans
 l'info-bulle).
+
+### Projet : sections et morceau complet (onglet « Projet »)
+
+Le **nom du projet** s'écrit sous « Music Box 2 », dans l'en-tête ; il sert
+aussi de nom de fichier par défaut aux exports de la composition.
+
+Un projet a plusieurs **espaces de travail** : le *morceau complet*, et autant
+de *sections* que voulu, écrites chacune à part (« Couplet », « Idée du
+soir »). La liste à droite des onglets montre l'espace ouvert et en change ; tous
+les onglets travaillent dessus. Chaque espace a sa tonalité, sa mesure, ses
+accords, ses lignes, sa forme, son accompagnement et ses rythmes. Le
+tempérament et les blocs mélodiques sont communs au projet.
+
+L'onglet **Projet** montre les sections à gauche, et à droite le morceau : une
+frise à l'échelle et un plan hiérarchique. On place une section avec
+« Placer » ou en la glissant dans le plan, on réunit les lignes en *groupes*
+(« Première partie »), eux-mêmes imbriquables, et on les réordonne en les
+glissant. Un clic droit ouvre les autres actions.
+
+- Les sections placées sont **liées** : modifier une section la change partout
+  où elle est placée, et modifier ses accords dans le morceau modifie la
+  section. « Rendre indépendante » en fait une variante. Si une même action donne
+  des contenus différents à deux placements, le second devient une variante.
+- Un *passage libre* contient des accords qui n'appartiennent qu'au morceau
+  (une transition). Les accords ajoutés à la fin du morceau vont dans un passage
+  libre. « Transformer en sections » le découpe selon sa forme (A, B, pont...).
+- Effacer des accords ou retirer une ligne du plan garde la section dans le projet.
+- Le morceau garde sa propre mesure, son accompagnement et ses rythmes, pris à la
+  première section placée dans un morceau vide.
+
+Un projet enregistré avant les sections s'ouvre comme un seul passage libre
+(`mbox::theory::ProjectPlan`, `AppState::getProject`,
+`plugin/Source/state/AppStateProject.cpp`).
 
 ### Panneau « Composition » : une barre et un menu à sections
 

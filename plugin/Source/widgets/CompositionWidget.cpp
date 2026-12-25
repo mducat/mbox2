@@ -1964,6 +1964,22 @@ void CompositionWidget::startPlayback()
     timerCallback();
 }
 
+juce::File CompositionWidget::suggestedExport (const juce::File& last, const juce::String& extension) const
+{
+    // Named after the project, and the section when one is open: "Nocturne - Couplet.mid".
+    const auto utf8 = [] (const std::string& text) { return juce::String::fromUTF8 (text.c_str()); };
+    juce::StringArray names;
+    if (const auto name = utf8 (state.getProject().name); name.isNotEmpty())
+        names.add (name);
+    if (! state.isInPiece())
+        names.add (utf8 (state.getSpaceName (state.getCurrentSpace())));
+    const auto fileName = juce::File::createLegalFileName (names.joinIntoString (" - ")).trim();
+    if (last != juce::File() && fileName.isEmpty())
+        return last;
+    const auto folder = last != juce::File() ? last.getParentDirectory() : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
+    return folder.getChildFile ((fileName.isEmpty() ? juce::String ("composition") : fileName) + "." + extension);
+}
+
 void CompositionWidget::exportMidi()
 {
     if (state.getProgression().empty())
@@ -1972,8 +1988,7 @@ void CompositionWidget::exportMidi()
         return;
     }
 
-    const auto suggested = lastExport != juce::File() ? lastExport
-                                                      : juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("composition.mid");
+    const auto suggested = suggestedExport (lastExport, "mid");
     exportChooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Exporter la composition en MIDI"), suggested, "*.mid");
     exportChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                                     | juce::FileBrowserComponent::warnAboutOverwriting,
@@ -2045,9 +2060,7 @@ void CompositionWidget::exportMusicXml()
         return;
     }
 
-    const auto suggested = lastMusicXmlExport != juce::File()
-                             ? lastMusicXmlExport
-                             : juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("composition.musicxml");
+    const auto suggested = suggestedExport (lastMusicXmlExport, "musicxml");
     exportChooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Exporter la partition en MusicXML"), suggested,
                                                          "*.musicxml;*.xml");
     exportChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
@@ -2113,8 +2126,7 @@ void CompositionWidget::exportAudio()
         return;
     }
 
-    const auto suggested = lastAudioExport != juce::File() ? lastAudioExport
-                                                           : juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("composition.wav");
+    const auto suggested = suggestedExport (lastAudioExport, "wav");
     exportChooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Exporter l'audio de la composition"), suggested, "*.wav");
     exportChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                                     | juce::FileBrowserComponent::warnAboutOverwriting,
