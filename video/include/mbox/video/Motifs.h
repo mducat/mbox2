@@ -32,7 +32,7 @@ struct Style
 Colour paletteColour (Palette, float position) noexcept;
 
 /** How the motifs are sorted in the library. */
-enum class Family { spectrum, chords, voices, tuning, count };
+enum class Family { spectrum, particles, chords, voices, tuning, count };
 
 const char* familyName (Family) noexcept; // UTF-8, French
 
