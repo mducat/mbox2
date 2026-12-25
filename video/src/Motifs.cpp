@@ -1,6 +1,7 @@
 #include "mbox/video/Motifs.h"
 
 #include "Lettering.h"
+#include "SpectrumMotifs.h"
 
 #include <mbox/theory/Chord.h>
 
@@ -1616,6 +1617,7 @@ const char* familyName (Family f) noexcept
     switch (f)
     {
         case Family::spectrum: return "Spectre";
+        case Family::particles: return "Particules";
         case Family::chords:   return "Accords";
         case Family::voices:   return "Voix";
         case Family::tuning:   return "Tempérament";
@@ -1633,6 +1635,21 @@ const std::vector<Motif>& allMotifs()
         { "tunnel", Family::spectrum, "Tunnel", "Le spectre en kaléidoscope sur les parois, le passé au fond.", drawTunnel },
         { "chladni", Family::spectrum, "Plaque de Chladni", "Le sable sur une plaque qui vibre : chaque zone du spectre excite un mode.", drawChladni },
         { "bloom", Family::spectrum, "Éclosion", "Chaque attaque ouvre une fleur aux couleurs des notes jouées.", drawBloom },
+        // These only follow the frequencies, whatever the notes are (SpectrumMotifs.cpp, ParticleMotifs.cpp).
+        { "bars", Family::spectrum, "Égaliseur", "Une barre par bande de fréquences, des graves aux aigus, avec ses crêtes et son reflet.", drawBars },
+        { "sparks", Family::spectrum, "Étincelles", "Chaque fréquence projette ses étincelles, chaque attaque fait éclater un feu d'artifice.", drawSparks },
+        { "lava", Family::spectrum, "Lave", "Une goutte par zone du spectre : elle gonfle avec le son et se fond dans ses voisines.", drawLava },
+        { "planet", Family::spectrum, "Planète 3D", "Une boule dont chaque région se soulève avec sa fréquence.", drawPlanet },
+        { "city", Family::spectrum, "Ville 3D", "Des tours qui montent avec le spectre : les graves au centre, les aigus en périphérie.", drawCity },
+        { "knot", Family::spectrum, "Nœud 3D", "Un tube noué sur lui-même, qui gonfle là où sa fréquence sonne.", drawKnot },
+        { "galaxy", Family::particles, "Galaxie 3D", "Des milliers d'étoiles : les graves au cœur, les aigus au bord, une onde à chaque attaque.", drawGalaxy },
+        { "attractor", Family::particles, "Attracteur 3D", "Des particules emportées par un courant chaotique, écartées par le son de leur fréquence.", drawAttractor },
+        { "tornado", Family::particles, "Tornade 3D", "Un entonnoir de particules : les graves au sol, les aigus au sommet, élargi là où ça sonne.", drawTornado },
+        { "ripples", Family::particles, "Océan 3D", "Une nappe de particules : le son tombe au centre et s'éloigne en vagues.", drawRipples },
+        { "hyperspace", Family::particles, "Hyperespace 3D", "Des étoiles foncent vers l'écran et s'étirent quand leur fréquence sonne.", drawHyperspace },
+        { "morph", Family::particles, "Métamorphose 3D", "Un nuage de particules passe de la sphère au tore, au cube et à la double hélice, soulevé par le spectre.", drawMorph },
+        { "supernova", Family::particles, "Supernova 3D", "Chaque attaque fait exploser une étoile, chaque fréquence y lance ses éclats.", drawSupernova },
+        // These read the notes, the chords or the tuning.
         { "chords", Family::chords, "Polygones d'accords", "Chaque accord relie ses notes sur le cercle des quintes ; les accords précédents s'enfoncent derrière lui.", drawChordPolygons, true },
         { "tonnetz", Family::chords, "Tonnetz", "Le réseau des quintes et des tierces : les accords allument leurs triangles.", drawTonnetz },
         { "rosette", Family::chords, "Rosace", "Une roue par note : un accord consonant dessine une figure nette, un accord tendu la brouille.", drawRosette },

@@ -1358,7 +1358,7 @@ AAC, avec le son).
   audio », ou la composition telle que « Play » la joue (au tempo choisi dans l'onglet ;
   après une modification, la choisir à nouveau pour la mettre à jour).
   Sans son choisi, quelques accords montrent ce que font les motifs.
-- **La bibliothèque**, en bas : dix-sept motifs animés en miniature, rangés par
+- **La bibliothèque**, en bas : trente motifs animés en miniature, rangés par
   famille. La liste défile.
 
 | Famille | Motif | Ce qu'il montre |
@@ -1369,6 +1369,19 @@ AAC, avec le son).
 | Spectre | Tunnel | le spectre en kaléidoscope, le passé au fond |
 | Spectre | Plaque de Chladni | les lignes immobiles d'une plaque qui vibre, un mode par zone du spectre |
 | Spectre | Éclosion | une fleur par attaque, aux couleurs des notes |
+| Spectre | Égaliseur | une barre par bande de fréquences, avec ses crêtes et son reflet |
+| Spectre | Étincelles | une fontaine où chaque fréquence lance les siennes, un feu d'artifice par attaque |
+| Spectre | Lave | une goutte par zone du spectre, qui gonfle et se fond dans ses voisines |
+| Spectre | Planète 3D | une boule dont chaque région se soulève avec sa fréquence |
+| Spectre | Ville 3D | des tours : les graves au centre, les aigus en périphérie |
+| Spectre | Nœud 3D | un tube noué qui gonfle là où sa fréquence sonne |
+| Particules | Galaxie 3D | des milliers d'étoiles, les graves au cœur, une onde par attaque |
+| Particules | Attracteur 3D | des particules emportées par un courant chaotique, écartées par leur fréquence |
+| Particules | Tornade 3D | un entonnoir : les graves au sol, les aigus au sommet |
+| Particules | Océan 3D | une nappe : le son tombe au centre et s'éloigne en vagues |
+| Particules | Hyperespace 3D | des étoiles foncent vers l'écran et s'étirent quand leur fréquence sonne |
+| Particules | Métamorphose 3D | un nuage passe de la sphère au tore, au cube et à la double hélice |
+| Particules | Supernova 3D | chaque attaque fait exploser une étoile, chaque fréquence y lance ses éclats |
 | Accords | Polygones d'accords | chaque accord relie ses notes sur le cercle des quintes, les précédents s'enfoncent derrière |
 | Accords | Tonnetz | les triangles des accords s'allument sur le réseau quintes / tierces |
 | Accords | Rosace | une roue par note : nette sur une consonance, brouillée sur un accord tendu |
@@ -1380,6 +1393,10 @@ AAC, avec le son).
 | Tempérament | Mosaïque | une rosace de losanges : une tuile par paire de notes, un anneau par taille d'intervalle |
 | Tempérament | Quasi-cristal | une onde par note du tempérament, un ordre qui ne se répète jamais, attiré par les notes jouées |
 | Tempérament | Tore | les notes sur un anneau où quintes et tierces sont voisines ; les accords allument leurs triangles |
+
+La famille « Particules » et, dans « Spectre », les motifs de l'égaliseur au nœud ne
+suivent que les fréquences : ils ignorent les notes, les accords et le tempérament
+(`video/src/SpectrumMotifs.cpp` et `ParticleMotifs.cpp`).
 
 Dans la famille « Voix », les accords sont repérés dans le son, puis chaque note
 va à l'accord suivant de façon que le mouvement total soit le plus petit. Quand
