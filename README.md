@@ -1747,3 +1747,14 @@ quand le tempérament se rapproche de l'intonation juste).
 - Visualisations : polygones d'accords sur le cercle chromatique
 - Génération de progressions d'accords (sortie MIDI)
 - Paramètres automatisables et sauvegarde d'état
+
+## Licence
+
+Copyright (C) 2026 Mathias Ducatillon
+
+Music Box 2 est un logiciel libre, distribué selon les termes de la licence
+publique générale GNU Affero, version 3 (`AGPL-3.0-only`) : voir
+[LICENSE](LICENSE). Il est fourni sans aucune garantie.
+
+Les composants tiers gardent leur propre licence, compatible avec l'AGPLv3 :
+voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
