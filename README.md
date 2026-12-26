@@ -1656,6 +1656,25 @@ ctest --test-dir build-core -C Release
 Pour utiliser une copie locale de JUCE au lieu du téléchargement :
 `-DFETCHCONTENT_SOURCE_DIR_JUCE=C:/chemin/vers/JUCE`.
 
+## Publier une release
+
+`tools/release.ps1` compile en Release dans `build-release\`, lance les tests et
+crée `build-release\dist\MusicBox2-x.y.z-Windows-x64.zip` (application, VST3,
+notices). Rien n'est publié sans `-Publish` :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Publish
+```
+
+Avec `-Draft`, la release est envoyée en brouillon, à relire et publier sur GitHub.
+
+- La première fois, installer GitHub CLI (`winget install --id GitHub.cli`), puis
+  se connecter dans un nouveau terminal (`gh auth login`).
+- La version est `VERSION` dans `CMakeLists.txt`, le tag `vx.y.z`. L'augmenter,
+  commiter et pousser sur `main` avant chaque nouvelle release.
+- Les binaires ne sont pas signés : Windows affiche un avertissement au premier
+  lancement.
+
 ## Utiliser dans FL Studio
 
 1. Copiez `Music Box 2.vst3` dans `C:\Program Files\Common Files\VST3\`
