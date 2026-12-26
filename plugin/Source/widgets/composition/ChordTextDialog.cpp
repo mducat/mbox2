@@ -226,7 +226,7 @@ void ChordTextDialog::updatePreview()
             ticks += c.ticks > 0 ? c.ticks : meter.barTicks();
         }
         const double bars = static_cast<double> (ticks) / juce::jmax (1, meter.barTicks());
-        text << loc ("{0}{1}, {2}{3} en {4} : {5}", juce::String (static_cast<int> (parsed.chords.size())), parsed.chords.size() > 1 ? loc (" accords") : loc (" accord"), std::abs (bars - std::round (bars)) < 1e-9 ? juce::String (juce::roundToInt (bars)) : juce::String (bars, 1).replaceCharacter ('.', i18n::decimalSeparator()), bars > 1.0 ? loc (" mesures") : loc (" mesure"), juce::String (meter.text()), names.joinIntoString (utf8 (" \xc2\xb7 ")));
+        text << loc ("{0}{1}, {2}{3} en {4} : {5}", juce::String (static_cast<int> (parsed.chords.size())), i18n::isPlural (parsed.chords.size()) ? loc (" accords", parsed.chords.size()) : loc (" accord"), std::abs (bars - std::round (bars)) < 1e-9 ? juce::String (juce::roundToInt (bars)) : juce::String (bars, 1).replaceCharacter ('.', i18n::decimalSeparator()), bars > 1.0 ? loc (" mesures", juce::String (bars, std::abs (bars - std::round (bars)) < 1e-9 ? 0 : 1)) : loc (" mesure"), juce::String (meter.text()), names.joinIntoString (utf8 (" \xc2\xb7 ")));
     }
     if (! parsed.errors.empty())
     {
@@ -252,9 +252,9 @@ void ChordTextDialog::insert()
     const auto where = placementOf (placementBox);
     const int count = insertTypedChords (state, parsed, where);
     juce::String summary;
-    summary << count << (count > 1 ? loc (" accords insérés") : loc (" accord inséré"));
+    summary << count << (i18n::isPlural (count) ? loc (" accords insérés", count) : loc (" accord inséré"));
     if (! parsed.errors.empty())
-        summary << loc (parsed.errors.size() > 1 ? " ({0} ignorés)" : " ({0} ignoré)", parsed.errors.size());
+        summary << loc (i18n::isPlural (parsed.errors.size()) ? " ({0} ignorés)" : " ({0} ignoré)", parsed.errors.size());
     if (onInserted)
         onInserted (editor.getText(), where, summary);
     close();

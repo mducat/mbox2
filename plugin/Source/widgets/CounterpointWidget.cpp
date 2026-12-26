@@ -1142,8 +1142,8 @@ void CounterpointWidget::paintPanel (juce::Graphics& g) const
         int errors = 0, warnings = 0;
         for (const auto& i : issues)
             (i.severity == CpSeverity::error ? errors : warnings)++;
-        auto counts = juce::String (errors) + (errors > 1 ? loc (" fautes, ") : loc (" faute, "))
-                    + juce::String (warnings) + (warnings > 1 ? loc (" remarques") : loc (" remarque"));
+        auto counts = juce::String (errors) + (i18n::isPlural (errors) ? loc (" fautes, ", errors) : loc (" faute, "))
+                    + juce::String (warnings) + (i18n::isPlural (warnings) ? loc (" remarques", warnings) : loc (" remarque"));
         if (checked)
         {
             const int mark = counterpointMark (issues);

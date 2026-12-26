@@ -22,13 +22,14 @@ using i18n::ScopedLanguage;
 namespace
 {
 
-/** The {0}, {1}... of a text. */
+/** The {0}, {1}... of a text, without the plurals {0|one|few|many}. */
 std::set<std::string> placeholders (std::string_view text)
 {
     std::set<std::string> found;
     for (auto at = text.find ('{'); at != std::string_view::npos; at = text.find ('{', at + 1))
         if (const auto end = text.find ('}', at); end != std::string_view::npos)
-            found.insert (std::string (text.substr (at, end - at + 1)));
+            if (const auto name = text.substr (at, end - at + 1); name.find ('|') == std::string_view::npos)
+                found.insert (std::string (name));
     return found;
 }
 
@@ -149,11 +150,40 @@ TEST_CASE ("The values of a text", "[i18n]")
     CHECK (trf ("{0} accords", 3) == "3 chords");
 }
 
+TEST_CASE ("The plurals of a text", "[i18n]")
+{
+    const auto notes = [] (const std::string& count)
+    {
+        const std::string values[] { count };
+        return i18n::fill ("{0} {0|nuta|nuty|nut|nuty}", values);
+    };
+    CHECK (notes ("1") == "1 nuta");
+    CHECK (notes ("2") == "2 nuty");
+    CHECK (notes ("4") == "4 nuty");
+    CHECK (notes ("5") == "5 nut");
+    CHECK (notes ("0") == "0 nut");
+    CHECK (notes ("12") == "12 nut");
+    CHECK (notes ("21") == "21 nut");
+    CHECK (notes ("22") == "22 nuty");
+    CHECK (notes ("112") == "112 nut");
+    CHECK (notes ("1,5") == "1,5 nuty");
+
+    const std::string one[] { "3" };
+    CHECK (i18n::fill ("{1|a|b|c} {0|a|b", one) == "{1|a|b|c} {0|a|b"); // no such value, or not closed: left as is
+    CHECK (i18n::fill ("{0|a|b}", one) == "b");
+
+    const ScopedLanguage polish (Language::polish);
+    CHECK (trf ("{0} accords", 1) == "1 akord");
+    CHECK (trf ("{0} accords", 3) == "3 akordy");
+    CHECK (trf ("{0} accords", 8) == "8 akord\xC3\xB3w");
+}
+
 TEST_CASE ("Codes, plurals and decimals of the languages", "[i18n]")
 {
     CHECK (i18n::fromCode ("fr") == Language::french);
     CHECK (i18n::fromCode ("pt-BR") == Language::portuguese);
     CHECK (i18n::fromCode ("ES_mx") == Language::spanish);
+    CHECK (i18n::fromCode ("pl_PL") == Language::polish);
     CHECK_FALSE (i18n::fromCode ("ja"));
     CHECK_FALSE (i18n::fromCode ("deu"));
     CHECK_FALSE (i18n::fromCode (""));
@@ -202,6 +232,13 @@ TEST_CASE ("The names inside a sentence", "[i18n]")
         const ScopedLanguage english (Language::english);
         CHECK (insideSentence ("Dorian") == "Dorian");
         CHECK (insideSentence ("Harmonic minor") == "harmonic minor");
+    }
+    {
+        const ScopedLanguage polish (Language::polish);
+        CHECK (insideSentence ("Dorycka") == "dorycka");
+        CHECK (insideSentence ("\xC5\x81uk") == "\xC5\x82uk");
+        CHECK (insideSentence ("\xC5\x9A" "r") == "\xC5\x9B" "r");
+        CHECK (insideSentence ("\xC4\x86w") == "\xC4\x87w");
     }
     const ScopedLanguage german (Language::german);
     CHECK (insideSentence ("Dur") == "Dur");

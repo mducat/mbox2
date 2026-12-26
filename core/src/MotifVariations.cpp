@@ -196,7 +196,7 @@ std::string degreeIntervalName (int degrees, int scaleSize)
         static const char* const names[] = { "seconde", "tierce", "quarte", "quinte", "sixte", "septi\xc3\xa8me", "octave" };
         return tr (names[d - 1]);
     }
-    return std::to_string (d) + (d > 1 ? tr (" degrés") : tr (" degré"));
+    return std::to_string (d) + (i18n::isPlural (d) ? trf (" degrés", d) : tr (" degré"));
 }
 
 std::vector<MotifVariation> motifVariations (const Motif& input, const Scale& key, const MotifVariationOptions& options)

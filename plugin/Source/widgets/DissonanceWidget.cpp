@@ -990,7 +990,7 @@ void DissonanceWidget::paintIntervals (juce::Graphics& g)
             const int step = tuning.stepsFromCents (d->cents);
             const double error = tuning.intervalCents (step) - d->cents;
             g.setColour (errorColour (std::abs (error)));
-            g.drawText (loc ("{0} pas {1}", juce::String (step), signedCents (error)), r.removeFromRight (70), juce::Justification::centredRight);
+            g.drawText (loc ("{0} pas {1}", juce::String (step), signedCents (error)), r.removeFromRight (84), juce::Justification::centredRight);
 
             juce::String name = utf8 (d->ratioText());
             if (d->hasRatio())

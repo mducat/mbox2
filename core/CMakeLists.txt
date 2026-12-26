@@ -6,6 +6,7 @@ add_library(mbox_theory STATIC
     src/i18n/es.cpp
     src/i18n/it.cpp
     src/i18n/pt.cpp
+    src/i18n/pl.cpp
     src/NoteNaming.cpp
     src/PitchClass.cpp
     src/Scale.cpp

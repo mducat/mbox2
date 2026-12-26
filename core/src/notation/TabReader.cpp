@@ -548,7 +548,7 @@ namespace
         const auto add = [&] (std::vector<int> frets, const std::string& token)
         {
             if (static_cast<int> (frets.size()) != numStrings)
-                out.errors.push_back ({ token, std::to_string (frets.size()) + (frets.size() > 1 ? tr (" cordes au lieu de ") : tr (" corde au lieu de ")) + std::to_string (numStrings) });
+                out.errors.push_back ({ token, std::to_string (frets.size()) + (i18n::isPlural (frets.size()) ? trf (" cordes au lieu de ", frets.size()) : tr (" corde au lieu de ")) + std::to_string (numStrings) });
             else if (*std::max_element (frets.begin(), frets.end()) > maxFret)
                 out.errors.push_back ({ token, tr ("case au-delà du manche") });
             else if (numSounding (frets) < 2)

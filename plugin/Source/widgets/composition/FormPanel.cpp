@@ -128,7 +128,7 @@ public:
             if (s.endKey != s.startKey)
                 keys << juce::String::fromUTF8 (" \xe2\x86\x92 ") << utf8 (theory::frenchKeyName (s.endKey));
             row.heading.append (barRange (startBeat, s.beats, a.beatsPerBar) + juce::String::fromUTF8 (" \xc2\xb7 ")
-                                    + juce::String (static_cast<int> (std::round (s.bars))) + (s.bars > 1.0 ? loc (" mesures") : loc (" mesure"))
+                                    + juce::String (static_cast<int> (std::round (s.bars))) + (s.bars > 1.0 ? loc (" mesures", static_cast<int> (std::round (s.bars))) : loc (" mesure"))
                                     + juce::String::fromUTF8 (" \xc2\xb7 ") + keys,
                                 juce::FontOptions (13.0f), text);
 

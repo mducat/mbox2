@@ -38,7 +38,7 @@ namespace
         std::string s = std::to_string (static_cast<int> (rounded));
         if (rounded != std::floor (rounded))
             s += std::string (1, i18n::decimalSeparator()) + "5";
-        return s + (rounded > 1.0 ? tr (" mesures") : tr (" mesure"));
+        return s + (rounded > 1.0 ? trf (" mesures", s) : std::string (tr (" mesure")));
     }
 
     // French adjective of a cadence, after "cadence ".

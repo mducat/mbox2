@@ -225,7 +225,7 @@ std::string nextPatternName (const std::vector<MelodyPattern>& patterns)
 std::string describePattern (const MelodyPattern& pattern, const Scale& key, int beatTicks)
 {
     const int count = static_cast<int> (pattern.notes.size());
-    std::string text = std::to_string (count) + (count > 1 ? tr (" notes") : tr (" note"));
+    std::string text = std::to_string (count) + (i18n::isPlural (count) ? trf (" notes", count) : tr (" note"));
 
     // Length in beats: "2 temps", "1,5 temps".
     const int beat = std::max (1, beatTicks);

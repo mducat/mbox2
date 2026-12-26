@@ -704,7 +704,7 @@ namespace
 
         p.summary = trf ("{0} → {1} (note commune : {2})", a.symbol(), b.symbol(), commonNames);
         p.explanation = trf ("Les toniques sont à distance de tierce et ne partagent que {0}{1} : on la garde pendant que les autres voix glissent, et {2} "
-                             "arrive sans préparation. Couleur romantique (Schubert, musiques de film). La cadence {3} installe ensuite {4}.", std::string (common.size() > 1 ? tr ("les notes ") : tr ("la note ")), commonNames, b.symbol(), numeralsOf (p.steps, 2), keyName (to));
+                             "arrive sans préparation. Couleur romantique (Schubert, musiques de film). La cadence {3} installe ensuite {4}.", std::string (i18n::isPlural (common.size()) ? trf ("les notes ", common.size()) : tr ("la note ")), commonNames, b.symbol(), numeralsOf (p.steps, 2), keyName (to));
         return p;
     }
 

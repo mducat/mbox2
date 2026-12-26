@@ -2,6 +2,7 @@
 
 #include "Catalogues.h"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
@@ -29,6 +30,7 @@ namespace
         { "es", "Español", catalogues::spanish },
         { "it", "Italiano", catalogues::italian },
         { "pt", "Português", catalogues::portuguese },
+        { "pl", "Polski", catalogues::polish },
     } };
 
     const Info& info (Language l) noexcept { return kInfos[static_cast<std::size_t> (l)]; }
@@ -58,6 +60,36 @@ namespace
         const auto& map = mapOf (l);
         const auto it = map.find (french);
         return it != map.end() ? it->second : nullptr;
+    }
+
+    /** Which form of {0|one|few|many|fraction} goes with a number: 1 | 2, 3, 4, 22... | 0, 5, 12... | 2,5. */
+    std::size_t pluralForm (std::string_view number)
+    {
+        if (! number.empty() && number.front() == '-')
+            number.remove_prefix (1);
+        const auto digits = std::min (number.find_first_not_of ("0123456789"), number.size());
+        if (digits == 0)
+            return 2;
+        if (digits + 1 < number.size() && (number[digits] == ',' || number[digits] == '.'))
+            return 3;
+        if (number.substr (0, digits) == "1")
+            return 0;
+        const char unit = number[digits - 1];
+        const bool teen = digits > 1 && number[digits - 2] == '1';
+        return unit >= '2' && unit <= '4' && ! teen ? 1 : 2;
+    }
+
+    /** The form at `index` in "one|few|many"; the last one when there are fewer. */
+    std::string_view formAt (std::string_view forms, std::size_t index)
+    {
+        for (;;)
+        {
+            const auto bar = forms.find ('|');
+            if (index == 0 || bar == std::string_view::npos)
+                return forms.substr (0, bar);
+            forms.remove_prefix (bar + 1);
+            --index;
+        }
     }
 } // namespace
 
@@ -117,6 +149,12 @@ std::string insideSentence (std::string name)
         name[0] = static_cast<char> (letter + 0x20);
     else if (letter == 0xC3 && name.size() > 1 && static_cast<unsigned char> (name[1]) < 0x9F) // the accented letters of UTF-8
         name[1] = static_cast<char> (static_cast<unsigned char> (name[1]) | 0x20);
+    else if (letter == 0xC5 && name.size() > 1 && name[1] == '\x81') // the Polish letters
+        name[1] = '\x82';
+    else if (letter == 0xC5 && name.size() > 1 && (name[1] == '\x9A' || name[1] == '\xB9' || name[1] == '\xBB'))
+        ++name[1];
+    else if (letter == 0xC4 && name.size() > 1 && name[1] == '\x86')
+        name[1] = '\x87';
     return name;
 }
 
@@ -144,6 +182,13 @@ std::string fill (std::string_view text, std::span<const std::string> values)
                 i = end;
                 continue;
             }
+            if (end < text.size() && text[end] == '|' && index < values.size())
+                if (const auto close = text.find ('}', end); close != std::string_view::npos)
+                {
+                    out += formAt (text.substr (end + 1, close - end - 1), pluralForm (values[index]));
+                    i = close;
+                    continue;
+                }
         }
         out += text[i];
     }

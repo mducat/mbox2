@@ -48,24 +48,24 @@ const char* noteRoleName (NoteRole role) noexcept
     return "";
 }
 
-const char* noteRolePluralName (NoteRole role) noexcept
+std::string noteRolePluralName (NoteRole role, int count)
 {
     switch (role)
     {
-        case NoteRole::urlinie:      return tr ("lignes fondamentales");
-        case NoteRole::structural:   return tr ("notes structurelles");
-        case NoteRole::ascent:       return tr ("montées initiales");
-        case NoteRole::arpeggiation: return tr ("arpègements");
-        case NoteRole::repetition:   return tr ("répétitions");
-        case NoteRole::passing:      return tr ("notes de passage");
-        case NoteRole::neighbour:    return tr ("broderies");
-        case NoteRole::appoggiatura: return tr ("appoggiatures");
-        case NoteRole::suspension:   return tr ("retards");
-        case NoteRole::anticipation: return tr ("anticipations");
-        case NoteRole::escape:       return tr ("échappées");
-        case NoteRole::other:        return tr ("notes étrangères");
+        case NoteRole::urlinie:      return trf ("lignes fondamentales", count);
+        case NoteRole::structural:   return trf ("notes structurelles", count);
+        case NoteRole::ascent:       return trf ("montées initiales", count);
+        case NoteRole::arpeggiation: return trf ("arpègements", count);
+        case NoteRole::repetition:   return trf ("répétitions", count);
+        case NoteRole::passing:      return trf ("notes de passage", count);
+        case NoteRole::neighbour:    return trf ("broderies", count);
+        case NoteRole::appoggiatura: return trf ("appoggiatures", count);
+        case NoteRole::suspension:   return trf ("retards", count);
+        case NoteRole::anticipation: return trf ("anticipations", count);
+        case NoteRole::escape:       return trf ("échappées", count);
+        case NoteRole::other:        return trf ("notes étrangères", count);
     }
-    return "";
+    return {};
 }
 
 const char* linearProgressionName (int span) noexcept

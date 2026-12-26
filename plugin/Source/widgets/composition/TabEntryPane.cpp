@@ -470,13 +470,13 @@ void TabEntryPane::refresh()
 
     juce::StringArray lines;
     if (numRead > 0)
-        lines.add (juce::String (numRead) + (numRead > 1 ? loc (" accords prêts à insérer") : loc (" accord prêt à insérer"))
+        lines.add (juce::String (numRead) + (i18n::isPlural (numRead) ? loc (" accords prêts à insérer", numRead) : loc (" accord prêt à insérer"))
                    + (numStarted > 0 ? loc (numStarted > 1 ? ", {0} incomplets (il faut au moins deux notes différentes)" : ", {0} incomplet (il faut au moins deux notes différentes)", numStarted) : juce::String())
                    + (tuningRead ? loc (". Accordage lu dans la tablature : {0}", loc (tuning->name)) : juce::String()) + ".");
     else
         lines.add (loc ("Écrivez au moins deux notes pour former un accord."));
     if (loneNotes > 0)
-        lines.add (juce::String (loneNotes) + (loneNotes > 1 ? loc (" notes seules laissées de côté.") : loc (" note seule laissée de côté.")));
+        lines.add (juce::String (loneNotes) + (i18n::isPlural (loneNotes) ? loc (" notes seules laissées de côté.", loneNotes) : loc (" note seule laissée de côté.")));
     if (! errors.empty())
     {
         juce::StringArray bad;
@@ -605,7 +605,7 @@ void TabEntryPane::insert()
         count = insertChords (state, std::move (progression), where);
     }
     juce::String summary;
-    summary << loc ("{0}{1} depuis la tablature", count, count > 1 ? loc (" accords insérés") : loc (" accord inséré"));
+    summary << loc ("{0}{1} depuis la tablature", count, i18n::isPlural (count) ? loc (" accords insérés", count) : loc (" accord inséré"));
     if (onInserted)
         onInserted ({ editor.getText(), tuning, where }, summary);
     close();
