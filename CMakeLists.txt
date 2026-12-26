@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(MusicBox2
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "Music theory & geometric composition aid (VST3 / Standalone)"
     LANGUAGES C CXX)
 
