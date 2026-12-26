@@ -1,5 +1,8 @@
 # Third-party notices
 
+Music Box 2 itself is under the GNU AGPL v3 (see `LICENSE`). It includes the
+components below, each under its own licence.
+
 ## Basic Pitch (note model)
 
 `core/src/analysis/NoteModel.cpp` is a C++ port of the inference of Basic
@@ -30,3 +33,30 @@ run time when installed; the library itself is not distributed.
 - Licence: "Permission to use, copy, modify, and/or distribute this software
   for any purpose with or without fee is hereby granted." (0BSD-style, see
   the repository's LICENSE).
+
+## JUCE
+
+Fetched at configure time and compiled into the application and the plugin.
+
+- Project: https://github.com/juce-framework/JUCE (8.0.9)
+- Copyright (c) Raw Material Software Limited
+- Dual-licensed (AGPLv3 or commercial JUCE licence); used here under the AGPLv3.
+
+JUCE itself contains third-party code: VST3 SDK (used under the GPLv3; parts
+under a BSD licence), FLAC, Ogg Vorbis, libpng, zlib, jpeglib, HarfBuzz,
+SheenBidi (Apache 2.0) and others, listed in its `LICENSE.md`.
+
+## Bravura (music font)
+
+`plugin/Resources/fonts/Bravura.otf`, embedded in the application and the plugin.
+
+- Copyright Steinberg Media Technologies GmbH, Reserved Font Name "Bravura"
+- Licensed under the SIL Open Font License 1.1:
+  `plugin/Resources/fonts/Bravura-OFL.txt`
+
+## Catch2 (tests only)
+
+Fetched at configure time for the unit tests, not distributed.
+
+- Project: https://github.com/catchorg/Catch2
+- Boost Software License 1.0
