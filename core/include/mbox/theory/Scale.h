@@ -35,8 +35,7 @@ struct ScaleType
     /** The intervals realised in an N-division octave. */
     std::vector<int> stepsIn (int targetDivisions) const;
 
-    /** label, or name when there is no label. */
-    /** Name and description in the current language (see mbox/i18n/Translation.h). */
+    /** The label (or the name when there is none) and the description, in the current language (see mbox/i18n/Translation.h). */
     std::string displayName() const;
     std::string displayDescription() const;
 

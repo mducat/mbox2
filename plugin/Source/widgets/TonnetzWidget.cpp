@@ -554,7 +554,7 @@ void TonnetzWidget::paint (juce::Graphics& g)
         juce::String compounds;
         for (const char* w : { "N", "S", "H" })
             if (const auto t = neo::applyWord (w, ct->triad))
-                compounds << w << " : " << plr::symbolOf (*t) << "    ";
+                compounds << w << loc (" : ") << plr::symbolOf (*t) << "    ";
         line (compounds.trimEnd(), colours::text);
     }
     else

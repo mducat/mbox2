@@ -49,7 +49,7 @@ NegativePanel::NegativePanel (AppState& s) : state (s)
         label->setColour (juce::Label::textColourId, colours::textDim);
         addAndMakeVisible (*label);
     }
-    axisLabel.setText ("Axe", juce::dontSendNotification);
+    axisLabel.setText (loc ("Axe"), juce::dontSendNotification);
     scopeLabel.setText (loc ("Portée"), juce::dontSendNotification);
 
     axisBox.addItem (loc ("Tonalité du morceau"), axisHome);

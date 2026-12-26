@@ -410,8 +410,7 @@ juce::String EarTrainingWidget::explanation() const
             return loc ("En {0}, la note était {1} : degré {2}, {3} pas au-dessus de la tonique, {4} ¢", keyName(), noteName (note), utf8 (a.label), juce::String (a.steps[0]), juce::String (juce::roundToInt (cents)));
         }
         case ear::Exercise::cadence:
-            return "En " + keyName() + " : " + utf8 (ear::cadenceNumerals (a.cadence, question.minor)) + u8 (". ")
-                 + utf8 (a.label) + " : " + utf8 (a.detail) + ".";
+            return loc ("En {0} : {1}. {2} : {3}.", keyName(), ear::cadenceNumerals (a.cadence, question.minor), a.label, a.detail);
     }
     return {};
 }

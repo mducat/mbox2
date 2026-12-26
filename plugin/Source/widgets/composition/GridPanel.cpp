@@ -47,7 +47,7 @@ GridPanel::GridPanel (AppState& s) : state (s)
     label (placeLabel, tr ("Où"));
 
     for (std::size_t i = 0; i < std::size (theory::kProgressionStyles); ++i)
-        styleBox.addItem (theory::progressionStyleName (theory::kProgressionStyles[i]), static_cast<int> (i) + 1);
+        styleBox.addItem (juce::String::fromUTF8 (theory::progressionStyleName (theory::kProgressionStyles[i])), static_cast<int> (i) + 1);
     styleBox.setSelectedId (1, juce::dontSendNotification);
     styleBox.setTooltip (loc ("Jazz : ii – V – I, anatole, blues, AABA. Pop : boucles de quatre accords, couplet et refrain. Modal : autour de la note "
                               "caractéristique du mode, sans V – I. Baroque : marches, basses de lamento ou de folia, cadences chiffrées."));

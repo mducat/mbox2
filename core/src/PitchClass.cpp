@@ -141,7 +141,7 @@ PitchClassSet PitchClassSet::fromNotes (const std::vector<int>& notes, int divis
 
 int PitchClassSet::index (PitchClass pc) const noexcept
 {
-    assert (pc.divisions() == divisions() && tr ("PitchClass from another division count"));
+    assert (pc.divisions() == divisions() && "PitchClass from another division count");
     if (pc.divisions() != divisions())
         pc = pc.convertedTo (divisions());
     return pc.value();

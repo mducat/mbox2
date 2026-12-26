@@ -363,7 +363,7 @@ juce::String FourPartPanel::tooltipFor (int index) const
         juce::StringArray notes;
         for (int voice = 3; voice >= 0; --voice)
             notes.add (utf8 (tuning.noteName (r.voices[k][static_cast<std::size_t> (voice)])));
-        lines.add (juce::String (static_cast<int> (k + 1)) + ". " + utf8 (symbol) + " : " + notes.joinIntoString (" ")
+        lines.add (juce::String (static_cast<int> (k + 1)) + ". " + utf8 (symbol) + loc (" : ") + notes.joinIntoString (" ")
                    + juce::String::fromUTF8 (" \xe2\x80\x94 ") + utf8 (r.doublings[k]));
     }
     if (r.voices.size() > kMaxLines)

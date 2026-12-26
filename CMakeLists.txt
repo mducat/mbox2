@@ -35,6 +35,12 @@ endif()
 if(MBOX_BUILD_TESTS)
     enable_testing()
     add_subdirectory(core/tests)
+
+    # Every text of the sources has its translations.
+    find_package(Python3 COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME translations COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_translations.py)
+    endif()
 endif()
 
 # After the tests of the core, which fetch Catch2.

@@ -346,7 +346,7 @@ void HarmonicSpectrumWidget::paint (juce::Graphics& g)
     if (engine == nullptr)
     {
         g.setColour (colours::textDim);
-        g.drawText (loc ("Spectrum engine unavailable"), getLocalBounds(), juce::Justification::centred);
+        g.drawText (loc ("Moteur d'analyse indisponible"), getLocalBounds(), juce::Justification::centred);
         return;
     }
 

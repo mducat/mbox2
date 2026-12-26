@@ -595,7 +595,7 @@ void ToneRowWidget::paintPanel (juce::Graphics& g) const
     if (n == 12)
         for (const auto& named : theory::famousRows())
             if (ToneRow (named.steps, 12) == row)
-                title << " : " << loc (named.name);
+                title << loc (" : ") << loc (named.name);
     heading (selected ? loc ("Forme {0}", formLabel (*selected)) : title);
     const auto shown = selected ? row.form (*selected) : row;
     paragraph (rowText (shown, "  "), selected ? colourOf (selected->form) : colours::text, 15.0f, 3);

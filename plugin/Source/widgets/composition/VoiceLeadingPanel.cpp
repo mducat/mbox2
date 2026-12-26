@@ -212,7 +212,7 @@ void VoiceLeadingPanel::paint (juce::Graphics& g)
     {
         const auto& first = issues.front();
         const auto location = ! locations.empty() && locations.front().isNotEmpty() ? locations.front() : where (first);
-        summary.append ("   " + location + " : " + juce::String::fromUTF8 (first.title.c_str()), juce::FontOptions (12.5f), textDim);
+        summary.append ("   " + location + loc (" : ") + juce::String::fromUTF8 (first.title.c_str()), juce::FontOptions (12.5f), textDim);
     }
     summary.setWordWrap (juce::AttributedString::none);
     summary.setJustification (juce::Justification::centredLeft);

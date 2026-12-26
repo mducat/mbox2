@@ -126,7 +126,7 @@ private:
     std::unique_ptr<GLState> gl;
 
     // --- Message-thread interaction state ---
-    juce::ToggleButton edgesToggle { loc ("Voice-leading lattice") };
+    juce::ToggleButton edgesToggle { loc ("Réseau de conduite des voix") };
     juce::ToggleButton plrToggle { loc ("Transformations P/L/R") };
     Camera dragStartCamera;
     bool dragMoved = false;

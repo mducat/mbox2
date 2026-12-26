@@ -21,11 +21,11 @@ namespace
     {
         switch (o)
         {
-            case theory::ChordOrigin::Diatonic:  return juce::String::fromUTF8 ("DIATONIQUES");
-            case theory::ChordOrigin::Secondary: return juce::String::fromUTF8 ("DOMINANTES SECONDAIRES");
+            case theory::ChordOrigin::Diatonic:  return loc ("DIATONIQUES");
+            case theory::ChordOrigin::Secondary: return loc ("DOMINANTES SECONDAIRES");
             case theory::ChordOrigin::Borrowed:  return loc ("EMPRUNTS AU MODE PARALLÈLE");
-            case theory::ChordOrigin::Chromatic: return juce::String::fromUTF8 ("CHROMATIQUES");
-            case theory::ChordOrigin::Cadential: return juce::String::fromUTF8 ("CADENCE");
+            case theory::ChordOrigin::Chromatic: return loc ("CHROMATIQUES");
+            case theory::ChordOrigin::Cadential: return loc ("CADENCE");
         }
         return {};
     }

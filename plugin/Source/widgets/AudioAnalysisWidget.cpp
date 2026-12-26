@@ -347,7 +347,7 @@ void AudioAnalysisWidget::recordingLoaded (juce::File file, std::shared_ptr<cons
     if (error.isNotEmpty())
     {
         analysing = false;
-        statusLabel.setText (error + " : " + file.getFileName(), juce::dontSendNotification);
+        statusLabel.setText (error + loc (" : ") + file.getFileName(), juce::dontSendNotification);
         updateControls();
         return;
     }

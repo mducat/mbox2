@@ -676,7 +676,7 @@ juce::String SightReadingWidget::keyName() const
         case -5: mode = tr (" locrien"); break;
         default: break;
     }
-    return utf8 (score.key.tonic.name()) + mode;
+    return utf8 (score.key.tonic.name()) + u8 (mode);
 }
 
 juce::String SightReadingWidget::headline() const

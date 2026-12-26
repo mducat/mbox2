@@ -51,10 +51,10 @@ juce::String HostSyncButton::getTempoText() const
 {
     const auto host = getHost();
     if (! host.available)
-        return "DAW : ? BPM";
+        return loc ("DAW : {0} BPM", "?");
     const double rounded = std::round (host.bpm * 100.0) / 100.0;
-    return "DAW : " + (juce::exactlyEqual (rounded, std::round (rounded)) ? juce::String (juce::roundToInt (rounded))
-                                                                           : juce::String (rounded, 2).replaceCharacter ('.', i18n::decimalSeparator())) + " BPM";
+    const bool whole = juce::exactlyEqual (rounded, std::round (rounded));
+    return loc ("DAW : {0} BPM", whole ? juce::String (juce::roundToInt (rounded)) : decimal (rounded, 2));
 }
 
 void HostSyncButton::mouseDown (const juce::MouseEvent& e)

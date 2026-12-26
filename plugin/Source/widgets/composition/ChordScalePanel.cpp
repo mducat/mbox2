@@ -140,7 +140,7 @@ juce::String ChordScalePanel::explanation (int index) const
     if (scales == nullptr || ! juce::isPositiveAndBelow (index, static_cast<int> (scales->size())))
         return {};
     const auto& s = (*scales)[static_cast<std::size_t> (index)];
-    juce::String text = capitalised (s.name) + " : " + utf8 (s.reason);
+    juce::String text = capitalised (s.name) + loc (" : ") + utf8 (s.reason);
     for (const auto& note : s.notes)
         if (note.role == theory::ChordScaleRole::Avoid)
             text << loc ("\n{0} à éviter : {1}", utf8 (note.label), utf8 (note.avoidReason));

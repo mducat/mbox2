@@ -195,7 +195,7 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
         addAndMakeVisible (sl);
     };
 
-    setupInc (stepsSlider, stepsLabel, "Pas", tr ("Nombre de pas de la voix sur une mesure. 12 pas contre 16 = 3 contre 4 (polyrythmie)"));
+    setupInc (stepsSlider, stepsLabel, tr ("Pas"), tr ("Nombre de pas de la voix sur une mesure. 12 pas contre 16 = 3 contre 4 (polyrythmie)"));
     stepsSlider.setRange (rhythm::Section::kMinSteps, rhythm::Section::kMaxSteps, 1.0);
     stepsSlider.onValueChange = [this]
     {

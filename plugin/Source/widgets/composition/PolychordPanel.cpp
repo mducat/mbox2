@@ -115,7 +115,7 @@ void PolychordPanel::refresh()
                         card.voicing = static_cast<int> (v);
             cards.push_back (std::move (card));
         }
-        contextText = "Sur " + utf8 (current.symbol) + " : " + utf8 (choice.contextLabel);
+        contextText = loc ("Sur {0} : {1}", current.symbol, choice.contextLabel);
     }
 
     layoutCards();

@@ -250,7 +250,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     reductionLabel.setColour (juce::Label::textColourId, colours::text);
     reductionLabel.setJustificationType (juce::Justification::centredLeft);
     viewPane.addAndMakeVisible (reductionLabel);
-    reductionBox.addItem ("Non", 1);
+    reductionBox.addItem (loc ("Non"), 1);
     reductionBox.addItem (loc ("Premier plan"), 2);
     reductionBox.addItem (loc ("Plan moyen"), 3);
     reductionBox.addItem (loc ("Arrière-plan"), 4);
@@ -2273,7 +2273,7 @@ void CompositionWidget::showModulationDialog()
 void CompositionWidget::importMidi (bool replace)
 {
     const auto start = lastImport != juce::File() ? lastImport : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
-    importChooser = std::make_unique<juce::FileChooser> (loc ("Importer un fichier MIDI"), start, loc ("*.mid;*.midi;*.kar"));
+    importChooser = std::make_unique<juce::FileChooser> (loc ("Importer un fichier MIDI"), start, "*.mid;*.midi;*.kar");
     importChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                                 [this, replace] (const juce::FileChooser& fc)
     {
@@ -2884,7 +2884,7 @@ void CompositionWidget::updateReduction()
     for (const auto& p : analysis.progressions)
         if (r.shownLevel >= 1)
             r.arcs.push_back ({ refs[static_cast<std::size_t> (p.notes.front())], refs[static_cast<std::size_t> (p.notes.back())],
-                                juce::String (theory::linearProgressionName (p.span)) });
+                                juce::String::fromUTF8 (theory::linearProgressionName (p.span)) });
     if (! analysis.ascent.empty() && analysis.urlinie && r.shownLevel >= 1)
         r.arcs.push_back ({ refs[static_cast<std::size_t> (analysis.ascent.front())], refs[static_cast<std::size_t> (analysis.urlinie->notes.front())], loc ("Anstieg") });
     score.setReduction (std::move (r));
@@ -2978,7 +2978,7 @@ void CompositionWidget::updateReduction()
             line << (line.isEmpty() ? juce::String() : juce::String ("-")) << nameOf (i);
         static const char* const intervals[] { "", "", "", "tierce", "quarte", "quinte", "sixte", "septi\xc3\xa8me", "octave" };
         const auto interval = loc (p.span >= 3 && p.span <= 8 ? intervals[p.span] : "intervalle");
-        entries.push_back ({ juce::String (theory::linearProgressionName (p.span)) + (p.descending ? juce::String::fromUTF8 (" \xe2\x86\x98") : juce::String::fromUTF8 (" \xe2\x86\x97")),
+        entries.push_back ({ juce::String::fromUTF8 (theory::linearProgressionName (p.span)) + (p.descending ? juce::String::fromUTF8 (" \xe2\x86\x98") : juce::String::fromUTF8 (" \xe2\x86\x97")),
                              line + " (" + whereIs (p.notes.front()) + ")",
                              loc ("Progression linéaire : une {0} remplie par degrés conjoints entre deux notes structurelles.", interval),
                              zugColour, notes[static_cast<std::size_t> (p.notes.front())].chord });

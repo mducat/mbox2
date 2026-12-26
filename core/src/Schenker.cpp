@@ -12,8 +12,8 @@ const char* noteRoleAbbreviation (NoteRole role) noexcept
 {
     switch (role)
     {
-        case NoteRole::passing:      return "np";
-        case NoteRole::neighbour:    return "br";
+        case NoteRole::passing:      return tr ("np");
+        case NoteRole::neighbour:    return tr ("br");
         case NoteRole::appoggiatura: return tr ("app");
         case NoteRole::suspension:   return tr ("ret");
         case NoteRole::anticipation: return tr ("ant");

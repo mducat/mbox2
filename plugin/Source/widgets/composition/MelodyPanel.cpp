@@ -61,7 +61,7 @@ MelodyPanel::MelodyPanel (AppState& s) : state (s)
     styleLabel (registerLabel, tr ("Registre"));
     styleLabel (densityLabel, tr ("Densité"));
     styleLabel (leapsLabel, tr ("Sauts"));
-    styleLabel (scopeLabel, "Sur");
+    styleLabel (scopeLabel, tr ("Sur"));
     for (auto* l : { &contourLabel, &registerLabel, &densityLabel, &leapsLabel, &scopeLabel })
         addAndMakeVisible (*l);
 

@@ -449,7 +449,7 @@ void StatisticsWidget::paintPitches (juce::Graphics& g, juce::Rectangle<float> r
             g.drawText (label, juce::Rectangle<float> (x - 2.0f, labels.getY(), barWidth + 4.0f, labels.getHeight()), juce::Justification::centred);
         }
 
-        juce::String tip = u (name.c_str()) + (inKey ? loc (" (dans la gamme)") : loc (" (hors gamme)")) + u (" : ")
+        juce::String tip = u (name.c_str()) + (inKey ? loc (" (dans la gamme)") : loc (" (hors gamme)")) + loc (" : ")
                          + beatsText (v) + loc (" temps, ") + percent (v, total);
         addRegion ({ x, inner.getY(), barWidth, inner.getHeight() + labels.getHeight() }, tip);
     }
@@ -540,7 +540,7 @@ void StatisticsWidget::paintIntervals (juce::Graphics& g, juce::Rectangle<float>
             tip = intervalName (std::abs (d), n, false) + direction (d, n)
                 + (std::abs (d) == range && range == n ? loc (" (ou plus)") : juce::String())
                 + (n != 12 ? " (" + juce::String (std::abs (d)) + loc (" pas)") : juce::String());
-        tip += u (" : ") + juce::String (c) + loc (" fois, ") + percent (c, is.total);
+        tip += loc (" : ") + juce::String (c) + loc (" fois, ") + percent (c, is.total);
         addRegion ({ x, inner.getY(), barWidth, inner.getHeight() + labels.getHeight() }, tip);
     }
 }
@@ -635,7 +635,7 @@ void StatisticsWidget::paintRootMotions (juce::Graphics& g, juce::Rectangle<floa
             g.setColour (c > 0 ? colours::text : colours::textDim);
             g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
             g.drawText (juce::String (c), box, juce::Justification::centred);
-            addRegion (box, u (kFunctionShort[from]) + u (" \xe2\x86\x92 ") + u (kFunctionShort[to]) + u (" : ") + juce::String (c)
+            addRegion (box, u (kFunctionShort[from]) + u (" \xe2\x86\x92 ") + u (kFunctionShort[to]) + loc (" : ") + juce::String (c)
                                 + loc (" fois (") + percent (c, rowTotal) + loc (" des accords ") + u (kFunctionShort[from]) + ")");
         }
     }
@@ -721,7 +721,7 @@ void StatisticsWidget::paintSuccessions (juce::Graphics& g, juce::Rectangle<floa
             g.setFont (juce::FontOptions (11.5f));
             g.drawText (u ("\xc3\x97") + juce::String (s.count), row.removeFromRight (28.0f), juce::Justification::centredRight);
             addRegion (row.withX (area.getX()).withWidth (area.getWidth()),
-                       successionText (s) + u (" : ") + juce::String (s.count) + loc (s.count > 1 ? " fois" : " fois@@1")
+                       successionText (s) + loc (" : ") + juce::String (s.count) + loc (s.count > 1 ? " fois" : " fois@@1")
                            + loc (" (mesures ") + [&] {
                                  juce::String at;
                                  const auto starts = state.chordStartTicks();

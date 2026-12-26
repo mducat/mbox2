@@ -13,7 +13,7 @@ namespace
 
     juce::File dragFolder()
     {
-        return juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (loc ("MusicBox2-midi"));
+        return juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("MusicBox2-midi");
     }
 
     void removeOldFiles()

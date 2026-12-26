@@ -188,7 +188,7 @@ juce::String MotifVariationsPanel::explanation (int index) const
     if (! juce::isPositiveAndBelow (index, static_cast<int> (variations.size())))
         return {};
     const auto& v = variations[static_cast<std::size_t> (index)];
-    return utf8 (v.name) + " : " + utf8 (v.description);
+    return utf8 (v.name) + loc (" : ") + utf8 (v.description);
 }
 
 void MotifVariationsPanel::paint (juce::Graphics& g)

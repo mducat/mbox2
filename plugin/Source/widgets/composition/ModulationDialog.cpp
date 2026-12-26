@@ -349,7 +349,7 @@ ModulationDialog::ModulationDialog (AppState& s, std::optional<theory::Key> targ
         l.setJustificationType (juce::Justification::centredRight);
         addAndMakeVisible (l);
     };
-    label (fromLabel, "De");
+    label (fromLabel, tr ("De"));
     label (toLabel, tr ("vers"));
 
     placementBox.addItem (loc ("À la fin de la progression"), 1);

@@ -14,7 +14,7 @@ const char* melodyContourName (MelodyContour contour) noexcept
 {
     switch (contour)
     {
-        case MelodyContour::arc:     return "Arc";
+        case MelodyContour::arc:     return tr ("Arc");
         case MelodyContour::rising:  return tr ("Montée");
         case MelodyContour::falling: return tr ("Descente");
         case MelodyContour::valley:  return tr ("Vallée");

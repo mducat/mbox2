@@ -410,7 +410,6 @@ void MusicBox2View::refreshModified()
 
 void MusicBox2View::showFileMenu()
 {
-    const auto utf8 = [] (const char* s) { return juce::String::fromUTF8 (s); };
     const bool standalone = processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone;
     const auto item = [&] (int id, const juce::String& text, const char* keys)
     {

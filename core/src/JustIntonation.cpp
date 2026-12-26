@@ -260,7 +260,7 @@ namespace
 Ratio Ratio::make (std::int64_t n, std::int64_t d)
 {
     if (n <= 0 || d <= 0)
-        throw std::invalid_argument (tr ("Ratio::make: positive terms expected"));
+        throw std::invalid_argument ("Ratio::make: positive terms expected");
     const auto g = std::gcd (n, d);
     return { n / g, d / g };
 }
