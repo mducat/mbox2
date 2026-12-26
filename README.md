@@ -1660,7 +1660,7 @@ Pour utiliser une copie locale de JUCE au lieu du téléchargement :
 
 `tools/release.ps1` compile en Release dans `build-release\`, lance les tests et
 crée `build-release\dist\MusicBox2-x.y.z-Windows-x64.zip` (application, VST3,
-notices). Rien n'est publié sans `-Publish` :
+licences). Rien n'est publié sans `-Publish` :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Publish

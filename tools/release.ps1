@@ -121,8 +121,32 @@ try {
     $artefacts = Join-Path $buildDir 'plugin\MusicBox2_artefacts\Release'
     Copy-Item (Join-Path $artefacts 'Standalone\Music Box 2.exe') $stage
     Copy-Item (Join-Path $artefacts 'VST3\Music Box 2.vst3') $stage -Recurse
+    Copy-Item (Join-Path $root 'LICENSE') (Join-Path $stage 'LICENSE.txt')
     Copy-Item (Join-Path $root 'THIRD_PARTY_NOTICES.md') $stage
-    Copy-Item (Join-Path $root 'plugin\Resources\fonts\Bravura-OFL.txt') $stage
+
+    # Licence texts that must come with the binaries. A missing file stops the
+    # script: after a JUCE update, check its LICENSE.md and this list.
+    $licenses = Join-Path $stage 'LICENSES'
+    New-Item -ItemType Directory -Path $licenses | Out-Null
+    Copy-Item (Join-Path $root 'plugin\Resources\fonts\Bravura-OFL.txt') $licenses
+    $juce = Join-Path $buildDir '_deps\juce-src'
+    $thirdParty = [ordered]@{
+        'JUCE.md'                       = 'LICENSE.md'
+        'VST3-SDK.txt'                  = 'modules\juce_audio_processors\format_types\VST3_SDK\LICENSE.txt'
+        'VST3-SDK-base.txt'             = 'modules\juce_audio_processors\format_types\VST3_SDK\base\LICENSE.txt'
+        'VST3-SDK-public.sdk.txt'       = 'modules\juce_audio_processors\format_types\VST3_SDK\public.sdk\LICENSE.txt'
+        'LV2.txt'                       = 'modules\juce_audio_processors\format_types\LV2_SDK\lv2\COPYING'
+        'FLAC.txt'                      = 'modules\juce_audio_formats\codecs\flac\Flac Licence.txt'
+        'Ogg-Vorbis.txt'                = 'modules\juce_audio_formats\codecs\oggvorbis\libvorbis-1.3.7\COPYING'
+        'zlib.txt'                      = 'modules\juce_core\zip\zlib\LICENSE'
+        'libpng.txt'                    = 'modules\juce_graphics\image_formats\pnglib\LICENSE'
+        'jpeglib.txt'                   = 'modules\juce_graphics\image_formats\jpglib\README'
+        'HarfBuzz.txt'                  = 'modules\juce_graphics\fonts\harfbuzz\COPYING'
+        'Apache-2.0 (SheenBidi, Basic Pitch).txt' = 'modules\juce_graphics\unicode\sheenbidi\LICENSE'
+    }
+    foreach ($entry in $thirdParty.GetEnumerator()) {
+        Copy-Item (Join-Path $juce $entry.Value) (Join-Path $licenses $entry.Key)
+    }
 
     $readme = @"
 Music Box 2 $version (Windows 64 bits)
@@ -136,7 +160,9 @@ Le programme n'est pas signé : si Windows affiche « Windows a protégé votre
 ordinateur », cliquer sur « Informations complémentaires », puis « Exécuter
 quand même ».
 
-Code source : https://github.com/mducat/mbox2
+Logiciel libre sous licence GNU AGPL v3, sans aucune garantie (LICENSE.txt).
+Composants tiers : THIRD_PARTY_NOTICES.md et dossier LICENSES.
+Code source de cette version : https://github.com/mducat/mbox2/tree/$tag
 "@
     Set-Content (Join-Path $stage 'LISEZMOI.txt') $readme -Encoding UTF8
 
