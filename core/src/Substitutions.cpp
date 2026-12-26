@@ -1,4 +1,5 @@
 #include "mbox/theory/Substitutions.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <array>
@@ -38,21 +39,21 @@ const char* reharmTechniqueName (ReharmTechnique t) noexcept
     using T = ReharmTechnique;
     switch (t)
     {
-        case T::TritoneSubstitution:  return "Substitution tritonique";
-        case T::Backdoor:             return "Dominante backdoor";
-        case T::AeolianCadence:       return "Cadence éolienne";
-        case T::SecondaryDominant:    return "Dominante secondaire";
+        case T::TritoneSubstitution:  return tr ("Substitution tritonique");
+        case T::Backdoor:             return tr ("Dominante backdoor");
+        case T::AeolianCadence:       return tr ("Cadence éolienne");
+        case T::SecondaryDominant:    return tr ("Dominante secondaire");
         case T::TwoFive:              return "ii – V";
-        case T::DominantChain:        return "Cycle des dominantes";
-        case T::ColtraneChanges:      return "Changements de Coltrane";
-        case T::PassingDiminished:    return "Diminué de passage";
-        case T::CommonToneDiminished: return "Diminué à note commune";
-        case T::LineCliche:           return "Line cliché";
-        case T::Pedal:                return "Pédale";
-        case T::DiatonicSubstitution: return "Substitution diatonique";
-        case T::ModalBorrowing:       return "Emprunt modal";
-        case T::ChromaticMediant:     return "Médiante chromatique";
-        case T::ChromaticPredominant: return "Pré-dominante chromatique";
+        case T::DominantChain:        return tr ("Cycle des dominantes");
+        case T::ColtraneChanges:      return tr ("Changements de Coltrane");
+        case T::PassingDiminished:    return tr ("Diminué de passage");
+        case T::CommonToneDiminished: return tr ("Diminué à note commune");
+        case T::LineCliche:           return tr ("Line cliché");
+        case T::Pedal:                return tr ("Pédale");
+        case T::DiatonicSubstitution: return tr ("Substitution diatonique");
+        case T::ModalBorrowing:       return tr ("Emprunt modal");
+        case T::ChromaticMediant:     return tr ("Médiante chromatique");
+        case T::ChromaticPredominant: return tr ("Pré-dominante chromatique");
     }
     return "";
 }
@@ -61,10 +62,10 @@ const char* reharmFamilyName (ReharmFamily f) noexcept
 {
     switch (f)
     {
-        case ReharmFamily::Dominant:    return "Dominantes";
-        case ReharmFamily::Preparation: return "Préparations";
-        case ReharmFamily::Passing:     return "Passages";
-        case ReharmFamily::Colour:      return "Couleurs";
+        case ReharmFamily::Dominant:    return tr ("Dominantes");
+        case ReharmFamily::Preparation: return tr ("Préparations");
+        case ReharmFamily::Passing:     return tr ("Passages");
+        case ReharmFamily::Colour:      return tr ("Couleurs");
     }
     return "";
 }
@@ -204,9 +205,9 @@ namespace
     {
         switch (f)
         {
-            case HarmonicFunction::Tonic:       return "tonique";
-            case HarmonicFunction::Subdominant: return "sous-dominante";
-            case HarmonicFunction::Dominant:    return "dominante";
+            case HarmonicFunction::Tonic:       return tr ("tonique");
+            case HarmonicFunction::Subdominant: return tr ("sous-dominante");
+            case HarmonicFunction::Dominant:    return tr ("dominante");
         }
         return "";
     }
@@ -341,7 +342,7 @@ namespace
         const auto slash = c.symbol.find ('/');
         c.symbol = c.symbol.substr (0, slash) + "/" + bass.name (ctx.flats());
         // Over a pedal the numeral also shows the degree of the bass: "IV (péd. I)".
-        c.numeral += " (péd. " + rootNumeral (ctx.key(), bass.value(), true) + ")";
+        c.numeral += trf (" (péd. {0})", rootNumeral (ctx.key(), bass.value(), true));
         return c;
     }
 
@@ -429,9 +430,8 @@ namespace
             const Chord sub (PitchClass (root + 6), chords::dominant7);
             const std::string numeral = target < 0 || toTonic ? "subV7" : "subV7/" + targetNum;
             const std::string tritone = noteName (key, root + 4) + " – " + noteName (key, root + 10);
-            std::string reason = sub.symbol (true) + " partage avec " + from + " son triton (" + tritone
-                               + ") : il garde la tension de la dominante";
-            reason += target >= 0 ? " et sa basse descend d'un demi-ton vers " + targetName + "." : ".";
+            std::string reason = trf ("{0} partage avec {1} son triton ({2}) : il garde la tension de la dominante", sub.symbol (true), from, tritone);
+            reason += target >= 0 ? trf (" et sa basse descend d'un demi-ton vers {0}.", targetName) : ".";
             b.add (ReharmTechnique::TritoneSubstitution, s, s, { make (ctx, sub, beats, numeral, Spell::flats) },
                    target >= 0 ? 0.78 : 0.5, reharmTechniqueName (ReharmTechnique::TritoneSubstitution), reason);
         }
@@ -439,27 +439,24 @@ namespace
         if (target < 0)
             return;
         const auto& t = ctx.chord (target);
-        const int tr = t.root().value();
+        const int targetRoot = t.root().value();
 
         // Related ii before the dominant (ii - V), and ii - subV.
         if (const auto parts = split (beats, 2); ! parts.empty())
         {
-            const Chord ii (PitchClass (tr + 2), majorThird (t) ? chords::minor7 : chords::halfDiminished7);
+            const Chord ii (PitchClass (targetRoot + 2), majorThird (t) ? chords::minor7 : chords::halfDiminished7);
             const Chord v (cur.root(), chords::dominant7);
             const std::string iiNum = toTonic ? numeralIn (key, ii) : "ii" + qualitySuffix (ii) + "/" + targetNum;
             b.add (ReharmTechnique::TwoFive, s, s,
                    { make (ctx, ii, parts[0], iiNum), make (ctx, v, parts[1], toTonic ? "V7" : "V7/" + targetNum) },
-                   0.7, std::string ("ii – V (ii relatif)"),
-                   ii.symbol (ctx.flats()) + " prépare " + v.symbol (ctx.flats()) + " : basse par quintes ("
-                       + noteName (key, tr + 2) + " – " + noteName (key, root) + " – " + noteName (key, tr)
-                       + "), le ii – V – " + (majorThird (t) ? "I" : "i") + " complet vers " + targetName + ".");
+                   0.7, std::string (tr ("ii – V (ii relatif)")),
+                   trf ("{0} prépare {1} : basse par quintes ({2} – {3} – {4}), le ii – V – {5} complet vers {6}.", ii.symbol (ctx.flats()), v.symbol (ctx.flats()), noteName (key, targetRoot + 2), noteName (key, root), noteName (key, targetRoot), majorThird (t) ? "I" : "i", targetName));
 
             const Chord sub (PitchClass (root + 6), chords::dominant7);
             b.add (ReharmTechnique::TwoFive, s, s,
                    { make (ctx, ii, parts[0], iiNum), make (ctx, sub, parts[1], toTonic ? "subV7" : "subV7/" + targetNum, Spell::flats) },
-                   0.6, std::string ("ii – subV7"),
-                   ii.symbol (ctx.flats()) + " – " + sub.symbol (true) + " – " + targetName
-                       + " : la basse descend par demi-tons, le triton de la dominante reste.");
+                   0.6, std::string (tr ("ii – subV7")),
+                   trf ("{0} – {1} – {2} : la basse descend par demi-tons, le triton de la dominante reste.", ii.symbol (ctx.flats()), sub.symbol (true), targetName));
         }
 
         // Backdoor and Aeolian cadences land on a major tonic, not on another dominant.
@@ -468,31 +465,29 @@ namespace
 
         // Backdoor dominant: bVII7 (and iv7 before it), borrowed from the parallel minor.
         {
-            const Chord iv (PitchClass (tr + 5), chords::minor7);
-            const Chord bVII (PitchClass (tr + 10), chords::dominant7);
-            const std::string reason = bVII.symbol (true) + " arrive sur " + targetName
-                                     + " par la « porte de derrière » : sa basse monte d'un ton et ses notes "
-                                       "viennent du mode mineur (" + flatName (tr + 8) + ", " + flatName (tr + 10)
-                                     + "), une cadence douce, sans sensible.";
+            const Chord iv (PitchClass (targetRoot + 5), chords::minor7);
+            const Chord bVII (PitchClass (targetRoot + 10), chords::dominant7);
+            const std::string reason = trf ("{0} arrive sur {1} par la « porte de derrière » : sa basse monte d'un ton et ses notes viennent du mode mineur ({2}, {3}), "
+                                            "une cadence douce, sans sensible.", bVII.symbol (true), targetName, flatName (targetRoot + 8), flatName (targetRoot + 10));
             const std::string bVIINum = toTonic ? "bVII7" : "bVII7/" + targetNum;
             if (const auto parts = split (beats, 2); ! parts.empty())
                 b.add (ReharmTechnique::Backdoor, s, s,
                        { make (ctx, iv, parts[0], toTonic ? "iv7" : "iv7/" + targetNum, Spell::flats), make (ctx, bVII, parts[1], bVIINum, Spell::flats) },
-                       0.62, "iv7 – bVII7 (backdoor)", reason);
+                       0.62, tr ("iv7 – bVII7 (backdoor)"), reason);
             b.add (ReharmTechnique::Backdoor, s, s, { make (ctx, bVII, beats, bVIINum, Spell::flats) },
-                   0.55, "bVII7 (backdoor)", reason);
+                   0.55, tr ("bVII7 (backdoor)"), reason);
         }
 
         // Aeolian cadence bVI - bVII - I.
         if (const auto parts = split (beats, 2); ! parts.empty())
         {
-            const Chord bVI (PitchClass (tr + 8), chords::major), bVII (PitchClass (tr + 10), chords::major);
+            const Chord bVI (PitchClass (targetRoot + 8), chords::major), bVII (PitchClass (targetRoot + 10), chords::major);
             b.add (ReharmTechnique::AeolianCadence, s, s,
                    { make (ctx, bVI, parts[0], toTonic ? "bVI" : "bVI/" + targetNum, Spell::flats),
                      make (ctx, bVII, parts[1], toTonic ? "bVII" : "bVII/" + targetNum, Spell::flats) },
                    0.5, reharmTechniqueName (ReharmTechnique::AeolianCadence),
-                   "bVI – bVII – I : deux accords empruntés au mineur qui montent par tons vers " + targetName
-                       + " (rock, musique de film), à la place de la dominante.");
+                   trf ("bVI – bVII – I : deux accords empruntés au mineur qui montent par tons vers {0} (rock, musique de film), à la place de la "
+                        "dominante.", targetName));
         }
     }
 
@@ -510,46 +505,44 @@ namespace
             return;
 
         const Key& key = ctx.key();
-        const int tr = target.root().value();
+        const int targetRoot = target.root().value();
         const int beats = ctx.beatsOf (s);
         const bool toTonic = isKeyTonic (key, target);
         const std::string targetName = ctx.name (t);
         const std::string targetNum = targetNumeral (key, target);
         const std::string vNum = toTonic ? "V7" : "V7/" + targetNum;
-        const Chord v (PitchClass (tr + 7), chords::dominant7);
+        const Chord v (PitchClass (targetRoot + 7), chords::dominant7);
         const bool alreadyDominant = dominantTarget (ctx, s) == t;
-        const std::string leading = noteName (key, tr + 11);
+        const std::string leading = noteName (key, targetRoot + 11);
 
         // Secondary dominant of the next chord.
         if (! alreadyDominant)
         {
-            const std::string label = toTonic ? std::string ("Dominante (V7)") : "Dominante secondaire (" + vNum + ")";
+            const std::string label = toTonic ? std::string (tr ("Dominante (V7)")) : trf ("Dominante secondaire ({0})", vNum);
             const std::string reason = toTonic
-                ? v.symbol (ctx.flats()) + " amène la tonique " + targetName + " : sa sensible " + leading + " monte vers " + noteName (key, tr) + "."
-                : v.symbol (ctx.flats()) + " (" + vNum + ") tonicise " + targetName + " : sa sensible " + leading + " monte vers "
-                      + noteName (key, tr) + ", l'accord suivant sonne comme une petite tonique.";
+                ? trf ("{0} amène la tonique {1} : sa sensible {2} monte vers {3}.", v.symbol (ctx.flats()), targetName, leading, noteName (key, targetRoot))
+                : trf ("{0} ({1}) tonicise {2} : sa sensible {3} monte vers {4}, l'accord suivant sonne comme une petite tonique.", v.symbol (ctx.flats()), vNum, targetName, leading, noteName (key, targetRoot));
             if (const auto parts = split (beats, 2); ! parts.empty())
                 b.add (ReharmTechnique::SecondaryDominant, s, s, { keep (ctx, s, parts[0]), make (ctx, v, parts[1], vNum, Spell::sharps) },
                        0.72, label, reason);
-            const bool predominant = mod12 (ctx.chord (s).root().value() - tr) == 2 || mod12 (ctx.chord (s).root().value() - tr) == 5;
+            const bool predominant = mod12 (ctx.chord (s).root().value() - targetRoot) == 2 || mod12 (ctx.chord (s).root().value() - targetRoot) == 5;
             b.add (ReharmTechnique::SecondaryDominant, s, s, { make (ctx, v, beats, vNum, Spell::sharps) },
                    predominant ? 0.5 : 0.6, label, reason);
         }
 
         // ii - V of the next chord (when the chord is not already its dominant: see addDominantSubstitutes).
-        if (! alreadyDominant && ! (ctx.chord (s).root().value() == mod12 (tr + 2) && ! majorThird (ctx.chord (s))))
+        if (! alreadyDominant && ! (ctx.chord (s).root().value() == mod12 (targetRoot + 2) && ! majorThird (ctx.chord (s))))
         {
-            const Chord ii (PitchClass (tr + 2), majorThird (target) ? chords::minor7 : chords::halfDiminished7);
+            const Chord ii (PitchClass (targetRoot + 2), majorThird (target) ? chords::minor7 : chords::halfDiminished7);
             const std::string iiNum = toTonic ? numeralIn (key, ii) : "ii" + qualitySuffix (ii) + "/" + targetNum;
-            const std::string reason = ii.symbol (ctx.flats()) + " – " + v.symbol (ctx.flats()) + " – " + targetName
-                                     + " : le ii – V de " + targetName + ", basse par quintes, qui en fait une cible.";
+            const std::string reason = trf ("{0} – {1} – {2} : le ii – V de {3}, basse par quintes, qui en fait une cible.", ii.symbol (ctx.flats()), v.symbol (ctx.flats()), targetName, targetName);
             if (const auto parts = split (beats, 4); beats >= 4 && ! parts.empty())
                 b.add (ReharmTechnique::TwoFive, s, s,
                        { keep (ctx, s, parts[0] + parts[1]), make (ctx, ii, parts[2], iiNum), make (ctx, v, parts[3], vNum, Spell::sharps) },
-                       0.58, "ii – V vers " + targetName, reason);
+                       0.58, trf ("ii – V vers {0}", targetName), reason);
             if (const auto parts = split (beats, 2); ! parts.empty())
                 b.add (ReharmTechnique::TwoFive, s, s, { make (ctx, ii, parts[0], iiNum), make (ctx, v, parts[1], vNum, Spell::sharps) },
-                       0.62, "ii – V vers " + targetName, reason);
+                       0.62, trf ("ii – V vers {0}", targetName), reason);
         }
 
         // Chain of dominants over one or two chords before a target.
@@ -582,7 +575,7 @@ namespace
             line += ctx.name (tt);
             b.add (ReharmTechnique::DominantChain, s, last, std::move (chain), span == 2 ? 0.55 : 0.48,
                    reharmTechniqueName (ReharmTechnique::DominantChain),
-                   "Chaque accord est la dominante du suivant (" + line + ") : la basse descend par quintes et la tension se relance jusqu'à la cible.");
+                   trf ("Chaque accord est la dominante du suivant ({0}) : la basse descend par quintes et la tension se relance jusqu'à la cible.", line));
         }
 
         // Coltrane changes towards a major target.
@@ -613,8 +606,8 @@ namespace
                 chordsOut.push_back (make (ctx, seq[k], parts[k], nums[k] + suffix, k <= 1 ? Spell::flats : Spell::key));
             b.add (ReharmTechnique::ColtraneChanges, s, last, std::move (chordsOut), span == 2 ? 0.42 : 0.36,
                    reharmTechniqueName (ReharmTechnique::ColtraneChanges),
-                   "Comme dans Giant Steps : la tonalité tourne par tierces majeures (" + flatName (T + 8) + ", "
-                       + noteName (key, T + 4) + ", " + noteName (key, T) + "), chaque nouvelle tonique amenée par sa dominante.");
+                   trf ("Comme dans Giant Steps : la tonalité tourne par tierces majeures ({0}, {1}, {2}), chaque nouvelle tonique amenée par sa "
+                        "dominante.", flatName (T + 8), noteName (key, T + 4), noteName (key, T)));
         }
     }
 
@@ -633,8 +626,8 @@ namespace
         {
             const int t = s + 1;
             const auto& target = ctx.chord (t);
-            const int tr = target.root().value();
-            const int d = mod12 (tr - r);
+            const int targetRoot = target.root().value();
+            const int d = mod12 (targetRoot - r);
             const auto parts = split (beats, 2);
 
             if (! parts.empty() && canBeTarget (target))
@@ -644,25 +637,21 @@ namespace
                     const Chord dim (PitchClass (r + 1), chords::diminished7);
                     b.add (ReharmTechnique::PassingDiminished, s, s, { keep (ctx, s, parts[0]), make (ctx, dim, parts[1], {}, Spell::sharps) },
                            0.72, reharmTechniqueName (ReharmTechnique::PassingDiminished),
-                           dim.symbol (false) + " relie " + ctx.name (s) + " à " + ctx.name (t) + " par une basse chromatique ("
-                               + noteName (key, r) + " – " + dim.root().name (false) + " – " + noteName (key, tr) + ") ; c'est aussi la sensible de "
-                               + ctx.name (t) + " (vii°7), qui l'appelle.");
+                           trf ("{0} relie {1} à {2} par une basse chromatique ({3} – {4} – {5}) ; c'est aussi la sensible de {6} (vii°7), qui l'appelle.", dim.symbol (false), ctx.name (s), ctx.name (t), noteName (key, r), dim.root().name (false), noteName (key, targetRoot), ctx.name (t)));
                 }
                 else if (d == 10)
                 {
                     const Chord dim (PitchClass (r - 1), chords::diminished7);
                     b.add (ReharmTechnique::PassingDiminished, s, s, { keep (ctx, s, parts[0]), make (ctx, dim, parts[1], {}, Spell::flats) },
-                           0.55, "Diminué de passage descendant",
-                           dim.symbol (true) + " remplit le ton entre " + ctx.name (s) + " et " + ctx.name (t)
-                               + " : la basse descend par demi-tons (" + noteName (key, r) + " – " + dim.root().name (true) + " – " + noteName (key, tr) + ").");
+                           0.55, tr ("Diminué de passage descendant"),
+                           trf ("{0} remplit le ton entre {1} et {2} : la basse descend par demi-tons ({3} – {4} – {5}).", dim.symbol (true), ctx.name (s), ctx.name (t), noteName (key, r), dim.root().name (true), noteName (key, targetRoot)));
                 }
                 else if (d != 0)
                 {
-                    const Chord dim (PitchClass (tr - 1), chords::diminished7);
+                    const Chord dim (PitchClass (targetRoot - 1), chords::diminished7);
                     b.add (ReharmTechnique::PassingDiminished, s, s, { keep (ctx, s, parts[0]), make (ctx, dim, parts[1], {}, Spell::sharps) },
-                           0.5, "Diminué de sensible (vii°7)",
-                           dim.symbol (false) + " est l'accord de septième diminuée sur la sensible de " + ctx.name (t)
-                               + " : toutes ses notes tirent d'un demi-ton vers lui.");
+                           0.5, tr ("Diminué de sensible (vii°7)"),
+                           trf ("{0} est l'accord de septième diminuée sur la sensible de {1} : toutes ses notes tirent d'un demi-ton vers lui.", dim.symbol (false), ctx.name (t)));
                 }
             }
 
@@ -670,12 +659,11 @@ namespace
             const bool same = cur.root() == target.root();
             if (! parts.empty() && majorThird (target) && perfectFifth (target) && (same || isKeyTonic (key, target)))
             {
-                const Chord ct (PitchClass (tr), chords::diminished7);
+                const Chord ct (PitchClass (targetRoot), chords::diminished7);
                 b.add (ReharmTechnique::CommonToneDiminished, s, s, { keep (ctx, s, parts[0]), make (ctx, ct, parts[1], {}, Spell::flats) },
                        same ? 0.6 : 0.38, reharmTechniqueName (ReharmTechnique::CommonToneDiminished),
-                       ct.symbol (true) + " garde " + noteName (key, tr) + ", commune avec " + ctx.name (t)
-                           + ", et ses autres notes glissent d'un demi-ton vers " + noteName (key, tr + 4) + " et " + noteName (key, tr + 7)
-                           + " : une broderie chromatique de l'accord.");
+                       trf ("{0} garde {1}, commune avec {2}, et ses autres notes glissent d'un demi-ton vers {3} et {4} : une broderie chromatique de "
+                            "l'accord.", ct.symbol (true), noteName (key, targetRoot), ctx.name (t), noteName (key, targetRoot + 4), noteName (key, targetRoot + 7)));
             }
         }
 
@@ -685,9 +673,8 @@ namespace
             const auto parts = split (beats, 3);
             const Chord ct (PitchClass (r), chords::diminished7);
             b.add (ReharmTechnique::CommonToneDiminished, s, s, { keep (ctx, s, parts[0]), make (ctx, ct, parts[1], {}, Spell::flats), keep (ctx, s, parts[2]) },
-                   0.52, "Broderie diminuée",
-                   ctx.name (s) + " – " + ct.symbol (true) + " – " + ctx.name (s) + " : " + noteName (key, r)
-                       + " reste, les autres voix brodent d'un demi-ton et reviennent.");
+                   0.52, tr ("Broderie diminuée"),
+                   trf ("{0} – {1} – {2} : {3} reste, les autres voix brodent d'un demi-ton et reviennent.", ctx.name (s), ct.symbol (true), ctx.name (s), noteName (key, r)));
         }
 
         // Line cliché over one long chord (or the same chord repeated).
@@ -713,14 +700,14 @@ namespace
                         notes += (k ? " – " : "") + noteName (key, r + line[static_cast<std::size_t> (k)]);
                     }
                     b.add (ReharmTechnique::LineCliche, s, last, std::move (cs), count >= 4 ? score : score - 0.15, label,
-                           "L'accord reste, une voix intérieure bouge par demi-tons (" + notes + ") : un mouvement chromatique sous la mélodie.");
+                           trf ("L'accord reste, une voix intérieure bouge par demi-tons ({0}) : un mouvement chromatique sous la mélodie.", notes));
                 };
                 if (minor)
-                    build ({ &chords::minor, &chords::minorMajor7, &chords::minor7, &chords::minor6 }, { 0, 11, 10, 9 }, "Line cliché", 0.62);
+                    build ({ &chords::minor, &chords::minorMajor7, &chords::minor7, &chords::minor6 }, { 0, 11, 10, 9 }, tr ("Line cliché"), 0.62);
                 else
                 {
-                    build ({ &chords::major, &chords::augmented, &chords::major6, &chords::dominant7 }, { 7, 8, 9, 10 }, "Line cliché (montant)", 0.5);
-                    build ({ &chords::major, &chords::major7, &chords::dominant7, &chords::major6 }, { 0, 11, 10, 9 }, "Line cliché (descendant)", 0.48);
+                    build ({ &chords::major, &chords::augmented, &chords::major6, &chords::dominant7 }, { 7, 8, 9, 10 }, tr ("Line cliché (montant)"), 0.5);
+                    build ({ &chords::major, &chords::major7, &chords::dominant7, &chords::major6 }, { 0, 11, 10, 9 }, tr ("Line cliché (descendant)"), 0.48);
                 }
             }
         }
@@ -753,9 +740,8 @@ namespace
                     for (auto& c : cs)
                         c.keptFrom = -1; // the voicing changes
                     b.add (ReharmTechnique::Pedal, s, last, std::move (cs), (tonicPedal ? 0.5 : 0.48) + 0.02 * (last - s),
-                           tonicPedal ? "Pédale de tonique" : "Pédale de dominante",
-                           "La basse reste sur " + noteName (key, pedal) + (tonicPedal ? " (tonique)" : " (dominante)")
-                               + " pendant que les accords changent au-dessus : la tension monte sans que l'harmonie s'éloigne.");
+                           tonicPedal ? tr ("Pédale de tonique") : tr ("Pédale de dominante"),
+                           trf ("La basse reste sur {0}{1} pendant que les accords changent au-dessus : la tension monte sans que l'harmonie s'éloigne.", noteName (key, pedal), tonicPedal ? tr (" (tonique)") : tr (" (dominante)")));
                 }
             }
         }
@@ -766,9 +752,8 @@ namespace
             std::vector<ReharmChord> cs { keep (ctx, s, parts[0]), withBass (ctx, make (ctx, iv, parts[1], {}, Spell::flats), cur.root()) };
             if (parts.size() == 3)
                 cs.push_back (keep (ctx, s, parts[2]));
-            b.add (ReharmTechnique::Pedal, s, s, std::move (cs), 0.5, "Pédale de tonique (broderie)",
-                   ctx.name (s) + " – " + iv.symbol (ctx.flats()) + "/" + noteName (key, tonic)
-                       + " : la basse tient la tonique, les voix du dessus brodent vers la sous-dominante.");
+            b.add (ReharmTechnique::Pedal, s, s, std::move (cs), 0.5, tr ("Pédale de tonique (broderie)"),
+                   trf ("{0} – {1}/{2} : la basse tient la tonique, les voix du dessus brodent vers la sous-dominante.", ctx.name (s), iv.symbol (ctx.flats()), noteName (key, tonic)));
         }
     }
 
@@ -822,13 +807,12 @@ namespace
                     score = 0.4;
                 b.add (ReharmTechnique::DiatonicSubstitution, s, s, { make (ctx, c.chord, beats, c.numeral()) }, score,
                        reharmTechniqueName (ReharmTechnique::DiatonicSubstitution),
-                       c.symbol() + " (" + c.numeral() + ") partage " + std::to_string (commonTones (c.chord, cur)) + " notes avec "
-                           + from + " et joue la même fonction (" + functionNameFr (reading->function) + ") : la couleur change, la phrase reste.");
+                       trf ("{0} ({1}) partage {2} notes avec {3} et joue la même fonction ({4}) : la couleur change, la phrase reste.", c.symbol(), c.numeral(), std::to_string (commonTones (c.chord, cur)), from, functionNameFr (reading->function)));
             }
 
             // Modal borrowing: the parallel key's chord on the same degree.
             const std::string parallelName = PitchClass (key.tonic).name (key.prefersFlats())
-                                           + (key.mode == Mode::Major ? " mineur" : " majeur");
+                                           + (key.mode == Mode::Major ? tr (" mineur") : tr (" majeur"));
             for (const auto& c : all)
             {
                 if (c.origin != ChordOrigin::Borrowed || c.inversion != 0 || c.degree != reading->degree)
@@ -842,18 +826,15 @@ namespace
                     continue;
                 b.add (ReharmTechnique::ModalBorrowing, s, s, { make (ctx, c.chord, beats, c.numeral(), key.mode == Mode::Major ? Spell::flats : Spell::key) }, 0.52,
                        reharmTechniqueName (ReharmTechnique::ModalBorrowing),
-                       c.chord.symbol (key.mode == Mode::Major || key.prefersFlats()) + " (" + c.numeral() + ") vient de " + parallelName + " : " + addedNotes (key, cur, c.chord)
-                           + " à la place de " + addedNotes (key, c.chord, cur) + ", une couleur "
-                           + (key.mode == Mode::Major ? "plus sombre." : "plus claire."));
+                       trf ("{0} ({1}) vient de {2} : {3} à la place de {4}, une couleur {5}", c.chord.symbol (key.mode == Mode::Major || key.prefersFlats()), c.numeral(), parallelName, addedNotes (key, cur, c.chord), addedNotes (key, c.chord, cur), key.mode == Mode::Major ? tr ("plus sombre.") : tr ("plus claire.")));
             }
             // bVII instead of V (mixolydian).
             if (key.mode == Mode::Major && reading->degree == 4 && s + 1 < ctx.size() && isKeyTonic (key, ctx.chord (s + 1)))
             {
                 const Chord bVII (PitchClass (key.tonic.value() + 10), chords::major);
                 b.add (ReharmTechnique::ModalBorrowing, s, s, { make (ctx, bVII, beats, "bVII", Spell::flats) }, 0.45,
-                       "bVII (mixolydien)",
-                       bVII.symbol (true) + " remplace la dominante : pas de sensible, " + bVII.symbol (true) + " – "
-                           + ctx.name (s + 1) + " sonne rock ou modal (mixolydien).");
+                       tr ("bVII (mixolydien)"),
+                       trf ("{0} remplace la dominante : pas de sensible, {1} – {2} sonne rock ou modal (mixolydien).", bVII.symbol (true), bVII.symbol (true), ctx.name (s + 1)));
             }
 
             // Chromatic pre-dominants before a dominant.
@@ -869,13 +850,11 @@ namespace
                         const bool neapolitan = c.special == RomanChord::Special::Neapolitan;
                         ReharmChord rc { c.chord, c.bass(), beats, c.numeral(), c.symbol(), -1 };
                         b.add (ReharmTechnique::ChromaticPredominant, s, s, { rc }, neapolitan ? 0.5 : 0.46,
-                               neapolitan ? "Sixte napolitaine" : (c.special == RomanChord::Special::GermanSixth ? "Sixte allemande" : "Sixte italienne"),
+                               neapolitan ? tr ("Sixte napolitaine") : (c.special == RomanChord::Special::GermanSixth ? tr ("Sixte allemande") : tr ("Sixte italienne")),
                                neapolitan
-                                   ? c.symbol() + " (N6) : le 2e degré abaissé, en premier renversement ; sa basse " + c.bass().name (true)
-                                         + " monte vers la dominante et " + noteName (key, key.tonic.value() + 1) + " descend vers la sensible."
-                                   : c.symbol() + " (" + c.numeral() + ") : " + c.bass().name (true) + " descend et "
-                                         + noteName (key, key.tonic.value() + 6) + " monte vers les deux "
-                                         + noteName (key, key.tonic.value() + 7) + " de la dominante (sixte augmentée).");
+                                   ? trf ("{0} (N6) : le 2e degré abaissé, en premier renversement ; sa basse {1} monte vers la dominante et {2} descend vers la "
+                                          "sensible.", c.symbol(), c.bass().name (true), noteName (key, key.tonic.value() + 1))
+                                   : trf ("{0} ({1}) : {2} descend et {3} monte vers les deux {4} de la dominante (sixte augmentée).", c.symbol(), c.numeral(), c.bass().name (true), noteName (key, key.tonic.value() + 6), noteName (key, key.tonic.value() + 7)));
                     }
             }
         }
@@ -899,12 +878,11 @@ namespace
                 for (const auto p : triadCur.pitchClasses().toVector())
                     if (triadM.pitchClasses().contains (p))
                         common = noteName (key, p.value());
-                const std::string where = std::string ("une tierce ")
-                                        + (std::abs (step) == 4 ? "majeure" : "mineure") + (step > 0 ? " au-dessus" : " en dessous");
+                const std::string where = trf ("une tierce {0}{1}", std::abs (step) == 4 ? tr ("majeure") : tr ("mineure"), step > 0 ? tr (" au-dessus") : tr (" en dessous"));
                 b.add (ReharmTechnique::ChromaticMediant, s, s, { make (ctx, m, beats, {}, flatSide ? Spell::flats : Spell::key) }, std::abs (step) == 4 ? 0.36 : 0.33,
                        reharmTechniqueName (ReharmTechnique::ChromaticMediant),
-                       m.symbol (flatSide || ctx.flats()) + ", " + where + " : une seule note commune (" + common
-                           + "), les autres voix glissent par demi-tons ; un changement de couleur saisissant (musique de film).");
+                       trf ("{0}, {1} : une seule note commune ({2}), les autres voix glissent par demi-tons ; un changement de couleur saisissant "
+                            "(musique de film).", m.symbol (flatSide || ctx.flats()), where, common));
             }
         }
     }

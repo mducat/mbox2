@@ -21,18 +21,18 @@ namespace
 
     struct Category
     {
-        const char* name;
+        const char* name; // in French, translated when drawn
         juce::Colour colour;
     };
 
     const std::array<Category, 7> kCategories { {
-        { "Major",           juce::Colour (0xffff8a65) },
-        { "Minor",           juce::Colour (0xff64b5f6) },
-        { "Diminished",      juce::Colour (0xffba68c8) },
-        { "Augmented",       juce::Colour (0xffffd54f) },
+        { "Majeur",          juce::Colour (0xffff8a65) },
+        { "Mineur",          juce::Colour (0xff64b5f6) },
+        { "Diminué",         juce::Colour (0xffba68c8) },
+        { "Augmenté",        juce::Colour (0xffffd54f) },
         { "Sus (2/4)",       juce::Colour (0xff81c784) },
-        { "Other triads",    juce::Colour (0xff5b8c88) },
-        { "Doubled / unison",juce::Colour (0xff6d7385) },
+        { "Autres triades",  juce::Colour (0xff5b8c88) },
+        { "Doublée / unisson", juce::Colour (0xff6d7385) },
     } };
 
     /**
@@ -196,8 +196,7 @@ TriadSpaceWidget::TriadSpaceWidget (AppState& s)
     addAndMakeVisible (edgesToggle);
 
     plrToggle.setToggleState (true, juce::dontSendNotification);
-    plrToggle.setTooltip (juce::String::fromUTF8 ("Relie chaque triade majeure / mineure à ses transformations néo-riemanniennes : "
-                                                  "P (parallèle), L (sensible), R (relatif)"));
+    plrToggle.setTooltip (loc ("Relie chaque triade majeure / mineure à ses transformations néo-riemanniennes : P (parallèle), L (sensible), R (relatif)"));
     plrToggle.onClick = [this] { setShowPlr (plrToggle.getToggleState()); };
     addAndMakeVisible (plrToggle);
 
@@ -662,7 +661,7 @@ void TriadSpaceWidget::paint (juce::Graphics& g)
                 const auto s = toScreen (vp, positions[static_cast<std::size_t> (index)], visible);
                 if (visible)
                     labels.push_back ({ s, juce::String::charToString (static_cast<juce::juce_wchar> (theory::neo::letter (plr::kOps[k])))
-                                               + " : " + describe (chords[static_cast<std::size_t> (index)]).upToFirstOccurrenceOf ("  (", false, false),
+                                               + loc (" : ") + describe (chords[static_cast<std::size_t> (index)]).upToFirstOccurrenceOf ("  (", false, false),
                                         plr::colourOf (plr::kOps[k]) });
             }
         }
@@ -677,7 +676,7 @@ void TriadSpaceWidget::paint (juce::Graphics& g)
         bool visible = false;
         const auto axisTop = toScreen (vp, { 0.0f, 0.5f, 0.0f }, visible);
         if (visible)
-            labels.push_back ({ axisTop, juce::String (juce::CharPointer_UTF8 ("transposition \xe2\x86\x91")), kWireframe.brighter (0.5f) });
+            labels.push_back ({ axisTop, loc ("transposition ↑"), kWireframe.brighter (0.5f) });
     }
 
     g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
@@ -695,10 +694,10 @@ void TriadSpaceWidget::paint (juce::Graphics& g)
     auto area = getLocalBounds().reduced (10);
     g.setColour (juce::Colours::white);
     g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
-    g.drawText ("Three-note chord space", area.removeFromTop (20), juce::Justification::centredLeft);
+    g.drawText (loc ("Espace des accords de trois sons"), area.removeFromTop (20), juce::Justification::centredLeft);
     g.setColour (juce::Colours::grey);
     g.setFont (juce::FontOptions (12.0f));
-    g.drawText (juce::String (numChords) + " chords in " + juce::String (divisions) + "-TET - Tymoczko orbifold", area.removeFromTop (16), juce::Justification::centredLeft);
+    g.drawText (loc ("{0} accords en {1}-TET - orbifold de Tymoczko", juce::String (numChords), juce::String (divisions)), area.removeFromTop (16), juce::Justification::centredLeft);
 
     if (showPlrLegend)
     {
@@ -707,7 +706,7 @@ void TriadSpaceWidget::paint (juce::Graphics& g)
         g.setFont (juce::FontOptions (12.0f));
         for (const auto op : plr::kOps)
         {
-            auto cell = plrLegend.removeFromLeft (92);
+            auto cell = plrLegend.removeFromLeft (112);
             g.setColour (plr::colourOf (op));
             g.fillRect (cell.removeFromLeft (14).toFloat().withSizeKeepingCentre (12.0f, 3.0f));
             cell.removeFromLeft (4);
@@ -725,13 +724,13 @@ void TriadSpaceWidget::paint (juce::Graphics& g)
         g.setColour (cat.colour);
         g.fillEllipse (row.removeFromLeft (16).toFloat().withSizeKeepingCentre (9.0f, 9.0f));
         g.setColour (juce::Colours::lightgrey);
-        g.drawText (cat.name, row, juce::Justification::centredLeft);
+        g.drawText (loc (cat.name), row, juce::Justification::centredLeft);
     }
 
     g.setColour (juce::Colours::grey);
     g.setFont (juce::FontOptions (11.0f));
-    g.drawFittedText ("click: play chord\ndrag: orbit\nshift/right-drag: pan\nwheel: zoom\ndouble-click: reset",
-                      getLocalBounds().reduced (10).removeFromBottom (75).removeFromRight (130),
+    g.drawFittedText (loc ("clic : jouer l'accord\nglisser : tourner\nMaj/clic droit : déplacer\nmolette : zoom\ndouble-clic : recentrer"),
+                      getLocalBounds().reduced (10).removeFromBottom (75).removeFromRight (190),
                       juce::Justification::bottomRight, 5);
 }
 

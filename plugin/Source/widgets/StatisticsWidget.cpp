@@ -1,4 +1,5 @@
 #include "StatisticsWidget.h"
+#include "WidgetRegistry.h"
 
 #include "TonalMapComponent.h"
 #include "TonalMapWidget.h"
@@ -43,11 +44,11 @@ namespace
         const int rest = steps % divisions;
         const double cents = 1200.0 * rest / divisions;
         const int semis = juce::roundToInt (cents / 100.0);
-        juce::String name = u ((shortName ? kIntervalShort : kIntervalLong)[juce::jlimit (0, 12, semis)]);
+        juce::String name = loc ((shortName ? kIntervalShort : kIntervalLong)[juce::jlimit (0, 12, semis)]);
         if (octaves > 0 && semis == 0 && rest == 0)
-            name = octaves == 1 ? u (shortName ? "8" : "octave") : juce::String (octaves) + u (shortName ? " 8ves" : " octaves");
+            name = octaves == 1 ? (shortName ? juce::String ("8") : loc ("octave")) : juce::String (octaves) + (shortName ? loc (" 8ves") : loc (" octaves"));
         else if (octaves > 0)
-            name = shortName ? name + "+8" : name + u (" + octave");
+            name = shortName ? name + "+8" : name + loc (" + octave");
         if (! shortName && divisions != 12 && std::abs (cents - semis * 100.0) > 1.0)
             name = u ("\xe2\x89\x88 ") + name + " (" + juce::String (juce::roundToInt (cents)) + " c)";
         return name;
@@ -58,7 +59,7 @@ namespace
     {
         const int semis = juce::roundToInt (12.0 * (std::abs (steps) % divisions) / divisions);
         const bool masculine = (semis == 0 && std::abs (steps) < divisions) || semis == 6;
-        return juce::String::fromUTF8 (steps > 0 ? (masculine ? " montant" : " montante") : (masculine ? " descendant" : " descendante"));
+        return juce::String::fromUTF8 (steps > 0 ? (masculine ? tr (" montant") : tr (" montante")) : (masculine ? tr (" descendant") : tr (" descendante")));
     }
 
     /** Pitch class label short enough for a bar: the name, without a cents offset when it is small. */
@@ -105,7 +106,7 @@ namespace
 
 StatisticsWidget::StatisticsWidget (AppState& s) : Widget (s)
 {
-    title.setText (u ("Statistiques du morceau"), juce::dontSendNotification);
+    title.setText (loc ("Statistiques du morceau"), juce::dontSendNotification);
     title.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     title.setColour (juce::Label::textColourId, colours::text);
     addAndMakeVisible (title);
@@ -114,25 +115,25 @@ StatisticsWidget::StatisticsWidget (AppState& s) : Widget (s)
     summary.setColour (juce::Label::textColourId, colours::textDim);
     addAndMakeVisible (summary);
 
-    pitchSource.addItem (u ("Hauteurs : tout"), sourceAll);
-    pitchSource.addItem (u ("Hauteurs : accords"), sourceChords);
-    pitchSource.addItem (u ("Hauteurs : mélodie"), sourceMelody);
-    pitchSource.addItem (u ("Hauteurs : basse"), sourceBass);
+    pitchSource.addItem (loc ("Hauteurs : tout"), sourceAll);
+    pitchSource.addItem (loc ("Hauteurs : accords"), sourceChords);
+    pitchSource.addItem (loc ("Hauteurs : mélodie"), sourceMelody);
+    pitchSource.addItem (loc ("Hauteurs : basse"), sourceBass);
     pitchSource.setSelectedId (sourceAll, juce::dontSendNotification);
-    pitchSource.setTooltip (u ("Quelles notes compter dans l'histogramme des hauteurs (pondérées par leur durée)"));
+    pitchSource.setTooltip (loc ("Quelles notes compter dans l'histogramme des hauteurs (pondérées par leur durée)"));
     pitchSource.onChange = [this] { repaint(); };
     addAndMakeVisible (pitchSource);
 
-    lineVoice.addItem (u ("Intervalles : mélodie"), lineMelody);
-    lineVoice.addItem (u ("Intervalles : basse"), lineBass);
+    lineVoice.addItem (loc ("Intervalles : mélodie"), lineMelody);
+    lineVoice.addItem (loc ("Intervalles : basse"), lineBass);
     lineVoice.setSelectedId (lineMelody, juce::dontSendNotification);
-    lineVoice.setTooltip (u ("Ligne dont on compte les intervalles mélodiques. Sans ligne écrite à la main : "
-                             "la voix supérieure (ou la plus grave) des accords"));
+    lineVoice.setTooltip (loc ("Ligne dont on compte les intervalles mélodiques. Sans ligne écrite à la main : la voix supérieure (ou la plus grave) des "
+                                  "accords"));
     lineVoice.onChange = [this] { repaint(); };
     addAndMakeVisible (lineVoice);
 
     fifthsOrder.setColour (juce::ToggleButton::textColourId, colours::text);
-    fifthsOrder.setTooltip (u ("Classer les hauteurs le long du cercle des quintes (les notes d'une gamme diatonique se suivent)"));
+    fifthsOrder.setTooltip (loc ("Classer les hauteurs le long du cercle des quintes (les notes d'une gamme diatonique se suivent)"));
     fifthsOrder.onClick = [this] { repaint(); };
     addAndMakeVisible (fifthsOrder);
 
@@ -185,11 +186,11 @@ void StatisticsWidget::recompute()
     if (hasPiece)
     {
         const int bars = juce::roundToInt (std::ceil (stats.totalBeats / 4.0));
-        juce::String text = juce::String (progression.size()) + u (progression.size() > 1 ? " accords · " : " accord · ")
-                          + juce::String (bars) + u (bars > 1 ? " mesures · " : " mesure · ")
+        juce::String text = juce::String (progression.size()) + (progression.size() > 1 ? loc (" accords · ") : loc (" accord · "))
+                          + juce::String (bars) + (bars > 1 ? loc (" mesures · ") : loc (" mesure · "))
                           + keyDisplayName (in.home)
-                          + u (" · mélodie : ") + u (stats.melodyFromChords ? "voix supérieure des accords" : "écrite")
-                          + u (" · basse : ") + u (stats.bassFromChords ? "basse des accords" : "écrite");
+                          + loc (" · mélodie : ") + (stats.melodyFromChords ? loc ("voix supérieure des accords") : loc ("écrite"))
+                          + loc (" · basse : ") + (stats.bassFromChords ? loc ("basse des accords") : loc ("écrite"));
         if (n != 12)
             text += u (" · ") + juce::String (n) + "-TET";
         summary.setText (text, juce::dontSendNotification);
@@ -210,16 +211,16 @@ std::vector<juce::String> StatisticsWidget::habits() const
     if (mi.total >= 3)
     {
         const double moving = mi.steps + mi.leaps;
-        juce::String t = u (stats.melodyFromChords ? "Voix supérieure : " : "Mélodie : ");
-        t += percent (mi.steps, mi.total) + u (" de mouvements conjoints, ") + percent (mi.leaps, mi.total) + u (" de sauts");
+        juce::String t = (stats.melodyFromChords ? loc ("Voix supérieure : ") : loc ("Mélodie : "));
+        t += percent (mi.steps, mi.total) + loc (" de mouvements conjoints, ") + percent (mi.leaps, mi.total) + loc (" de sauts");
         if (mi.repeated > 0)
-            t += ", " + percent (mi.repeated, mi.total) + u (" de notes répétées");
+            t += ", " + percent (mi.repeated, mi.total) + loc (" de notes répétées");
         if (mi.largest != 0)
-            t += u (" ; plus grand saut : ") + intervalName (std::abs (mi.largest), n, false) + direction (mi.largest, n);
+            t += loc (" ; plus grand saut : ") + intervalName (std::abs (mi.largest), n, false) + direction (mi.largest, n);
         if (moving > 0 && mi.leaps > mi.steps)
-            t += u (". Ligne plutôt disjointe.");
+            t += loc (". Ligne plutôt disjointe.");
         else if (moving > 0 && mi.steps >= 3 * juce::jmax (1, mi.leaps))
-            t += u (". Ligne très conjointe.");
+            t += loc (". Ligne très conjointe.");
         else
             t += ".";
         out.push_back (t);
@@ -229,9 +230,9 @@ std::vector<juce::String> StatisticsWidget::habits() const
     if (! stats.pairs.empty() && stats.pairs.front().count >= 2)
     {
         const auto& p = stats.pairs.front();
-        juce::String t = u ("Enchaînement favori : ") + successionText (p) + " (" + juce::String (p.count) + u (" fois)");
+        juce::String t = loc ("Enchaînement favori : ") + successionText (p) + " (" + juce::String (p.count) + loc (" fois)");
         if (! stats.triples.empty() && stats.triples.front().count >= 2)
-            t += u (", formule favorite : ") + successionText (stats.triples.front()) + " (" + juce::String (stats.triples.front().count) + u (" fois)");
+            t += loc (", formule favorite : ") + successionText (stats.triples.front()) + " (" + juce::String (stats.triples.front().count) + loc (" fois)");
         out.push_back (t + ".");
     }
 
@@ -247,9 +248,9 @@ std::vector<juce::String> StatisticsWidget::habits() const
             byClass[static_cast<std::size_t> (theory::rootMotionStrength (static_cast<RootMotion> (i)))] += stats.rootMotions[i];
         }
         const double total = stats.motionCount;
-        out.push_back (u ("Les fondamentales vont surtout par ") + u (theory::rootMotionName (static_cast<RootMotion> (best)))
-                       + " (" + percent (stats.rootMotions[best], total) + u (") ; mouvements forts ") + percent (byClass[0], total)
-                       + u (", superforts ") + percent (byClass[1], total) + u (", faibles ") + percent (byClass[2], total) + ".");
+        out.push_back (loc ("Les fondamentales vont surtout par ") + u (theory::rootMotionName (static_cast<RootMotion> (best)))
+                       + " (" + percent (stats.rootMotions[best], total) + loc (") ; mouvements forts ") + percent (byClass[0], total)
+                       + loc (", superforts ") + percent (byClass[1], total) + loc (", faibles ") + percent (byClass[2], total) + ".");
     }
 
     // Pitches: the most present note, chromaticism.
@@ -264,10 +265,10 @@ std::vector<juce::String> StatisticsWidget::habits() const
             if (! key.contains (theory::PitchClass (pc, n)))
                 outside += all[static_cast<std::size_t> (pc)];
         const bool flats = TonalMapWidget::keyFromScale (key).prefersFlats();
-        out.push_back (u ("Note la plus présente : ") + u (theory::PitchClass (top, n).name (flats).c_str())
-                       + " (" + percent (all[static_cast<std::size_t> (top)], total) + u (" du temps) ; ")
-                       + percent (outside, total) + u (" du temps hors de la gamme")
-                       + (outside / total > 0.2 ? u (", écriture chromatique.") : u (".")));
+        out.push_back (loc ("Note la plus présente : ") + u (theory::PitchClass (top, n).name (flats).c_str())
+                       + " (" + percent (all[static_cast<std::size_t> (top)], total) + loc (" du temps) ; ")
+                       + percent (outside, total) + loc (" du temps hors de la gamme")
+                       + (outside / total > 0.2 ? loc (", écriture chromatique.") : u (".")));
     }
     return out;
 }
@@ -335,8 +336,8 @@ void StatisticsWidget::paint (juce::Graphics& g)
     {
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (14.0f));
-        g.drawFittedText (u ("Écrivez une progression dans l'onglet Composition (ou importez un morceau) :\n"
-                             "ses statistiques apparaîtront ici (hauteurs, intervalles, enchaînements d'accords)."),
+        g.drawFittedText (loc ("Écrivez une progression dans l'onglet Composition (ou importez un morceau) :\nses statistiques apparaîtront ici (hauteurs, "
+                                  "intervalles, enchaînements d'accords)."),
                           getLocalBounds().reduced (40), juce::Justification::centred, 3);
         return;
     }
@@ -390,12 +391,12 @@ void StatisticsWidget::paintPitches (juce::Graphics& g, juce::Rectangle<float> r
                       : source == sourceBass   ? stats.bassPitches
                                                : stats.allPitches();
     const double total = std::accumulate (values.begin(), values.end(), 0.0);
-    juce::String sub = u ("temps où chaque note sonne");
+    juce::String sub = loc ("temps où chaque note sonne");
     if (source == sourceMelody && stats.melodyFromChords)
-        sub = u ("voix supérieure des accords");
+        sub = loc ("voix supérieure des accords");
     else if (source == sourceBass && stats.bassFromChords)
-        sub = u ("basse des accords");
-    auto inner = card (g, r, u ("Hauteurs"), sub);
+        sub = loc ("basse des accords");
+    auto inner = card (g, r, loc ("Hauteurs"), sub);
 
     const auto& key = state.getKey();
     const int tonic = key.tonic().convertedTo (n).value();
@@ -448,8 +449,8 @@ void StatisticsWidget::paintPitches (juce::Graphics& g, juce::Rectangle<float> r
             g.drawText (label, juce::Rectangle<float> (x - 2.0f, labels.getY(), barWidth + 4.0f, labels.getHeight()), juce::Justification::centred);
         }
 
-        juce::String tip = u (name.c_str()) + (inKey ? u (" (dans la gamme)") : u (" (hors gamme)")) + u (" : ")
-                         + beatsText (v) + u (" temps, ") + percent (v, total);
+        juce::String tip = u (name.c_str()) + (inKey ? loc (" (dans la gamme)") : loc (" (hors gamme)")) + loc (" : ")
+                         + beatsText (v) + loc (" temps, ") + percent (v, total);
         addRegion ({ x, inner.getY(), barWidth, inner.getHeight() + labels.getHeight() }, tip);
     }
 }
@@ -460,15 +461,15 @@ void StatisticsWidget::paintIntervals (juce::Graphics& g, juce::Rectangle<float>
     const bool bass = lineVoice.getSelectedId() == lineBass;
     const auto& is = bass ? stats.bassIntervals : stats.melodyIntervals;
     const bool fromChords = bass ? stats.bassFromChords : stats.melodyFromChords;
-    juce::String sub = bass ? (fromChords ? u ("basse des accords") : u ("basse écrite"))
-                            : (fromChords ? u ("voix supérieure des accords") : u ("mélodie écrite"));
-    auto inner = card (g, r, u ("Intervalles mélodiques"), sub);
+    juce::String sub = bass ? (fromChords ? loc ("basse des accords") : loc ("basse écrite"))
+                            : (fromChords ? loc ("voix supérieure des accords") : loc ("mélodie écrite"));
+    auto inner = card (g, r, loc ("Intervalles mélodiques"), sub);
 
     if (is.total == 0)
     {
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (12.0f));
-        g.drawText (u ("Pas assez de notes."), inner, juce::Justification::centred);
+        g.drawText (loc ("Pas assez de notes."), inner, juce::Justification::centred);
         return;
     }
 
@@ -477,13 +478,13 @@ void StatisticsWidget::paintIntervals (juce::Graphics& g, juce::Rectangle<float>
     const int low = bass ? stats.lowestBass : stats.lowestMelody, high = bass ? stats.highestBass : stats.highestMelody;
     g.setFont (juce::FontOptions (11.5f));
     g.setColour (colours::text);
-    g.drawText (u ("Conjoints ") + percent (is.steps, is.total) + u (" · sauts ") + percent (is.leaps, is.total)
-                    + u (" · répétées ") + percent (is.repeated, is.total)
+    g.drawText (loc ("Conjoints ") + percent (is.steps, is.total) + loc (" · sauts ") + percent (is.leaps, is.total)
+                    + loc (" · répétées ") + percent (is.repeated, is.total)
                     + u (" · \xe2\x86\x91 ") + percent (is.up, is.total) + u (" \xe2\x86\x93 ") + percent (is.down, is.total),
                 info.removeFromTop (16.0f), juce::Justification::centredLeft);
     g.setColour (colours::textDim);
-    g.drawText (u ("Taille moyenne ") + intervalName (juce::roundToInt (is.meanSize), n, false)
-                    + u (" · ambitus ") + intervalName (high - low, n, false)
+    g.drawText (loc ("Taille moyenne ") + intervalName (juce::roundToInt (is.meanSize), n, false)
+                    + loc (" · ambitus ") + intervalName (high - low, n, false)
                     + " (" + u (state.getTuning().noteName (low).c_str()) + u (" – ") + u (state.getTuning().noteName (high).c_str()) + ")",
                 info, juce::Justification::centredLeft);
 
@@ -507,8 +508,8 @@ void StatisticsWidget::paintIntervals (juce::Graphics& g, juce::Rectangle<float>
     g.drawHorizontalLine (juce::roundToInt (inner.getBottom()), inner.getX(), inner.getRight());
     g.setColour (colours::textDim);
     g.setFont (juce::FontOptions (10.5f));
-    g.drawText (u ("\xe2\x86\x93 descendants"), inner.withHeight (14.0f), juce::Justification::topLeft);
-    g.drawText (u ("montants \xe2\x86\x91"), inner.withHeight (14.0f), juce::Justification::topRight);
+    g.drawText (loc ("↓ descendants"), inner.withHeight (14.0f), juce::Justification::topLeft);
+    g.drawText (loc ("montants ↑"), inner.withHeight (14.0f), juce::Justification::topRight);
 
     for (int i = 0; i < bars; ++i)
     {
@@ -534,24 +535,24 @@ void StatisticsWidget::paintIntervals (juce::Graphics& g, juce::Rectangle<float>
 
         juce::String tip;
         if (d == 0)
-            tip = u ("Notes répétées");
+            tip = loc ("Notes répétées");
         else
             tip = intervalName (std::abs (d), n, false) + direction (d, n)
-                + (std::abs (d) == range && range == n ? u (" (ou plus)") : juce::String())
-                + (n != 12 ? " (" + juce::String (std::abs (d)) + u (" pas)") : juce::String());
-        tip += u (" : ") + juce::String (c) + u (" fois, ") + percent (c, is.total);
+                + (std::abs (d) == range && range == n ? loc (" (ou plus)") : juce::String())
+                + (n != 12 ? " (" + juce::String (std::abs (d)) + loc (" pas)") : juce::String());
+        tip += loc (" : ") + juce::String (c) + loc (" fois, ") + percent (c, is.total);
         addRegion ({ x, inner.getY(), barWidth, inner.getHeight() + labels.getHeight() }, tip);
     }
 }
 
 void StatisticsWidget::paintRootMotions (juce::Graphics& g, juce::Rectangle<float> r)
 {
-    auto inner = card (g, r, u ("Mouvements de fondamentale"), u ("classes de Schoenberg"));
+    auto inner = card (g, r, loc ("Mouvements de fondamentale"), loc ("classes de Schoenberg"));
     if (stats.motionCount == 0)
     {
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (12.0f));
-        g.drawText (u ("Il faut au moins deux accords."), inner, juce::Justification::centred);
+        g.drawText (loc ("Il faut au moins deux accords."), inner, juce::Justification::centred);
         return;
     }
 
@@ -581,22 +582,22 @@ void StatisticsWidget::paintRootMotions (juce::Graphics& g, juce::Rectangle<floa
         g.fillRoundedRectangle (barArea.withWidth (w), 2.0f);
         g.setColour (colours::text);
         g.drawText (percent (c, stats.motionCount), row.removeFromRight (40.0f), juce::Justification::centredRight);
-        static const char* classNames[] = { "forte", "superforte", "faible", "neutre" };
+        static const char* classNames[] = { "forte@@progression", "superforte", "faible@@progression", "neutre@@progression" };
         addRegion (row.withX (inner.getX()).withWidth (inner.getWidth()),
-                   u (theory::rootMotionName (m)) + u (" (") + u (classNames[theory::rootMotionStrength (m)]) + u (") : ")
-                       + juce::String (c) + u (" fois sur ") + juce::String (stats.motionCount));
+                   u (theory::rootMotionName (m)) + u (" (") + loc (classNames[theory::rootMotionStrength (m)]) + u (") : ")
+                       + juce::String (c) + loc (" fois sur ") + juce::String (stats.motionCount));
     }
 
     // Legend.
     g.setFont (juce::FontOptions (10.5f));
     float lx = legend.getX();
-    for (const auto& [colour, name] : { std::pair { strongColour, "forts" }, std::pair { superColour, "superforts" },
-                                        std::pair { weakColour, "faibles" }, std::pair { otherColour, "autres" } })
+    for (const auto& [colour, name] : { std::pair { strongColour, loc ("forts") }, std::pair { superColour, loc ("superforts") },
+                                        std::pair { weakColour, loc ("faibles") }, std::pair { otherColour, loc ("autres") } })
     {
         g.setColour (colour);
         g.fillRoundedRectangle (lx, legend.getCentreY() - 4.0f, 8.0f, 8.0f, 2.0f);
         g.setColour (colours::textDim);
-        const auto t = u (name);
+        const auto t = name;
         const float tw = juce::GlyphArrangement::getStringWidth (juce::FontOptions (10.5f), t);
         g.drawText (t, juce::Rectangle<float> (lx + 11.0f, legend.getY(), tw + 4.0f, legend.getHeight()), juce::Justification::centredLeft);
         lx += tw + 24.0f;
@@ -605,7 +606,7 @@ void StatisticsWidget::paintRootMotions (juce::Graphics& g, juce::Rectangle<floa
     // Matrix.
     g.setColour (colours::textDim);
     g.setFont (juce::FontOptions (11.0f));
-    g.drawText (u ("Fonctions (de \xe2\x86\x92 vers)"), matrix.removeFromTop (16.0f), juce::Justification::centred);
+    g.drawText (loc ("Fonctions (de → vers)"), matrix.removeFromTop (16.0f), juce::Justification::centred);
     const float cell = juce::jmin ((matrix.getWidth() - 22.0f) / 3.0f, (matrix.getHeight() - 20.0f) / 3.0f);
     auto grid = juce::Rectangle<float> (0.0f, 0.0f, 22.0f + 3.0f * cell, 18.0f + 3.0f * cell).withCentre (matrix.getCentre());
     int maxMove = 0;
@@ -634,15 +635,15 @@ void StatisticsWidget::paintRootMotions (juce::Graphics& g, juce::Rectangle<floa
             g.setColour (c > 0 ? colours::text : colours::textDim);
             g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
             g.drawText (juce::String (c), box, juce::Justification::centred);
-            addRegion (box, u (kFunctionShort[from]) + u (" \xe2\x86\x92 ") + u (kFunctionShort[to]) + u (" : ") + juce::String (c)
-                                + u (" fois (") + percent (c, rowTotal) + u (" des accords ") + u (kFunctionShort[from]) + ")");
+            addRegion (box, u (kFunctionShort[from]) + u (" \xe2\x86\x92 ") + u (kFunctionShort[to]) + loc (" : ") + juce::String (c)
+                                + loc (" fois (") + percent (c, rowTotal) + loc (" des accords ") + u (kFunctionShort[from]) + ")");
         }
     }
 }
 
 void StatisticsWidget::paintSuccessions (juce::Graphics& g, juce::Rectangle<float> r)
 {
-    auto inner = card (g, r, u ("Enchaînements fréquents"), u ("chiffrage dans la tonalité locale · clic : voir dans la composition"));
+    auto inner = card (g, r, loc ("Enchaînements fréquents"), loc ("chiffrage dans la tonalité locale · clic : voir dans la composition"));
 
     // Vocabulary (bottom).
     std::vector<juce::String> vocab;
@@ -655,22 +656,22 @@ void StatisticsWidget::paintSuccessions (juce::Graphics& g, juce::Rectangle<floa
                 break;
             q += (q.isEmpty() ? juce::String() : juce::String (", ")) + (symbol.empty() ? u ("M") : u (symbol.c_str())) + u (" \xc3\x97") + juce::String (count);
         }
-        vocab.push_back (u ("Qualités : ") + q);
+        vocab.push_back (loc ("Qualités : ") + q);
 
         const int chords = static_cast<int> (stats.analysis.chords.size());
         juce::String o;
         for (std::size_t i = 0; i < stats.origins.size(); ++i)
             if (stats.origins[i] > 0)
-                o += (o.isEmpty() ? juce::String() : juce::String (", ")) + u (kOriginNames[i]) + " " + percent (stats.origins[i], chords);
+                o += (o.isEmpty() ? juce::String() : juce::String (", ")) + loc (kOriginNames[i]) + " " + percent (stats.origins[i], chords);
         juce::String inv;
         for (std::size_t i = 0; i < stats.inversions.size(); ++i)
             if (stats.inversions[i] > 0)
-                inv += (inv.isEmpty() ? juce::String() : juce::String (", ")) + u (kInversionNames[i]) + " " + percent (stats.inversions[i], chords);
-        vocab.push_back (u ("Origine : ") + o + u (" · ") + inv);
+                inv += (inv.isEmpty() ? juce::String() : juce::String (", ")) + loc (kInversionNames[i]) + " " + percent (stats.inversions[i], chords);
+        vocab.push_back (loc ("Origine : ") + o + u (" · ") + inv);
 
         juce::String rhythm;
         for (const auto& [beats, count] : stats.chordDurations)
-            rhythm += (rhythm.isEmpty() ? juce::String() : juce::String (", ")) + beatsText (beats) + u (beats > 1.0 ? " temps \xc3\x97" : " temps \xc3\x97") + juce::String (count);
+            rhythm += (rhythm.isEmpty() ? juce::String() : juce::String (", ")) + beatsText (beats) + (loc (beats > 1.0 ? " temps ×" : " temps ×")) + juce::String (count);
         std::map<theory::CadenceKind, int> cadences;
         for (const auto& c : stats.analysis.cadences)
             ++cadences[c.kind];
@@ -678,9 +679,9 @@ void StatisticsWidget::paintSuccessions (juce::Graphics& g, juce::Rectangle<floa
         for (const auto& [kind, count] : cadences)
             cad += (cad.isEmpty() ? juce::String() : juce::String (", ")) + u (theory::cadenceName (kind)) + u (" \xc3\x97") + juce::String (count);
         const int modulations = juce::jmax (0, static_cast<int> (stats.analysis.regions.size()) - 1);
-        vocab.push_back (u ("Rythme harmonique : ") + rhythm + u (" · cadences : ") + (cad.isEmpty() ? u ("aucune") : cad)
-                         + u (" · ") + (modulations == 0 ? u ("aucune modulation")
-                                                  : juce::String (modulations) + u (modulations > 1 ? " modulations" : " modulation")));
+        vocab.push_back (loc ("Rythme harmonique : ") + rhythm + loc (" · cadences : ") + (cad.isEmpty() ? loc ("aucune") : cad)
+                         + u (" · ") + (modulations == 0 ? loc ("aucune modulation")
+                                                  : juce::String (modulations) + (modulations > 1 ? loc (" modulations") : loc (" modulation"))));
     }
     auto vocabArea = inner.removeFromBottom (16.0f * static_cast<float> (vocab.size()));
     g.setFont (juce::FontOptions (11.5f));
@@ -720,8 +721,8 @@ void StatisticsWidget::paintSuccessions (juce::Graphics& g, juce::Rectangle<floa
             g.setFont (juce::FontOptions (11.5f));
             g.drawText (u ("\xc3\x97") + juce::String (s.count), row.removeFromRight (28.0f), juce::Justification::centredRight);
             addRegion (row.withX (area.getX()).withWidth (area.getWidth()),
-                       successionText (s) + u (" : ") + juce::String (s.count) + u (s.count > 1 ? " fois" : " fois")
-                           + u (" (mesures ") + [&] {
+                       successionText (s) + loc (" : ") + juce::String (s.count) + loc (s.count > 1 ? " fois" : " fois@@1")
+                           + loc (" (mesures ") + [&] {
                                  juce::String at;
                                  const auto starts = state.chordStartTicks();
                                  const int bar = juce::jmax (1, state.getTimeSignature().barTicks());
@@ -729,7 +730,7 @@ void StatisticsWidget::paintSuccessions (juce::Graphics& g, juce::Rectangle<floa
                                      at += (at.isEmpty() ? juce::String() : juce::String (", "))
                                          + juce::String (1 + starts[static_cast<std::size_t> (i)] / bar);
                                  return at;
-                             }() + u (") \xe2\x80\x94 clic : sélectionner dans la composition"),
+                             }() + loc (") — clic : sélectionner dans la composition"),
                        s.at);
             ++shown;
         }
@@ -740,8 +741,8 @@ void StatisticsWidget::paintSuccessions (juce::Graphics& g, juce::Rectangle<floa
             g.drawText (u ("—"), area.removeFromTop (rowHeight), juce::Justification::centredLeft);
         }
     };
-    list (left, stats.pairs, u ("Deux accords"));
-    list (right, stats.triples, u ("Trois accords"));
+    list (left, stats.pairs, loc ("Deux accords"));
+    list (right, stats.triples, loc ("Trois accords"));
 }
 
 // -- Mouse ---------------------------------------------------------------------------------
@@ -786,9 +787,7 @@ void StatisticsWidget::mouseDown (const juce::MouseEvent& e)
     state.setSelectedChordIndex (target);
 
     if (auto* tabs = findParentComponentOfClass<juce::TabbedComponent>())
-        for (int i = 0; i < tabs->getNumTabs(); ++i)
-            if (tabs->getTabNames()[i] == "Composition")
-                tabs->setCurrentTabIndex (i);
+        tabs->setCurrentTabIndex (findWidget ("composition"));
 }
 
 } // namespace mbox

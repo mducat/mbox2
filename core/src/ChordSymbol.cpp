@@ -1,4 +1,5 @@
 #include "mbox/theory/ChordSymbol.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <array>
@@ -74,8 +75,9 @@ namespace
         n.letter = -1;
 
         // Solfege ("Sol" before "Si"...), "Do" only when solfegeDo (else D diminished).
-        static const std::array<std::pair<std::string_view, int>, 9> solfege { {
-            { "sol", 4 }, { "r\xc3\xa9", 1 }, { "R\xc3\xa9", 1 }, { "do", 0 }, { "re", 1 }, { "mi", 2 }, { "fa", 3 }, { "la", 5 }, { "si", 6 }
+        static const std::array<std::pair<std::string_view, int>, 12> solfege { {
+            { "sol", 4 }, { "r\xc3\xa9", 1 }, { "R\xc3\xa9", 1 }, { "do", 0 }, { "re", 1 }, { "mi", 2 }, { "fa", 3 }, { "la", 5 }, { "si", 6 },
+            { "d\xc3\xb3", 0 }, { "f\xc3\xa1", 3 }, { "l\xc3\xa1", 5 } // Portuguese
         } };
         for (const auto& [name, letter] : solfege)
         {
@@ -168,7 +170,7 @@ namespace
         std::size_t i = 0;
         auto fail = [&] (std::string_view what)
         {
-            error = "\xc2\xab " + std::string (what) + " \xc2\xbb non reconnu";
+            error = trf ("« {0} » non reconnu", what);
             return false;
         };
 
@@ -473,7 +475,7 @@ std::optional<ChordSymbol> parseChordSymbol (std::string_view text, std::string*
 
     const auto s = cleanedUp (text);
     if (s.empty())
-        return fail ("symbole vide");
+        return fail (tr ("symbole vide"));
 
     // Solfege reading first (with "Do" only in solfege naming), then English: "Fadd9" is F add9, not Fa + "dd9".
     std::string firstReason;
@@ -498,7 +500,7 @@ std::optional<ChordSymbol> parseChordSymbol (std::string_view text, std::string*
                 bassName = e;
             else if (! (slash > 0 && rest[slash - 1] == '6' && ! after.empty() && after.front() == '9'))
             {
-                reason = "basse \xc2\xab " + std::string (after) + " \xc2\xbb inconnue";
+                reason = trf ("basse « {0} » inconnue", after);
                 badBass = true;
             }
             if (bassName)
@@ -525,7 +527,7 @@ std::optional<ChordSymbol> parseChordSymbol (std::string_view text, std::string*
             out.text += "/" + letterName (bassName->letter, naming) + bassName->accidentals;
         return out;
     }
-    return fail (firstReason.empty() ? std::string ("pas de note au d\xc3\xa9" "but") : firstReason);
+    return fail (firstReason.empty() ? std::string (tr ("pas de note au début")) : firstReason);
 }
 
 // ---------------------------------------------------------------------------
@@ -618,7 +620,7 @@ ParsedProgression parseChordProgression (std::string_view text, const TimeSignat
             if (isHold (t) || t == "%")
             {
                 if (items.empty())
-                    out.errors.push_back ({ std::string (t), "rien \xc3\xa0 prolonger" });
+                    out.errors.push_back ({ std::string (t), tr ("rien à prolonger") });
                 else if (t == "%")
                     items.push_back (items.back());
                 else
@@ -651,7 +653,7 @@ ParsedProgression parseChordProgression (std::string_view text, const TimeSignat
             if (bar.empty() && barItems.size() > 1)
                 bar = barItems[barItems.size() - 2];
             else
-                out.errors.push_back ({ "%", "\xc2\xab % \xc2\xbb doit \xc3\xaatre seul dans sa mesure, apr\xc3\xa8s une autre" });
+                out.errors.push_back ({ "%", tr ("« % » doit être seul dans sa mesure, après une autre") });
             continue;
         }
         if (isHold (t))
@@ -661,7 +663,7 @@ ParsedProgression parseChordProgression (std::string_view text, const TimeSignat
             else if (barItems.size() > 1 && ! barItems[barItems.size() - 2].empty())
                 bar.push_back (barItems[barItems.size() - 2].back()), bar.back().shares = 1; // a held chord over the bar line
             else
-                out.errors.push_back ({ std::string (t), "rien \xc3\xa0 prolonger" });
+                out.errors.push_back ({ std::string (t), tr ("rien à prolonger") });
             continue;
         }
         std::string reason;

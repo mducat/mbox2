@@ -16,6 +16,7 @@
 #include <wrl/client.h>
 
 #include "mbox/video/Mp4Writer.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -64,7 +65,7 @@ namespace
             sound = s;
             if (! session.start())
             {
-                error = "Media Foundation est absent de ce Windows (édition N ?) : installe le « Media Feature Pack »";
+                error = tr ("Media Foundation est absent de ce Windows (édition N ?) : installe le « Media Feature Pack »");
                 return false;
             }
 
@@ -104,9 +105,9 @@ namespace
         {
             if (SUCCEEDED (result))
                 return true;
-            char text[128];
-            std::snprintf (text, sizeof (text), "Encodeur vidéo de Windows : échec (%s, 0x%08lx)", step, static_cast<unsigned long> (result));
-            error = text;
+            char code[16];
+            std::snprintf (code, sizeof (code), "0x%08lx", static_cast<unsigned long> (result));
+            error = trf ("Encodeur vidéo de Windows : échec ({0}, {1})", tr (step), code);
             return false;
         }
 

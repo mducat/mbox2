@@ -1,4 +1,5 @@
 #include "ChordScalePanel.h"
+#include "../WidgetRegistry.h"
 
 #include "TensionPanel.h"
 #include "../SoundSupport.h"
@@ -139,10 +140,10 @@ juce::String ChordScalePanel::explanation (int index) const
     if (scales == nullptr || ! juce::isPositiveAndBelow (index, static_cast<int> (scales->size())))
         return {};
     const auto& s = (*scales)[static_cast<std::size_t> (index)];
-    juce::String text = capitalised (s.name) + " : " + utf8 (s.reason);
+    juce::String text = capitalised (s.name) + loc (" : ") + utf8 (s.reason);
     for (const auto& note : s.notes)
         if (note.role == theory::ChordScaleRole::Avoid)
-            text << "\n" << utf8 (note.label) << juce::String::fromUTF8 (" \xc3\xa0 \xc3\xa9viter : ") << utf8 (note.avoidReason);
+            text << loc ("\n{0} à éviter : {1}", utf8 (note.label), utf8 (note.avoidReason));
     return text;
 }
 
@@ -156,18 +157,16 @@ void ChordScalePanel::paint (juce::Graphics& g)
 
     if (selected < 0 || choices.empty())
     {
-        g.drawFittedText (juce::String::fromUTF8 ("Ajoutez des accords pour voir quelle gamme jouer sur chacun."), header, juce::Justification::topLeft, 2, 0.8f);
+        g.drawFittedText (loc ("Ajoutez des accords pour voir quelle gamme jouer sur chacun."), header, juce::Justification::topLeft, 2, 0.8f);
         return;
     }
 
     const auto& choice = choices[static_cast<std::size_t> (selected)];
-    drawSectionText (g, utf8 (progression[static_cast<std::size_t> (selected)].symbol) + " : " + utf8 (choice.contextLabel)
-                          + juce::String::fromUTF8 ("  \xc2\xb7  r\xc3\xa9""f\xc3\xa9rence : ") + utf8 (choice.referenceLabel)
-                          + juce::String::fromUTF8 ("\nClic : \xc3\xa9""couter  \xc2\xb7  \xe2\x86\x97 : ouvrir dans Modes et gammes"),
+    drawSectionText (g, loc ("{0} : {1}  ·  référence : {2}\nClic : écouter  ·  ↗ : ouvrir dans Modes et gammes", utf8 (progression[static_cast<std::size_t> (selected)].symbol), utf8 (choice.contextLabel), utf8 (choice.referenceLabel)),
                      header);
 
     g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-    g.drawText ("Tous les accords", getLocalBounds().withTrimmedTop (cardsView.getBottom()).removeFromTop (kChordsTitle), juce::Justification::centredLeft);
+    g.drawText (loc ("Tous les accords"), getLocalBounds().withTrimmedTop (cardsView.getBottom()).removeFromTop (kChordsTitle), juce::Justification::centredLeft);
 
     // Every chord and its first scale.
     for (std::size_t i = 0; i < chordChips.size() && i < choices.size() && i < progression.size(); ++i)
@@ -205,7 +204,7 @@ void ChordScalePanel::Cards::paint (juce::Graphics& g)
     {
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (12.0f));
-        g.drawText (juce::String::fromUTF8 ("Aucune gamme ne contient cet accord dans ce temp\xc3\xa9rament."), getLocalBounds(), juce::Justification::centredLeft);
+        g.drawText (loc ("Aucune gamme ne contient cet accord dans ce tempérament."), getLocalBounds(), juce::Justification::centredLeft);
         return;
     }
 
@@ -238,9 +237,9 @@ void ChordScalePanel::Cards::paint (juce::Graphics& g)
         g.setFont (juce::FontOptions (11.5f));
         juce::String source = utf8 (s.source);
         if (s.omitsFifth)
-            source << (source.isEmpty() ? "" : ", ") << "sans la quinte";
+            source << loc ("{0}sans la quinte", source.isEmpty() ? "" : ", ");
         if (s.melodyMisses > 0)
-            source << (source.isEmpty() ? "" : "  ") << juce::String::fromUTF8 ("\xe2\x99\xaa manque ") << s.melodyMisses;
+            source << loc ("{0}♪ manque {1}", source.isEmpty() ? "" : "  ", s.melodyMisses);
         g.drawFittedText (source.isEmpty() ? juce::String (" ") : source, content.removeFromTop (14), juce::Justification::centredLeft, 1, 0.75f);
         content.removeFromTop (3);
 
@@ -302,14 +301,14 @@ void ChordScalePanel::Cards::paint (juce::Graphics& g)
         {
             juce::String summary;
             const auto avoid = s.avoidLabels();
-            summary << juce::String::fromUTF8 ("tensions ") << (s.tensionLabels().empty() ? juce::String::fromUTF8 ("\xe2\x80\x94") : utf8 (s.tensionLabels()));
+            summary << loc ("tensions {0}", s.tensionLabels().empty() ? juce::String::fromUTF8 ("\xe2\x80\x94") : utf8 (s.tensionLabels()));
             g.setFont (juce::FontOptions (11.0f));
             g.setColour (tensionColour);
             auto line = content.removeFromTop (14);
             const int w = juce::jmin (line.getWidth(), juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), summary) + 8);
             g.drawText (summary, line.removeFromLeft (w), juce::Justification::centredLeft, true);
             g.setColour (avoid.empty() ? colours::textDim : avoidColour);
-            g.drawFittedText (avoid.empty() ? juce::String::fromUTF8 ("aucune note \xc3\xa0 \xc3\xa9viter") : juce::String::fromUTF8 ("\xc3\xa9viter ") + utf8 (avoid),
+            g.drawFittedText (avoid.empty() ? loc ("aucune note à éviter") : loc ("éviter {0}", utf8 (avoid)),
                               line, juce::Justification::centredLeft, 1, 0.7f);
         }
 
@@ -337,7 +336,7 @@ void ChordScalePanel::Cards::mouseMove (const juce::MouseEvent& e)
     panel.setHovered (i);
     setMouseCursor (i >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
     const bool overOpen = i >= 0 && panel.cards[static_cast<std::size_t> (i)].openBounds.expanded (2).contains (e.getPosition());
-    setTooltip (overOpen ? juce::String::fromUTF8 ("Ouvrir cette gamme dans Modes et gammes (sans changer la tonalit\xc3\xa9)") : panel.explanation (i));
+    setTooltip (overOpen ? loc ("Ouvrir cette gamme dans Modes et gammes (sans changer la tonalité)") : panel.explanation (i));
 }
 
 void ChordScalePanel::Cards::mouseExit (const juce::MouseEvent&) { panel.setHovered (-1); }
@@ -441,9 +440,7 @@ void ChordScalePanel::openInExplorer (int index)
     state.setExploredScale (s.scale, caption);
 
     if (auto* tabs = findParentComponentOfClass<juce::TabbedComponent>())
-        for (int i = 0; i < tabs->getNumTabs(); ++i)
-            if (tabs->getTabNames()[i] == "Modes et gammes")
-                tabs->setCurrentTabIndex (i);
+        tabs->setCurrentTabIndex (findWidget ("scale-explorer"));
 }
 
 } // namespace mbox::composition

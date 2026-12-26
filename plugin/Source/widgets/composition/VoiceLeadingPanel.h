@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../../state/Localisation.h"
+
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <mbox/theory/VoiceLeadingCheck.h>
@@ -56,7 +58,7 @@ private:
     int chordCount = 0;
     int highlighted = -1;
     bool expanded = false;
-    juce::TextButton expandButton { "Tout voir" };
+    juce::TextButton expandButton { loc ("Tout voir") };
     juce::Viewport viewport;
     std::unique_ptr<List> list;
 };

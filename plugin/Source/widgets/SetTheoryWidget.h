@@ -79,12 +79,12 @@ private:
     std::vector<juce::Rectangle<int>> chordBoxes;
 
     juce::ComboBox sourceBox;
-    juce::TextButton primeButton { juce::String::fromUTF8 ("Forme première") },
-                     complementButton { juce::String::fromUTF8 ("Complément") },
-                     zButton { juce::String::fromUTF8 ("Partenaire Z") },
-                     invertButton { juce::String::fromUTF8 ("Renverser (I)") },
-                     playButton { juce::String::fromUTF8 ("Jouer") },
-                     clearButton { juce::String::fromUTF8 ("Effacer") };
+    juce::TextButton primeButton { loc ("Forme première") },
+                     complementButton { loc ("Complément") },
+                     zButton { loc ("Partenaire Z") },
+                     invertButton { loc ("Renverser (I)") },
+                     playButton { loc ("Jouer") },
+                     clearButton { loc ("Effacer") };
     juce::TextEditor forteEditor;
     int zCycle = 0;
 

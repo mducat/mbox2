@@ -12,7 +12,6 @@ namespace mbox::composition
 
 namespace
 {
-    juce::String u8 (const char* text) { return juce::String::fromUTF8 (text); }
     juce::String u8 (const std::string& text) { return juce::String::fromUTF8 (text.c_str()); }
 
     instrument::Fretboard boardFor (const instrument::TuningPreset& preset, const AppState& state)
@@ -38,10 +37,10 @@ namespace
         if (ticks <= 0)
             ticks = bar;
         if (ticks % bar == 0)
-            return juce::String (ticks / bar) + " mes.";
+            return loc ("{0} mes.", juce::String (ticks / bar));
         const double beats = static_cast<double> (ticks) / meter.beatTicks();
         const int whole = juce::roundToInt (beats);
-        return (std::abs (beats - whole) < 1e-9 ? juce::String (whole) : juce::String (beats, 2).trimCharactersAtEnd ("0").replaceCharacter ('.', ',')) + " temps";
+        return loc ("{0} temps", std::abs (beats - whole) < 1e-9 ? juce::String (whole) : juce::String (beats, 2).trimCharactersAtEnd ("0").replaceCharacter ('.', i18n::decimalSeparator()));
     }
 } // namespace
 
@@ -191,10 +190,10 @@ void TabGrid::mouseMove (const juce::MouseEvent& e)
     const bool onPlus = columnBounds (numChords()).contains (e.getPosition());
     setMouseCursor (e.x < kMargin ? juce::MouseCursor::NormalCursor : juce::MouseCursor::PointingHandCursor);
     setTooltip (e.x < kMargin ? juce::String()
-                : onPlus ? u8 ("Ajouter un accord")
-                : e.y < kHeader ? u8 ("Écouter l'accord")
-                : e.y >= idealHeight() - kFooter ? u8 ("Changer la durée de l'accord")
-                                                 : u8 ("Tapez le numéro de la case, x pour étouffer la corde. Flèches : se déplacer. Entrée : accord suivant"));
+                : onPlus ? loc ("Ajouter un accord")
+                : e.y < kHeader ? loc ("Écouter l'accord")
+                : e.y >= idealHeight() - kFooter ? loc ("Changer la durée de l'accord")
+                                                 : loc ("Tapez le numéro de la case, x pour étouffer la corde. Flèches : se déplacer. Entrée : accord suivant"));
 }
 
 void TabGrid::mouseDown (const juce::MouseEvent& e)
@@ -270,13 +269,13 @@ bool TabGrid::keyPressed (const juce::KeyPress& key)
 // ---------------------------------------------------------------------------
 TabEntryPane::TabEntryPane (AppState& s, Session session, juce::Component* source)
     : state (s), soundSource (source), tuning (session.tuning), board (boardFor (*session.tuning, s)),
-      addButton (Icon::plus, "Ajouter"), copyButton (Icon::layers, "Dupliquer"), removeButton (Icon::trash, "Supprimer"),
-      playButton (Icon::sound, u8 ("Écouter l'accord")), playAllButton (Icon::play, "Tout"),
-      convertButton (u8 ("Convertir depuis 12-TET")), insertButton (u8 ("Insérer")), cancelButton ("Annuler")
+      addButton (Icon::plus, loc ("Ajouter")), copyButton (Icon::layers, loc ("Dupliquer")), removeButton (Icon::trash, loc ("Supprimer")),
+      playButton (Icon::sound, loc ("Écouter l'accord")), playAllButton (Icon::play, loc ("Tout")),
+      convertButton (loc ("Convertir depuis 12-TET")), insertButton (loc ("Insérer")), cancelButton (loc ("Annuler"))
 {
     for (const auto* preset : instrument::stringTunings::presets())
-        tuningBox.addItem (u8 (std::string (preset->name)), tuningBox.getNumItems() + 1);
-    tuningBox.setTooltip (u8 ("Instrument et accordage de la tablature"));
+        tuningBox.addItem (loc (preset->name), tuningBox.getNumItems() + 1);
+    tuningBox.setTooltip (loc ("Instrument et accordage de la tablature"));
     tuningBox.onChange = [this]
     {
         const auto all = instrument::stringTunings::presets();
@@ -285,12 +284,12 @@ TabEntryPane::TabEntryPane (AppState& s, Session session, juce::Component* sourc
     };
     addAndMakeVisible (tuningBox);
 
-    help.setText (u8 ("Remplissez les cases, cliquez sur le manche ou collez une tablature : les trois se suivent."), juce::dontSendNotification);
+    help.setText (loc ("Remplissez les cases, cliquez sur le manche ou collez une tablature : les trois se suivent."), juce::dontSendNotification);
     help.setFont (juce::FontOptions (12.5f));
     help.setColour (juce::Label::textColourId, colours::textDim);
     addAndMakeVisible (help);
 
-    convertButton.setTooltip (u8 ("Pour une tablature écrite pour une guitare ordinaire : place chaque case sur la frette la plus proche du tempérament courant"));
+    convertButton.setTooltip (loc ("Pour une tablature écrite pour une guitare ordinaire : place chaque case sur la frette la plus proche du tempérament courant"));
     convertButton.onClick = [this] { convertFromSemitones(); };
     addChildComponent (convertButton);
     convertButton.setVisible (state.getDivisions() != theory::kDefaultDivisions);
@@ -306,15 +305,15 @@ TabEntryPane::TabEntryPane (AppState& s, Session session, juce::Component* sourc
     viewport.setScrollBarThickness (10);
     addAndMakeVisible (viewport);
 
-    addButton.setTooltip (u8 ("Ajouter un accord vide après l'accord choisi (Entrée)"));
+    addButton.setTooltip (loc ("Ajouter un accord vide après l'accord choisi (Entrée)"));
     addButton.onClick = [this] { addChord (grid.getSelectedChord(), false); };
-    copyButton.setTooltip (u8 ("Répéter l'accord choisi juste après, pour en modifier une corde ou deux"));
+    copyButton.setTooltip (loc ("Répéter l'accord choisi juste après, pour en modifier une corde ou deux"));
     copyButton.onClick = [this] { addChord (grid.getSelectedChord(), true); };
-    removeButton.setTooltip (u8 ("Supprimer l'accord choisi"));
+    removeButton.setTooltip (loc ("Supprimer l'accord choisi"));
     removeButton.onClick = [this] { removeChord(); };
-    playButton.setTooltip (u8 ("Écouter l'accord choisi, à la guitare"));
+    playButton.setTooltip (loc ("Écouter l'accord choisi, à la guitare"));
     playButton.onClick = [this] { play (grid.getSelectedChord(), grid.getSelectedChord()); };
-    playAllButton.setTooltip (u8 ("Écouter toute la tablature"));
+    playAllButton.setTooltip (loc ("Écouter toute la tablature"));
     playAllButton.onClick = [this] { play (0, static_cast<int> (chords.size()) - 1); };
     for (auto* b : { &addButton, &copyButton, &removeButton, &playButton, &playAllButton })
     {
@@ -341,7 +340,7 @@ TabEntryPane::TabEntryPane (AppState& s, Session session, juce::Component* sourc
     editor.setColour (juce::TextEditor::textColourId, colours::text);
     editor.setColour (juce::TextEditor::outlineColourId, colours::dim);
     editor.setColour (juce::TextEditor::focusedOutlineColourId, colours::accent);
-    editor.setTextToShowWhenEmpty (u8 ("Collez une tablature, ou tapez des doigtés depuis la corde grave : x02210 320003 | Am x02210 G 320003 |"),
+    editor.setTextToShowWhenEmpty (loc ("Collez une tablature, ou tapez des doigtés depuis la corde grave : x02210 320003 | Am x02210 G 320003 |"),
                                    colours::textDim.withAlpha (0.6f));
     editor.onTextChange = [this] { readText(); };
     editor.onEscapeKey = [this] { close(); };
@@ -356,7 +355,7 @@ TabEntryPane::TabEntryPane (AppState& s, Session session, juce::Component* sourc
     addAndMakeVisible (placementBox);
 
     insertButton.setColour (juce::TextButton::buttonColourId, colours::accent.withAlpha (0.35f));
-    insertButton.setTooltip (u8 ("Écrit les accords dans la composition, avec ces notes et ces doigtés"));
+    insertButton.setTooltip (loc ("Écrit les accords dans la composition, avec ces notes et ces doigtés"));
     insertButton.onClick = [this] { insert(); };
     addAndMakeVisible (insertButton);
     cancelButton.onClick = [this] { close(); };
@@ -471,22 +470,22 @@ void TabEntryPane::refresh()
 
     juce::StringArray lines;
     if (numRead > 0)
-        lines.add (juce::String (numRead) + (numRead > 1 ? u8 (" accords prêts à insérer") : u8 (" accord prêt à insérer"))
-                   + (numStarted > 0 ? u8 (", ") + juce::String (numStarted) + u8 (" incomplet") + (numStarted > 1 ? "s" : "") + u8 (" (il faut au moins deux notes différentes)") : juce::String())
-                   + (tuningRead ? u8 (". Accordage lu dans la tablature : ") + u8 (std::string (tuning->name)) : juce::String()) + ".");
+        lines.add (juce::String (numRead) + (numRead > 1 ? loc (" accords prêts à insérer") : loc (" accord prêt à insérer"))
+                   + (numStarted > 0 ? loc (numStarted > 1 ? ", {0} incomplets (il faut au moins deux notes différentes)" : ", {0} incomplet (il faut au moins deux notes différentes)", numStarted) : juce::String())
+                   + (tuningRead ? loc (". Accordage lu dans la tablature : {0}", loc (tuning->name)) : juce::String()) + ".");
     else
-        lines.add (u8 ("Écrivez au moins deux notes pour former un accord."));
+        lines.add (loc ("Écrivez au moins deux notes pour former un accord."));
     if (loneNotes > 0)
-        lines.add (juce::String (loneNotes) + (loneNotes > 1 ? u8 (" notes seules laissées de côté.") : u8 (" note seule laissée de côté.")));
+        lines.add (juce::String (loneNotes) + (loneNotes > 1 ? loc (" notes seules laissées de côté.") : loc (" note seule laissée de côté.")));
     if (! errors.empty())
     {
         juce::StringArray bad;
         for (const auto& e : errors)
             bad.add (u8 (e.token) + " (" + u8 (e.reason) + ")");
-        lines.add (u8 ("Non lu : ") + bad.joinIntoString (", "));
+        lines.add (loc ("Non lu : {0}", bad.joinIntoString (", ")));
     }
     if (convertButton.isVisible())
-        lines.add ("Les cases sont les frettes d'un manche en " + juce::String (board.stepsPerOctave()) + "-TET.");
+        lines.add (loc ("Les cases sont les frettes d'un manche en {0}-TET.", juce::String (board.stepsPerOctave())));
     status.setText (lines.joinIntoString (" "), juce::dontSendNotification);
     status.setColour (juce::Label::textColourId, errors.empty() ? colours::text : colours::secondary);
 
@@ -550,7 +549,7 @@ void TabEntryPane::showDurations (int index, juce::Rectangle<int> area)
 
     juce::PopupMenu menu;
     for (const int ticks : values)
-        menu.addItem (ticks == bar ? juce::String ("1 mesure") : ticks == 2 * bar ? juce::String ("2 mesures") : durationText (ticks, meter), true, ticks == current,
+        menu.addItem (ticks == bar ? loc ("1 mesure") : ticks == 2 * bar ? loc ("2 mesures") : durationText (ticks, meter), true, ticks == current,
                       [safe = juce::Component::SafePointer (this), index, ticks, bar]
                       {
                           if (safe == nullptr || index >= static_cast<int> (safe->chords.size()))
@@ -602,11 +601,11 @@ void TabEntryPane::insert()
     const auto where = placementOf (placementBox);
     int count = 0;
     {
-        const AppState::NamedUndoStep step (state, "ins\xc3\xa9rer une tablature");
+        const AppState::NamedUndoStep step (state, tr ("insérer une tablature"));
         count = insertChords (state, std::move (progression), where);
     }
     juce::String summary;
-    summary << count << (count > 1 ? u8 (" accords insérés") : u8 (" accord inséré")) << " depuis la tablature";
+    summary << loc ("{0}{1} depuis la tablature", count, count > 1 ? loc (" accords insérés") : loc (" accord inséré"));
     if (onInserted)
         onInserted ({ editor.getText(), tuning, where }, summary);
     close();
@@ -665,8 +664,8 @@ ChordEntryTabs::ChordEntryTabs (std::unique_ptr<ChordTextDialog> symbols, std::u
     setTabBarDepth (30);
     setOutline (0);
     setColour (backgroundColourId, colours::panel);
-    addTab ("Accords", colours::panel, symbols.release(), true);
-    addTab ("Tablature", colours::panel, tablature.release(), true);
+    addTab (loc ("Accords"), colours::panel, symbols.release(), true);
+    addTab (loc ("Tablature"), colours::panel, tablature.release(), true);
     // The tabs give their contents the size of the window: the first sizes are the ideal ones.
     setCurrentTabIndex (showTablature ? 1 : 0, false);
     ready = true;
@@ -703,7 +702,7 @@ juce::Component::SafePointer<juce::DialogWindow> ChordEntryTabs::launch (juce::C
     auto* content = tabs.get();
     juce::DialogWindow::LaunchOptions options;
     options.content.setOwned (tabs.release());
-    options.dialogTitle = u8 ("Saisir des accords");
+    options.dialogTitle = loc ("Saisir des accords");
     options.dialogBackgroundColour = colours::panel;
     options.componentToCentreAround = &parent;
     options.escapeKeyTriggersCloseButton = true;

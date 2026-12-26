@@ -171,19 +171,19 @@ TemperamentWidget::TemperamentWidget (AppState& s) : Widget (s)
         b->setColour (juce::TextButton::buttonOnColourId, colours::accent.withAlpha (0.45f));
         addAndMakeVisible (*b);
     }
-    compareButton.setTooltip (juce::String::fromUTF8 ("Erreur de chaque tempérament sur les intervalles justes"));
-    latticeButton.setTooltip (juce::String::fromUTF8 ("Les accords en rapports de fréquences, sur le treillis des intervalles justes"));
+    compareButton.setTooltip (loc ("Erreur de chaque tempérament sur les intervalles justes"));
+    latticeButton.setTooltip (loc ("Les accords en rapports de fréquences, sur le treillis des intervalles justes"));
     compareButton.onClick = [this] { setMode (false); };
     latticeButton.onClick = [this] { setMode (true); };
 
-    limitBox.addItem (juce::String::fromUTF8 ("Limite 3 (pythagoricien)"), 3);
-    limitBox.addItem ("Limite 5", 5);
-    limitBox.addItem ("Limite 7", 7);
-    limitBox.addItem ("Limite 11", 11);
-    limitBox.addItem ("Limite 13", 13);
+    limitBox.addItem (loc ("Limite 3 (pythagoricien)"), 3);
+    limitBox.addItem (loc ("Limite 5"), 5);
+    limitBox.addItem (loc ("Limite 7"), 7);
+    limitBox.addItem (loc ("Limite 11"), 11);
+    limitBox.addItem (loc ("Limite 13"), 13);
     limitBox.setSelectedId (7, juce::dontSendNotification);
-    limitBox.setTooltip (juce::String::fromUTF8 ("Plus grand nombre premier des rapports justes : 5 = tierces justes (5/4), "
-                                                 "7 = septième harmonique (7/4), 11 = intervalles neutres (11/9)..."));
+    limitBox.setTooltip (loc ("Plus grand nombre premier des rapports justes : 5 = tierces justes (5/4), 7 = septième harmonique (7/4), 11 = intervalles "
+                              "neutres (11/9)..."));
     limitBox.onChange = [this]
     {
         scrollRow = 0;
@@ -194,12 +194,12 @@ TemperamentWidget::TemperamentWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (limitBox);
 
-    sourceBox.addItem (juce::String::fromUTF8 ("Accord sélectionné"), sourceSelectedChord);
-    sourceBox.addItem (juce::String::fromUTF8 ("Notes jouées / cliquées"), sourceActive);
-    sourceBox.addItem (juce::String::fromUTF8 ("Progression (dérive)"), sourceProgression);
-    sourceBox.addItem (juce::String::fromUTF8 ("Gamme de la tonalité"), sourceKey);
+    sourceBox.addItem (loc ("Accord sélectionné"), sourceSelectedChord);
+    sourceBox.addItem (loc ("Notes jouées / cliquées"), sourceActive);
+    sourceBox.addItem (loc ("Progression (dérive)"), sourceProgression);
+    sourceBox.addItem (loc ("Gamme de la tonalité"), sourceKey);
     sourceBox.setSelectedId (sourceSelectedChord, juce::dontSendNotification);
-    sourceBox.setTooltip (juce::String::fromUTF8 ("Ce qui est placé sur le treillis"));
+    sourceBox.setTooltip (loc ("Ce qui est placé sur le treillis"));
     sourceBox.onChange = [this]
     {
         rebuildLattice();
@@ -208,9 +208,9 @@ TemperamentWidget::TemperamentWidget (AppState& s) : Widget (s)
     };
     addChildComponent (sourceBox);
 
-    justButton.setTooltip (juce::String::fromUTF8 ("Joue l'accord (ou la progression, avec sa dérive) en intonation juste"));
-    temperedButton.setTooltip (juce::String::fromUTF8 ("Joue la même chose dans le tempérament courant"));
-    bothButton.setTooltip (juce::String::fromUTF8 ("Juste, puis tempéré, pour entendre la différence"));
+    justButton.setTooltip (loc ("Joue l'accord (ou la progression, avec sa dérive) en intonation juste"));
+    temperedButton.setTooltip (loc ("Joue la même chose dans le tempérament courant"));
+    bothButton.setTooltip (loc ("Juste, puis tempéré, pour entendre la différence"));
     justButton.onClick = [this] { playJust (true); };
     temperedButton.onClick = [this] { playJust (false); };
     bothButton.onClick = [this]
@@ -227,7 +227,7 @@ TemperamentWidget::TemperamentWidget (AppState& s) : Widget (s)
     for (auto* b : { &justButton, &temperedButton, &bothButton })
         addChildComponent (*b);
 
-    useButton.setTooltip (juce::String::fromUTF8 ("Passe tout l'éditeur dans ce tempérament"));
+    useButton.setTooltip (loc ("Passe tout l'éditeur dans ce tempérament"));
     useButton.onClick = [this]
     {
         if (selectedColumn >= 0 && selectedColumn < static_cast<int> (columns.size()))
@@ -396,9 +396,9 @@ void TemperamentWidget::paintTable (juce::Graphics& g)
     g.setColour (colours::textDim);
     {
         auto h = cellBounds (-1, -1).reduced (4, 0);
-        g.drawText ("Intervalle juste", h.removeFromLeft (h.getWidth() - 96), juce::Justification::centredLeft);
-        g.drawText ("Rapport", h.removeFromLeft (52), juce::Justification::centredRight);
-        g.drawText ("Cents", h, juce::Justification::centredRight);
+        g.drawText (loc ("Intervalle juste"), h.removeFromLeft (h.getWidth() - 96), juce::Justification::centredLeft);
+        g.drawText (loc ("Rapport"), h.removeFromLeft (52), juce::Justification::centredRight);
+        g.drawText (loc ("Cents"), h, juce::Justification::centredRight);
     }
     for (int c = 0; c < static_cast<int> (columns.size()); ++c)
     {
@@ -434,7 +434,7 @@ void TemperamentWidget::paintTable (juce::Graphics& g)
         const int limit = interval.interval.ratio.primeLimit();
         g.setColour (limit >= 11 ? kUndecimal : limit == 7 ? kSeptimal : colours::text);
         g.setFont (font (12.5f));
-        g.drawFittedText (utf8 (interval.interval.name), text.removeFromLeft (text.getWidth() - 96), juce::Justification::centredLeft, 1, 0.75f);
+        g.drawFittedText (loc (interval.interval.name), text.removeFromLeft (text.getWidth() - 96), juce::Justification::centredLeft, 1, 0.75f);
         g.setColour (colours::textDim);
         g.drawText (utf8 (interval.interval.ratio.toString()), text.removeFromLeft (52), juce::Justification::centredRight);
         g.drawText (juce::String (interval.justCents, 1), text, juce::Justification::centredRight);
@@ -465,8 +465,7 @@ void TemperamentWidget::paintTable (juce::Graphics& g)
         g.setColour (colours::textDim);
         g.setFont (font (11.0f));
         const auto last = cellBounds (scrollRow + visibleRows(), -1);
-        g.drawText (juce::String::fromUTF8 ("molette : ") + juce::String (scrollRow + 1) + "-" + juce::String (scrollRow + shown) + " / "
-                        + juce::String (rows.size()),
+        g.drawText (loc ("molette : {0}-{1} / {2}", juce::String (scrollRow + 1), juce::String (scrollRow + shown), juce::String (rows.size())),
                     last.withHeight (12).translated (4, -2), juce::Justification::centredLeft);
     }
 
@@ -474,7 +473,7 @@ void TemperamentWidget::paintTable (juce::Graphics& g)
     const int footerY = tableArea.getBottom() - rh * kFooterRows;
     g.setColour (colours::dim);
     g.drawHorizontalLine (footerY - 2, static_cast<float> (tableArea.getX()), static_cast<float> (tableArea.getRight()));
-    const char* titles[kFooterRows] = { "Écart moyen", "Écart max", "Cohérence (limite impaire)", "Commas tempérés" };
+    const char* titles[kFooterRows] = { tr ("Écart moyen"), tr ("Écart max"), tr ("Cohérence (limite impaire)"), tr ("Commas tempérés") };
     for (int f = 0; f < kFooterRows; ++f)
     {
         const juce::Rectangle<int> label (tableArea.getX(), footerY + f * rh, labelW, rh);
@@ -525,43 +524,35 @@ void TemperamentWidget::paintDetails (juce::Graphics& g)
     };
 
     line (tuningLabel (columns[static_cast<std::size_t> (selectedColumn)])
-              + (selectedColumn == 0 ? juce::String::fromUTF8 (" (tempérament courant)") : juce::String()),
+              + (selectedColumn == 0 ? loc (" (tempérament courant)") : juce::String()),
           selectedColumn == 0 ? colours::secondary : colours::accent, 16.0f, true);
-    line (juce::String::fromUTF8 ("Pas : ") + juce::String (rep.stepCents, 2) + " c" + (rep.equal ? "" : " en moyenne")
-              + juce::String::fromUTF8 ("   ·   limite ") + juce::String (rep.primeLimit),
+    line (loc ("Pas : {0} c{1}   ·   limite {2}", juce::String (rep.stepCents, 2), rep.equal ? "" : loc (" en moyenne"), juce::String (rep.primeLimit)),
           colours::textDim);
-    line (juce::String::fromUTF8 ("Écart moyen ") + cents (rep.meanError) + juce::String::fromUTF8 ("  (")
-              + juce::String (juce::roundToInt (rep.meanRelativeError * 100.0)) + juce::String::fromUTF8 (" % d'un pas), max ")
-              + cents (rep.maxError),
+    line (loc ("Écart moyen {0}  ({1} % d'un pas), max {2}", cents (rep.meanError), juce::String (juce::roundToInt (rep.meanRelativeError * 100.0)), cents (rep.maxError)),
           colours::text);
     if (const auto* best = rep.best())
-        line (juce::String::fromUTF8 ("Meilleur : ") + utf8 (best->interval.name) + " " + utf8 (best->interval.ratio.toString()) + " ("
-                  + signedCents (best->errorCents) + " c)",
+        line (loc ("Meilleur : {0} {1} ({2} c)", loc (best->interval.name), utf8 (best->interval.ratio.toString()), signedCents (best->errorCents)),
               kGood, 12.5f);
     if (const auto* worst = rep.worst())
-        line (juce::String::fromUTF8 ("Pire : ") + utf8 (worst->interval.name) + " " + utf8 (worst->interval.ratio.toString()) + " ("
-                  + signedCents (worst->errorCents) + " c)",
+        line (loc ("Pire : {0} {1} ({2} c)", loc (worst->interval.name), utf8 (worst->interval.ratio.toString()), signedCents (worst->errorCents)),
               errorColour (std::abs (worst->errorCents)), 12.5f);
 
     if (selectedRow >= 0 && selectedRow < static_cast<int> (rep.intervals.size()))
     {
         area.removeFromTop (4);
         const auto& a = rep.intervals[static_cast<std::size_t> (selectedRow)];
-        line (utf8 (a.interval.name) + " " + utf8 (a.interval.ratio.toString()) + " = " + cents (a.justCents) + juce::String::fromUTF8 (" ; ici ")
-                  + juce::String (a.steps) + juce::String::fromUTF8 (" pas = ") + cents (a.temperedCents) + " (" + signedCents (a.errorCents)
-                  + " c, " + juce::String (juce::roundToInt (a.relativeError * 100.0)) + juce::String::fromUTF8 (" % d'un pas)"),
+        line (loc ("{0} {1} = {2} ; ici {3} pas = {4} ({5} c, {6} % d'un pas)", loc (a.interval.name), utf8 (a.interval.ratio.toString()), cents (a.justCents), juce::String (a.steps), cents (a.temperedCents), signedCents (a.errorCents), juce::String (juce::roundToInt (a.relativeError * 100.0))),
               colours::text, 12.5f, false, 2);
     }
 
     area.removeFromTop (6);
     if (rep.equal && rep.consistency > 0)
     {
-        line (juce::String::fromUTF8 ("Cohérent jusqu'à la limite impaire ") + juce::String (rep.consistency)
-                  + juce::String::fromUTF8 (" : les meilleures approximations s'additionnent (5/4 × 6/5 = 3/2 tombe juste)"),
+        line (loc ("Cohérent jusqu'à la limite impaire {0} : les meilleures approximations s'additionnent (5/4 × 6/5 = 3/2 tombe juste)", juce::String (rep.consistency)),
               colours::textDim, 12.0f, false, 2);
         area.removeFromTop (4);
-        line (rep.temperedCommas.empty() ? juce::String::fromUTF8 ("Aucun comma connu de cette limite n'est tempéré")
-                                         : juce::String::fromUTF8 ("Commas tempérés (ils valent 0 pas) :"),
+        line (rep.temperedCommas.empty() ? loc ("Aucun comma connu de cette limite n'est tempéré")
+                                         : loc ("Commas tempérés (ils valent 0 pas) :"),
               colours::text, 13.0f, true);
         for (std::size_t i = 0; i < rep.temperedCommas.size(); ++i)
         {
@@ -572,18 +563,17 @@ void TemperamentWidget::paintDetails (juce::Graphics& g)
                 juce::StringArray rest;
                 for (std::size_t j = i; j < rep.temperedCommas.size(); ++j)
                     rest.add (utf8 (rep.temperedCommas[j].ratio.toString()));
-                line (juce::String::fromUTF8 ("et ") + rest.joinIntoString (", "), colours::accent, 12.0f, false, 2);
+                line (loc ("et {0}", rest.joinIntoString (", ")), colours::accent, 12.0f, false, 2);
                 break;
             }
-            line (utf8 (c.name) + "  " + utf8 (c.ratio.toString()) + "  (" + cents (c.cents()) + ")", colours::accent, 12.5f);
+            line (loc (c.name) + "  " + utf8 (c.ratio.toString()) + "  (" + cents (c.cents()) + ")", colours::accent, 12.5f);
             if (! c.meaning.empty())
-                line ("   " + utf8 (c.meaning), colours::textDim, 11.0f);
+                line ("   " + loc (c.meaning), colours::textDim, 11.0f);
         }
     }
     else if (! rep.equal)
     {
-        line (juce::String::fromUTF8 ("Tempérament inégal : écarts mesurés depuis le degré 0 (do). Les autres degrés peuvent "
-                                      "donner d'autres écarts."),
+        line (loc ("Tempérament inégal : écarts mesurés depuis le degré 0 (do). Les autres degrés peuvent donner d'autres écarts."),
               colours::textDim, 12.0f, false, 3);
     }
 }
@@ -596,8 +586,7 @@ void TemperamentWidget::paintChart (juce::Graphics& g)
 
     g.setColour (colours::textDim);
     g.setFont (font (12.0f, true));
-    g.drawText (juce::String::fromUTF8 ("Écart moyen de chaque N-TET (en % d'un pas) : les plus bas approchent le mieux la limite ")
-                    + juce::String (primeLimit()),
+    g.drawText (loc ("Écart moyen de chaque N-TET (en % d'un pas) : les plus bas approchent le mieux la limite {0}", juce::String (primeLimit())),
                 chartArea.reduced (10, 4).removeFromTop (16), juce::Justification::centredLeft);
 
     constexpr double kMaxPercent = 0.4;
@@ -619,7 +608,7 @@ void TemperamentWidget::paintChart (juce::Graphics& g)
         const float dashes[] = { 5.0f, 4.0f };
         g.setColour (colours::textDim.withAlpha (0.8f));
         g.drawDashedLine ({ static_cast<float> (plot.getX()), y, static_cast<float> (plot.getRight()), y }, dashes, 2, 1.0f);
-        g.drawText (juce::String::fromUTF8 ("- - -  N pris au hasard ≈ 25 %"), chartArea.reduced (10, 4).removeFromTop (16).toFloat(),
+        g.drawText (loc ("- - -  N pris au hasard ≈ 25 %"), chartArea.reduced (10, 4).removeFromTop (16).toFloat(),
                     juce::Justification::centredRight);
     }
 
@@ -736,7 +725,7 @@ void TemperamentWidget::rebuildLattice()
         {
             const auto notes = state.getActiveNotes();
             int root = -1;
-            juce::String label = juce::String::fromUTF8 ("Notes jouées");
+            juce::String label = loc ("Notes jouées");
             const auto recognised = state.getRecognisedChords();
             if (! recognised.empty())
             {
@@ -756,7 +745,7 @@ void TemperamentWidget::rebuildLattice()
                     note += tuning.divisions();
                 notes.push_back (note);
             }
-            placeOne (notes, tonicNote(), juce::String::fromUTF8 ("Gamme"));
+            placeOne (notes, tonicNote(), loc ("Gamme"));
             break;
         }
         case sourceProgression:
@@ -797,10 +786,10 @@ void TemperamentWidget::rebuildLattice()
             const auto& last = drift.back();
             const double total = last.driftCents;
             if (std::abs (total) < 0.05)
-                driftSummary = juce::String::fromUTF8 ("Pas de dérive : chaque accord retrouve ses notes justes.");
+                driftSummary = loc ("Pas de dérive : chaque accord retrouve ses notes justes.");
             else
             {
-                driftSummary = juce::String::fromUTF8 ("Dérive à la fin : ") + signedCents (total) + " c";
+                driftSummary = loc ("Dérive à la fin : {0} c", signedCents (total));
                 if (tuning.pitchClassOf (last.chord.rootNote) == tuning.pitchClassOf (first.chord.rootNote))
                 {
                     const auto diff = last.root - first.root;
@@ -809,10 +798,8 @@ void TemperamentWidget::rebuildLattice()
                     juce::String name;
                     for (const auto& c : ji::commas (13))
                         if (c.ratio.octaveReduced() == ratio || c.ratio.octaveReduced() == inverse || c.ratio == ji::Ratio::make (ratio.den * 2, ratio.num))
-                            name = utf8 (c.name) + " " + utf8 (c.ratio.toString());
-                    driftSummary = juce::String::fromUTF8 ("Retour sur ") + spelled (start + last.root) + " : "
-                                 + juce::String (std::abs (total), 1) + (total < 0 ? juce::String::fromUTF8 (" c plus bas") : juce::String (" c plus haut"))
-                                 + juce::String::fromUTF8 (" que le départ") + (name.isNotEmpty() ? " (" + name + ")" : juce::String());
+                            name = loc (c.name) + " " + utf8 (c.ratio.toString());
+                    driftSummary = loc ("Retour sur {0} : {1}{2} que le départ{3}", spelled (start + last.root), juce::String (std::abs (total), 1), total < 0 ? loc (" c plus bas") : loc (" c plus haut"), name.isNotEmpty() ? " (" + name + ")" : juce::String());
                 }
             }
             break;
@@ -1051,21 +1038,21 @@ void TemperamentWidget::paintLattice (juce::Graphics& g)
     g.setFont (font (11.0f));
     auto legend = latticeArea.reduced (10, 6).removeFromBottom (14);
     g.setColour (colours::textDim);
-    juce::String text = juce::String::fromUTF8 ("→ quintes (3/2)   ↗ tierces majeures (5/4)   ↘ tierces mineures (6/5)");
+    juce::String text = loc ("→ quintes (3/2)   ↗ tierces majeures (5/4)   ↘ tierces mineures (6/5)");
     if (limit >= 7)
         text << juce::String::fromUTF8 ("   ↖ 7/4");
     if (limit >= 11)
-        text << juce::String::fromUTF8 ("   ↗ 11/8 (court)");
-    text << juce::String::fromUTF8 ("   ·   ⁻ ⁺ = comma syntonique, ⁷ = 64/63");
+        text << loc ("   ↗ 11/8 (court)");
+    text << loc ("   ·   ⁻ ⁺ = comma syntonique, ⁷ = 64/63");
     g.drawFittedText (text, legend, juce::Justification::centredLeft, 1, 0.7f);
 
     if (placed.empty())
     {
         g.setColour (colours::textDim);
         g.setFont (font (14.0f));
-        const auto msg = sourceBox.getSelectedId() == sourceActive ? juce::String::fromUTF8 ("Jouez des notes ou cliquez sur le treillis")
-                       : sourceBox.getSelectedId() == sourceProgression ? juce::String::fromUTF8 ("La progression est vide")
-                                                                          : juce::String::fromUTF8 ("Sélectionnez un accord de la progression");
+        const auto msg = sourceBox.getSelectedId() == sourceActive ? loc ("Jouez des notes ou cliquez sur le treillis")
+                       : sourceBox.getSelectedId() == sourceProgression ? loc ("La progression est vide")
+                                                                          : loc ("Sélectionnez un accord de la progression");
         g.drawText (msg, latticeArea.withHeight (30).translated (0, 8), juce::Justification::centred);
     }
 }
@@ -1088,10 +1075,9 @@ void TemperamentWidget::paintChordPanel (juce::Graphics& g)
 
     if (f == nullptr)
     {
-        line (juce::String::fromUTF8 ("Intonation juste"), colours::accent, 16.0f, true);
-        line (juce::String::fromUTF8 ("Chaque nœud est une hauteur juste depuis la tonique : un pas à droite multiplie par 3/2, "
-                                      "un pas en haut par 5/4. Un accord parfait majeur est un triangle pointe en haut, "
-                                      "un mineur pointe en bas."),
+        line (loc ("Intonation juste"), colours::accent, 16.0f, true);
+        line (loc ("Chaque nœud est une hauteur juste depuis la tonique : un pas à droite multiplie par 3/2, un pas en haut par 5/4. Un accord "
+                   "parfait majeur est un triangle pointe en haut, un mineur pointe en bas."),
               colours::textDim, 12.5f, false, 6);
         return;
     }
@@ -1099,18 +1085,18 @@ void TemperamentWidget::paintChordPanel (juce::Graphics& g)
     const auto& tuning = state.getTuning();
     const auto& chord = f->chord;
     line (utf8 (f->label), colours::accent, 17.0f, true);
-    line (juce::String::fromUTF8 ("Lecture juste, limite ") + juce::String (chord.primeLimit) + " (sur " + juce::String (primeLimit()) + ")",
+    line (loc ("Lecture juste, limite {0} (sur {1})", juce::String (chord.primeLimit), juce::String (primeLimit())),
           colours::textDim, 12.0f);
     area.removeFromTop (2);
     if (chord.otonal)
     {
         line (utf8 (chord.ratios), colours::text, 18.0f, true);
-        line (juce::String::fromUTF8 ("harmoniques d'une même fondamentale (otonal)"), colours::textDim, 12.0f);
+        line (loc ("harmoniques d'une même fondamentale (otonal)"), colours::textDim, 12.0f);
     }
     else
     {
         line (utf8 (chord.utonalRatios), colours::text, 16.0f, true);
-        line (juce::String::fromUTF8 ("sous-harmoniques (utonal), soit ") + utf8 (chord.ratios), colours::textDim, 12.0f, false, 2);
+        line (loc ("sous-harmoniques (utonal), soit {0}", utf8 (chord.ratios)), colours::textDim, 12.0f, false, 2);
     }
 
     // Virtual fundamental of the harmonic reading.
@@ -1121,7 +1107,7 @@ void TemperamentWidget::paintChordPanel (juce::Graphics& g)
         if (f0 > 8.0)
         {
             const int nearest = tuning.nearestNote (f0);
-            line (juce::String::fromUTF8 ("Fondamentale commune : ") + juce::String (f0, 1) + " Hz (" + utf8 (tuning.noteName (nearest)) + ")",
+            line (loc ("Fondamentale commune : {0} Hz ({1})", juce::String (f0, 1), utf8 (tuning.noteName (nearest))),
                   colours::textDim, 12.0f);
         }
     }
@@ -1132,8 +1118,8 @@ void TemperamentWidget::paintChordPanel (juce::Graphics& g)
     auto header = area.removeFromTop (17);
     g.setColour (colours::textDim);
     g.setFont (font (11.5f, true));
-    g.drawText ("Note", header.removeFromLeft (64), juce::Justification::centredLeft);
-    for (const char* h : { "Rapport", "Juste", "Tempéré", "Écart" })
+    g.drawText (loc ("Note"), header.removeFromLeft (64), juce::Justification::centredLeft);
+    for (const char* h : { tr ("Rapport"), tr ("Juste"), tr ("Tempéré"), tr ("Écart") })
         g.drawText (juce::String::fromUTF8 (h), header.removeFromLeft (colW), juce::Justification::centredRight);
     for (auto it = chord.notes.rbegin(); it != chord.notes.rend() && area.getHeight() >= 17; ++it)
     {
@@ -1151,16 +1137,15 @@ void TemperamentWidget::paintChordPanel (juce::Graphics& g)
         g.drawText (signedCents (n.errorCents), row.removeFromLeft (colW), juce::Justification::centredRight);
     }
     area.removeFromTop (6);
-    line (juce::String::fromUTF8 ("Écart max : ") + cents (chord.maxError) + juce::String::fromUTF8 (" en ") + tuningLabel (tuning),
+    line (loc ("Écart max : {0} en {1}", cents (chord.maxError), tuningLabel (tuning)),
           errorColour (chord.maxError), 12.5f);
 
     if (driftSummary.isNotEmpty())
     {
         area.removeFromTop (6);
         line (driftSummary, colours::secondary, 12.5f, true, 3);
-        line (juce::String::fromUTF8 ("Chaque accord garde les notes communes avec le précédent : en intonation juste, la tonique "
-                                      "ne revient pas au même endroit. Un tempérament qui tempère ce comma (12, 19, 31-TET pour "
-                                      "81/80) referme la boucle."),
+        line (loc ("Chaque accord garde les notes communes avec le précédent : en intonation juste, la tonique ne revient pas au même endroit. "
+                   "Un tempérament qui tempère ce comma (12, 19, 31-TET pour 81/80) referme la boucle."),
               colours::textDim, 11.5f, false, 5);
     }
 }
@@ -1269,8 +1254,8 @@ void TemperamentWidget::resized()
         area.removeFromRight (10);
         tableArea = area.reduced (4, 2);
         useButton.setBounds (detailArea.reduced (10, 8).removeFromBottom (26).removeFromLeft (200));
-        useButton.setButtonText (selectedColumn > 0 ? juce::String::fromUTF8 ("Utiliser ") + tuningLabel (columns[static_cast<std::size_t> (selectedColumn)])
-                                                    : juce::String::fromUTF8 ("Tempérament courant"));
+        useButton.setButtonText (selectedColumn > 0 ? loc ("Utiliser {0}", tuningLabel (columns[static_cast<std::size_t> (selectedColumn)]))
+                                                    : loc ("Tempérament courant"));
         useButton.setEnabled (selectedColumn > 0);
         const int total = reports.empty() ? 0 : static_cast<int> (reports.front().intervals.size());
         scrollRow = juce::jlimit (0, juce::jmax (0, total - visibleRows()), scrollRow);
@@ -1309,9 +1294,9 @@ void TemperamentWidget::paint (juce::Graphics& g)
     g.setColour (colours::textDim);
     g.setFont (font (12.0f));
     g.drawFittedText (statusText.isNotEmpty() ? statusText
-                      : latticeMode()        ? juce::String::fromUTF8 ("Clic sur un nœud : ajoute / retire la note (notes jouées)")
-                                             : juce::String::fromUTF8 ("Clic sur une case : intervalle juste puis tempéré ; clic sur un en-tête : détails ; "
-                                                                       "graphique : clic = ajouter, double-clic = utiliser"),
+                      : latticeMode()        ? loc ("Clic sur un nœud : ajoute / retire la note (notes jouées)")
+                                             : loc ("Clic sur une case : intervalle juste puis tempéré ; clic sur un en-tête : détails ; graphique : clic = ajouter, double-clic "
+                                                    "= utiliser"),
                       status, juce::Justification::centredLeft, 1, 0.8f);
 }
 
@@ -1403,9 +1388,7 @@ void TemperamentWidget::mouseMove (const juce::MouseEvent& e)
             const int steps = tuning.stepsFromCents (just);
             const double tempered = tuning.intervalCents (steps);
             const auto name = ji::intervalName (ratio);
-            text = spelled (n->point) + "  " + utf8 (ratio.toString()) + (name.empty() ? juce::String() : " (" + utf8 (name) + ")") + "  = "
-                 + cents (just) + juce::String::fromUTF8 (" au-dessus de la tonique ; ") + tuningLabel (tuning) + " : " + juce::String (steps)
-                 + juce::String::fromUTF8 (" pas = ") + cents (tempered) + " (" + signedCents (tempered - just) + " c)";
+            text = loc ("{0}  {1}{2}  = {3} au-dessus de la tonique ; {4} : {5} pas = {6} ({7} c)", spelled (n->point), utf8 (ratio.toString()), name.empty() ? juce::String() : " (" + utf8 (name) + ")", cents (just), tuningLabel (tuning), juce::String (steps), cents (tempered), signedCents (tempered - just));
         }
         if (p != hoverPoint)
         {
@@ -1423,17 +1406,13 @@ void TemperamentWidget::mouseMove (const juce::MouseEvent& e)
             if (row >= 0 && col >= 0)
             {
                 const auto& a = reports[static_cast<std::size_t> (col)].intervals[static_cast<std::size_t> (row)];
-                text = utf8 (a.interval.name) + " " + utf8 (a.interval.ratio.toString()) + " (" + cents (a.justCents) + ") en "
-                     + tuningLabel (columns[static_cast<std::size_t> (col)]) + " : " + juce::String (a.steps) + juce::String::fromUTF8 (" pas = ")
-                     + cents (a.temperedCents) + juce::String::fromUTF8 (", écart ") + signedCents (a.errorCents) + " c";
+                text = loc ("{0} {1} ({2}) en {3} : {4} pas = {5}, écart {6} c", loc (a.interval.name), utf8 (a.interval.ratio.toString()), cents (a.justCents), tuningLabel (columns[static_cast<std::size_t> (col)]), juce::String (a.steps), cents (a.temperedCents), signedCents (a.errorCents));
             }
         }
         else if ((div = chartDivisionAt (pos)) > 0)
         {
             const double rel = chartErrors[static_cast<std::size_t> (div - kChartMin)];
-            text = juce::String (div) + juce::String::fromUTF8 ("-TET : écart moyen ") + juce::String (rel * 1200.0 / div, 1)
-                 + juce::String::fromUTF8 (" c (") + juce::String (juce::roundToInt (rel * 100.0)) + juce::String::fromUTF8 (" % d'un pas de ")
-                 + juce::String (1200.0 / div, 1) + " c)";
+            text = loc ("{0}-TET : écart moyen {1} c ({2} % d'un pas de {3} c)", juce::String (div), juce::String (rel * 1200.0 / div, 1), juce::String (juce::roundToInt (rel * 100.0)), juce::String (1200.0 / div, 1));
         }
         if (row != hoverRow || col != hoverColumn || div != hoverDivisions)
         {

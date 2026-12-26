@@ -15,10 +15,10 @@ namespace
 
 ProgressionStrip::ProgressionStrip (AppState& s) : state (s)
 {
-    clearButton.setButtonText ("Effacer");
+    clearButton.setButtonText (loc ("Effacer"));
     clearButton.onClick = [this] { state.clearProgression(); };
     addAndMakeVisible (clearButton);
-    setTooltip (juce::String::fromUTF8 ("Clic : sélectionner un accord  -  Clic droit : le retirer"));
+    setTooltip (loc ("Clic : sélectionner un accord  -  Clic droit : le retirer"));
 }
 
 void ProgressionStrip::refresh()
@@ -32,8 +32,9 @@ void ProgressionStrip::setAnalysis (std::vector<KeyZone> newZones, std::vector<C
     zones = std::move (newZones);
     chipStyles = std::move (chips);
     setTooltip (juce::String::fromUTF8 (showsZones()
-        ? "Clic : sélectionner un accord  -  Clic droit : le retirer  -  Clic sur une tonalité : y recentrer la carte\nCadre doré : accord pivot (dans les deux tonalités)"
-        : "Clic : sélectionner un accord  -  Clic droit : le retirer"));
+        ? tr ("Clic : sélectionner un accord  -  Clic droit : le retirer  -  Clic sur une tonalité : y recentrer la carte\nCadre doré : "
+              "accord pivot (dans les deux tonalités)")
+        : tr ("Clic : sélectionner un accord  -  Clic droit : le retirer")));
     resized();
     repaint();
 }
@@ -129,7 +130,7 @@ void ProgressionStrip::paint (juce::Graphics& g)
     {
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (13.0f));
-        g.drawText (juce::String::fromUTF8 ("Cliquez sur des accords de la carte pour construire une progression"),
+        g.drawText (loc ("Cliquez sur des accords de la carte pour construire une progression"),
                     chipsArea, juce::Justification::centredLeft);
         return;
     }

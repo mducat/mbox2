@@ -113,11 +113,11 @@ SightReadingWidget::SightReadingWidget (AppState& s) : Widget (s)
         else
             startTimedRun();
     };
-    listenButton.setTooltip (u8 ("Joue la partition, pour vérifier ou pour l'entendre avant de la lire"));
+    listenButton.setTooltip (loc ("Joue la partition, pour vérifier ou pour l'entendre avant de la lire"));
     listenButton.onClick = [this] { listen(); };
-    nextButton.setTooltip (u8 ("Une autre partition avec les mêmes réglages (Entrée)"));
+    nextButton.setTooltip (loc ("Une autre partition avec les mêmes réglages (Entrée)"));
     nextButton.onClick = [this] { newScore(); };
-    resetButton.setTooltip (u8 ("Efface le score de cet exercice dans cette clé, et les notes à revoir"));
+    resetButton.setTooltip (loc ("Efface le score de cet exercice dans cette clé, et les notes à revoir"));
     resetButton.onClick = [this]
     {
         currentStats().reset();
@@ -125,28 +125,27 @@ SightReadingWidget::SightReadingWidget (AppState& s) : Widget (s)
     };
 
     autoNextToggle.setToggleState (true, juce::dontSendNotification);
-    autoNextToggle.setTooltip (u8 ("Passe tout seul à une nouvelle partition quand celle-ci est finie ; au métronome, elle démarre aussitôt"));
+    autoNextToggle.setTooltip (loc ("Passe tout seul à une nouvelle partition quand celle-ci est finie ; au métronome, elle démarre aussitôt"));
     autoNextToggle.onClick = [this] { nextScoreMs = 0.0; };
 
     octaveToggle.setToggleState (true, juce::dontSendNotification);
-    octaveToggle.setTooltip (u8 ("Coché : la note doit être jouée à la hauteur écrite (do central = do 4). "
-                                 "Décoché : n'importe quelle octave convient, pratique avec un petit clavier."));
+    octaveToggle.setTooltip (loc ("Coché : la note doit être jouée à la hauteur écrite (do central = do 4). Décoché : n'importe quelle octave convient, "
+                                  "pratique avec un petit clavier."));
     octaveToggle.onClick = [this] { restart(); };
 
-    keyBox.addItem ("Armure : du niveau", keyOfLevel);
-    keyBox.addItem (u8 ("Armure : de l'appli"), keyOfApp);
+    keyBox.addItem (loc ("Armure : du niveau"), keyOfLevel);
+    keyBox.addItem (loc ("Armure : de l'appli"), keyOfApp);
     keyBox.setSelectedId (keyOfLevel, juce::dontSendNotification);
-    keyBox.setTooltip (u8 ("L'armure est l'ensemble des dièses ou bémols écrits après la clé, valables pour toute la partition. "
-                           "Du niveau : une tonalité au hasard, plus ou moins chargée selon le niveau. "
-                           "De l'appli : la tonalité choisie dans l'en-tête."));
+    keyBox.setTooltip (loc ("L'armure est l'ensemble des dièses ou bémols écrits après la clé, valables pour toute la partition. Du niveau : une tonalité "
+                            "au hasard, plus ou moins chargée selon le niveau. De l'appli : la tonalité choisie dans l'en-tête."));
     keyBox.onChange = [this] { settingsChanged(); };
 
-    helpBox.addItem ("Aide : aucune", helpNever);
-    helpBox.addItem (u8 ("Aide : après une erreur"), helpAfterMistake);
-    helpBox.addItem (u8 ("Aide : noms affichés"), helpAlways);
+    helpBox.addItem (loc ("Aide : aucune"), helpNever);
+    helpBox.addItem (loc ("Aide : après une erreur"), helpAfterMistake);
+    helpBox.addItem (loc ("Aide : noms affichés"), helpAlways);
     helpBox.setSelectedId (helpAfterMistake, juce::dontSendNotification);
-    helpBox.setTooltip (u8 ("Le nom des notes sous la portée (C D E ou Do Ré Mi, selon l'en-tête). "
-                            "Après une erreur : seulement le nom de la note ratée, et la touche s'allume sur le clavier au bout de trois erreurs."));
+    helpBox.setTooltip (loc ("Le nom des notes sous la portée (C D E ou Do Ré Mi, selon l'en-tête). Après une erreur : seulement le nom de la note ratée, "
+                             "et la touche s'allume sur le clavier au bout de trois erreurs."));
     helpBox.onChange = [this]
     {
         refreshLooks();
@@ -155,16 +154,16 @@ SightReadingWidget::SightReadingWidget (AppState& s) : Widget (s)
 
     tempoSlider.setRange (40.0, 140.0, 1.0);
     tempoSlider.setValue (60.0, juce::dontSendNotification);
-    tempoSlider.setTextValueSuffix (" bpm");
+    tempoSlider.setTextValueSuffix (loc (" bpm"));
     tempoSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 64, 22);
-    tempoSlider.setTooltip (u8 ("Tempo du métronome, en noires par minute"));
+    tempoSlider.setTooltip (loc ("Tempo du métronome, en noires par minute"));
     tempoSlider.onValueChange = [this]
     {
         if (timedRunning)
             stopTimedRun();
     };
 
-    soundBox.setTooltip (u8 ("Son des touches et du métronome. Muet : seulement le curseur, si le clavier a déjà son propre son."));
+    soundBox.setTooltip (loc ("Son des touches et du métronome. Muet : seulement le curseur, si le clavier a déjà son propre son."));
 
     for (auto* c : std::initializer_list<juce::Component*> { &startButton, &listenButton, &nextButton, &resetButton, &autoNextToggle,
                                                              &octaveToggle, &keyBox, &helpBox, &tempoSlider, &soundBox, &scoreView, &piano })
@@ -288,11 +287,11 @@ void SightReadingWidget::restart()
         stepRun.emplace (score, octaveToggle.getToggleState());
     feedbackColour = colours::textDim;
     if (exercise == reading::Exercise::rhythm)
-        feedback = u8 ("« Démarrer » (Espace), une mesure pour rien, puis joue le rythme sur n'importe quelle touche.");
+        feedback = loc ("« Démarrer » (Espace), une mesure pour rien, puis joue le rythme sur n'importe quelle touche.");
     else if (isTimed())
-        feedback = u8 ("« Démarrer » (Espace), une mesure pour rien, puis joue la mélodie en mesure.");
+        feedback = loc ("« Démarrer » (Espace), une mesure pour rien, puis joue la mélodie en mesure.");
     else
-        feedback = u8 ("Joue la partition au clavier MIDI, ou clique sur les touches.");
+        feedback = loc ("Joue la partition au clavier MIDI, ou clique sur les touches.");
     updateControls();
     refreshLooks();
     refreshPiano();
@@ -301,9 +300,9 @@ void SightReadingWidget::restart()
 
 void SightReadingWidget::updateControls()
 {
-    startButton.setButtonText (! isTimed() ? juce::String ("Recommencer") : timedRunning ? u8 ("Arrêter") : u8 ("Démarrer"));
-    startButton.setTooltip (isTimed() ? u8 ("Lance le métronome : une mesure pour rien, puis la partition (Espace)")
-                                      : u8 ("Reprend cette partition depuis le début (Espace)"));
+    startButton.setButtonText (! isTimed() ? loc ("Recommencer") : timedRunning ? loc ("Arrêter") : loc ("Démarrer"));
+    startButton.setTooltip (isTimed() ? loc ("Lance le métronome : une mesure pour rien, puis la partition (Espace)")
+                                      : loc ("Reprend cette partition depuis le début (Espace)"));
     const bool pitches = exercise != reading::Exercise::rhythm;
     for (auto& b : clefButtons)
         b->setEnabled (pitches);
@@ -350,7 +349,7 @@ void SightReadingWidget::stopTimedRun()
     timedRun.reset();
     stopAllNotes (*this);
     scoreView.setCursor (std::nullopt);
-    feedback = u8 ("Arrêté : cette lecture ne compte pas dans le score.");
+    feedback = loc ("Arrêté : cette lecture ne compte pas dans le score.");
     feedbackColour = colours::textDim;
     updateControls();
     refreshLooks();
@@ -382,22 +381,22 @@ void SightReadingWidget::finishTimedRun()
 
     if (! anythingPlayed)
     {
-        feedback = u8 ("Aucune note reçue : cette lecture ne compte pas. Vérifie que ton clavier MIDI est bien activé.");
+        feedback = loc ("Aucune note reçue : cette lecture ne compte pas. Vérifie que ton clavier MIDI est bien activé.");
         feedbackColour = colours::secondary;
     }
     else
     {
         juce::StringArray parts;
-        parts.add (juce::String (timedRun->correctCount()) + " / " + juce::String (score.numNotes()) + u8 (" en place"));
+        parts.add (loc ("{0} / {1} en place", juce::String (timedRun->correctCount()), juce::String (score.numNotes())));
         if (wrong > 0)
-            parts.add (juce::String (wrong) + (wrong > 1 ? " fausses" : " fausse"));
+            parts.add (juce::String (wrong) + (wrong > 1 ? loc (" fausses") : loc (" fausse")));
         if (missed > 0)
-            parts.add (juce::String (missed) + (missed > 1 ? u8 (" manquées") : u8 (" manquée")));
+            parts.add (juce::String (missed) + (missed > 1 ? loc (" manquées") : loc (" manquée")));
         if (timedRun->extraNotes() > 0)
-            parts.add (juce::String (timedRun->extraNotes()) + " en trop");
+            parts.add (loc ("{0} en trop", juce::String (timedRun->extraNotes())));
         const int offset = juce::roundToInt (timedRun->meanOffset() * msPerTick());
         if (timedRun->correctCount() > 0 && std::abs (offset) >= 10)
-            parts.add ("en moyenne " + juce::String (std::abs (offset)) + (offset > 0 ? " ms en retard" : " ms en avance"));
+            parts.add (loc ("en moyenne {0}{1}", juce::String (std::abs (offset)), offset > 0 ? loc (" ms en retard") : loc (" ms en avance")));
         feedback = parts.joinIntoString (u8 (" · "));
         const bool perfect = timedRun->correctCount() == score.numNotes() && timedRun->extraNotes() == 0;
         feedbackColour = perfect ? kRight : colours::text;
@@ -490,17 +489,17 @@ void SightReadingWidget::keyStruck (int midiNote, double timeMs)
     if (outcome.finished)
     {
         const int total = score.numNotes(), right = stepRun->correctCount();
-        feedback = juce::String (right) + " / " + juce::String (total) + u8 (" du premier coup");
+        feedback = loc ("{0} / {1} du premier coup", juce::String (right), juce::String (total));
         // Between the first and the last key: total - 1 moves.
         if (const double minutes = (timeMs - startMs) / 60000.0; minutes > 0.0 && total > 1)
             feedback << u8 (" · ") << juce::roundToInt ((total - 1) / minutes)
-                     << (exercise == reading::Exercise::notes ? u8 (" notes par minute")
-                         : exercise == reading::Exercise::chords ? u8 (" accords par minute") : u8 (" intervalles par minute"));
+                     << (exercise == reading::Exercise::notes ? loc (" notes par minute")
+                         : exercise == reading::Exercise::chords ? loc (" accords par minute") : loc (" intervalles par minute"));
         feedbackColour = right == total ? kRight : colours::text;
         if (autoNextToggle.getToggleState())
             nextScoreMs = nowMs() + kNextDelayMs;
         else
-            feedback << u8 (". Entrée : nouvelle partition");
+            feedback << loc (". Entrée : nouvelle partition");
     }
     refreshLooks();
     refreshPiano();
@@ -531,7 +530,7 @@ void SightReadingWidget::timerCallback()
             // Count-in: the number of the beat.
             const int beat = juce::jlimit (1, score.meter.beatsPerBar(),
                                            static_cast<int> (std::floor ((tick + score.meter.barTicks()) / beatTicks)) + 1);
-            const auto text = u8 ("Une mesure pour rien : ") + juce::String (beat);
+            const auto text = loc ("Une mesure pour rien : {0}", juce::String (beat));
             if (std::exchange (feedback, text) != text)
             {
                 feedbackColour = colours::secondary;
@@ -624,7 +623,7 @@ void SightReadingWidget::refreshLooks()
                     if (std::abs (ms) > kNoticeableMs)
                     {
                         look.colour = colours::secondary;
-                        look.remark = ms < 0.0 ? u8 ("tôt") : u8 ("tard");
+                        look.remark = ms < 0.0 ? loc ("tôt") : loc ("tard");
                     }
                     break;
                 case reading::Verdict::wrongNote:
@@ -668,16 +667,16 @@ juce::String SightReadingWidget::keyName() const
     const char* mode = "";
     switch (score.key.modeFifths)
     {
-        case 0:  mode = " majeur"; break;
-        case -3: mode = " mineur"; break;
-        case -2: mode = " dorien"; break;
-        case -4: mode = " phrygien"; break;
-        case 1:  mode = " lydien"; break;
-        case -1: mode = " mixolydien"; break;
-        case -5: mode = " locrien"; break;
+        case 0:  mode = tr (" majeur"); break;
+        case -3: mode = tr (" mineur"); break;
+        case -2: mode = tr (" dorien"); break;
+        case -4: mode = tr (" phrygien"); break;
+        case 1:  mode = tr (" lydien"); break;
+        case -1: mode = tr (" mixolydien"); break;
+        case -5: mode = tr (" locrien"); break;
         default: break;
     }
-    return utf8 (score.key.tonic.name()) + mode;
+    return utf8 (score.key.tonic.name()) + u8 (mode);
 }
 
 juce::String SightReadingWidget::headline() const
@@ -697,10 +696,8 @@ juce::String SightReadingWidget::sessionText()
 {
     const auto& st = currentStats();
     if (st.total() == 0)
-        return u8 ("Score : rien de joué pour l'instant");
-    juce::String text = "Score : " + juce::String (st.correct()) + " / " + juce::String (st.total()) + " ("
-                      + juce::String (juce::roundToInt (100.0 * st.correct() / st.total())) + u8 (" %) · série ")
-                      + juce::String (st.streak()) + u8 (" · record ") + juce::String (st.bestStreak());
+        return loc ("Score : rien de joué pour l'instant");
+    juce::String text = loc ("Score : {0} / {1} ({2} %) · série {3} · record {4}", juce::String (st.correct()), juce::String (st.total()), juce::String (juce::roundToInt (100.0 * st.correct() / st.total())), juce::String (st.streak()), juce::String (st.bestStreak()));
     if (exercise != reading::Exercise::notes)
         return text;
 
@@ -717,7 +714,7 @@ juce::String SightReadingWidget::sessionText()
         names.add (utf8 (theory::letterName (p % theory::kNumLetters)) + juce::String (p / theory::kNumLetters));
     }
     if (! names.isEmpty())
-        text << u8 (" · à revoir : ") << names.joinIntoString (", ");
+        text << loc (" · à revoir : {0}", names.joinIntoString (", "));
     return text;
 }
 
@@ -741,9 +738,9 @@ void SightReadingWidget::resized()
             b->setBounds (menu.removeFromTop (rowHeight).reduced (0, 1));
         menu.removeFromTop (groupGap);
     };
-    layGroup ("Exercice", exerciseButtons);
-    layGroup ("Niveau", levelButtons);
-    layGroup ("Clé", clefButtons);
+    layGroup (tr ("Exercice"), exerciseButtons);
+    layGroup (tr ("Niveau"), levelButtons);
+    layGroup (tr ("Clé"), clefButtons);
 
     // Two rows of controls.
     auto row = area.removeFromTop (26);

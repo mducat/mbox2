@@ -52,10 +52,10 @@ private:
     std::pair<int, int> insertionPlace() const; // index in the plan, depth
 
     juce::Label sectionsTitle, pieceTitle;
-    ToolButton newSectionButton { Icon::plus, "Nouvelle section" };
-    ToolButton openPieceButton { Icon::compose, "Ouvrir" };
-    ToolButton groupButton { Icon::layers, "Groupe" };
-    ToolButton passageButton { Icon::insert, "Passage libre" };
+    ToolButton newSectionButton { Icon::plus, loc ("Nouvelle section") };
+    ToolButton openPieceButton { Icon::compose, loc ("Ouvrir") };
+    ToolButton groupButton { Icon::layers, loc ("Groupe") };
+    ToolButton passageButton { Icon::insert, loc ("Passage libre") };
     juce::Viewport sectionView, planView;
     std::unique_ptr<SectionList> sectionList;
     std::unique_ptr<PlanMap> planMap;

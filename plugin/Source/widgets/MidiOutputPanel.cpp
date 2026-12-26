@@ -17,7 +17,7 @@ namespace
     juce::String cents (double c)
     {
         const int decimals = c < 0.1 ? 3 : (c < 1.0 ? 2 : 1);
-        return juce::String (c, decimals).replaceCharacter ('.', ',') + " cent" + (c >= 2.0 ? "s" : "");
+        return loc (i18n::isPlural (c) ? "{0} cents" : "{0} cent", juce::String (c, decimals).replaceCharacter ('.', i18n::decimalSeparator()));
     }
 } // namespace
 
@@ -32,12 +32,12 @@ MidiOutputPanel::MidiOutputPanel (ManualNoteOutput& o, AppState& s)
         addAndMakeVisible (l);
     };
 
-    setUpLabel (title, utf8 ("Sortie MIDI microtonale"), colours::text);
+    setUpLabel (title, loc ("Sortie MIDI microtonale"), colours::text);
     title.setFont (juce::FontOptions (17.0f, juce::Font::bold));
-    setUpLabel (modeLabel, "Mode", colours::textDim);
-    setUpLabel (channelLabel, "Canal", colours::textDim);
-    setUpLabel (rangeLabel, utf8 ("Plage du bend"), colours::textDim);
-    setUpLabel (toLabel, utf8 ("\xc3\xa0"), colours::textDim);
+    setUpLabel (modeLabel, loc ("Mode"), colours::textDim);
+    setUpLabel (channelLabel, loc ("Canal"), colours::textDim);
+    setUpLabel (rangeLabel, loc ("Plage du bend"), colours::textDim);
+    setUpLabel (toLabel, loc ("à"), colours::textDim);
     toLabel.setJustificationType (juce::Justification::centred);
     setUpLabel (help, {}, colours::text);
     help.setJustificationType (juce::Justification::topLeft);
@@ -49,14 +49,14 @@ MidiOutputPanel::MidiOutputPanel (ManualNoteOutput& o, AppState& s)
 
     for (int m = 0; m <= static_cast<int> (midi::OutputMode::mappedKeys); ++m)
         modeBox.addItem (utf8 (midi::modeName (static_cast<midi::OutputMode> (m)).c_str()), m + 1);
-    modeBox.setTooltip (utf8 ("Comment les notes du temp\xc3\xa9rament sont envoy\xc3\xa9" "es au synth\xc3\xa9 (sortie live et export MIDI)"));
+    modeBox.setTooltip (loc ("Comment les notes du tempérament sont envoyées au synthé (sortie live et export MIDI)"));
 
     for (auto* box : { &modeBox, &channelBox, &lastChannelBox, &rangeBox })
     {
         box->onChange = [this] { apply(); };
         addAndMakeVisible (*box);
     }
-    rangeBox.setTooltip (utf8 ("Plage de pitch bend r\xc3\xa9gl\xc3\xa9" "e sur le synth\xc3\xa9 (elle lui est aussi envoy\xc3\xa9" "e par RPN 0)"));
+    rangeBox.setTooltip (loc ("Plage de pitch bend réglée sur le synthé (elle lui est aussi envoyée par RPN 0)"));
 
     for (auto* button : { &mtsEspButton, &enabledButton })
     {
@@ -66,7 +66,7 @@ MidiOutputPanel::MidiOutputPanel (ManualNoteOutput& o, AppState& s)
     mtsEspButton.onClick = [this] { output.setMtsEspWanted (mtsEspButton.getToggleState()); };
     enabledButton.onClick = [this] { output.setEnabled (enabledButton.getToggleState()); };
 
-    resendButton.setTooltip (utf8 ("Renvoie les plages de pitch bend et la zone MPE (apr\xc3\xa8s avoir charg\xc3\xa9 ou r\xc3\xa9initialis\xc3\xa9 le synth\xc3\xa9)"));
+    resendButton.setTooltip (loc ("Renvoie les plages de pitch bend et la zone MPE (après avoir chargé ou réinitialisé le synthé)"));
     resendButton.onClick = [this] { output.resendSetup(); };
     addAndMakeVisible (resendButton);
 
@@ -113,15 +113,15 @@ void MidiOutputPanel::refresh()
     const bool multi = mode == midi::OutputMode::pitchBend || mode == midi::OutputMode::mpe;
     if (mode == midi::OutputMode::mpe)
     {
-        channelLabel.setText (utf8 ("Canaux membres"), juce::dontSendNotification);
+        channelLabel.setText (loc ("Canaux membres"), juce::dontSendNotification);
         for (int n = 1; n <= 15; ++n)
-            channelBox.addItem (n == 1 ? juce::String ("2") : utf8 ("2 \xc3\xa0 ") + juce::String (1 + n), n);
+            channelBox.addItem (n == 1 ? juce::String ("2") : loc ("2 à {0}", juce::String (1 + n)), n);
         channelBox.setSelectedId (s.mpeMemberChannels, juce::dontSendNotification);
-        channelBox.setTooltip (utf8 ("Zone MPE basse : canal ma\xc3\xae" "tre 1, une note par canal membre"));
+        channelBox.setTooltip (loc ("Zone MPE basse : canal maître 1, une note par canal membre"));
     }
     else
     {
-        channelLabel.setText (mode == midi::OutputMode::pitchBend ? "Canaux" : "Canal", juce::dontSendNotification);
+        channelLabel.setText (mode == midi::OutputMode::pitchBend ? loc ("Canaux") : loc ("Canal"), juce::dontSendNotification);
         for (int c = 1; c <= 16; ++c)
         {
             channelBox.addItem (juce::String (c), c);
@@ -129,13 +129,13 @@ void MidiOutputPanel::refresh()
         }
         channelBox.setSelectedId (mode == midi::OutputMode::pitchBend ? s.firstChannel : s.channel, juce::dontSendNotification);
         lastChannelBox.setSelectedId (s.lastChannel, juce::dontSendNotification);
-        channelBox.setTooltip (mode == midi::OutputMode::pitchBend ? utf8 ("Premier canal utilis\xc3\xa9") : utf8 ("Canal MIDI des notes"));
-        lastChannelBox.setTooltip (utf8 ("Dernier canal utilis\xc3\xa9 (une note par canal, un canal partag\xc3\xa9 seulement par des notes de m\xc3\xaame bend)"));
+        channelBox.setTooltip (mode == midi::OutputMode::pitchBend ? loc ("Premier canal utilisé") : loc ("Canal MIDI des notes"));
+        lastChannelBox.setTooltip (loc ("Dernier canal utilisé (une note par canal, un canal partagé seulement par des notes de même bend)"));
     }
     if (multi)
     {
         for (const int r : kBendRanges)
-            rangeBox.addItem (utf8 ("\xc2\xb1") + juce::String (r) + utf8 (" demi-ton") + (r > 1 ? "s" : ""), r);
+            rangeBox.addItem (loc (r > 1 ? "±{0} demi-tons" : "±{0} demi-ton", r), r);
         rangeBox.setSelectedId (mode == midi::OutputMode::mpe ? s.mpeBendRange : s.bendRange, juce::dontSendNotification);
     }
 
@@ -205,27 +205,21 @@ juce::String MidiOutputPanel::helpText() const
     switch (s.mode)
     {
         case midi::OutputMode::nearest12:
-            return utf8 ("Chaque note est arrondie \xc3\xa0 la touche 12-TET la plus proche. Tous les synth\xc3\xa9s la jouent, "
-                         "mais le 19 ou le 31-TET y sonnent comme du 12-TET.");
+            return loc ("Chaque note est arrondie à la touche 12-TET la plus proche. Tous les synthés la jouent, mais le 19 ou le 31-TET y sonnent "
+                        "comme du 12-TET.");
         case midi::OutputMode::pitchBend:
-            return utf8 ("Chaque note re\xc3\xa7oit la touche la plus proche et un pitch bend, sur un canal \xc3\xa0 elle (canaux ")
-                 + juce::String (juce::jmin (s.firstChannel, s.lastChannel)) + utf8 (" \xc3\xa0 ") + juce::String (juce::jmax (s.firstChannel, s.lastChannel))
-                 + (s.noteChannels().size() < static_cast<std::size_t> (std::abs (s.lastChannel - s.firstChannel) + 1) ? utf8 (", sauf le 10 des percussions") : juce::String())
-                 + utf8 ("). R\xc3\xa9glez le synth\xc3\xa9 en multitimbral, le m\xc3\xaame son sur ces canaux, avec une plage de pitch bend de \xc2\xb1")
-                 + juce::String (s.bendRange) + utf8 (" demi-tons (envoy\xc3\xa9" "e aussi par RPN).");
+            return loc ("Chaque note reçoit la touche la plus proche et un pitch bend, sur un canal à elle (canaux {0} à {1}{2}). Réglez le synthé en "
+                        "multitimbral, le même son sur ces canaux, avec une plage de pitch bend de ±{3} demi-tons (envoyée aussi par RPN).", juce::String (juce::jmin (s.firstChannel, s.lastChannel)), juce::String (juce::jmax (s.firstChannel, s.lastChannel)), s.noteChannels().size() < static_cast<std::size_t> (std::abs (s.lastChannel - s.firstChannel) + 1) ? loc (", sauf le 10 des percussions") : juce::String(), juce::String (s.bendRange));
         case midi::OutputMode::mpe:
-            return utf8 ("Zone MPE basse : canal ma\xc3\xae" "tre 1, une note par canal (2 \xc3\xa0 ") + juce::String (1 + s.mpeMemberChannels)
-                 + utf8 ("), plage de \xc2\xb1") + juce::String (s.mpeBendRange)
-                 + utf8 (" demi-tons. Activez le MPE dans le synth\xc3\xa9 (Surge XT, Vital, Pigments, Equator, Kontakt...). "
-                         "La zone et la plage lui sont annonc\xc3\xa9" "es par RPN.");
+            return loc ("Zone MPE basse : canal maître 1, une note par canal (2 à {0}), plage de ±{1} demi-tons. Activez le MPE dans le synthé (Surge "
+                        "XT, Vital, Pigments, Equator, Kontakt...). La zone et la plage lui sont annoncées par RPN.", juce::String (1 + s.mpeMemberChannels), juce::String (s.mpeBendRange));
         case midi::OutputMode::mtsSysex:
-            return utf8 ("Un seul canal : avant chaque note, un message MIDI Tuning Standard (accord d'une note en temps r\xc3\xa9" "el) "
-                         "r\xc3\xa9" "accorde la touche qui va la jouer. Pour les synth\xc3\xa9s qui lisent le MTS (Surge XT, Pianoteq, "
-                         "nombreux synth\xc3\xa9s mat\xc3\xa9riels) ; l'h\xc3\xb4te doit transmettre les SysEx.");
+            return loc ("Un seul canal : avant chaque note, un message MIDI Tuning Standard (accord d'une note en temps réel) réaccorde la touche qui "
+                        "va la jouer. Pour les synthés qui lisent le MTS (Surge XT, Pianoteq, nombreux synthés matériels) ; l'hôte doit transmettre "
+                        "les SysEx.");
         case midi::OutputMode::mappedKeys:
-            return utf8 ("Une touche par note : do central sur la touche 60, puis ") + juce::String (state.getDivisions())
-                 + utf8 (" touches par octave. Le synth\xc3\xa9 doit \xc3\xaatre accord\xc3\xa9 sur la m\xc3\xaame gamme : par MTS-ESP "
-                         "(le plugin en est alors le ma\xc3\xae" "tre) ou en chargeant l'export Scala (.scl + .kbm).");
+            return loc ("Une touche par note : do central sur la touche 60, puis {0} touches par octave. Le synthé doit être accordé sur la même "
+                        "gamme : par MTS-ESP (le plugin en est alors le maître) ou en chargeant l'export Scala (.scl + .kbm).", juce::String (state.getDivisions()));
     }
     return {};
 }
@@ -237,7 +231,7 @@ juce::String MidiOutputPanel::precisionText() const
     const auto name = juce::String::fromUTF8 (tuning.name().c_str());
 
     if (tuning.isTwelveTet() && s.mode != midi::OutputMode::mappedKeys)
-        return utf8 ("En 12-TET, tous les modes jouent les notes justes.");
+        return loc ("En 12-TET, tous les modes jouent les notes justes.");
 
     switch (s.mode)
     {
@@ -250,23 +244,20 @@ juce::String MidiOutputPanel::precisionText() const
                 const double c = tuning.stepCents (step) / 100.0;
                 worst = std::max (worst, std::abs (c - std::round (c)) * 100.0);
             }
-            return utf8 ("En ") + name + utf8 (" : jusqu'\xc3\xa0 ") + cents (worst) + utf8 (" d'\xc3\xa9" "cart.");
+            return loc ("En {0} : jusqu'à {1} d'écart.", name, cents (worst));
         }
         case midi::OutputMode::pitchBend:
         case midi::OutputMode::mpe:
         {
             const int range = s.mode == midi::OutputMode::mpe ? s.mpeBendRange : s.bendRange;
-            return utf8 ("En ") + name + utf8 (" : notes justes \xc3\xa0 ") + cents (range * 100.0 / 8192.0 / 2.0)
-                 + utf8 (" pr\xc3\xa8s, ") + juce::String (static_cast<int> (s.noteChannels().size())) + utf8 (" notes simultan\xc3\xa9" "es au plus.");
+            return loc ("En {0} : notes justes à {1} près, {2} notes simultanées au plus.", name, cents (range * 100.0 / 8192.0 / 2.0), juce::String (static_cast<int> (s.noteChannels().size())));
         }
         case midi::OutputMode::mtsSysex:
-            return utf8 ("En ") + name + utf8 (" : notes justes \xc3\xa0 ") + cents (100.0 / 16384.0 / 2.0) + utf8 (" pr\xc3\xa8s.");
+            return loc ("En {0} : notes justes à {1} près.", name, cents (100.0 / 16384.0 / 2.0));
         case midi::OutputMode::mappedKeys:
         {
             const double octaves = 128.0 * tuning.periodCents() / 1200.0 / tuning.divisions();
-            return utf8 ("En ") + name + utf8 (" : 128 touches couvrent ") + juce::String (octaves, 1).replaceCharacter ('.', ',')
-                 + utf8 (" octaves (du ") + juce::String::fromUTF8 (tuning.noteName (tuning.middleC() - 60).c_str())
-                 + utf8 (" au ") + juce::String::fromUTF8 (tuning.noteName (tuning.middleC() + 67).c_str()) + ").";
+            return loc ("En {0} : 128 touches couvrent {1} octaves (du {2} au {3}).", name, juce::String (octaves, 1).replaceCharacter ('.', i18n::decimalSeparator()), tuning.noteName (tuning.middleC() - 60), tuning.noteName (tuning.middleC() + 67));
         }
     }
     return {};
@@ -280,15 +271,15 @@ juce::String MidiOutputPanel::mtsEspText() const
         case MtsEspMaster::Status::connected:
         {
             const int n = mts.numClients();
-            return utf8 ("MTS-ESP : connect\xc3\xa9, ") + juce::String (n) + utf8 (n > 1 ? " synth\xc3\xa9s accord\xc3\xa9s." : " synth\xc3\xa9 accord\xc3\xa9.");
+            return loc ("MTS-ESP : connecté, {0}{1}", juce::String (n), utf8 (n > 1 ? tr (" synthés accordés.") : tr (" synthé accordé.")));
         }
         case MtsEspMaster::Status::unavailable:
-            return utf8 ("MTS-ESP absent de cet ordinateur (installez la biblioth\xc3\xa8que libMTS d'ODDSound, gratuite), "
-                         "ou chargez l'export Scala dans le synth\xc3\xa9.");
+            return loc ("MTS-ESP absent de cet ordinateur (installez la bibliothèque libMTS d'ODDSound, gratuite), ou chargez l'export Scala dans le "
+                        "synthé.");
         case MtsEspMaster::Status::otherMaster:
-            return utf8 ("Un autre ma\xc3\xae" "tre MTS-ESP est d\xc3\xa9j\xc3\xa0 actif dans la session : c'est lui qui accorde les synth\xc3\xa9s.");
+            return loc ("Un autre maître MTS-ESP est déjà actif dans la session : c'est lui qui accorde les synthés.");
         case MtsEspMaster::Status::off:
-            return utf8 ("MTS-ESP d\xc3\xa9sactiv\xc3\xa9 : accordez le synth\xc3\xa9 avec l'export Scala (.scl + .kbm).");
+            return loc ("MTS-ESP désactivé : accordez le synthé avec l'export Scala (.scl + .kbm).");
     }
     return {};
 }

@@ -1,4 +1,5 @@
 #include "mbox/theory/MotifVariations.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -193,9 +194,9 @@ std::string degreeIntervalName (int degrees, int scaleSize)
     if (scaleSize == 7 && d >= 1 && d <= 7)
     {
         static const char* const names[] = { "seconde", "tierce", "quarte", "quinte", "sixte", "septi\xc3\xa8me", "octave" };
-        return names[d - 1];
+        return tr (names[d - 1]);
     }
-    return std::to_string (d) + (d > 1 ? " degr\xc3\xa9s" : " degr\xc3\xa9");
+    return std::to_string (d) + (d > 1 ? tr (" degrés") : tr (" degré"));
 }
 
 std::vector<MotifVariation> motifVariations (const Motif& input, const Scale& key, const MotifVariationOptions& options)
@@ -223,51 +224,52 @@ std::vector<MotifVariation> motifVariations (const Motif& input, const Scale& ke
     const bool up = degrees > 0;
     const auto interval = degreeIntervalName (degrees, size);
     // "à la tierce supérieure" in a heptatonic scale, "2 degrés plus haut" otherwise.
-    const auto direction = std::string (up ? (heptatonic ? " sup\xc3\xa9rieure" : " plus haut") : (heptatonic ? " inf\xc3\xa9rieure" : " plus bas"));
-    const auto by = heptatonic ? std::string ("\xc3\xa0 la ") + interval + direction : interval + direction;
+    const auto direction = std::string (up ? (heptatonic ? tr (" supérieure") : tr (" plus haut")) : (heptatonic ? tr (" inférieure") : tr (" plus bas")));
+    const auto by = heptatonic ? trf ("à la {0}{1}", interval, direction) : interval + direction;
 
-    add (MotifVariationKind::inversion, true, "Renversement tonal",
-         "Miroir dans la gamme autour de la premi\xc3\xa8re note : chaque intervalle change de sens "
-         "(une tierce montante devient une tierce descendante), la ligne reste dans la tonalit\xc3\xa9.",
+    add (MotifVariationKind::inversion, true, tr ("Renversement tonal"),
+         tr ("Miroir dans la gamme autour de la première note : chaque intervalle change de sens (une tierce montante devient une tierce "
+             "descendante), la ligne reste dans la tonalité."),
          motif::invertedDiatonic (motif, key));
-    add (MotifVariationKind::inversion, false, "Renversement r\xc3\xa9" "el",
-         "Miroir exact autour de la premi\xc3\xa8re note : chaque intervalle garde sa taille en demi-tons (en pas du temp\xc3\xa9rament) "
-         "et change de sens, quitte \xc3\xa0 sortir de la gamme.",
+    add (MotifVariationKind::inversion, false, tr ("Renversement réel"),
+         tr ("Miroir exact autour de la première note : chaque intervalle garde sa taille en demi-tons (en pas du tempérament) et change "
+             "de sens, quitte à sortir de la gamme."),
          motif::invertedReal (motif));
-    add (MotifVariationKind::retrograde, true, "R\xc3\xa9trograde",
-         "Le motif \xc3\xa0 l'envers : de la derni\xc3\xa8re note \xc3\xa0 la premi\xc3\xa8re, rythme et silences renvers\xc3\xa9s aussi.",
+    add (MotifVariationKind::retrograde, true, tr ("Rétrograde"),
+         tr ("Le motif à l'envers : de la dernière note à la première, rythme et silences renversés aussi."),
          motif::retrograde (motif));
-    add (MotifVariationKind::retrogradeInversion, true, "R\xc3\xa9trograde du renversement",
-         "Le renversement tonal lu \xc3\xa0 l'envers (les deux transformations du contrepoint sur la m\xc3\xaame figure).",
+    add (MotifVariationKind::retrogradeInversion, true, tr ("Rétrograde du renversement"),
+         tr ("Le renversement tonal lu à l'envers (les deux transformations du contrepoint sur la même figure)."),
          motif::retrograde (motif::invertedDiatonic (motif, key)));
     if (auto doubled = motif::rhythmScaled (motif, 2, 1)) // nullopt only for a note of length <= 0
-        add (MotifVariationKind::augmentation, true, "Augmentation",
-         "Toutes les valeurs doubl\xc3\xa9" "es (noire \xe2\x86\x92 blanche) : le motif s'\xc3\xa9largit, souvent pour une fin de phrase ou un sujet en valeurs longues.",
+        add (MotifVariationKind::augmentation, true, tr ("Augmentation"),
+         tr ("Toutes les valeurs doublées (noire → blanche) : le motif s'élargit, souvent pour une fin de phrase ou un sujet en valeurs "
+             "longues."),
          std::move (*doubled));
     if (auto halved = motif::rhythmScaled (motif, 1, 2))
-        add (MotifVariationKind::diminution, true, "Diminution",
-             "Toutes les valeurs divis\xc3\xa9" "es par deux (noire \xe2\x86\x92 croche) : le motif s'acc\xc3\xa9l\xc3\xa8re.",
+        add (MotifVariationKind::diminution, true, tr ("Diminution"),
+             tr ("Toutes les valeurs divisées par deux (noire → croche) : le motif s'accélère."),
              std::move (*halved));
 
     const int copies = std::clamp (options.copies, 2, 6);
-    const auto copiesText = std::to_string (copies) + " fois";
-    add (MotifVariationKind::sequence, true, std::string ("S\xc3\xa9quence tonale ") + (up ? "montante" : "descendante"),
-         "Le motif r\xc3\xa9p\xc3\xa9t\xc3\xa9 " + copiesText + ", chaque fois " + by
-         + " dans la gamme : les intervalles s'adaptent \xc3\xa0 la tonalit\xc3\xa9 (une tierce majeure peut devenir mineure).",
+    const auto copiesText = trf ("{0} fois", std::to_string (copies));
+    add (MotifVariationKind::sequence, true, trf ("Séquence tonale {0}", up ? tr ("montante") : tr ("descendante")),
+         trf ("Le motif répété {0}, chaque fois {1} dans la gamme : les intervalles s'adaptent à la tonalité (une tierce majeure peut "
+              "devenir mineure).", copiesText, by),
          motif::sequence (motif, copies, degrees, key, true));
-    add (MotifVariationKind::sequence, false, std::string ("S\xc3\xa9quence r\xc3\xa9" "elle ") + (up ? "montante" : "descendante"),
-         "Le motif r\xc3\xa9p\xc3\xa9t\xc3\xa9 " + copiesText + ", chaque copie d\xc3\xa9part " + by
-         + " et garde exactement ses intervalles : la s\xc3\xa9quence sort de la gamme et tonicise de nouveaux degr\xc3\xa9s.",
+    add (MotifVariationKind::sequence, false, trf ("Séquence réelle {0}", up ? tr ("montante") : tr ("descendante")),
+         trf ("Le motif répété {0}, chaque copie départ {1} et garde exactement ses intervalles : la séquence sort de la gamme et tonicise "
+              "de nouveaux degrés.", copiesText, by),
          motif::sequence (motif, copies, degrees, key, false));
 
     const auto first = motif.front().note;
     auto target = diatonicPosition (first, key);
     target.degree += degrees;
-    add (MotifVariationKind::transposition, true, "Transposition diatonique",
-         "Le motif d\xc3\xa9plac\xc3\xa9 " + by + " dans la gamme (imitation tonale).",
+    add (MotifVariationKind::transposition, true, tr ("Transposition diatonique"),
+         trf ("Le motif déplacé {0} dans la gamme (imitation tonale).", by),
          motif::transposedDiatonic (motif, degrees, key));
-    add (MotifVariationKind::transposition, false, "Transposition r\xc3\xa9" "elle",
-         "Le motif d\xc3\xa9plac\xc3\xa9 " + by + " avec ses intervalles exacts (imitation r\xc3\xa9" "elle, sort de la tonalit\xc3\xa9 si besoin).",
+    add (MotifVariationKind::transposition, false, tr ("Transposition réelle"),
+         trf ("Le motif déplacé {0} avec ses intervalles exacts (imitation réelle, sort de la tonalité si besoin).", by),
          motif::transposedReal (motif, noteAt (target, key) - first));
     return out;
 }

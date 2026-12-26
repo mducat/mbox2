@@ -72,6 +72,7 @@ add_executable(mbox_theory_tests
     ShapeChordTests.cpp
     TabReaderTests.cpp
     OfflineRenderTests.cpp
+    TranslationTests.cpp
 )
 target_link_libraries(mbox_theory_tests PRIVATE mbox::theory Catch2::Catch2WithMain)
 

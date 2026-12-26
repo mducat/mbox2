@@ -41,11 +41,11 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
 {
     // -- Top bar ------------------------------------------------------------
     playButton.setClickingTogglesState (false);
-    playButton.setTooltip (u8 ("Joue les voix en boucle (une mesure, ou toute la progression si « Suivre la progression »)"));
+    playButton.setTooltip (loc ("Joue les voix en boucle (une mesure, ou toute la progression si « Suivre la progression »)"));
     playButton.onClick = [this] { playing ? stop() : start(); };
     addAndMakeVisible (playButton);
 
-    setupLabel (tempoLabel, "Tempo");
+    setupLabel (tempoLabel, loc ("Tempo"));
     addAndMakeVisible (tempoLabel);
     tempoSlider.setRange (30.0, 260.0, 1.0);
     tempoSlider.setTextValueSuffix (" BPM");
@@ -59,17 +59,18 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (tempoSlider);
     setupLabel (hostTempoLabel, {}, colours::accent);
-    hostTempoLabel.setTooltip (u8 ("Tempo du DAW, en noires par minute"));
+    hostTempoLabel.setTooltip (loc ("Tempo du DAW, en noires par minute"));
     addChildComponent (hostTempoLabel);
     addAndMakeVisible (hostSyncButton);
     hostSyncButton.setVisible (! juce::JUCEApplicationBase::isStandaloneApp());
 
-    setupLabel (meterLabel, "Mesure");
+    setupLabel (meterLabel, loc ("Mesure"));
     addAndMakeVisible (meterLabel);
     const auto& meters = rhythm::commonMeters();
     for (std::size_t i = 0; i < meters.size(); ++i)
         meterBox.addItem (meters[i].name(), static_cast<int> (i) + 1);
-    meterBox.setTooltip (u8 ("Signature de la composition (la changer ici la change partout). Les temps (groupes) sont grisés en alternance, leur poids métrique est la petite barre sous chaque pas"));
+    meterBox.setTooltip (loc ("Signature de la composition (la changer ici la change partout). Les temps (groupes) sont grisés en alternance, leur poids "
+                              "métrique est la petite barre sous chaque pas"));
     meterBox.onChange = [this]
     {
         if (updating) return;
@@ -85,12 +86,12 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (meterBox);
 
-    setupLabel (swingLabel, "Swing");
+    setupLabel (swingLabel, loc ("Swing"));
     addAndMakeVisible (swingLabel);
     swingSlider.setRange (50.0, 75.0, 1.0);
     swingSlider.setTextValueSuffix (" %");
     swingSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 48, 20);
-    swingSlider.setTooltip (u8 ("Part de la 1re note de chaque paire : 50 % = droit, 67 % = swing ternaire, 75 % = pointé"));
+    swingSlider.setTooltip (loc ("Part de la 1re note de chaque paire : 50 % = droit, 67 % = swing ternaire, 75 % = pointé"));
     swingSlider.onValueChange = [this]
     {
         if (updating) return;
@@ -100,8 +101,8 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (swingSlider);
 
-    swingUnitBox.addItem ("sur les croches", 1);
-    swingUnitBox.addItem ("sur les doubles", 2);
+    swingUnitBox.addItem (loc ("sur les croches"), 1);
+    swingUnitBox.addItem (loc ("sur les doubles"), 2);
     swingUnitBox.onChange = [this]
     {
         if (updating) return;
@@ -111,10 +112,10 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (swingUnitBox);
 
-    grooveBox.setTextWhenNothingSelected (u8 ("Grooves…"));
+    grooveBox.setTextWhenNothingSelected (loc ("Grooves…"));
     for (std::size_t i = 0; i < rhythm::grooves().size(); ++i)
-        grooveBox.addItem (u8 (rhythm::grooves()[i].name), static_cast<int> (i) + 1);
-    grooveBox.setTooltip (u8 ("Remplace toutes les voix par un groove type"));
+        grooveBox.addItem (loc (rhythm::grooves()[i].name), static_cast<int> (i) + 1);
+    grooveBox.setTooltip (loc ("Remplace toutes les voix par un groove type"));
     grooveBox.onChange = [this]
     {
         const int i = grooveBox.getSelectedId() - 1;
@@ -127,8 +128,8 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     addAndMakeVisible (grooveBox);
 
     followButton.setColour (juce::ToggleButton::textColourId, colours::text);
-    followButton.setTooltip (u8 ("Basse et accords suivent les accords de la composition, une mesure après l'autre. "
-                                 "Sinon : l'accord sélectionné, ou l'accord de tonique"));
+    followButton.setTooltip (loc ("Basse et accords suivent les accords de la composition, une mesure après l'autre. Sinon : l'accord sélectionné, ou l'accord "
+                                  "de tonique"));
     followButton.setToggleState (state.getHostSync().rhythmFollowsChords, juce::dontSendNotification);
     followButton.onClick = [this]
     {
@@ -139,9 +140,9 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     addAndMakeVisible (followButton);
 
     compositionButton.setColour (juce::ToggleButton::textColourId, colours::text);
-    compositionButton.setTooltip (u8 ("Envoie ces voix sur la composition : « Play » de l'onglet Composition les joue sur toute la pièce "
-                                      "(basse et accords sur ses accords, au tempo de la composition) et l'export MIDI les ajoute "
-                                      "(percussions sur le canal 10, une piste par voix jouée). Une voix « accords » remplace alors l'accompagnement."));
+    compositionButton.setTooltip (loc ("Envoie ces voix sur la composition : « Play » de l'onglet Composition les joue sur toute la pièce (basse et accords sur ses "
+                                       "accords, au tempo de la composition) et l'export MIDI les ajoute (percussions sur le canal 10, une piste par voix jouée). "
+                                       "Une voix « accords » remplace alors l'accompagnement."));
     compositionButton.onClick = [this]
     {
         auto sec = state.getRhythm();
@@ -150,7 +151,7 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (compositionButton);
 
-    addButton.setTooltip (u8 ("Ajoute une voix (12 au plus)"));
+    addButton.setTooltip (loc ("Ajoute une voix (12 au plus)"));
     addButton.onClick = [this]
     {
         auto sec = state.getRhythm();
@@ -194,7 +195,7 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
         addAndMakeVisible (sl);
     };
 
-    setupInc (stepsSlider, stepsLabel, "Pas", "Nombre de pas de la voix sur une mesure. 12 pas contre 16 = 3 contre 4 (polyrythmie)");
+    setupInc (stepsSlider, stepsLabel, tr ("Pas"), tr ("Nombre de pas de la voix sur une mesure. 12 pas contre 16 = 3 contre 4 (polyrythmie)"));
     stepsSlider.setRange (rhythm::Section::kMinSteps, rhythm::Section::kMaxSteps, 1.0);
     stepsSlider.onValueChange = [this]
     {
@@ -203,9 +204,9 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
         editSelected ([n] (rhythm::Voice& v) { v.pattern = rhythm::resample (v.pattern, n); });
     };
 
-    setupInc (pulsesSlider, pulsesLabel, "Coups", "Rythme euclidien E(k, n) : k coups répartis le plus régulièrement possible sur les n pas");
+    setupInc (pulsesSlider, pulsesLabel, tr ("Coups"), tr ("Rythme euclidien E(k, n) : k coups répartis le plus régulièrement possible sur les n pas"));
     pulsesSlider.setRange (0, rhythm::Section::kMaxSteps, 1.0);
-    setupInc (rotationSlider, rotationLabel, "Rotation", "Décale le rythme euclidien de r pas");
+    setupInc (rotationSlider, rotationLabel, tr ("Rotation"), tr ("Décale le rythme euclidien de r pas"));
     rotationSlider.setRange (0, rhythm::Section::kMaxSteps - 1, 1.0);
 
     auto applyEuclid = [this]
@@ -217,14 +218,14 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     };
     pulsesSlider.onValueChange = applyEuclid;
     rotationSlider.onValueChange = applyEuclid;
-    euclidButton.setTooltip (u8 ("Remplace la voix par E(coups, pas) tourné de « Rotation » (algorithme de Bjorklund, Toussaint 2005)"));
+    euclidButton.setTooltip (loc ("Remplace la voix par E(coups, pas) tourné de « Rotation » (algorithme de Bjorklund, Toussaint 2005)"));
     euclidButton.onClick = applyEuclid;
     addAndMakeVisible (euclidButton);
 
-    timelineBox.setTextWhenNothingSelected (u8 ("Claves et cloches…"));
+    timelineBox.setTextWhenNothingSelected (loc ("Claves et cloches…"));
     for (std::size_t i = 0; i < rhythm::timelines().size(); ++i)
-        timelineBox.addItem (u8 (rhythm::timelines()[i].name), static_cast<int> (i) + 1);
-    timelineBox.setTooltip (u8 ("Remplace la voix par une « timeline » traditionnelle"));
+        timelineBox.addItem (loc (rhythm::timelines()[i].name), static_cast<int> (i) + 1);
+    timelineBox.setTooltip (loc ("Remplace la voix par une « timeline » traditionnelle"));
     timelineBox.onChange = [this]
     {
         const int i = timelineBox.getSelectedId() - 1;
@@ -239,15 +240,15 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (timelineBox);
 
-    setupLabel (syncLabel, "Syncope");
+    setupLabel (syncLabel, loc ("Syncope"));
     addAndMakeVisible (syncLabel);
     syncAmount.setRange (0.0, 100.0, 5.0);
     syncAmount.setValue (50.0, juce::dontSendNotification);
     syncAmount.setTextValueSuffix (" %");
     syncAmount.setTextBoxStyle (juce::Slider::TextBoxRight, false, 44, 20);
-    syncAmount.setTooltip (u8 ("Part des coups des temps forts à anticiper"));
+    syncAmount.setTooltip (loc ("Part des coups des temps forts à anticiper"));
     addAndMakeVisible (syncAmount);
-    syncButton.setTooltip (u8 ("Anticipe d'un pas les coups placés sur les temps les plus forts (le temps reste vide : syncope)"));
+    syncButton.setTooltip (loc ("Anticipe d'un pas les coups placés sur les temps les plus forts (le temps reste vide : syncope)"));
     syncButton.onClick = [this]
     {
         const double amount = syncAmount.getValue() / 100.0;
@@ -256,7 +257,7 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (syncButton);
 
-    offbeatButton.setTooltip (u8 ("Un coup sur chaque contretemps (le « et » de chaque temps)"));
+    offbeatButton.setTooltip (loc ("Un coup sur chaque contretemps (le « et » de chaque temps)"));
     offbeatButton.onClick = [this]
     {
         const auto meter = state.getRhythm().meter;
@@ -264,20 +265,20 @@ RhythmWidget::RhythmWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (offbeatButton);
 
-    leftButton.setTooltip (u8 ("Décale la voix d'un pas plus tôt"));
-    rightButton.setTooltip (u8 ("Décale la voix d'un pas plus tard"));
+    leftButton.setTooltip (loc ("Décale la voix d'un pas plus tôt"));
+    rightButton.setTooltip (loc ("Décale la voix d'un pas plus tard"));
     leftButton.onClick = [this] { editSelected ([] (rhythm::Voice& v) { v.pattern = rhythm::rotate (v.pattern, 1); }); };
     rightButton.onClick = [this] { editSelected ([] (rhythm::Voice& v) { v.pattern = rhythm::rotate (v.pattern, -1); }); };
     addAndMakeVisible (leftButton);
     addAndMakeVisible (rightButton);
 
     clearButton.onClick = [this] { editSelected ([] (rhythm::Voice& v) { std::fill (v.pattern.begin(), v.pattern.end(), rhythm::Step::rest); }); };
-    fillButton.setTooltip (u8 ("Un coup sur chaque pas"));
+    fillButton.setTooltip (loc ("Un coup sur chaque pas"));
     fillButton.onClick = [this] { editSelected ([] (rhythm::Voice& v) { std::fill (v.pattern.begin(), v.pattern.end(), rhythm::Step::hit); }); };
     addAndMakeVisible (clearButton);
     addAndMakeVisible (fillButton);
 
-    setupInc (noteSlider, noteLabelTitle, "Note", "Note jouée par la voix (accordage courant)");
+    setupInc (noteSlider, noteLabelTitle, tr ("Note"), tr ("Note jouée par la voix (accordage courant)"));
     noteSlider.setTextBoxStyle (juce::Slider::TextBoxLeft, false, 52, 22);
     noteSlider.textFromValueFunction = [this] (double v) { return u8 (state.getTuning().noteName (static_cast<int> (v)).c_str()); };
     noteSlider.onValueChange = [this]
@@ -358,8 +359,8 @@ juce::String RhythmWidget::noteLabel (const rhythm::Voice& v) const
     switch (v.sound.kind)
     {
         case Kind::note:      return u8 (state.getTuning().noteName (v.sound.note).c_str());
-        case Kind::chordRoot: return "basse";
-        case Kind::chord:     return "accords";
+        case Kind::chordRoot: return loc ("basse");
+        case Kind::chord:     return loc ("accords");
         case Kind::drum:      break;
     }
     return {};
@@ -438,7 +439,7 @@ void RhythmWidget::updateGenerator()
 
     if (! has)
     {
-        genTitle.setText ("Aucune voix", juce::dontSendNotification);
+        genTitle.setText (loc ("Aucune voix"), juce::dontSendNotification);
         analysis.setText ({}, juce::dontSendNotification);
         noteSlider.setVisible (false);
         noteLabelTitle.setVisible (false);
@@ -450,7 +451,7 @@ void RhythmWidget::updateGenerator()
     const int k = rhythm::countOnsets (v.pattern);
     const auto euclid = rhythm::euclideanRotation (v.pattern);
 
-    genTitle.setText (u8 ("Voix : ") + u8 (v.name.c_str()), juce::dontSendNotification);
+    genTitle.setText (loc ("Voix : {0}", loc (v.name)), juce::dontSendNotification);
     stepsSlider.setValue (n, juce::dontSendNotification);
     pulsesSlider.setRange (0, n, 1.0);
     pulsesSlider.setValue (k, juce::dontSendNotification);
@@ -473,17 +474,17 @@ void RhythmWidget::updateGenerator()
     juce::StringArray parts;
     parts.add (u8 (rhythm::toString (v.pattern).c_str()));
     if (k > 0)
-        parts.add ("intervalles " + juce::String (rhythm::intervalString (v.pattern)));
+        parts.add (loc ("intervalles {0}", juce::String (rhythm::intervalString (v.pattern))));
     if (const auto name = rhythm::recogniseTimeline (v.pattern); ! name.empty())
         parts.add (u8 ("= ") + u8 (name));
     if (euclid && k > 0 && k < n)
-        parts.add ("E(" + juce::String (k) + "," + juce::String (n) + ")" + (*euclid != 0 ? " rot. " + juce::String (*euclid) : juce::String()));
-    parts.add (u8 ("syncope (LHL) ") + juce::String (rhythm::syncopation (v.pattern, sec.meter)));
+        parts.add ("E(" + juce::String (k) + "," + juce::String (n) + ")" + (*euclid != 0 ? loc (" rot. {0}", juce::String (*euclid)) : juce::String()));
+    parts.add (loc ("syncope (LHL) {0}", juce::String (rhythm::syncopation (v.pattern, sec.meter))));
     const int grid = sec.meter.defaultSteps();
     if (n != grid && grid > 0)
     {
         const int g = std::gcd (n, grid);
-        parts.add ("polyrythmie " + juce::String (n / g) + " contre " + juce::String (grid / g));
+        parts.add (loc ("polyrythmie {0} contre {1}", juce::String (n / g), juce::String (grid / g)));
     }
     analysis.setText (parts.joinIntoString (u8 ("  \xc2\xb7  ")), juce::dontSendNotification);
 }
@@ -498,7 +499,7 @@ void RhythmWidget::paint (juce::Graphics& g)
     if (state.getRhythm().voices.empty())
     {
         g.setColour (colours::textDim);
-        g.drawText (u8 ("Aucune voix : « + Voix » ou un groove pour commencer."), lanesView.getBounds(), juce::Justification::centred);
+        g.drawText (loc ("Aucune voix : « + Voix » ou un groove pour commencer."), lanesView.getBounds(), juce::Justification::centred);
     }
 }
 
@@ -543,16 +544,17 @@ void RhythmWidget::resized()
     auto gen = generatorArea.reduced (8, 6);
     auto g1 = gen.removeFromTop (28);
     genTitle.setBounds (g1.removeFromLeft (200));
-    stepsLabel.setBounds (g1.removeFromLeft (34));
+    const auto widthOf = [] (const juce::Label& l) { return juce::roundToInt (juce::GlyphArrangement::getStringWidth (l.getFont(), l.getText())) + 10; };
+    stepsLabel.setBounds (g1.removeFromLeft (juce::jmax (34, widthOf (stepsLabel))));
     stepsSlider.setBounds (g1.removeFromLeft (96).reduced (0, 2));
-    pulsesLabel.setBounds (g1.removeFromLeft (52));
+    pulsesLabel.setBounds (g1.removeFromLeft (juce::jmax (52, widthOf (pulsesLabel))));
     pulsesSlider.setBounds (g1.removeFromLeft (96).reduced (0, 2));
-    rotationLabel.setBounds (g1.removeFromLeft (64));
+    rotationLabel.setBounds (g1.removeFromLeft (juce::jmax (64, widthOf (rotationLabel))));
     rotationSlider.setBounds (g1.removeFromLeft (96).reduced (0, 2));
     g1.removeFromLeft (6);
     euclidButton.setBounds (g1.removeFromLeft (84).reduced (0, 2));
     g1.removeFromLeft (6);
-    noteLabelTitle.setBounds (g1.removeFromLeft (40));
+    noteLabelTitle.setBounds (g1.removeFromLeft (juce::jmax (40, widthOf (noteLabelTitle))));
     noteSlider.setBounds (g1.removeFromLeft (112).reduced (0, 2));
 
     gen.removeFromTop (4);
@@ -613,7 +615,7 @@ void RhythmWidget::start()
     anchorSample = player->getSamplePosition() + static_cast<std::int64_t> (kStartDelaySeconds * sampleRate);
     scheduledUntil = 0.0;
     playing = true;
-    playButton.setButtonText (juce::String::fromUTF8 ("\xe2\x96\xa0 Stop"));
+    playButton.setButtonText (loc ("■ Stop"));
     startTimerHz (60);
     timerCallback();
 }
@@ -673,7 +675,7 @@ void RhythmWidget::showStopped()
         stopTimer();
     playing = false;
     playheadQ = -1.0;
-    playButton.setButtonText (juce::String::fromUTF8 ("\xe2\x96\xb6 Lecture"));
+    playButton.setButtonText (loc ("▶ Lecture"));
     for (auto& l : lanes)
         l->setPlayhead (-1.0);
     chordLabel.setText ({}, juce::dontSendNotification);
@@ -723,7 +725,7 @@ void RhythmWidget::showPlayhead()
     juce::String text;
     const int bars = static_cast<int> (std::lround (loopQuarterNotes() / bar));
     if (bars > 1)
-        text << "Mesure " << (static_cast<int> (std::fmod (playheadQ, loopQuarterNotes()) / bar) + 1) << "/" << bars;
+        text << loc ("Mesure {0}/{1}", static_cast<int> (std::fmod (playheadQ, loopQuarterNotes()) / bar) + 1, bars);
     int chordIndex = -1;
     rhythmChordAt (state, followButton.getToggleState(), playheadQ, &chordIndex);
     const auto& prog = state.getProgression();

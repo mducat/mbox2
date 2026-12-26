@@ -113,11 +113,11 @@ private:
     std::vector<std::unique_ptr<ChoiceButton>> exerciseButtons, levelButtons, clefButtons;
     std::vector<std::pair<juce::String, juce::Rectangle<int>>> captions;
     juce::TextButton startButton,
-                     listenButton { juce::String::fromUTF8 ("Écouter") },
-                     nextButton { "Nouvelle" },
-                     resetButton { juce::String::fromUTF8 ("Remettre à zéro") };
-    juce::ToggleButton autoNextToggle { "Suivante auto" };
-    juce::ToggleButton octaveToggle { "Octave exacte" };
+                     listenButton { loc ("Écouter") },
+                     nextButton { loc ("Nouvelle") },
+                     resetButton { loc ("Remettre à zéro") };
+    juce::ToggleButton autoNextToggle { loc ("Suivante auto") };
+    juce::ToggleButton octaveToggle { loc ("Octave exacte") };
     juce::ComboBox keyBox, helpBox;
     juce::Slider tempoSlider { juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight };
     SoundSelector soundBox;

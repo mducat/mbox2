@@ -1,4 +1,5 @@
 #include "mbox/theory/Spelling.h"
+#include "mbox/i18n/Translation.h"
 #include "mbox/theory/NoteNaming.h"
 
 #include <algorithm>

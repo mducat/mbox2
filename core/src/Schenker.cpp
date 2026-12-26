@@ -1,4 +1,5 @@
 #include "mbox/theory/Schenker.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,14 +12,14 @@ const char* noteRoleAbbreviation (NoteRole role) noexcept
 {
     switch (role)
     {
-        case NoteRole::passing:      return "np";
-        case NoteRole::neighbour:    return "br";
-        case NoteRole::appoggiatura: return "app";
-        case NoteRole::suspension:   return "ret";
-        case NoteRole::anticipation: return "ant";
-        case NoteRole::escape:       return "\xc3\xa9" "ch";
-        case NoteRole::arpeggiation: return "arp";
-        case NoteRole::repetition:   return "r\xc3\xa9" "p";
+        case NoteRole::passing:      return tr ("np");
+        case NoteRole::neighbour:    return tr ("br");
+        case NoteRole::appoggiatura: return tr ("app");
+        case NoteRole::suspension:   return tr ("ret");
+        case NoteRole::anticipation: return tr ("ant");
+        case NoteRole::escape:       return tr ("éch");
+        case NoteRole::arpeggiation: return tr ("arp");
+        case NoteRole::repetition:   return tr ("rép");
         case NoteRole::other:        return "?";
         case NoteRole::urlinie:
         case NoteRole::structural:
@@ -31,18 +32,38 @@ const char* noteRoleName (NoteRole role) noexcept
 {
     switch (role)
     {
-        case NoteRole::urlinie:      return "ligne fondamentale";
-        case NoteRole::structural:   return "note structurelle";
-        case NoteRole::ascent:       return "mont\xc3\xa9" "e initiale";
-        case NoteRole::arpeggiation: return "arp\xc3\xa8" "gement";
-        case NoteRole::repetition:   return "r\xc3\xa9" "p\xc3\xa9" "tition";
-        case NoteRole::passing:      return "note de passage";
-        case NoteRole::neighbour:    return "broderie";
-        case NoteRole::appoggiatura: return "appoggiature";
-        case NoteRole::suspension:   return "retard";
-        case NoteRole::anticipation: return "anticipation";
-        case NoteRole::escape:       return "\xc3\xa9" "chapp\xc3\xa9" "e";
-        case NoteRole::other:        return "note \xc3\xa9" "trang\xc3\xa8" "re";
+        case NoteRole::urlinie:      return tr ("ligne fondamentale");
+        case NoteRole::structural:   return tr ("note structurelle");
+        case NoteRole::ascent:       return tr ("montée initiale");
+        case NoteRole::arpeggiation: return tr ("arpègement");
+        case NoteRole::repetition:   return tr ("répétition");
+        case NoteRole::passing:      return tr ("note de passage");
+        case NoteRole::neighbour:    return tr ("broderie");
+        case NoteRole::appoggiatura: return tr ("appoggiature");
+        case NoteRole::suspension:   return tr ("retard");
+        case NoteRole::anticipation: return tr ("anticipation");
+        case NoteRole::escape:       return tr ("échappée");
+        case NoteRole::other:        return tr ("note étrangère");
+    }
+    return "";
+}
+
+const char* noteRolePluralName (NoteRole role) noexcept
+{
+    switch (role)
+    {
+        case NoteRole::urlinie:      return tr ("lignes fondamentales");
+        case NoteRole::structural:   return tr ("notes structurelles");
+        case NoteRole::ascent:       return tr ("montées initiales");
+        case NoteRole::arpeggiation: return tr ("arpègements");
+        case NoteRole::repetition:   return tr ("répétitions");
+        case NoteRole::passing:      return tr ("notes de passage");
+        case NoteRole::neighbour:    return tr ("broderies");
+        case NoteRole::appoggiatura: return tr ("appoggiatures");
+        case NoteRole::suspension:   return tr ("retards");
+        case NoteRole::anticipation: return tr ("anticipations");
+        case NoteRole::escape:       return tr ("échappées");
+        case NoteRole::other:        return tr ("notes étrangères");
     }
     return "";
 }
@@ -51,12 +72,12 @@ const char* linearProgressionName (int span) noexcept
 {
     switch (span)
     {
-        case 3: return "Terzzug";
-        case 4: return "Quartzug";
-        case 5: return "Quintzug";
-        case 6: return "Sextzug";
-        case 7: return "Septzug";
-        case 8: return "Oktavzug";
+        case 3: return tr ("Terzzug");
+        case 4: return tr ("Quartzug");
+        case 5: return tr ("Quintzug");
+        case 6: return tr ("Sextzug");
+        case 7: return tr ("Septzug");
+        case 8: return tr ("Oktavzug");
         default: return "Zug";
     }
 }
@@ -759,33 +780,34 @@ SchenkerAnalysis analyseSchenker (const std::vector<ReductionNote>& melody,
     // Remarks.
     auto& remarks = a.remarks;
     if (key.numDegrees() != 7)
-        remarks.push_back ("La ligne fondamentale demande une gamme \xc3\xa0 7 degr\xc3\xa9s (majeur, mineur, modes) : seules les notes structurelles et les ornements sont analys\xc3\xa9s.");
+        remarks.push_back (tr ("La ligne fondamentale demande une gamme à 7 degrés (majeur, mineur, modes) : seules les notes structurelles et les ornements "
+                               "sont analysés."));
     else if (! a.urlinie)
-        remarks.push_back ("Pas de ligne fondamentale : la m\xc3\xa9lodie ne descend pas par degr\xc3\xa9s conjoints de ^3, ^5 ou ^8 jusqu'\xc3\xa0 la tonique.");
+        remarks.push_back (tr ("Pas de ligne fondamentale : la mélodie ne descend pas par degrés conjoints de ^3, ^5 ou ^8 jusqu'à la tonique."));
     else if (a.urlinie->interrupted)
-        remarks.push_back ("Interruption (Unterbrechung) : la ligne s'arr\xc3\xaate sur ^2 au-dessus de la dominante, une demi-cadence qui appelle une reprise.");
+        remarks.push_back (tr ("Interruption (Unterbrechung) : la ligne s'arrête sur ^2 au-dessus de la dominante, une demi-cadence qui appelle une reprise."));
 
     if (b.closingTonic < 0)
-        remarks.push_back ("La progression ne finit pas sur l'accord de tonique : la basse ne se referme pas.");
+        remarks.push_back (tr ("La progression ne finit pas sur l'accord de tonique : la basse ne se referme pas."));
     if (b.dominant < 0)
-        remarks.push_back ("Pas de dominante avant la fin : l'arp\xc3\xa8gement de la basse I\xe2\x80\x93V\xe2\x80\x93I est incomplet.");
+        remarks.push_back (tr ("Pas de dominante avant la fin : l'arpègement de la basse I–V–I est incomplet."));
     if (b.openingTonic < 0 && b.dominant >= 0)
-        remarks.push_back ("Pas d'accord de tonique avant la dominante : la basse ne part pas de I.");
+        remarks.push_back (tr ("Pas d'accord de tonique avant la dominante : la basse ne part pas de I."));
 
     if (a.urlinie && ! a.urlinie->interrupted && b.complete() && ! a.ursatzComplete)
     {
         const auto& line = a.urlinie->notes;
         if (r.chordIndex (line[line.size() - 2]) != b.dominant)
-            remarks.push_back ("Le ^2 de la ligne n'est pas soutenu par la dominante structurelle.");
+            remarks.push_back (tr ("Le ^2 de la ligne n'est pas soutenu par la dominante structurelle."));
         if (r.chordIndex (line.back()) != b.closingTonic)
-            remarks.push_back ("Le ^1 de la ligne n'arrive pas sur l'accord de tonique final.");
+            remarks.push_back (tr ("Le ^1 de la ligne n'arrive pas sur l'accord de tonique final."));
     }
     if (a.ursatzComplete)
     {
         std::string degrees;
         for (int d = a.urlinie->head; d >= 1; --d)
             degrees += (degrees.empty() ? "" : "\xe2\x80\x93") + caret (d);
-        remarks.insert (remarks.begin(), "Structure fondamentale compl\xc3\xa8te : " + degrees + " sur I\xe2\x80\x93V\xe2\x80\x93I.");
+        remarks.insert (remarks.begin(), trf ("Structure fondamentale complète : {0} sur I–V–I.", degrees));
     }
     return a;
 }

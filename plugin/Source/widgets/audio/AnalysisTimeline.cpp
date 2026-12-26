@@ -185,10 +185,10 @@ void AnalysisTimeline::paint (juce::Graphics& g)
     // -- Gutter labels -------------------------------------------------------------
     g.setFont (juce::FontOptions (11.0f));
     g.setColour (colours::textDim);
-    g.drawText ("Mesure", gutterArea.withY (rulerArea.getY()).withHeight (rulerArea.getHeight()).reduced (4, 0), juce::Justification::centredRight);
-    g.drawText ("Accords", gutterArea.withY (chordArea.getY()).withHeight (chordArea.getHeight()).reduced (4, 0), juce::Justification::centredRight);
+    g.drawText (loc ("Mesure"), gutterArea.withY (rulerArea.getY()).withHeight (rulerArea.getHeight()).reduced (4, 0), juce::Justification::centredRight);
+    g.drawText (loc ("Accords"), gutterArea.withY (chordArea.getY()).withHeight (chordArea.getHeight()).reduced (4, 0), juce::Justification::centredRight);
     if (showChroma && chromaArea.getHeight() > 0)
-        g.drawText ("Chroma", gutterArea.withY (chromaArea.getY()).withHeight (chromaArea.getHeight()).reduced (4, 0), juce::Justification::centredRight);
+        g.drawText (loc ("Chroma"), gutterArea.withY (chromaArea.getY()).withHeight (chromaArea.getHeight()).reduced (4, 0), juce::Justification::centredRight);
 
     // -- Piano roll background: one row per note, octaves labelled -------------------
     {
@@ -357,9 +357,9 @@ void AnalysisTimeline::paint (juce::Graphics& g)
     else
     {
         g.setColour (melodyColour);
-        g.drawText (juce::String::fromUTF8 ("■ mélodie"), legend.removeFromRight (70), juce::Justification::topRight);
+        g.drawText (loc ("■ mélodie"), legend.removeFromRight (70), juce::Justification::topRight);
         g.setColour (bassColour);
-        g.drawText (juce::String::fromUTF8 ("■ basse"), legend.removeFromRight (60), juce::Justification::topRight);
+        g.drawText (loc ("■ basse"), legend.removeFromRight (60), juce::Justification::topRight);
     }
 }
 
@@ -383,8 +383,7 @@ juce::String AnalysisTimeline::describeAt (juce::Point<float> p) const
     if (const int c = chordAt (p); c >= 0)
     {
         const auto& chord = tr->chords[static_cast<std::size_t> (c)];
-        return juce::String (chord.symbol()) + "  " + formatTime (chord.start) + " - " + formatTime (chord.end) + "  ("
-               + juce::String (chord.beats) + " temps, confiance " + juce::String (juce::roundToInt (chord.confidence * 100.0f)) + " %)";
+        return loc ("{0}  {1} - {2}  ({3} temps, confiance {4} %)", juce::String (chord.symbol()), formatTime (chord.start), formatTime (chord.end), juce::String (chord.beats), juce::String (juce::roundToInt (chord.confidence * 100.0f)));
     }
 
     if (rollArea.toFloat().contains (p))
@@ -400,7 +399,7 @@ juce::String AnalysisTimeline::describeAt (juce::Point<float> p) const
                 if (std::abs (p.y - (noteToY (note.note) + noteToY (note.note + 1)) * 0.5f) > juce::jmax (6.0f, noteToY (note.note) - noteToY (note.note + 1)))
                     continue;
                 const auto cents = juce::roundToInt (note.centsOffset);
-                return juce::String::fromUTF8 (list == &tr->melody ? "Mélodie : " : "Basse : ") + juce::String (tuning.noteName (note.note))
+                return (list == &tr->melody ? loc ("Mélodie : ") : loc ("Basse : ")) + juce::String (tuning.noteName (note.note))
                        + (cents != 0 ? juce::String (" (") + (cents > 0 ? "+" : "") + juce::String (cents) + " c)" : juce::String())
                        + "  " + formatTime (note.start);
             }

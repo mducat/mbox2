@@ -68,7 +68,7 @@ juce::String describeMove (neo::Op op, const neo::Triad& from)
     const auto to = neo::apply (op, from);
     const auto m = neo::motion (op, from);
     juce::String s;
-    s << juce::String::charToString (static_cast<juce::juce_wchar> (neo::letter (op))) << " : " << symbolOf (to)
+    s << juce::String::charToString (static_cast<juce::juce_wchar> (neo::letter (op))) << loc (" : ") << symbolOf (to)
       << "  (" << juce::String::fromUTF8 (m.from.name().c_str()) << juce::String::fromUTF8 (" \xe2\x86\x92 ")
       << juce::String::fromUTF8 (m.to.name().c_str()) << ", " << (m.steps > 0 ? "+" : "") << m.steps << ")";
     return s;

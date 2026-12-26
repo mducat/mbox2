@@ -1,4 +1,5 @@
 #include "mbox/theory/Reharmonization.h"
+#include "mbox/i18n/Translation.h"
 
 #include "mbox/theory/Progressions.h"
 
@@ -511,11 +512,11 @@ const char* harmonizationStyleName (HarmonizationStyle style) noexcept
 {
     switch (style)
     {
-        case Style::Simple:     return "Classique";
-        case Style::Functional: return "Fonctionnelle";
-        case Style::Secondary:  return "Dominantes secondaires";
-        case Style::Modal:      return "Emprunts modaux";
-        case Style::Jazz:       return "Jazz";
+        case Style::Simple:     return tr ("Classique");
+        case Style::Functional: return tr ("Fonctionnelle");
+        case Style::Secondary:  return tr ("Dominantes secondaires");
+        case Style::Modal:      return tr ("Emprunts modaux");
+        case Style::Jazz:       return tr ("Jazz");
     }
     return "";
 }
@@ -524,11 +525,11 @@ const char* harmonizationStyleDescription (HarmonizationStyle style) noexcept
 {
     switch (style)
     {
-        case Style::Simple:     return "Accords parfaits de la tonalit\xC3\xA9, surtout I, IV et V.";
-        case Style::Functional: return "Accords de la tonalit\xC3\xA9 et septi\xC3\xA8mes, encha\xC3\xAEnements ii - V - I.";
-        case Style::Secondary:  return "Dominantes secondaires (V/V, V7/ii...) qui r\xC3\xA9solvent sur leur cible.";
-        case Style::Modal:      return "Emprunts au mode parall\xC3\xA8le (iv, bVI, bVII en majeur ; IV, I picarde en mineur).";
-        case Style::Jazz:       return "Septi\xC3\xA8mes partout, la m\xC3\xA9lodie peut \xC3\xAAtre une tension (9, 11, 13).";
+        case Style::Simple:     return tr ("Accords parfaits de la tonalité, surtout I, IV et V.");
+        case Style::Functional: return tr ("Accords de la tonalité et septièmes, enchaînements ii - V - I.");
+        case Style::Secondary:  return tr ("Dominantes secondaires (V/V, V7/ii...) qui résolvent sur leur cible.");
+        case Style::Modal:      return tr ("Emprunts au mode parallèle (iv, bVI, bVII en majeur ; IV, I picarde en mineur).");
+        case Style::Jazz:       return tr ("Septièmes partout, la mélodie peut être une tension (9, 11, 13).");
     }
     return "";
 }
@@ -622,7 +623,7 @@ std::vector<Harmonization> harmonizeMelody (const Key& requestedKey, const std::
             auto h = list[(std::size_t) rank];
             if (! accept (h, minDifference))
                 continue;
-            h.name += " (variante)";
+            h.name += tr (" (variante)");
             result.push_back (std::move (h));
         }
 

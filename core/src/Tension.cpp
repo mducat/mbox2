@@ -1,4 +1,5 @@
 #include "mbox/theory/Tension.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +12,7 @@ namespace
 {
     std::string keyNameFr (const Key& k)
     {
-        return std::string (k.tonic.name (k.prefersFlats())) + (k.mode == Mode::Major ? " majeur" : " mineur");
+        return trf (k.mode == Mode::Major ? "{0} majeur" : "{0} mineur", std::string (k.tonic.name (k.prefersFlats())));
     }
 
     // Steps between two key signatures on the circle of fifths (+ half a step when the mode differs).
@@ -88,7 +89,7 @@ double tonalTension (const ChordFunction& cf, const Key& home, std::string* why)
     if (! cf.explained)
     {
         t = 0.7;
-        reasons.push_back ("accord étranger à la tonalité");
+        reasons.push_back (tr ("accord étranger à la tonalité"));
     }
     else
     {
@@ -97,25 +98,25 @@ double tonalTension (const ChordFunction& cf, const Key& home, std::string* why)
         {
             case HarmonicFunction::Tonic:
                 t = r.degree == 0 ? 0.05 : (r.degree == 5 ? 0.25 : 0.3);
-                reasons.push_back (r.degree == 0 ? "tonique" : "fonction de tonique");
+                reasons.push_back (r.degree == 0 ? tr ("tonique") : tr ("fonction de tonique"));
                 break;
             case HarmonicFunction::Subdominant:
                 t = r.degree == 1 ? 0.4 : 0.35;
-                reasons.push_back ("sous-dominante");
+                reasons.push_back (tr ("sous-dominante"));
                 break;
             case HarmonicFunction::Dominant:
                 t = r.degree == 6 ? 0.65 : 0.6;
-                reasons.push_back ("dominante");
+                reasons.push_back (tr ("dominante"));
                 break;
         }
 
         switch (r.origin)
         {
             case ChordOrigin::Diatonic:  break;
-            case ChordOrigin::Secondary: t += 0.12; reasons.push_back ("dominante secondaire"); break;
-            case ChordOrigin::Borrowed:  t += 0.1;  reasons.push_back ("emprunt au mode homonyme"); break;
-            case ChordOrigin::Chromatic: t += 0.2;  reasons.push_back ("accord chromatique"); break;
-            case ChordOrigin::Cadential: t = 0.55;  reasons.back() = "quarte et sixte de cadence"; break;
+            case ChordOrigin::Secondary: t += 0.12; reasons.push_back (tr ("dominante secondaire")); break;
+            case ChordOrigin::Borrowed:  t += 0.1;  reasons.push_back (tr ("emprunt au mode homonyme")); break;
+            case ChordOrigin::Chromatic: t += 0.2;  reasons.push_back (tr ("accord chromatique")); break;
+            case ChordOrigin::Cadential: t = 0.55;  reasons.back() = tr ("quarte et sixte de cadence"); break;
         }
     }
 
@@ -124,19 +125,19 @@ double tonalTension (const ChordFunction& cf, const Key& home, std::string* why)
         const bool diminishedSeventh = hasInterval (r.chord, 3) && hasInterval (r.chord, 6) && hasInterval (r.chord, 9);
         const bool dominantType = hasInterval (r.chord, 4) && hasInterval (r.chord, 10);
         t += diminishedSeventh ? 0.15 : (dominantType ? 0.12 : 0.08);
-        reasons.push_back (diminishedSeventh ? "septième diminuée" : "septième");
+        reasons.push_back (diminishedSeventh ? tr ("septième diminuée") : tr ("septième"));
     }
 
     if (r.origin != ChordOrigin::Cadential && r.inversion > 0)
     {
         t += r.inversion == 1 ? 0.04 : (r.inversion == 2 ? 0.1 : 0.08);
-        reasons.push_back (r.inversion == 2 ? "second renversement" : "renversé");
+        reasons.push_back (r.inversion == 2 ? tr ("second renversement") : tr ("renversé"));
     }
 
     if (const double d = keyDistance (cf.key, home); d > 0.0)
     {
         t += std::min (0.25, 0.06 * d);
-        reasons.push_back ("en " + keyNameFr (cf.key) + ", loin de " + keyNameFr (home));
+        reasons.push_back (trf ("en {0}, loin de {1}", keyNameFr (cf.key), keyNameFr (home)));
     }
 
     if (why != nullptr)
@@ -201,9 +202,9 @@ const char* curveShapeName (CurveShape shape) noexcept
     switch (shape)
     {
         case CurveShape::arc:   return "Arc";
-        case CurveShape::rise:  return "Montée";
-        case CurveShape::fall:  return "Détente";
-        case CurveShape::waves: return "Deux vagues";
+        case CurveShape::rise:  return tr ("Montée");
+        case CurveShape::fall:  return tr ("Détente");
+        case CurveShape::waves: return tr ("Deux vagues");
     }
     return "";
 }
@@ -282,14 +283,14 @@ std::vector<TensionSuggestion> suggestForTension (const TensionRequest& request)
                 continue;
 
             ChordSuggestion c { rc.chord, rc.inversion, local, rc.numeral(), symbol, rc.numeral(),
-                                SuggestionKind::Functional, "Couleur de la tonalité",
-                                "Accord de " + keyNameFr (local) + " choisi pour sa tension, proche de la courbe voulue.",
+                                SuggestionKind::Functional, tr ("Couleur de la tonalité"),
+                                trf ("Accord de {0} choisi pour sa tension, proche de la courbe voulue.", keyNameFr (local)),
                                 rc.origin == ChordOrigin::Diatonic ? 0.2 : 0.12, std::nullopt };
             switch (rc.origin)
             {
-                case ChordOrigin::Secondary: c.kind = SuggestionKind::SecondaryDominant; c.label = "Dominante secondaire"; break;
-                case ChordOrigin::Borrowed:  c.kind = SuggestionKind::Borrowed;          c.label = "Emprunt"; break;
-                case ChordOrigin::Chromatic: c.kind = SuggestionKind::Chromatic;         c.label = "Accord chromatique"; break;
+                case ChordOrigin::Secondary: c.kind = SuggestionKind::SecondaryDominant; c.label = tr ("Dominante secondaire"); break;
+                case ChordOrigin::Borrowed:  c.kind = SuggestionKind::Borrowed;          c.label = tr ("Emprunt"); break;
+                case ChordOrigin::Chromatic: c.kind = SuggestionKind::Chromatic;         c.label = tr ("Accord chromatique"); break;
                 default: break;
             }
             if (! (local == request.home))

@@ -89,7 +89,7 @@ private:
     juce::ComboBox shapeBox;
     juce::Slider weightSlider { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
     juce::Label weightLeft, weightRight;
-    juce::TextButton completeButton { juce::String::fromUTF8 ("Compléter") };
+    juce::TextButton completeButton { loc ("Compléter") };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TensionPanel)
 };

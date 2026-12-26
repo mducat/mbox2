@@ -72,7 +72,7 @@ FileContent read (const juce::File& file, const theory::Tuning& tuning)
     juce::MidiFile midi;
     if (! stream.openedOk() || ! midi.readFrom (stream))
     {
-        content.error = juce::String::fromUTF8 ("Impossible de lire ") + file.getFileName() + juce::String::fromUTF8 (" (fichier MIDI invalide ?)");
+        content.error = loc ("Impossible de lire {0} (fichier MIDI invalide ?)", file.getFileName());
         return content;
     }
 

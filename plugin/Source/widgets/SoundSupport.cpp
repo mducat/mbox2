@@ -15,11 +15,11 @@ MusicBox2Processor* findProcessor (const juce::Component& c)
 
 SoundSelector::SoundSelector()
 {
-    addItem ("Son : piano", soundPiano);
-    addItem ("Son : guitare", soundGuitar);
-    addItem ("Son : muet", soundMuted);
+    addItem (loc ("Son : piano"), soundPiano);
+    addItem (loc ("Son : guitare"), soundGuitar);
+    addItem (loc ("Son : muet"), soundMuted);
     setSelectedId (soundPiano, juce::dontSendNotification);
-    setTooltip (juce::String::fromUTF8 ("Son joué au clic (accords, Play). Partagé par tous les onglets."));
+    setTooltip (loc ("Son joué au clic (accords, Play). Partagé par tous les onglets."));
 }
 
 void SoundSelector::parentHierarchyChanged()

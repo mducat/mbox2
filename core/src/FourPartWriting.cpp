@@ -1,4 +1,5 @@
 #include "mbox/theory/FourPartWriting.h"
+#include "mbox/i18n/Translation.h"
 
 #include "mbox/theory/Tuning.h"
 
@@ -187,13 +188,13 @@ namespace
             {
                 switch (r)
                 {
-                    case Role::root:         return "fondamentale";
-                    case Role::third:        return "tierce";
-                    case Role::fifth:        return "quinte";
-                    case Role::alteredFifth: return "quinte";
-                    case Role::seventh:      return "septième";
-                    case Role::extra:        return "extension";
-                    case Role::foreign:      return "note étrangère";
+                    case Role::root:         return tr ("fondamentale");
+                    case Role::third:        return tr ("tierce");
+                    case Role::fifth:        return tr ("quinte");
+                    case Role::alteredFifth: return tr ("quinte");
+                    case Role::seventh:      return tr ("septième");
+                    case Role::extra:        return tr ("extension");
+                    case Role::foreign:      return tr ("note étrangère");
                 }
                 return {};
             };
@@ -204,7 +205,7 @@ namespace
                 const int c = count[static_cast<std::size_t> (role)];
                 if (c == 0 && role != Role::extra)
                 {
-                    parts.push_back (roleName (role) + " omise");
+                    parts.push_back (trf ("{0} omise", roleName (role)));
                     missing = true;
                 }
             }
@@ -212,14 +213,14 @@ namespace
             {
                 const int c = count[static_cast<std::size_t> (role)];
                 if (c == 2)
-                    parts.push_back (roleName (role) + " doublée");
+                    parts.push_back (trf ("{0} doublée", roleName (role)));
                 else if (c == 3)
-                    parts.push_back (roleName (role) + " triplée");
+                    parts.push_back (trf ("{0} triplée", roleName (role)));
             }
             if (count[static_cast<std::size_t> (Role::foreign)] > 0)
-                parts.push_back ("soprano hors de l'accord");
+                parts.push_back (tr ("soprano hors de l'accord"));
             if (parts.empty())
-                return missing ? std::string() : "accord complet";
+                return missing ? std::string() : tr ("accord complet");
 
             std::string text;
             for (std::size_t i = 0; i < parts.size(); ++i)
@@ -634,8 +635,8 @@ namespace
         if (r.start != SopranoStart::automatic)
             label = sopranoStartName (r.start);
         else
-            label = "soprano libre";
-        label += r.spacing == FourPartSpacing::close ? ", serrée" : (r.spacing == FourPartSpacing::open ? ", large" : ", mixte");
+            label = tr ("soprano libre");
+        label += r.spacing == FourPartSpacing::close ? tr (", serrée") : (r.spacing == FourPartSpacing::open ? tr (", large") : tr (", mixte"));
         label[0] = static_cast<char> (label[0] - 'a' + 'A');
         r.label = label;
         return r;
@@ -655,9 +656,9 @@ std::string sopranoStartName (SopranoStart start)
     switch (start)
     {
         case SopranoStart::automatic: return {};
-        case SopranoStart::octave:    return "position d'octave";
-        case SopranoStart::third:     return "position de tierce";
-        case SopranoStart::fifth:     return "position de quinte";
+        case SopranoStart::octave:    return tr ("position d'octave");
+        case SopranoStart::third:     return tr ("position de tierce");
+        case SopranoStart::fifth:     return tr ("position de quinte");
     }
     return {};
 }

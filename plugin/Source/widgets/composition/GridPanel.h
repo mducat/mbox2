@@ -121,7 +121,7 @@ private:
     juce::Label styleLabel, modeLabel, lengthLabel, colourLabel, placeLabel;
     juce::ComboBox styleBox, modeBox, lengthBox, colourBox, placeBox;
     juce::TextButton againButton { juce::String::fromUTF8 ("\xe2\x86\xbb") };
-    juce::TextButton writeButton { juce::String::fromUTF8 ("Écrire") };
+    juce::TextButton writeButton { loc ("Écrire") };
 
     Cards cardsView { *this };
 

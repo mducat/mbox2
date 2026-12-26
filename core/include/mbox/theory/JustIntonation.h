@@ -106,7 +106,7 @@ std::string spell (const LatticePoint& p, int tonicFifths = 0);
 struct JustInterval
 {
     Ratio ratio;
-    std::string name; // "Quinte juste", "Septième harmonique"...
+    std::string name; // "Quinte juste", "Septième harmonique"... in French, to translate when shown
 };
 
 /**
@@ -115,7 +115,7 @@ struct JustInterval
 */
 std::vector<JustInterval> justIntervals (int primeLimit);
 
-/** French name of a ratio when it is in the catalogue (any limit), empty otherwise. */
+/** Name (in the current language) of a ratio when it is in the catalogue (any limit), empty otherwise. */
 std::string intervalName (Ratio r);
 
 //==============================================================================

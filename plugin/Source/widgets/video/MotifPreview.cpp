@@ -22,7 +22,7 @@ namespace
 
 // -- MotifPainter -------------------------------------------------------------------
 
-MotifPainter::MotifPainter() : juce::Thread (juce::String::fromUTF8 ("Aperçu vidéo")), thumbnails (video::allMotifs().size())
+MotifPainter::MotifPainter() : juce::Thread (loc ("Aperçu vidéo")), thumbnails (video::allMotifs().size())
 {
     startThread();
 }
@@ -243,7 +243,7 @@ public:
             g.drawRect (area, i == selected ? 2 : 1);
             g.setColour (i == selected ? colours::accent : i == hovered ? colours::text : colours::textDim);
             g.setFont (juce::FontOptions (11.0f));
-            g.drawFittedText (juce::String::fromUTF8 (motif (i).name), text, juce::Justification::centred, 1, 0.7f);
+            g.drawFittedText (loc (motif (i).name), text, juce::Justification::centred, 1, 0.7f);
         }
     }
 
@@ -253,7 +253,7 @@ public:
         if (now == hovered)
             return;
         hovered = now;
-        setTooltip (now < 0 ? juce::String() : juce::String::fromUTF8 (motif (now).description));
+        setTooltip (now < 0 ? juce::String() : loc (motif (now).description));
         repaint();
     }
 
@@ -290,7 +290,7 @@ MotifLibrary::MotifLibrary() : grid (std::make_unique<Grid> (*this))
 {
     for (int f = -1; f < static_cast<int> (video::Family::count); ++f)
     {
-        auto button = std::make_unique<juce::TextButton> (f < 0 ? juce::String ("Tous") : juce::String::fromUTF8 (video::familyName (static_cast<video::Family> (f))));
+        auto button = std::make_unique<juce::TextButton> (f < 0 ? loc ("Tous") : juce::String::fromUTF8 (video::familyName (static_cast<video::Family> (f))));
         button->setClickingTogglesState (true);
         button->setRadioGroupId (1);
         button->setColour (juce::TextButton::buttonOnColourId, colours::accent.withAlpha (0.45f));

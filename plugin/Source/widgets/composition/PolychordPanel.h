@@ -96,8 +96,8 @@ private:
     std::vector<Card> cards;
     int hovered = -1, heard = -1;
 
-    ToolButton structuresButton { Icon::none, juce::String::fromUTF8 ("Structures sup."), true },
-               polychordsButton { Icon::none, "Polyaccords", true };
+    ToolButton structuresButton { Icon::none, loc ("Structures sup."), true },
+               polychordsButton { Icon::none, loc ("Polyaccords"), true };
     Cards cardsView { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PolychordPanel)

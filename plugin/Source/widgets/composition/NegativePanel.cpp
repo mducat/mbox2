@@ -37,7 +37,7 @@ namespace
 
     juce::String keyName (const theory::Key& k)
     {
-        return utf8 (k.tonic.name (k.prefersFlats())) + (k.mode == theory::Mode::Major ? " majeur" : " mineur");
+        return loc (k.mode == theory::Mode::Major ? "{0} majeur" : "{0} mineur", utf8 (k.tonic.name (k.prefersFlats())));
     }
 } // namespace
 
@@ -49,21 +49,20 @@ NegativePanel::NegativePanel (AppState& s) : state (s)
         label->setColour (juce::Label::textColourId, colours::textDim);
         addAndMakeVisible (*label);
     }
-    axisLabel.setText ("Axe", juce::dontSendNotification);
-    scopeLabel.setText (juce::String::fromUTF8 ("Port\xc3\xa9" "e"), juce::dontSendNotification);
+    axisLabel.setText (loc ("Axe"), juce::dontSendNotification);
+    scopeLabel.setText (loc ("Portée"), juce::dontSendNotification);
 
-    axisBox.addItem (juce::String::fromUTF8 ("Tonalit\xc3\xa9 du morceau"), axisHome);
-    axisBox.addItem (juce::String::fromUTF8 ("Tonalit\xc3\xa9 locale"), axisLocal);
+    axisBox.addItem (loc ("Tonalité du morceau"), axisHome);
+    axisBox.addItem (loc ("Tonalité locale"), axisLocal);
     axisBox.setSelectedId (axisHome, juce::dontSendNotification);
-    axisBox.setTooltip (juce::String::fromUTF8 ("L'axe du miroir passe entre la tonique et la quinte. Tonalit\xc3\xa9 locale : si la progression "
-                                                "module, chaque accord est refl\xc3\xa9t\xc3\xa9 dans la tonalit\xc3\xa9 o\xc3\xb9 on l'entend."));
+    axisBox.setTooltip (loc ("L'axe du miroir passe entre la tonique et la quinte. Tonalité locale : si la progression module, chaque accord est reflété "
+                             "dans la tonalité où on l'entend."));
 
-    scopeBox.addItem ("Toute la progression", scopeAll);
-    scopeBox.addItem ("Section", scopeSection);
-    scopeBox.addItem (juce::String::fromUTF8 ("Accord s\xc3\xa9lectionn\xc3\xa9"), scopeChord);
+    scopeBox.addItem (loc ("Toute la progression"), scopeAll);
+    scopeBox.addItem (loc ("Section"), scopeSection);
+    scopeBox.addItem (loc ("Accord sélectionné"), scopeChord);
     scopeBox.setSelectedId (scopeAll, juce::dontSendNotification);
-    scopeBox.setTooltip (juce::String::fromUTF8 ("Ce qui est refl\xc3\xa9t\xc3\xa9 : toute la progression, la section (Forme) de l'accord "
-                                                 "s\xc3\xa9lectionn\xc3\xa9, ou cet accord seul"));
+    scopeBox.setTooltip (loc ("Ce qui est reflété : toute la progression, la section (Forme) de l'accord sélectionné, ou cet accord seul"));
 
     for (auto* box : { &axisBox, &scopeBox })
     {
@@ -71,16 +70,16 @@ NegativePanel::NegativePanel (AppState& s) : state (s)
         addAndMakeVisible (*box);
     }
 
-    linesToggle.setButtonText (juce::String::fromUTF8 ("M\xc3\xa9lodie et basse aussi"));
+    linesToggle.setButtonText (loc ("Mélodie et basse aussi"));
     linesToggle.setToggleState (true, juce::dontSendNotification);
-    linesToggle.setTooltip (juce::String::fromUTF8 ("Retourne aussi la m\xc3\xa9lodie et la basse \xc3\xa9" "crites \xc3\xa0 la main, dans leur registre : "
-                                                    "ce qui monte descend. Les lignes g\xc3\xa9n\xc3\xa9r\xc3\xa9" "es suivent d'elles-m\xc3\xaames les nouveaux accords."));
+    linesToggle.setTooltip (loc ("Retourne aussi la mélodie et la basse écrites à la main, dans leur registre : ce qui monte descend. Les lignes générées "
+                                 "suivent d'elles-mêmes les nouveaux accords."));
     linesToggle.onClick = [this] { stopPreview(); };
     addAndMakeVisible (linesToggle);
 
-    beforeButton.setTooltip (juce::String::fromUTF8 ("\xc3\x89" "couter le passage tel qu'il est \xc3\xa9" "crit"));
-    afterButton.setTooltip (juce::String::fromUTF8 ("\xc3\x89" "couter le passage refl\xc3\xa9t\xc3\xa9"));
-    writeButton.setTooltip (juce::String::fromUTF8 ("Remplacer les accords coch\xc3\xa9s par leur reflet (Ctrl+Z pour revenir)"));
+    beforeButton.setTooltip (loc ("Écouter le passage tel qu'il est écrit"));
+    afterButton.setTooltip (loc ("Écouter le passage reflété"));
+    writeButton.setTooltip (loc ("Remplacer les accords cochés par leur reflet (Ctrl+Z pour revenir)"));
     beforeButton.onClick = [this] { playPassage (Version::before); };
     afterButton.onClick = [this] { playPassage (Version::after); };
     writeButton.onClick = [this] { write(); };
@@ -128,7 +127,7 @@ void NegativePanel::refresh()
     const bool inSection = section >= 0 && ! progression.empty();
     if (! inSection && scopeBox.getSelectedId() == scopeSection)
         scopeBox.setSelectedId (scopeAll, juce::dontSendNotification);
-    scopeBox.changeItemText (scopeSection, inSection ? "Section " + utf8 (sections[static_cast<std::size_t> (section)].label) : juce::String ("Section"));
+    scopeBox.changeItemText (scopeSection, inSection ? loc ("Section {0}", utf8 (theory::displaySectionLabel (sections[static_cast<std::size_t> (section)].label))) : loc ("Section"));
     scopeBox.setItemEnabled (scopeSection, inSection);
 
     compute();
@@ -215,12 +214,12 @@ void NegativePanel::updateControls()
     afterButton.setEnabled (! rows.empty());
     writeButton.setEnabled (any);
 
-    for (const auto& [button, version, text] : { std::tuple { &beforeButton, Version::before, "Avant" },
-                                                 std::tuple { &afterButton, Version::after, "Apr\xc3\xa8s" } })
+    for (const auto& [button, version, text] : { std::tuple { &beforeButton, Version::before, tr ("Avant") },
+                                                 std::tuple { &afterButton, Version::after, tr ("Après") } })
     {
         const bool lit = playing == version;
         button->setIcon (lit ? Icon::stop : Icon::play);
-        button->setButtonText (juce::String::fromUTF8 (lit ? "Stop" : text));
+        button->setButtonText (juce::String::fromUTF8 (lit ? tr ("Stop") : text));
     }
 }
 
@@ -277,7 +276,7 @@ void NegativePanel::paint (juce::Graphics& g)
 
     if (rows.empty())
     {
-        g.drawFittedText (juce::String::fromUTF8 ("Ajoutez des accords pour les refl\xc3\xa9ter."), rowBounds (0), juce::Justification::topLeft, 2);
+        g.drawFittedText (loc ("Ajoutez des accords pour les refléter."), rowBounds (0), juce::Justification::topLeft, 2);
         return;
     }
 
@@ -357,8 +356,7 @@ void NegativePanel::setHovered (int row)
                 swaps.add (utf8 (from.name (flats)) + juce::String::fromUTF8 (" \xe2\x86\x92 ")
                            + utf8 (theory::negativePitchClass (from, r.tonic).name (flats)));
         }
-        text = utf8 (pc.symbol) + juce::String::fromUTF8 (" refl\xc3\xa9t\xc3\xa9 en ") + keyName (r.key) + " : " + utf8 (r.negative.symbol)
-             + " (" + swaps.joinIntoString (", ") + juce::String::fromUTF8 (")\nClic : avant puis apr\xc3\xa8s. Case : refl\xc3\xa9ter ou garder cet accord.");
+        text = loc ("{0} reflété en {1} : {2} ({3})\nClic : avant puis après. Case : refléter ou garder cet accord.", utf8 (pc.symbol), keyName (r.key), utf8 (r.negative.symbol), swaps.joinIntoString (", "));
     }
     setTooltip (text);
     setMouseCursor (row >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
@@ -509,7 +507,7 @@ void NegativePanel::write()
     }
 
     const int selected = state.getSelectedChordIndex();
-    const AppState::NamedUndoStep step (state, "\xc3\xa9" "crire l'harmonie n\xc3\xa9gative");
+    const AppState::NamedUndoStep step (state, tr ("écrire l'harmonie négative"));
     state.replaceChords (first, last, std::move (chords));
     if (melody)
         state.setWrittenLine (WrittenVoice::melody, std::move (melodyNotes));

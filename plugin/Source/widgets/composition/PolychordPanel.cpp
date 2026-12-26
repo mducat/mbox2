@@ -46,10 +46,10 @@ PolychordPanel::PolychordPanel (AppState& s) : state (s)
         b->setClickingTogglesState (false);
         addAndMakeVisible (*b);
     }
-    structuresButton.setTooltip (juce::String::fromUTF8 ("Structures supérieures : des triades faites des tensions de l'accord. "
-                                                         "Elles l'enrichissent sans changer sa fonction (E sur G7 = G13(b9))."));
-    polychordsButton.setTooltip (juce::String::fromUTF8 ("Polyaccords : n'importe quelle triade par-dessus l'accord complet, "
-                                                         "de la plus douce à la plus dure (F#|C, l'accord de Pétrouchka)."));
+    structuresButton.setTooltip (loc ("Structures supérieures : des triades faites des tensions de l'accord. Elles l'enrichissent sans changer sa fonction (E sur "
+                                      "G7 = G13(b9))."));
+    polychordsButton.setTooltip (loc ("Polyaccords : n'importe quelle triade par-dessus l'accord complet, de la plus douce à la plus dure (F#|C, l'accord de "
+                                      "Pétrouchka)."));
     structuresButton.onClick = [this] { setKind (theory::StackKind::UpperStructure); };
     polychordsButton.onClick = [this] { setKind (theory::StackKind::Polychord); };
     addAndMakeVisible (cardsView);
@@ -84,7 +84,7 @@ void PolychordPanel::refresh()
     const auto& progression = state.getProgression();
     if (const int selected = selectedChord(); selected < 0)
     {
-        contextText = juce::String::fromUTF8 ("Ajoutez des accords pour leur superposer des triades.");
+        contextText = loc ("Ajoutez des accords pour leur superposer des triades.");
     }
     else
     {
@@ -115,7 +115,7 @@ void PolychordPanel::refresh()
                         card.voicing = static_cast<int> (v);
             cards.push_back (std::move (card));
         }
-        contextText = "Sur " + utf8 (current.symbol) + " : " + utf8 (choice.contextLabel);
+        contextText = loc ("Sur {0} : {1}", current.symbol, choice.contextLabel);
     }
 
     layoutCards();
@@ -156,10 +156,10 @@ void PolychordPanel::paint (juce::Graphics& g)
 {
     g.setFont (juce::FontOptions (12.0f));
     g.setColour (colours::textDim);
-    drawSectionText (g, contextText + (cards.empty() ? juce::String() : juce::String::fromUTF8 ("\nClic : écouter  ·  ↻ : renverser  ·  + : écrire")),
+    drawSectionText (g, contextText + (cards.empty() ? juce::String() : loc ("\nClic : écouter  ·  ↻ : renverser  ·  + : écrire")),
                      getLocalBounds().withTrimmedTop (kButtonsHeight + 5).removeFromTop (kHeaderHeight));
     if (cards.empty() && selectedChord() >= 0)
-        g.drawFittedText (juce::String::fromUTF8 ("Aucune structure supérieure pour cet accord. Essayez les polyaccords."),
+        g.drawFittedText (loc ("Aucune structure supérieure pour cet accord. Essayez les polyaccords."),
                           cardsView.getBounds().removeFromTop (kCardHeight), juce::Justification::topLeft, 2);
 }
 
@@ -214,7 +214,7 @@ void PolychordPanel::Cards::paintCard (juce::Graphics& g, const Card& card, bool
         g.fillRoundedRectangle (badge.toFloat(), 3.0f);
         g.setColour (colours::accent);
         g.setFont (juce::FontOptions (10.5f));
-        g.drawText ("en place", badge, juce::Justification::centred);
+        g.drawText (loc ("en place"), badge, juce::Justification::centred);
     }
     g.setColour (colours::text);
     g.setFont (juce::FontOptions (14.5f, juce::Font::bold));
@@ -244,7 +244,7 @@ void PolychordPanel::Cards::paintCard (juce::Graphics& g, const Card& card, bool
     content.removeFromTop (3);
     g.setFont (juce::FontOptions (11.5f));
     g.setColour (s.melodyClash ? outsideColour : colours::textDim);
-    g.drawFittedText (s.melodyClash ? juce::String::fromUTF8 ("♪ frotte contre la mélodie")
+    g.drawFittedText (s.melodyClash ? loc ("♪ frotte contre la mélodie")
                                     : utf8 (s.scaleName.empty() ? s.summary : s.scaleName),
                       content.withTrimmedRight (-kRoundSize), juce::Justification::topLeft, 1, 0.7f);
 
@@ -282,8 +282,8 @@ void PolychordPanel::Cards::mouseMove (const juce::MouseEvent& e)
     if (i < 0)
         return;
     const auto& card = panel.cards[static_cast<std::size_t> (i)];
-    setTooltip (card.insertBounds.expanded (2).contains (e.getPosition()) ? juce::String::fromUTF8 ("Écrire cet accord dans la progression")
-                : card.turnBounds.expanded (2).contains (e.getPosition()) ? juce::String::fromUTF8 ("Renversement suivant de la triade du haut")
+    setTooltip (card.insertBounds.expanded (2).contains (e.getPosition()) ? loc ("Écrire cet accord dans la progression")
+                : card.turnBounds.expanded (2).contains (e.getPosition()) ? loc ("Renversement suivant de la triade du haut")
                                                                           : utf8 (card.chord.reason));
 }
 
@@ -375,8 +375,8 @@ void PolychordPanel::write (int index)
     chord.symbol = card.chord.symbol;
     chord.omitted = card.chord.omitted;
     {
-        const AppState::NamedUndoStep step (state, kind == theory::StackKind::Polychord ? "\xc3\xa9""crire un polyaccord"
-                                                                                       : "\xc3\xa9""crire une structure sup\xc3\xa9rieure");
+        const AppState::NamedUndoStep step (state, kind == theory::StackKind::Polychord ? tr ("écrire un polyaccord")
+                                                                                       : tr ("écrire une structure supérieure"));
         state.replaceChord (selected, chord);
         state.setSelectedChordIndex (selected);
     }

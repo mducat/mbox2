@@ -11,8 +11,8 @@ namespace mbox
 HostSyncButton::HostSyncButton (AppState& s, HostSync::Source src)
     : ToolButton (Icon::sync, "DAW", true), state (s), source (src)
 {
-    setTooltip (juce::String::fromUTF8 ("Suivre le DAW : sa lecture joue ce que montre l'onglet, à son tempo et à sa position. "
-                                        "Clic droit : choisir la mesure du DAW où commence la pièce"));
+    setTooltip (loc ("Suivre le DAW : sa lecture joue ce que montre l'onglet, à son tempo et à sa position. Clic droit : choisir la mesure du DAW "
+                     "où commence la pièce"));
     onClick = [this]
     {
         auto sync = state.getHostSync();
@@ -51,10 +51,10 @@ juce::String HostSyncButton::getTempoText() const
 {
     const auto host = getHost();
     if (! host.available)
-        return "DAW : ? BPM";
+        return loc ("DAW : {0} BPM", "?");
     const double rounded = std::round (host.bpm * 100.0) / 100.0;
-    return "DAW : " + (juce::exactlyEqual (rounded, std::round (rounded)) ? juce::String (juce::roundToInt (rounded))
-                                                                           : juce::String (rounded, 2).replaceCharacter ('.', ',')) + " BPM";
+    const bool whole = juce::exactlyEqual (rounded, std::round (rounded));
+    return loc ("DAW : {0} BPM", whole ? juce::String (juce::roundToInt (rounded)) : decimal (rounded, 2));
 }
 
 void HostSyncButton::mouseDown (const juce::MouseEvent& e)
@@ -70,7 +70,7 @@ void HostSyncButton::showMenu()
     const auto sync = state.getHostSync();
     const auto host = getHost();
     const double bar = 4.0 * state.getTimeSignature().numerator / state.getTimeSignature().denominator;
-    const auto barName = [bar] (double quarter) { return "mesure " + juce::String (static_cast<int> (std::floor (quarter / bar + 1.0e-6)) + 1); };
+    const auto barName = [bar] (double quarter) { return loc ("mesure {0}", juce::String (static_cast<int> (std::floor (quarter / bar + 1.0e-6)) + 1)); };
     const auto startAt = [safe = juce::Component::SafePointer<HostSyncButton> (this)] (double origin)
     {
         return [safe, origin]
@@ -84,14 +84,14 @@ void HostSyncButton::showMenu()
     };
 
     juce::PopupMenu menu;
-    menu.addSectionHeader (juce::String::fromUTF8 ("La pièce commence dans le DAW à la"));
-    menu.addItem (juce::String::fromUTF8 ("mesure 1 (début du morceau)"), true, sync.origin <= 0.0, startAt (0.0));
+    menu.addSectionHeader (loc ("La pièce commence dans le DAW à la"));
+    menu.addItem (loc ("mesure 1 (début du morceau)"), true, sync.origin <= 0.0, startAt (0.0));
     if (sync.origin > 0.0)
         menu.addItem (barName (sync.origin), true, true, startAt (sync.origin));
     const double here = juce::jmax (0.0, host.barStart);
     if (! host.available || (here > 0.0 && std::abs (here - sync.origin) > 1.0e-6))
-        menu.addItem (host.available ? barName (here) + juce::String::fromUTF8 (" (position actuelle du DAW)")
-                                     : juce::String::fromUTF8 ("position actuelle du DAW"),
+        menu.addItem (host.available ? loc ("{0} (position actuelle du DAW)", barName (here))
+                                     : loc ("position actuelle du DAW"),
                       host.available, false, startAt (here));
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this));
 }

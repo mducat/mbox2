@@ -140,12 +140,12 @@ private:
     juce::Rectangle<int> latticeArea, chordPanelArea, driftArea;
 
     // -- Shared --------------------------------------------------------------
-    juce::TextButton compareButton { juce::String::fromUTF8 ("Comparer") },
-                     latticeButton { juce::String::fromUTF8 ("Treillis juste") },
-                     justButton { juce::String::fromUTF8 ("Écouter juste") },
-                     temperedButton { juce::String::fromUTF8 ("Écouter tempéré") },
-                     bothButton { juce::String::fromUTF8 ("Juste puis tempéré") },
-                     useButton { juce::String::fromUTF8 ("Utiliser") };
+    juce::TextButton compareButton { loc ("Comparer") },
+                     latticeButton { loc ("Treillis juste") },
+                     justButton { loc ("Écouter juste") },
+                     temperedButton { loc ("Écouter tempéré") },
+                     bothButton { loc ("Juste puis tempéré") },
+                     useButton { loc ("Utiliser") };
     juce::ComboBox limitBox, sourceBox;
     SoundSelector soundBox;
     juce::String statusText;

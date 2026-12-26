@@ -29,16 +29,16 @@ namespace
     {
         switch (k)
         {
-            case 1: return "notes seules";
-            case 2: return "dyades";
-            case 3: return "trichordes";
-            case 4: return juce::String::fromUTF8 ("tétracordes");
-            case 5: return "pentacordes";
-            case 6: return "hexacordes";
-            case 7: return "heptacordes";
-            case 8: return "octacordes";
-            case 9: return "nonacordes";
-            default: return "classes de " + juce::String (k) + " notes";
+            case 1: return loc ("notes seules");
+            case 2: return loc ("dyades");
+            case 3: return loc ("trichordes");
+            case 4: return loc ("tétracordes");
+            case 5: return loc ("pentacordes");
+            case 6: return loc ("hexacordes");
+            case 7: return loc ("heptacordes");
+            case 8: return loc ("octacordes");
+            case 9: return loc ("nonacordes");
+            default: return loc ("classes de {0} notes", juce::String (k));
         }
     }
 
@@ -100,30 +100,29 @@ namespace
 //==============================================================================
 SetTheoryWidget::SetTheoryWidget (AppState& s) : Widget (s)
 {
-    sourceBox.addItem (juce::String::fromUTF8 ("Notes jouées / cliquées"), sourceActive);
-    sourceBox.addItem (juce::String::fromUTF8 ("Accord sélectionné"), sourceSelectedChord);
-    sourceBox.addItem (juce::String::fromUTF8 ("Gamme de la tonalité"), sourceKey);
+    sourceBox.addItem (loc ("Notes jouées / cliquées"), sourceActive);
+    sourceBox.addItem (loc ("Accord sélectionné"), sourceSelectedChord);
+    sourceBox.addItem (loc ("Gamme de la tonalité"), sourceKey);
     sourceBox.setSelectedId (sourceActive, juce::dontSendNotification);
     sourceBox.onChange = [this] { refresh(); };
-    sourceBox.setTooltip (juce::String::fromUTF8 ("Ensemble analysé"));
+    sourceBox.setTooltip (loc ("Ensemble analysé"));
     addAndMakeVisible (sourceBox);
 
-    primeButton.setTooltip (juce::String::fromUTF8 ("Remplace les notes par la forme première de la classe, à partir de do"));
+    primeButton.setTooltip (loc ("Remplace les notes par la forme première de la classe, à partir de do"));
     primeButton.onClick = [this]
     {
         if (! set.empty())
             showSet (sets::primeFormSet (set));
     };
 
-    complementButton.setTooltip (juce::String::fromUTF8 ("Remplace les notes par toutes les autres notes de l'octave"));
+    complementButton.setTooltip (loc ("Remplace les notes par toutes les autres notes de l'octave"));
     complementButton.onClick = [this]
     {
         if (! set.empty())
             showSet (sets::complement (set));
     };
 
-    zButton.setTooltip (juce::String::fromUTF8 ("Même vecteur d'intervalles, autre classe (relation Z de Forte) : "
-                                                "chaque clic passe au partenaire suivant"));
+    zButton.setTooltip (loc ("Même vecteur d'intervalles, autre classe (relation Z de Forte) : chaque clic passe au partenaire suivant"));
     zButton.onClick = [this]
     {
         if (zPartners.empty() || description.normalForm.empty())
@@ -132,8 +131,7 @@ SetTheoryWidget::SetTheoryWidget (AppState& s) : Widget (s)
         showSet (sets::transpose (partner, description.normalForm.front()));
     };
 
-    invertButton.setTooltip (juce::String::fromUTF8 ("Renversement qui garde la première et la dernière note de la "
-                                                     "forme normale (do mi sol -> do mib sol)"));
+    invertButton.setTooltip (loc ("Renversement qui garde la première et la dernière note de la forme normale (do mi sol -> do mib sol)"));
     invertButton.onClick = [this]
     {
         if (description.normalForm.empty())
@@ -157,8 +155,8 @@ SetTheoryWidget::SetTheoryWidget (AppState& s) : Widget (s)
         refresh();
     };
 
-    forteEditor.setTextToShowWhenEmpty (juce::String::fromUTF8 ("4-Z15 ou 0 4 7"), colours::textDim);
-    forteEditor.setTooltip (juce::String::fromUTF8 ("Numéro de Forte (12-TET) ou liste de pas (0 = do), puis Entrée"));
+    forteEditor.setTextToShowWhenEmpty (loc ("4-Z15 ou 0 4 7"), colours::textDim);
+    forteEditor.setTooltip (loc ("Numéro de Forte (12-TET) ou liste de pas (0 = do), puis Entrée"));
     forteEditor.onReturnKey = [this]
     {
         const auto text = forteEditor.getText().trim();
@@ -246,8 +244,8 @@ void SetTheoryWidget::refresh()
     invertButton.setEnabled (any);
     playButton.setEnabled (any);
     zButton.setEnabled (! zPartners.empty());
-    zButton.setButtonText (zPartners.empty() ? juce::String::fromUTF8 ("Partenaire Z")
-                                             : juce::String::fromUTF8 ("Partenaire Z (") + juce::String (zPartners.size()) + ")");
+    zButton.setButtonText (zPartners.empty() ? loc ("Partenaire Z")
+                                             : loc ("Partenaire Z ({0})", juce::String (zPartners.size())));
     resized();
     repaint();
 }
@@ -397,7 +395,7 @@ void SetTheoryWidget::paintCircle (juce::Graphics& g)
     {
         g.setColour (kAxisColour);
         g.setFont (font (11.0f));
-        g.drawText (juce::String::fromUTF8 ("- - axes de symétrie"),
+        g.drawText (loc ("- - axes de symétrie"),
                     circleArea.toFloat().reduced (8.0f).removeFromBottom (14.0f), juce::Justification::centredLeft);
     }
 }
@@ -428,8 +426,8 @@ void SetTheoryWidget::paintPanel (juce::Graphics& g)
     {
         g.setColour (colours::textDim);
         g.setFont (font (15.0f));
-        g.drawFittedText (juce::String::fromUTF8 ("Jouez des notes, cliquez des pas sur le cercle, tapez un numéro de Forte "
-                                                  "(4-Z15) ou choisissez une autre source en haut à gauche."),
+        g.drawFittedText (loc ("Jouez des notes, cliquez des pas sur le cercle, tapez un numéro de Forte (4-Z15) ou choisissez une autre source en haut à "
+                               "gauche."),
                           area.toNearestInt(), juce::Justification::topLeft, 4);
         return;
     }
@@ -453,14 +451,14 @@ void SetTheoryWidget::paintPanel (juce::Graphics& g)
     {
         juce::String sub;
         if (d.name.forte)
-            sub << juce::String::fromUTF8 ("Numéro de Forte ");
+            sub << loc ("Numéro de Forte ");
         else
-            sub << juce::String::fromUTF8 ("Catalogue du ") << n << "-TET, ";
+            sub << loc ("Catalogue du {0}-TET, ", n);
         if (d.name.index > 0)
-            sub << "classe " << d.name.index << " sur " << d.name.classesOfSize << " " << cardinalName (k);
+            sub << loc ("classe {0} sur {1} {2}", d.name.index, d.name.classesOfSize, cardinalName (k));
         else
-            sub << juce::String (sets::classCount (n, k), 0) << " " << cardinalName (k) << juce::String::fromUTF8 (" (rang non calculé)");
-        sub << juce::String::fromUTF8 (" · ") << d.symmetry.classSize (n) << " ensembles dans la classe";
+            sub << loc ("{0} {1} (rang non calculé)", juce::String (sets::classCount (n, k), 0), cardinalName (k));
+        sub << loc (" · {0} ensembles dans la classe", d.symmetry.classSize (n));
         g.setColour (colours::textDim);
         g.setFont (font (13.0f));
         g.drawText (sub, area.removeFromTop (18.0f), juce::Justification::centredLeft);
@@ -483,19 +481,19 @@ void SetTheoryWidget::paintPanel (juce::Graphics& g)
     juce::StringArray normalSteps;
     for (const int x : d.normalForm)
         normalSteps.add (juce::String (x));
-    row (juce::String::fromUTF8 ("Forme normale"), "[" + noteList (d.normalForm) + "]   (" + normalSteps.joinIntoString (" ") + ")");
+    row (loc ("Forme normale"), "[" + noteList (d.normalForm) + "]   (" + normalSteps.joinIntoString (" ") + ")");
 
     auto prime = utf8 (sets::formatPrimeForm (d.primeForm, n));
     if (d.forteOrderPrimeForm != d.primeForm)
-        prime << juce::String::fromUTF8 ("   ·   Forte : ") << utf8 (sets::formatPrimeForm (d.forteOrderPrimeForm, n));
-    row (juce::String::fromUTF8 ("Forme première"), prime);
-    row (juce::String::fromUTF8 ("Vecteur d'intervalles"), utf8 (sets::formatVector (d.intervalVector)));
+        prime << loc ("   ·   Forte : {0}", utf8 (sets::formatPrimeForm (d.forteOrderPrimeForm, n)));
+    row (loc ("Forme première"), prime);
+    row (loc ("Vecteur d'intervalles"), utf8 (sets::formatVector (d.intervalVector)));
 
     {
         juce::String sym;
         const bool tSym = d.symmetry.transpositions.size() > 1, iSym = ! d.symmetry.inversions.empty();
         if (! tSym && ! iSym)
-            sym = juce::String::fromUTF8 ("aucune (seulement T0)");
+            sym = loc ("aucune (seulement T0)");
         else
         {
             if (tSym)
@@ -505,7 +503,7 @@ void SetTheoryWidget::paintPanel (juce::Graphics& g)
             if (iSym)
                 sym << operationList (d.symmetry.inversions, "I");
         }
-        row (juce::String::fromUTF8 ("Invariance"), sym, iSym || tSym ? kAxisColour : colours::text);
+        row (loc ("Invariance"), sym, iSym || tSym ? kAxisColour : colours::text);
     }
 
     if (k > 1 && k < n)
@@ -529,23 +527,23 @@ void SetTheoryWidget::paintPanel (juce::Graphics& g)
         if (iBest.size() > 4) iBest.resize (4);
         juce::String text;
         text << operationList (tBest, "") << " (" << tTop << ")  ·  " << operationList (iBest, "I") << " (" << iTop << ")";
-        row (juce::String::fromUTF8 ("Notes communes max."), text);
+        row (loc ("Notes communes max."), text);
     }
 
     {
         const auto comp = sets::complement (set);
-        juce::String text = comp.empty() ? juce::String ("ensemble vide") : className (comp);
+        juce::String text = comp.empty() ? loc ("ensemble vide") : className (comp);
         if (const auto name = sets::commonName (comp); ! name.empty())
             text << juce::String::fromUTF8 (" · ") << utf8 (name);
         if (! comp.empty() && sets::primeForm (comp) == d.primeForm)
-            text << juce::String::fromUTF8 ("  (auto-complémentaire)");
-        row (juce::String::fromUTF8 ("Complément"), text);
+            text << loc ("  (auto-complémentaire)");
+        row (loc ("Complément"), text);
     }
 
     {
         juce::String text;
         if (zPartners.empty())
-            text = zComplete ? juce::String ("aucune") : juce::String::fromUTF8 ("aucune trouvée (recherche limitée)");
+            text = zComplete ? loc ("aucune") : loc ("aucune trouvée (recherche limitée)");
         else
         {
             juce::StringArray parts;
@@ -553,9 +551,9 @@ void SetTheoryWidget::paintPanel (juce::Graphics& g)
                 parts.add (className (p) + " " + utf8 (sets::formatPrimeForm (sets::primeForm (p), n)));
             text = parts.joinIntoString (", ");
             if (! zComplete)
-                text << juce::String::fromUTF8 (" ... (recherche limitée)");
+                text << loc (" ... (recherche limitée)");
         }
-        row (juce::String::fromUTF8 ("Relation Z"), text, zPartners.empty() ? colours::text : colours::secondary);
+        row (loc ("Relation Z"), text, zPartners.empty() ? colours::text : colours::secondary);
     }
 
     area.removeFromTop (10.0f);
@@ -576,7 +574,7 @@ void SetTheoryWidget::paintPanel (juce::Graphics& g)
             ivAxis.push_back (juce::String (i + 1));
             ivMax = std::max (ivMax, static_cast<double> (d.intervalVector[i]));
         }
-        drawBars (g, left, iv, ivMax, colours::accent, juce::String::fromUTF8 ("Classes d'intervalles (pas)"), ivLabels, ivAxis);
+        drawBars (g, left, iv, ivMax, colours::accent, loc ("Classes d'intervalles (pas)"), ivLabels, ivAxis);
 
         std::vector<double> rel;
         std::vector<juce::String> fLabels, fAxis;
@@ -591,7 +589,7 @@ void SetTheoryWidget::paintPanel (juce::Graphics& g)
             juce::ignoreUnused (q);
         }
         drawBars (g, charts, rel, 1.0, kFourierColour,
-                  juce::String::fromUTF8 ("Fourier |f(k)| en % du maximum"), fLabels, fAxis);
+                  loc ("Fourier |f(k)| en % du maximum"), fLabels, fAxis);
     }
 
     // Strongest Fourier qualities in words (12-TET).
@@ -601,11 +599,10 @@ void SetTheoryWidget::paintPanel (juce::Graphics& g)
         for (std::size_t i = 0; i < fourier.size(); ++i)
             ranked.push_back ({ fourier[i] / sets::maxFourierMagnitude (n, k, static_cast<int> (i) + 1), static_cast<int> (i) + 1 });
         std::sort (ranked.rbegin(), ranked.rend());
-        juce::String text = juce::String::fromUTF8 ("Couleur dominante : ");
+        juce::String text = loc ("Couleur dominante : ");
         text << utf8 (sets::fourierQuality (n, ranked[0].second)) << " (f" << ranked[0].second << ")";
         if (ranked.size() > 1 && ranked[1].first > 0.5)
-            text << juce::String::fromUTF8 (", puis ") << utf8 (sets::fourierQuality (n, ranked[1].second))
-                 << " (f" << ranked[1].second << ")";
+            text << loc (", puis {0} (f{1})", utf8 (sets::fourierQuality (n, ranked[1].second)), ranked[1].second);
         g.setColour (kFourierColour);
         g.setFont (font (13.0f));
         g.drawText (text, area.removeFromTop (20.0f), juce::Justification::centredLeft);
@@ -619,8 +616,7 @@ void SetTheoryWidget::paintPanel (juce::Graphics& g)
             break;
         g.setColour (colours::textDim);
         g.setFont (font (13.0f, true));
-        g.drawText (juce::String::fromUTF8 ("Sous-ensembles de ") + juce::String (size) + " notes ("
-                        + cardinalName (size) + juce::String::fromUTF8 (" contenus, nombre d'occurrences)"),
+        g.drawText (loc ("Sous-ensembles de {0} notes ({1} contenus, nombre d'occurrences)", juce::String (size), cardinalName (size)),
                     area.removeFromTop (18.0f), juce::Justification::centredLeft);
         area.removeFromTop (4.0f);
 
@@ -631,7 +627,7 @@ void SetTheoryWidget::paintPanel (juce::Graphics& g)
         {
             juce::String text = className (sub.primeForm) + juce::String::fromUTF8 (" ×") + juce::String (sub.count);
             if (const auto name = sets::commonName (sub.primeForm); ! name.empty())
-                text << " " << utf8 (name).toLowerCase();
+                text << " " << utf8 (i18n::insideSentence (name));
             const float w = juce::GlyphArrangement::getStringWidth (juce::Font (font (13.0f)), text) + 14.0f;
             if (x + w > area.getRight())
             {
@@ -661,14 +657,14 @@ void SetTheoryWidget::paintProgression (juce::Graphics& g)
 
     g.setColour (colours::textDim);
     g.setFont (font (12.0f, true));
-    g.drawText (juce::String::fromUTF8 ("Progression : classe de chaque accord et opération vers le suivant (clic = analyser l'accord)"),
+    g.drawText (loc ("Progression : classe de chaque accord et opération vers le suivant (clic = analyser l'accord)"),
                 area.removeFromTop (16.0f), juce::Justification::centredLeft);
 
     const auto& prog = state.getProgression();
     if (prog.empty())
     {
         g.setFont (font (13.0f));
-        g.drawText (juce::String::fromUTF8 ("Aucun accord : composez une progression dans la carte tonale ou la composition."),
+        g.drawText (loc ("Aucun accord : composez une progression dans la carte tonale ou la composition."),
                     area, juce::Justification::centredLeft);
         return;
     }
@@ -716,7 +712,7 @@ void SetTheoryWidget::paintProgression (juce::Graphics& g)
             const auto& step = steps[i];
             auto label = utf8 (step.relation.label());
             if (label.length() > 9)
-                label = label.upToFirstOccurrenceOf (" ou ", false, false);
+                label = label.upToFirstOccurrenceOf (loc (" ou "), false, false);
             const juce::Rectangle<float> link (x + boxW, box.getY(), gap, box.getHeight());
             g.setColour (step.relation.sameClass ? colours::secondary : (label.isEmpty() ? colours::dim : kAxisColour));
             g.setFont (font (12.0f, true));

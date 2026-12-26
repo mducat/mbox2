@@ -28,13 +28,13 @@ namespace
     juce::String chipName (const theory::ScaleType& t)
     {
         const auto label = utf8 (t.displayName());
-        const int comma = label.lastIndexOf (", mode ");
-        return comma > 0 ? label.substring (comma + 2) : label;
+        const bool generated = t.label.find (", mode ") != std::string_view::npos;
+        return generated ? label.fromLastOccurrenceOf (", ", false, false) : label;
     }
 
     juce::String formatCents (double c)
     {
-        return juce::String (c, std::abs (c - std::round (c)) < 0.05 ? 0 : 1).replace (".", ",");
+        return juce::String (c, std::abs (c - std::round (c)) < 0.05 ? 0 : 1).replaceCharacter ('.', i18n::decimalSeparator());
     }
 
     /** What the explorer shows: a chord-scale opened from the composition, or the key. */
@@ -75,7 +75,7 @@ public:
             {
                 family = t->family;
                 if (const auto* f = theory::scales::familyOf (*t))
-                    rows.push_back ({ nullptr, utf8 (f->label) });
+                    rows.push_back ({ nullptr, loc (f->label) });
             }
             rows.push_back ({ t, utf8 (t->displayName()) });
         }
@@ -214,13 +214,13 @@ ScaleExplorerWidget::ScaleExplorerWidget (AppState& s)
     listViewport.setScrollBarThickness (8);
     addAndMakeVisible (listViewport);
 
-    playButton.setButtonText (juce::String::fromUTF8 ("\xe2\x96\xb6 Écouter la gamme"));
-    playButton.setTooltip (juce::String::fromUTF8 ("Joue la gamme en montant, de la tonique à son octave"));
+    playButton.setButtonText (loc ("▶ Écouter la gamme"));
+    playButton.setTooltip (loc ("Joue la gamme en montant, de la tonique à son octave"));
     playButton.onClick = [this] { playScale(); };
     content->addAndMakeVisible (playButton);
 
-    triadsButton.setButtonText ("Triades");
-    seventhsButton.setButtonText (juce::String::fromUTF8 ("Septièmes"));
+    triadsButton.setButtonText (loc ("Triades"));
+    seventhsButton.setButtonText (loc ("Septièmes"));
     for (auto* b : { &triadsButton, &seventhsButton })
     {
         b->setClickingTogglesState (true);
@@ -236,11 +236,11 @@ ScaleExplorerWidget::ScaleExplorerWidget (AppState& s)
 
     content->addAndMakeVisible (soundBox);
 
-    backButton.setButtonText (juce::String::fromUTF8 ("\xe2\x86\xa9 Revenir \xc3\xa0 la tonalit\xc3\xa9"));
-    backButton.setTooltip (juce::String::fromUTF8 ("Montre de nouveau la tonalit\xc3\xa9 de l'\xc3\xa9" "diteur"));
+    backButton.setButtonText (loc ("↩ Revenir à la tonalité"));
+    backButton.setTooltip (loc ("Montre de nouveau la tonalité de l'éditeur"));
     backButton.onClick = [this] { state.setExploredScale (std::nullopt); };
-    keyButton.setButtonText (juce::String::fromUTF8 ("En faire la tonalit\xc3\xa9"));
-    keyButton.setTooltip (juce::String::fromUTF8 ("Cette gamme devient la tonalit\xc3\xa9 de tout l'\xc3\xa9" "diteur"));
+    keyButton.setButtonText (loc ("En faire la tonalité"));
+    keyButton.setTooltip (loc ("Cette gamme devient la tonalité de tout l'éditeur"));
     keyButton.onClick = [this]
     {
         if (const auto explored = state.getExploredScale())
@@ -295,11 +295,11 @@ void ScaleExplorerWidget::rebuild()
     subtitle = {};
     const auto dot = juce::String::fromUTF8 ("  \xc2\xb7  ");
     if (state.getExploredScale())
-        subtitle << juce::String::fromUTF8 ("Gamme de l'accord ") << utf8 (state.getExploredCaption()) << dot;
+        subtitle << loc ("Gamme de l'accord {0}{1}", utf8 (state.getExploredCaption()), dot);
     if (const auto* f = theory::scales::familyOf (type))
-        subtitle << utf8 (f->label);
-    subtitle << dot << juce::String (key.numDegrees()) << " notes" << dot << juce::String (n) << "-TET";
-    description = utf8 (type.description);
+        subtitle << loc (f->label);
+    subtitle << loc ("{0}{1} notes{2}{3}-TET", dot, juce::String (key.numDegrees()), dot, juce::String (n));
+    description = utf8 (type.displayDescription());
 
     // "Mode II of C major (same notes)"
     relative = {};
@@ -312,9 +312,7 @@ void ScaleExplorerWidget::rebuild()
                 const theory::Scale parentScale (key.tonic().transposed (-parentSteps[static_cast<std::size_t> (r)]), parent);
                 const auto parentNames = theory::modes::noteNames (parentScale);
                 static const char* roman[] = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" };
-                relative = juce::String::fromUTF8 ("Mode ") + (r < 12 ? roman[r] : juce::String (r + 1).toRawUTF8())
-                         + " de " + utf8 (parentNames.front()) + " " + utf8 (parent.displayName())
-                         + juce::String::fromUTF8 (" : les mêmes notes, à partir de ") + utf8 (names[0]) + ".";
+                relative = loc ("Mode {0} de {1} {2} : les mêmes notes, à partir de {3}.", r < 12 ? juce::String (roman[r]) : juce::String (r + 1), utf8 (parentNames.front()), utf8 (parent.displayName()), utf8 (names[0]));
                 break;
             }
 
@@ -671,7 +669,7 @@ void ScaleExplorerWidget::paintContent (juce::Graphics& g)
         // Centre: tonic and size
         g.setColour (colours::textDim);
         g.setFont (font (12.0f));
-        g.drawText (juce::String (n) + juce::String::fromUTF8 (" pas / octave"),
+        g.drawText (loc ("{0} pas / octave", juce::String (n)),
                     juce::Rectangle<float> (140.0f, 18.0f).withCentre (geo.centre), juce::Justification::centred);
     }
 
@@ -706,12 +704,12 @@ void ScaleExplorerWidget::paintContent (juce::Graphics& g)
             };
         };
 
-        row ("Notes", cellRow ([this] (int i) { return utf8 (names[static_cast<std::size_t> (i)]); },
+        row (loc ("Notes"), cellRow ([this] (int i) { return utf8 (names[static_cast<std::size_t> (i)]); },
                                [&] (int i) { return i == 0 ? tonicColour : (isCharacteristic (i) ? characteristicColour : colours::text); }, 15.0f, true));
-        row (juce::String::fromUTF8 ("Degrés"), cellRow ([this] (int i) { return utf8 (degrees[static_cast<std::size_t> (i)].label); },
+        row (loc ("Degrés"), cellRow ([this] (int i) { return utf8 (degrees[static_cast<std::size_t> (i)].label); },
                                [&] (int i) { return isCharacteristic (i) ? characteristicColour : colours::text; }, 14.0f, false));
         if (cellW >= 44.0f) // cents only when they fit (hidden in a narrow window with 10+ notes)
-            row (juce::String::fromUTF8 ("Cents"), cellRow ([this] (int i) { return formatCents (degrees[static_cast<std::size_t> (i)].cents); },
+            row (loc ("Cents"), cellRow ([this] (int i) { return formatCents (degrees[static_cast<std::size_t> (i)].cents); },
                                    [] (int) { return colours::textDim; }, 12.0f, false));
 
         area.removeFromTop (4);
@@ -735,8 +733,7 @@ void ScaleExplorerWidget::paintContent (juce::Graphics& g)
         juce::StringArray stepText;
         for (const int p : pattern)
             stepText.add (juce::String (p));
-        textRow ("Structure", stepText.joinIntoString (" ") + juce::String::fromUTF8 ("   (pas de ") + formatCents (stepCents)
-                                  + juce::String::fromUTF8 (" \xc2\xa2)"), colours::text, 1);
+        textRow (loc ("Structure"), loc ("{0}   (pas de {1} ¢)", stepText.joinIntoString (" "), formatCents (stepCents)), colours::text, 1);
 
         if (! characteristic.empty())
         {
@@ -745,20 +742,20 @@ void ScaleExplorerWidget::paintContent (juce::Graphics& g)
                 c.add (utf8 (degrees[static_cast<std::size_t> (d)].label) + " (" + utf8 (names[static_cast<std::size_t> (d)]) + ")");
             const bool minorRef = ! degrees.empty() && degrees.size() == 7
                                && degrees[2].steps == theory::scales::naturalMinor.stepsIn (n)[2];
-            textRow (juce::String::fromUTF8 ("Caractéristique"),
-                     c.joinIntoString (", ") + juce::String::fromUTF8 (minorRef ? "  : ce qui le distingue du mineur naturel"
-                                                                                : "  : ce qui le distingue du majeur"),
+            textRow (loc ("Caractéristique"),
+                     c.joinIntoString (", ") + juce::String::fromUTF8 (minorRef ? tr ("  : ce qui le distingue du mineur naturel")
+                                                                                : tr ("  : ce qui le distingue du majeur")),
                      characteristicColour);
         }
-        textRow ("Gamme parente", relative, colours::text);
+        textRow (loc ("Gamme parente"), relative, colours::text);
     }
 
     // Modes
     {
         g.setColour (colours::textDim);
         g.setFont (font (13.0f));
-        g.drawText (rotations.size() > 1 ? juce::String::fromUTF8 ("Modes sur la même tonique, du plus lumineux au plus sombre (clic : passer à ce mode)")
-                                     : juce::String::fromUTF8 ("Gamme symétrique : toutes ses rotations donnent la même gamme"),
+        g.drawText (rotations.size() > 1 ? loc ("Modes sur la même tonique, du plus lumineux au plus sombre (clic : passer à ce mode)")
+                                     : loc ("Gamme symétrique : toutes ses rotations donnent la même gamme"),
                     modesArea.removeFromTop (20), juce::Justification::centredLeft);
 
         for (std::size_t i = 0; i < hits.size(); ++i)
@@ -784,9 +781,9 @@ void ScaleExplorerWidget::paintContent (juce::Graphics& g)
         auto caption = chordsArea.withHeight (20);
         g.setColour (colours::textDim);
         g.setFont (font (13.0f));
-        g.drawText (chords.empty() ? juce::String::fromUTF8 ("Accords par degrés : pour les gammes à 7 notes")
-                                   : juce::String::fromUTF8 (chordSize == 3 ? "Triades sur chaque degré (clic : écouter et ajouter à la progression)"
-                                                                            : "Accords de septième sur chaque degré (clic : écouter et ajouter à la progression)"),
+        g.drawText (chords.empty() ? loc ("Accords par degrés : pour les gammes à 7 notes")
+                                   : juce::String::fromUTF8 (chordSize == 3 ? tr ("Triades sur chaque degré (clic : écouter et ajouter à la progression)")
+                                                                            : tr ("Accords de septième sur chaque degré (clic : écouter et ajouter à la progression)")),
                     caption, juce::Justification::centredLeft);
 
         for (std::size_t i = 0; i < hits.size(); ++i)

@@ -1,4 +1,5 @@
 #include "mbox/theory/SightReading.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <cmath>
@@ -442,21 +443,21 @@ namespace
     std::string pitchText (int level)
     {
         return byLevel<const char*> (level, {
-            "cinq notes voisines à partir du do, sans altération, par degrés conjoints et tierces",
-            "toute la portée, sauts jusqu'à la quarte, armures jusqu'à 1 altération",
-            "une ligne supplémentaire, sauts jusqu'à la quinte, armures jusqu'à 3 altérations, tonalités mineures avec leur sensible",
-            "deux lignes supplémentaires, sauts jusqu'à l'octave, armures jusqu'à 5 altérations, dièses et bémols accidentels",
-            "trois lignes supplémentaires, grands sauts, toutes les armures, altérations nombreuses, parfois doubles" });
+            tr ("cinq notes voisines à partir du do, sans altération, par degrés conjoints et tierces"),
+            tr ("toute la portée, sauts jusqu'à la quarte, armures jusqu'à 1 altération"),
+            tr ("une ligne supplémentaire, sauts jusqu'à la quinte, armures jusqu'à 3 altérations, tonalités mineures avec leur sensible"),
+            tr ("deux lignes supplémentaires, sauts jusqu'à l'octave, armures jusqu'à 5 altérations, dièses et bémols accidentels"),
+            tr ("trois lignes supplémentaires, grands sauts, toutes les armures, altérations nombreuses, parfois doubles") });
     }
 
     std::string rhythmText (int level)
     {
         return byLevel<const char*> (level, {
-            "rondes, blanches et noires, à 4/4",
-            "croches, soupirs et blanches pointées, à 4/4 ou 3/4",
-            "noires pointées, demi-soupirs et contretemps",
-            "doubles croches et syncopes",
-            "triolets, croches pointées et doubles croches décalées" });
+            tr ("rondes, blanches et noires, à 4/4"),
+            tr ("croches, soupirs et blanches pointées, à 4/4 ou 3/4"),
+            tr ("noires pointées, demi-soupirs et contretemps"),
+            tr ("doubles croches et syncopes"),
+            tr ("triolets, croches pointées et doubles croches décalées") });
     }
 } // namespace
 
@@ -578,11 +579,11 @@ std::string exerciseName (Exercise e)
 {
     switch (e)
     {
-        case Exercise::notes:     return "Notes";
-        case Exercise::intervals: return "Intervalles";
-        case Exercise::chords:    return "Accords";
-        case Exercise::rhythm:    return "Rythme";
-        case Exercise::melody:    return "Mélodie";
+        case Exercise::notes:     return tr ("Notes");
+        case Exercise::intervals: return tr ("Intervalles");
+        case Exercise::chords:    return tr ("Accords");
+        case Exercise::rhythm:    return tr ("Rythme");
+        case Exercise::melody:    return tr ("Mélodie");
     }
     return {};
 }
@@ -592,23 +593,25 @@ std::string exerciseDescription (Exercise e)
     switch (e)
     {
         case Exercise::notes:
-            return "Une ligne de notes à jouer à ton rythme : la suivante attend que tu aies trouvé la bonne touche. "
-                   "Les notes souvent ratées reviennent plus souvent.";
+            return tr ("Une ligne de notes à jouer à ton rythme : la suivante attend que tu aies trouvé la bonne touche. Les notes souvent ratées "
+                       "reviennent plus souvent.");
         case Exercise::intervals:
-            return "Deux notes superposées à jouer, ensemble ou l'une après l'autre. Apprend à lire l'écart entre les notes plutôt que chaque nom.";
+            return tr ("Deux notes superposées à jouer, ensemble ou l'une après l'autre. Apprend à lire l'écart entre les notes plutôt que chaque "
+                       "nom.");
         case Exercise::chords:
-            return "Des accords à jouer, notes ensemble ou une par une. Apprend à reconnaître leur forme sur la portée.";
+            return tr ("Des accords à jouer, notes ensemble ou une par une. Apprend à reconnaître leur forme sur la portée.");
         case Exercise::rhythm:
-            return "Le rythme seul, au métronome : n'importe quelle touche convient, c'est le moment où tu joues qui compte.";
+            return tr ("Le rythme seul, au métronome : n'importe quelle touche convient, c'est le moment où tu joues qui compte.");
         case Exercise::melody:
-            return "Une mélodie à jouer en mesure, au métronome : la bonne note au bon moment. Les hauteurs sont un cran plus faciles que dans « Notes ».";
+            return tr ("Une mélodie à jouer en mesure, au métronome : la bonne note au bon moment. Les hauteurs sont un cran plus faciles que dans « "
+                       "Notes ».");
     }
     return {};
 }
 
 std::string levelName (int level)
 {
-    return byLevel<const char*> (level, { "Débutant", "Facile", "Intermédiaire", "Avancé", "Expert" });
+    return byLevel<const char*> (level, { tr ("Débutant"), tr ("Facile"), tr ("Intermédiaire"), tr ("Avancé"), tr ("Expert") });
 }
 
 std::string levelDescription (Exercise e, int level)
@@ -616,25 +619,25 @@ std::string levelDescription (Exercise e, int level)
     switch (e)
     {
         case Exercise::notes:
-            return "Notes : " + pitchText (level) + ".";
+            return trf ("Notes : {0}.", pitchText (level));
         case Exercise::intervals:
-            return std::string ("Intervalles : ") + byLevel<const char*> (level, {
-                "de la seconde à la quinte, sur cinq notes à partir du do, sans altération",
-                "jusqu'à la sixte, sur toute la portée, armures jusqu'à 1 altération",
-                "jusqu'à l'octave, une ligne supplémentaire, armures jusqu'à 3 altérations",
-                "jusqu'à l'octave, deux lignes supplémentaires, dièses et bémols accidentels",
-                "jusqu'à la dixième, trois lignes supplémentaires, toutes les armures" }) + ".";
+            return trf ("Intervalles : {0}.", byLevel<const char*> (level, {
+                tr ("de la seconde à la quinte, sur cinq notes à partir du do, sans altération"),
+                tr ("jusqu'à la sixte, sur toute la portée, armures jusqu'à 1 altération"),
+                tr ("jusqu'à l'octave, une ligne supplémentaire, armures jusqu'à 3 altérations"),
+                tr ("jusqu'à l'octave, deux lignes supplémentaires, dièses et bémols accidentels"),
+                tr ("jusqu'à la dixième, trois lignes supplémentaires, toutes les armures") }));
         case Exercise::chords:
-            return std::string ("Accords : ") + byLevel<const char*> (level, {
-                "accords de trois notes en do majeur, à l'état fondamental (tierces empilées)",
-                "accords de trois notes à l'état fondamental, armures jusqu'à 1 altération",
-                "accords de trois notes et leurs renversements, armures jusqu'à 3 altérations",
-                "accords de septième et renversements, dominantes secondaires, armures jusqu'à 5 altérations",
-                "surtout des accords de septième renversés, toutes les armures, altérations nombreuses" }) + ".";
+            return trf ("Accords : {0}.", byLevel<const char*> (level, {
+                tr ("accords de trois notes en do majeur, à l'état fondamental (tierces empilées)"),
+                tr ("accords de trois notes à l'état fondamental, armures jusqu'à 1 altération"),
+                tr ("accords de trois notes et leurs renversements, armures jusqu'à 3 altérations"),
+                tr ("accords de septième et renversements, dominantes secondaires, armures jusqu'à 5 altérations"),
+                tr ("surtout des accords de septième renversés, toutes les armures, altérations nombreuses") }));
         case Exercise::rhythm:
-            return "Rythme : " + rhythmText (level) + (level > 1 ? ", en plus des niveaux précédents." : ".");
+            return trf ("Rythme : {0}{1}", rhythmText (level), level > 1 ? tr (", en plus des niveaux précédents.") : ".");
         case Exercise::melody:
-            return "Rythme : " + rhythmText (level) + ". Notes : " + pitchText (melodyPitchLevel (level)) + ".";
+            return trf ("Rythme : {0}. Notes : {1}.", rhythmText (level), pitchText (melodyPitchLevel (level)));
     }
     return {};
 }
@@ -643,12 +646,12 @@ std::string clefName (Clef c)
 {
     switch (c)
     {
-        case Clef::treble: return "Clé de sol";
-        case Clef::bass:   return "Clé de fa";
-        case Clef::grand:  return "Piano (sol + fa)";
-        case Clef::alto:   return "Clé d'ut 3";
-        case Clef::tenor:  return "Clé d'ut 4";
-        case Clef::mixed:  return "Clés mélangées";
+        case Clef::treble: return tr ("Clé de sol");
+        case Clef::bass:   return tr ("Clé de fa");
+        case Clef::grand:  return tr ("Piano (sol + fa)");
+        case Clef::alto:   return tr ("Clé d'ut 3");
+        case Clef::tenor:  return tr ("Clé d'ut 4");
+        case Clef::mixed:  return tr ("Clés mélangées");
     }
     return {};
 }
@@ -657,12 +660,12 @@ std::string clefDescription (Clef c)
 {
     switch (c)
     {
-        case Clef::treble: return "La clé s'enroule sur la 2e ligne : c'est le sol au-dessus du do central. Main droite du piano, violon, flûte, guitare, chant.";
-        case Clef::bass:   return "Les deux points encadrent la 4e ligne : c'est le fa sous le do central. Main gauche du piano, basse, violoncelle, basson.";
-        case Clef::grand:  return "Les deux portées du piano, clé de sol en haut et clé de fa en bas : la lecture passe de l'une à l'autre.";
-        case Clef::alto:   return "Le centre de la clé marque la 3e ligne : c'est le do central. Clé de l'alto.";
-        case Clef::tenor:  return "Le centre de la clé marque la 4e ligne : c'est le do central. Aigu du violoncelle, du basson et du trombone.";
-        case Clef::mixed:  return "Une clé tirée au sort à chaque partition, parmi sol, fa, ut 3 et ut 4. Pour s'entraîner à changer de clé.";
+        case Clef::treble: return tr ("La clé s'enroule sur la 2e ligne : c'est le sol au-dessus du do central. Main droite du piano, violon, flûte, guitare, chant.");
+        case Clef::bass:   return tr ("Les deux points encadrent la 4e ligne : c'est le fa sous le do central. Main gauche du piano, basse, violoncelle, basson.");
+        case Clef::grand:  return tr ("Les deux portées du piano, clé de sol en haut et clé de fa en bas : la lecture passe de l'une à l'autre.");
+        case Clef::alto:   return tr ("Le centre de la clé marque la 3e ligne : c'est le do central. Clé de l'alto.");
+        case Clef::tenor:  return tr ("Le centre de la clé marque la 4e ligne : c'est le do central. Aigu du violoncelle, du basson et du trombone.");
+        case Clef::mixed:  return tr ("Une clé tirée au sort à chaque partition, parmi sol, fa, ut 3 et ut 4. Pour s'entraîner à changer de clé.");
     }
     return {};
 }

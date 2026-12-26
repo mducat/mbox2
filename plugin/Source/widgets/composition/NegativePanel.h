@@ -90,8 +90,8 @@ private:
     juce::Label axisLabel, scopeLabel;
     juce::ComboBox axisBox, scopeBox;
     juce::ToggleButton linesToggle;
-    ToolButton beforeButton { Icon::play, "Avant" }, afterButton { Icon::play, juce::String::fromUTF8 ("Apr\xc3\xa8s") };
-    ToolButton writeButton { Icon::insert, juce::String::fromUTF8 ("\xc3\x89" "crire") };
+    ToolButton beforeButton { Icon::play, loc ("Avant") }, afterButton { Icon::play, loc ("Après") };
+    ToolButton writeButton { Icon::insert, loc ("Écrire") };
 
     theory::Key home;
     std::vector<Row> rows;

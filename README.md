@@ -63,6 +63,8 @@ mbox2/
 │   │   └── Rhythm.h      # mesures, poids métriques, euclidiens, claves, syncope, swing, section multi-voix
 │   ├── include/mbox/notation/
 │   │   └── MusicXml.h    # export de la partition en MusicXML 4.0 (MuseScore, Dorico, Finale...)
+│   ├── include/mbox/i18n/
+│   │   └── Translation.h # langue courante et traductions, compilées dans le programme (src/i18n)
 │   ├── include/mbox/geometry/
 │   │   └── TrichordSpace.h  # espace des accords de 3 notes (orbifold de Tymoczko), conduites de voix
 │   ├── src/
@@ -114,6 +116,29 @@ Les barres d'outils chargées (Carte tonale, Harmonisation) rangent leurs
 boutons en groupes titrés avec des icônes ; dans une fenêtre étroite, certains
 boutons ne gardent que leur icône (le nom et l'explication restent dans
 l'info-bulle).
+
+### Langues
+
+L'interface existe en français, anglais, allemand, espagnol, italien et
+portugais. Elle prend la langue du système, ou l'anglais si celle-ci n'est pas
+traduite ; le menu « Fichier », *Langue*, en choisit une autre. Ce choix est
+propre à l'ordinateur : il n'est pas enregistré dans les projets, qui sont les
+mêmes dans toutes les langues. Les noms de notes ont leur propre réglage
+(C D E / Do Ré Mi).
+
+Les traductions sont compilées dans le programme, sans fichier à côté
+(`core/include/mbox/i18n/Translation.h`, `core/src/i18n/`). Le texte français
+écrit dans le code sert de clé :
+
+- **écrire un texte** : `tr ("Gamme")` ou `trf ("Mesure {0}", n)` dans le cœur,
+  `loc ("Mesure {0}", n)` dans le plugin, puis sa traduction dans chaque
+  catalogue (`en.cpp`, `de.cpp`...). Un même mot traduit de deux façons se
+  distingue par un contexte : `"Mode@@menu"` ;
+- **vérifier** : `python3 tools/check_translations.py` signale les textes
+  manquants, inutiles, en double, ou dont les `{0}` ne correspondent plus. Il
+  fait partie des tests ;
+- **ne jamais traduire** ce qui est enregistré (identifiants, noms de gammes) :
+  on ne le traduit qu'à l'affichage.
 
 ### Projet : sections et morceau complet (onglet « Projet »)
 

@@ -77,13 +77,13 @@ private:
     double anchorQ = 0.0, scheduledUntil = 0.0, playheadQ = -1.0, tempoInUse = 100.0, sampleRate = 48000.0;
 
     // Top bar
-    juce::TextButton playButton { juce::String::fromUTF8 ("\xe2\x96\xb6 Lecture") };
+    juce::TextButton playButton { loc ("▶ Lecture") };
     juce::Slider tempoSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
     juce::ComboBox meterBox, swingUnitBox, grooveBox;
     juce::Slider swingSlider { juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight };
-    juce::ToggleButton followButton { "Suivre la progression" };
-    juce::ToggleButton compositionButton { juce::String::fromUTF8 ("Jouer avec la composition") };
-    juce::TextButton addButton { "+ Voix" };
+    juce::ToggleButton followButton { loc ("Suivre la progression") };
+    juce::ToggleButton compositionButton { loc ("Jouer avec la composition") };
+    juce::TextButton addButton { loc ("+ Voix") };
     HostSyncButton hostSyncButton { state, HostSync::Source::rhythm };
     juce::Label hostTempoLabel;
     juce::Label tempoLabel, meterLabel, swingLabel, chordLabel;
@@ -100,9 +100,9 @@ private:
     juce::Slider rotationSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
     juce::Slider syncAmount { juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight };
     juce::Slider noteSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
-    juce::TextButton euclidButton { "Euclidien" }, syncButton { "Syncoper" }, offbeatButton { "Contretemps" },
+    juce::TextButton euclidButton { loc ("Euclidien") }, syncButton { loc ("Syncoper") }, offbeatButton { loc ("Contretemps") },
         leftButton { juce::String::fromUTF8 ("\xe2\x97\x80") }, rightButton { juce::String::fromUTF8 ("\xe2\x96\xb6") },
-        clearButton { "Effacer" }, fillButton { "Toutes" };
+        clearButton { loc ("Effacer") }, fillButton { loc ("Toutes") };
     juce::ComboBox timelineBox;
     juce::Rectangle<int> topArea, generatorArea;
 

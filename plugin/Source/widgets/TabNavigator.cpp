@@ -14,9 +14,9 @@ namespace
 class TabNavigator::GroupButton final : public juce::Button
 {
 public:
-    explicit GroupButton (const WidgetGroup& g) : juce::Button (g.title), icon (g.icon)
+    explicit GroupButton (const WidgetGroup& g) : juce::Button (loc (g.title.toStdString())), icon (g.icon)
     {
-        setTooltip (g.description);
+        setTooltip (loc (g.description.toStdString()));
     }
 
     int getIdealWidth() const
@@ -106,7 +106,7 @@ TabNavigator::TabNavigator()
     }
     for (int w = 0; w < static_cast<int> (widgets.size()); ++w)
     {
-        auto b = std::make_unique<TabButton> (widgets[static_cast<std::size_t> (w)].title);
+        auto b = std::make_unique<TabButton> (loc (widgets[static_cast<std::size_t> (w)].title.toStdString()));
         b->onClick = [this, w] { chooseTab (w); };
         addChildComponent (*b);
         tabButtons.push_back (std::move (b));

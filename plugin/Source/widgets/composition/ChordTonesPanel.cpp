@@ -25,7 +25,7 @@ void ChordTonesPanel::appStateChanged (AppState&, int changes)
 void ChordTonesPanel::rebuild()
 {
     rows.clear();
-    title = juce::String::fromUTF8 ("Sélectionne un accord sur la portée");
+    title = loc ("Sélectionne un accord sur la portée");
 
     const auto& progression = state.getProgression();
     const int index = state.getSelectedChordIndex();
@@ -33,7 +33,7 @@ void ChordTonesPanel::rebuild()
     {
         const auto& chord = progression[static_cast<std::size_t> (index)];
         const auto symbol = chord.symbol.empty() ? chord.chord.symbol() : chord.symbol;
-        title = juce::String::fromUTF8 ("Notes de l'accord ") + juce::String::fromUTF8 (symbol.c_str());
+        title = loc ("Notes de l'accord {0}", symbol);
 
         for (auto& tone : theory::chordTones (chord.chord, chord.notes, chord.omitted))
         {
@@ -89,8 +89,8 @@ void ChordTonesPanel::paint (juce::Graphics& g)
 
     g.setColour (colours::textDim);
     g.setFont (juce::FontOptions (12.0f));
-    g.drawFittedText (juce::String::fromUTF8 ("La tierce (et la septième s'il y en a une) font entendre l'accord. Les notes optionnelles peuvent être "
-                                              "retirées pour alléger le voicing (ou laisser la place à la mélodie) sans changer son nom."),
+    g.drawFittedText (loc ("La tierce (et la septième s'il y en a une) font entendre l'accord. Les notes optionnelles peuvent être retirées pour alléger "
+                           "le voicing (ou laisser la place à la mélodie) sans changer son nom."),
                       10, 26, getWidth() - 20, 30, juce::Justification::topLeft, 2);
 
     for (const auto& row : rows)
@@ -102,16 +102,16 @@ void ChordTonesPanel::paint (juce::Graphics& g)
         juce::Colour colour = colours::textDim;
         if (! t.present)
         {
-            status = t.optional ? juce::String::fromUTF8 ("retirée") : juce::String::fromUTF8 ("absente");
+            status = t.optional ? loc ("retirée") : loc ("absente");
             colour = t.optional ? colours::secondary : juce::Colours::indianred;
         }
         else if (t.optional)
         {
-            status = "optionnelle";
+            status = loc ("optionnelle");
             colour = colours::accent;
         }
         else
-            status = "essentielle";
+            status = loc ("essentielle");
 
         g.setColour (colour);
         g.setFont (juce::FontOptions (12.0f, juce::Font::bold));

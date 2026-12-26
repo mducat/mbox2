@@ -1,5 +1,6 @@
 // The projects saved by older versions stay readable: see state/StateFormat.h.
 #include "PluginProcessor.h"
+#include "state/Localisation.h"
 #include "state/StateFormat.h"
 
 #include <catch2/catch_approx.hpp>
@@ -210,6 +211,31 @@ TEST_CASE ("The projects of older versions open in a DAW", "[saves]")
         session.restore (again);
         checkPiece (session, expected.version);
         CHECK (session.saved().isEquivalentTo (again));
+    }
+}
+
+TEST_CASE ("The projects are the same in every language of the interface", "[saves][i18n]")
+{
+    const auto& expected = saves[std::size (saves) - 1];
+    const auto savedIn = [&] (i18n::Language language, const juce::File& from)
+    {
+        const i18n::ScopedLanguage scope (language);
+        Session session;
+        REQUIRE (session.files().open (from).wasOk());
+        checkPiece (session, expected.version);
+        REQUIRE (session.files().save (session.path ("again.mbox2")).wasOk());
+        return session.path ("again.mbox2").loadFileAsString();
+    };
+
+    const auto french = savedIn (i18n::Language::french, save (expected.file));
+    for (const auto language : i18n::kLanguages)
+    {
+        INFO (i18n::code (language));
+        const auto text = savedIn (language, save (expected.file));
+        CHECK (text == french);
+        const juce::TemporaryFile file (".mbox2");
+        REQUIRE (file.getFile().replaceWithText (text));
+        CHECK (savedIn (i18n::Language::french, file.getFile()) == french);
     }
 }
 

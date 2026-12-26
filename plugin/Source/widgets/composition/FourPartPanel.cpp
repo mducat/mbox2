@@ -23,20 +23,20 @@ namespace
 
     juce::String utf8 (const std::string& s) { return juce::String::fromUTF8 (s.c_str()); }
 
-    juce::String plural (int count, const char* one, const char* many)
+    juce::String plural (int count, const juce::String& one, const juce::String& many)
     {
-        return juce::String (count) + " " + juce::String::fromUTF8 (count > 1 ? many : one);
+        return juce::String (count) + " " + (count > 1 ? many : one);
     }
 
     juce::String faultsText (const theory::FourPartRealisation& r)
     {
         if (r.errors == 0 && r.warnings == 0)
-            return juce::String::fromUTF8 ("Aucune faute");
+            return loc ("Aucune faute");
         juce::StringArray parts;
         if (r.errors > 0)
-            parts.add (plural (r.errors, "faute", "fautes"));
+            parts.add (plural (r.errors, loc ("faute"), loc ("fautes")));
         if (r.warnings > 0)
-            parts.add (plural (r.warnings, "avertissement", "avertissements"));
+            parts.add (plural (r.warnings, loc ("avertissement"), loc ("avertissements")));
         return parts.joinIntoString (juce::String::fromUTF8 (" \xc2\xb7 "));
     }
 
@@ -55,30 +55,29 @@ FourPartPanel::FourPartPanel (AppState& s) : state (s)
         label->setJustificationType (juce::Justification::centredRight);
         addAndMakeVisible (*label);
     }
-    sopranoLabel.setText ("Soprano", juce::dontSendNotification);
-    startLabel.setText (juce::String::fromUTF8 ("D\xc3\xa9part"), juce::dontSendNotification);
-    spacingLabel.setText ("Disposition", juce::dontSendNotification);
+    sopranoLabel.setText (loc ("Soprano"), juce::dontSendNotification);
+    startLabel.setText (loc ("Départ"), juce::dontSendNotification);
+    spacingLabel.setText (loc ("Disposition"), juce::dontSendNotification);
 
-    sopranoBox.addItem ("Libre", 1);
-    sopranoBox.addItem (juce::String::fromUTF8 ("M\xc3\xa9lodie"), 2);
+    sopranoBox.addItem (loc ("Libre"), 1);
+    sopranoBox.addItem (loc ("Mélodie"), 2);
     sopranoBox.setSelectedId (1, juce::dontSendNotification);
-    sopranoBox.setTooltip (juce::String::fromUTF8 ("Libre : le soprano est \xc3\xa9" "crit avec les autres voix. M\xc3\xa9lodie : les notes de la "
-                                                   "port\xc3\xa9" "e de m\xc3\xa9lodie restent au soprano, les trois autres voix sont \xc3\xa9" "crites dessous."));
+    sopranoBox.setTooltip (loc ("Libre : le soprano est écrit avec les autres voix. Mélodie : les notes de la portée de mélodie restent au soprano, les trois "
+                                "autres voix sont écrites dessous."));
 
-    startBox.addItem ("Auto", 1);
-    startBox.addItem ("Octave", 2);
-    startBox.addItem ("Tierce", 3);
-    startBox.addItem ("Quinte", 4);
+    startBox.addItem (loc ("Auto"), 1);
+    startBox.addItem (loc ("Octave"), 2);
+    startBox.addItem (loc ("Tierce"), 3);
+    startBox.addItem (loc ("Quinte"), 4);
     startBox.setSelectedId (1, juce::dontSendNotification);
-    startBox.setTooltip (juce::String::fromUTF8 ("Note de l'accord au soprano sur le premier accord : position d'octave (fondamentale), "
-                                                 "de tierce ou de quinte"));
+    startBox.setTooltip (loc ("Note de l'accord au soprano sur le premier accord : position d'octave (fondamentale), de tierce ou de quinte"));
 
-    spacingBox.addItem ("Auto", 1);
-    spacingBox.addItem (juce::String::fromUTF8 ("Serr\xc3\xa9" "e"), 2);
-    spacingBox.addItem ("Large", 3);
+    spacingBox.addItem (loc ("Auto"), 1);
+    spacingBox.addItem (loc ("Serrée"), 2);
+    spacingBox.addItem (loc ("Large"), 3);
     spacingBox.setSelectedId (1, juce::dontSendNotification);
-    spacingBox.setTooltip (juce::String::fromUTF8 ("Position serr\xc3\xa9" "e : les trois voix sup\xc3\xa9rieures tiennent dans une octave. "
-                                                   "Position large : plus d'une octave entre t\xc3\xa9nor et soprano."));
+    spacingBox.setTooltip (loc ("Position serrée : les trois voix supérieures tiennent dans une octave. Position large : plus d'une octave entre ténor et "
+                                "soprano."));
 
     for (auto* box : { &sopranoBox, &startBox, &spacingBox })
     {
@@ -86,7 +85,7 @@ FourPartPanel::FourPartPanel (AppState& s) : state (s)
         addAndMakeVisible (*box);
     }
 
-    restoreButton.setTooltip (juce::String::fromUTF8 ("Remet les voicings d'avant le dernier \xc2\xab \xc3\x89" "crire \xc2\xbb"));
+    restoreButton.setTooltip (loc ("Remet les voicings d'avant le dernier « Écrire »"));
     restoreButton.onClick = [this] { restore(); };
     addAndMakeVisible (restoreButton);
 
@@ -140,7 +139,7 @@ void FourPartPanel::compute()
     const int n = state.getDivisions();
     if (progression.empty())
     {
-        message = juce::String::fromUTF8 ("Ajoutez des accords pour les \xc3\xa9" "crire \xc3\xa0 quatre voix.");
+        message = loc ("Ajoutez des accords pour les écrire à quatre voix.");
         return;
     }
 
@@ -179,8 +178,7 @@ void FourPartPanel::compute()
         cards.push_back ({ std::move (r), {}, {}, {} });
 
     if (cards.empty())
-        message = juce::String::fromUTF8 ("Impossible d'\xc3\xa9" "crire ces accords \xc3\xa0 quatre voix avec ces r\xc3\xa9glages "
-                                          "(une note de m\xc3\xa9lodie hors de port\xc3\xa9" "e des autres voix ?).");
+        message = loc ("Impossible d'écrire ces accords à quatre voix avec ces réglages (une note de mélodie hors de portée des autres voix ?).");
 
     // The one already in the progression, if any.
     for (std::size_t i = 0; i < cards.size(); ++i)
@@ -265,8 +263,7 @@ void FourPartPanel::paint (juce::Graphics& g)
         const auto faults = faultsText (r);
         g.drawText (faults, status, juce::Justification::centredLeft);
         g.setColour (colours::textDim);
-        g.drawText (juce::String::fromUTF8 ("mouvement ") + juce::String (juce::roundToInt (r.movement))
-                        + (isWritten ? juce::String::fromUTF8 (" \xc2\xb7 \xc3\xa9" "crit") : juce::String()),
+        g.drawText (loc ("mouvement {0}{1}", juce::String (juce::roundToInt (r.movement)), isWritten ? loc (" · écrit") : juce::String()),
                     status, juce::Justification::centredRight);
 
         // The four voices drawn across the chords.
@@ -308,8 +305,8 @@ void FourPartPanel::paint (juce::Graphics& g)
         }
 
         // Buttons.
-        for (const auto& [b, text, lit] : { std::tuple { card.playBounds, juce::String::fromUTF8 ("\xe2\x96\xb6 \xc3\x89" "couter"), isHeard },
-                                            std::tuple { card.writeBounds, juce::String::fromUTF8 ("\xc3\x89" "crire"), isWritten } })
+        for (const auto& [b, text, lit] : { std::tuple { card.playBounds, loc ("▶ Écouter"), isHeard },
+                                            std::tuple { card.writeBounds, loc ("Écrire"), isWritten } })
         {
             const auto area = b.toFloat();
             g.setColour (lit ? colours::accent : colours::dim.withAlpha (isHovered ? 1.0f : 0.7f));
@@ -366,14 +363,13 @@ juce::String FourPartPanel::tooltipFor (int index) const
         juce::StringArray notes;
         for (int voice = 3; voice >= 0; --voice)
             notes.add (utf8 (tuning.noteName (r.voices[k][static_cast<std::size_t> (voice)])));
-        lines.add (juce::String (static_cast<int> (k + 1)) + ". " + utf8 (symbol) + " : " + notes.joinIntoString (" ")
+        lines.add (juce::String (static_cast<int> (k + 1)) + ". " + utf8 (symbol) + loc (" : ") + notes.joinIntoString (" ")
                    + juce::String::fromUTF8 (" \xe2\x80\x94 ") + utf8 (r.doublings[k]));
     }
     if (r.voices.size() > kMaxLines)
         lines.add (juce::String::fromUTF8 ("\xe2\x80\xa6"));
     for (const auto& issue : r.issues)
-        lines.add (juce::String::fromUTF8 (issue.severity == theory::VoiceLeadingSeverity::error ? "\xe2\x9c\x97 " : "! ")
-                   + utf8 (issue.title) + " (accord " + juce::String (issue.chord + 1) + ") : " + utf8 (issue.detail));
+        lines.add (loc ("{0}{1} (accord {2}) : {3}", juce::String::fromUTF8 (issue.severity == theory::VoiceLeadingSeverity::error ? "\xe2\x9c\x97 " : "! "), utf8 (issue.title), juce::String (issue.chord + 1), utf8 (issue.detail)));
     return lines.joinIntoString ("\n");
 }
 
@@ -453,7 +449,7 @@ void FourPartPanel::write (int index)
     }
     const int last = static_cast<int> (chords.size()) - 1; // not in the call: the vector is moved from
     const int selected = state.getSelectedChordIndex();
-    const AppState::NamedUndoStep step (state, "\xc3\xa9" "crire le choral");
+    const AppState::NamedUndoStep step (state, tr ("écrire le choral"));
     state.replaceChords (0, last, std::move (chords));
     state.setSelectedChordIndex (selected);
     if (onWritten)
@@ -472,7 +468,7 @@ void FourPartPanel::restore()
     writtenNotes.clear();
     const int last = static_cast<int> (chords.size()) - 1;
     const int selected = state.getSelectedChordIndex();
-    const AppState::NamedUndoStep step (state, "remettre les voicings d'avant le choral");
+    const AppState::NamedUndoStep step (state, tr ("remettre les voicings d'avant le choral"));
     state.replaceChords (0, last, std::move (chords));
     state.setSelectedChordIndex (selected);
 }

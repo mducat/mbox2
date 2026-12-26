@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Localisation.h"
 #include "TimbreSettings.h"
 
 #include <juce_data_structures/juce_data_structures.h>
@@ -508,6 +509,8 @@ public:
 
     /** Switches the naming: stored chord symbols are converted and listeners get notationChanged. */
     void setNoteNaming (theory::NoteNaming naming);
+    /** After a change of language: "Ré" is "Re" in Spanish. The projects saved keep the French spelling. */
+    void respellSolfege();
 
     // -- Active notes --------------------------------------------------------
 

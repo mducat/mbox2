@@ -131,7 +131,7 @@ ProjectSection* AppState::sectionWithId (int id) noexcept
 std::string AppState::getSpaceName (int space) const
 {
     const auto* s = project.findSection (space);
-    return s != nullptr ? s->name : std::string ("Morceau complet");
+    return s != nullptr ? s->name : std::string (tr ("Morceau complet"));
 }
 
 std::shared_ptr<const SpaceContent> AppState::getSpaceContent (int space) const
@@ -443,7 +443,7 @@ void AppState::writeBackToSections (const UndoStep& step)
             && other.writtenBass == content.writtenBass && other.sections == content.sections)
             continue;
         // Two placements were given different contents at once: nothing is lost, the second becomes a section of its own.
-        ProjectSection variant { project.nextId++, freeSectionName (section->name + " (variante)"),
+        ProjectSection variant { project.nextId++, freeSectionName (trf ("{0} (variante)", section->name)),
                                  std::make_shared<SpaceContent> (std::move (content)) };
         project.plan[i].section = variant.id;
         const auto place = std::find_if (project.sections.begin(), project.sections.end(), [id] (const auto& s) { return s.id == id; });
@@ -505,12 +505,12 @@ void AppState::setProjectName (const std::string& name)
     if (cleaned == project.name)
         return;
     project.name = cleaned;
-    notify (projectChanged, "nommer le projet");
+    notify (projectChanged, tr ("nommer le projet"));
 }
 
 std::string AppState::freeSectionName (const std::string& wanted) const
 {
-    const auto base = trimmed (wanted).empty() ? std::string ("Section") : trimmed (wanted);
+    const auto base = trimmed (wanted).empty() ? std::string (tr ("Section")) : trimmed (wanted);
     const auto taken = [this] (const std::string& name)
     {
         return std::any_of (project.sections.begin(), project.sections.end(), [&] (const auto& s) { return s.name == name; });
@@ -531,7 +531,7 @@ int AppState::addSection (const std::string& name)
     content->rhythmSection = withSignature (std::move (content->rhythmSection), timeSignature);
     const int id = project.nextId++;
     project.sections.push_back ({ id, freeSectionName (name), std::move (content) });
-    notify (projectChanged, "cr\xc3\xa9" "er une section");
+    notify (projectChanged, tr ("créer une section"));
     closeUndoStep();
     return id;
 }
@@ -545,7 +545,7 @@ int AppState::duplicateSection (int section)
     ProjectSection copy { project.nextId++, freeSectionName (place->name), getSpaceContent (section) };
     const int id = copy.id;
     project.sections.insert (place + 1, std::move (copy));
-    notify (projectChanged, "dupliquer une section");
+    notify (projectChanged, tr ("dupliquer une section"));
     closeUndoStep();
     return id;
 }
@@ -587,7 +587,7 @@ void AppState::renameSection (int section, const std::string& name)
     const auto* s = project.findSection (section);
     if (s == nullptr || cleaned.empty() || cleaned == s->name)
         return;
-    editPlan ("renommer une section", [&] (auto&)
+    editPlan (tr ("renommer une section"), [&] (auto&)
     {
         const auto old = sectionWithId (section)->name;
         const auto chosen = freeSectionName (cleaned);
@@ -612,7 +612,7 @@ void AppState::removeSection (int section)
         return;
     if (project.currentSpace == section)
         openSpace (Project::kPiece);
-    editPlan ("supprimer une section", [&] (auto&)
+    editPlan (tr ("supprimer une section"), [&] (auto&)
     {
         std::erase_if (project.plan, [section] (const auto& n) { return n.kind == Kind::section && n.section == section; });
         std::erase_if (project.sections, [section] (const auto& s) { return s.id == section; });
@@ -624,7 +624,7 @@ int AppState::placeSection (int section, int beforeIndex, int depth)
     if (project.findSection (section) == nullptr)
         return 0;
     const int id = project.nextId++;
-    editPlan ("placer une section", [&] (auto&)
+    editPlan (tr ("placer une section"), [&] (auto&)
     {
         // The piece starts in the key and the time signature of its first section.
         if (const auto old = getSpaceContent (Project::kPiece); old->progression.empty() && countPlacements (section) == 0
@@ -650,10 +650,10 @@ int AppState::placeSection (int section, int beforeIndex, int depth)
 int AppState::addPlanGroup (const std::string& name, int beforeIndex, int depth)
 {
     const int id = project.nextId++;
-    editPlan ("cr\xc3\xa9" "er un groupe", [&] (auto&)
+    editPlan (tr ("créer un groupe"), [&] (auto&)
     {
         theory::insertPlanNodes (project.plan, beforeIndex < 0 ? static_cast<int> (project.plan.size()) : beforeIndex, depth,
-                                 { { id, Kind::group, 0, trimmed (name).empty() ? "Groupe" : trimmed (name), 0, 0 } });
+                                 { { id, Kind::group, 0, trimmed (name).empty() ? std::string (tr ("Groupe")) : trimmed (name), 0, 0 } });
     });
     return id;
 }
@@ -661,7 +661,7 @@ int AppState::addPlanGroup (const std::string& name, int beforeIndex, int depth)
 int AppState::addPlanPassage (const std::string& name, int beforeIndex, int depth)
 {
     const int id = project.nextId++;
-    editPlan ("ajouter un passage libre", [&] (auto&)
+    editPlan (tr ("ajouter un passage libre"), [&] (auto&)
     {
         theory::insertPlanNodes (project.plan, beforeIndex < 0 ? static_cast<int> (project.plan.size()) : beforeIndex, depth,
                                  { { id, Kind::passage, 0, trimmed (name).empty() ? kPassageName : trimmed (name), 0, 0 } });
@@ -679,7 +679,7 @@ void AppState::renamePlanNode (int node, const std::string& name)
     if (n.kind == Kind::section)
         return renameSection (n.section, cleaned);
     if (n.name != cleaned)
-        editPlan (n.isGroup() ? "renommer un groupe" : "renommer un passage", [&] (auto&)
+        editPlan (n.isGroup() ? tr ("renommer un groupe") : tr ("renommer un passage"), [&] (auto&)
         {
             project.plan[static_cast<std::size_t> (i)].name = cleaned;
         });
@@ -690,7 +690,7 @@ void AppState::movePlanNode (int node, int beforeIndex, int depth)
     auto moved = project.plan;
     if (! theory::movePlanNode (moved, theory::findPlanNode (moved, node), beforeIndex, depth) || moved == project.plan)
         return;
-    editPlan ("d\xc3\xa9placer dans le plan", [&] (auto&)
+    editPlan (tr ("déplacer dans le plan"), [&] (auto&)
     {
         theory::movePlanNode (project.plan, theory::findPlanNode (project.plan, node), beforeIndex, depth);
     });
@@ -700,7 +700,7 @@ void AppState::duplicatePlanNode (int node)
 {
     if (theory::findPlanNode (project.plan, node) < 0)
         return;
-    editPlan ("dupliquer dans le plan", [&] (auto& passages)
+    editPlan (tr ("dupliquer dans le plan"), [&] (auto& passages)
     {
         const int index = theory::findPlanNode (project.plan, node), end = theory::planSubtreeEnd (project.plan, index);
         std::vector<theory::PlanNode> copy (project.plan.begin() + index, project.plan.begin() + end);
@@ -720,7 +720,7 @@ void AppState::removePlanNode (int node)
 {
     if (theory::findPlanNode (project.plan, node) < 0)
         return;
-    editPlan ("retirer du morceau", [&] (auto&)
+    editPlan (tr ("retirer du morceau"), [&] (auto&)
     {
         const int index = theory::findPlanNode (project.plan, node);
         project.plan.erase (project.plan.begin() + index, project.plan.begin() + theory::planSubtreeEnd (project.plan, index));
@@ -731,7 +731,7 @@ void AppState::ungroupPlanNode (int node)
 {
     if (const int i = theory::findPlanNode (project.plan, node); i < 0 || ! project.plan[static_cast<std::size_t> (i)].isGroup())
         return;
-    editPlan ("d\xc3\xa9grouper", [&] (auto&)
+    editPlan (tr ("dégrouper"), [&] (auto&)
     {
         const int index = theory::findPlanNode (project.plan, node), end = theory::planSubtreeEnd (project.plan, index);
         for (int i = index + 1; i < end; ++i)
@@ -745,12 +745,12 @@ void AppState::unlinkPlanNode (int node)
     const int i = theory::findPlanNode (project.plan, node);
     if (i < 0 || project.plan[static_cast<std::size_t> (i)].kind != Kind::section)
         return;
-    editPlan ("rendre une section ind\xc3\xa9pendante", [&] (auto&)
+    editPlan (tr ("rendre une section indépendante"), [&] (auto&)
     {
         auto& n = project.plan[static_cast<std::size_t> (theory::findPlanNode (project.plan, node))];
         const int source = n.section;
         const auto place = std::find_if (project.sections.begin(), project.sections.end(), [source] (const auto& s) { return s.id == source; });
-        ProjectSection copy { project.nextId++, freeSectionName (place->name + " (variante)"), getSpaceContent (source) };
+        ProjectSection copy { project.nextId++, freeSectionName (trf ("{0} (variante)", place->name)), getSpaceContent (source) };
         n.section = copy.id;
         project.sections.insert (place + 1, std::move (copy));
     });
@@ -762,7 +762,7 @@ void AppState::passageToSections (int node)
     const int i = theory::findPlanNode (project.plan, node);
     if (i < 0 || project.plan[static_cast<std::size_t> (i)].kind != Kind::passage || project.plan[static_cast<std::size_t> (i)].chords == 0)
         return;
-    editPlan ("d\xc3\xa9" "couper en sections", [&] (auto& passages)
+    editPlan (tr ("découper en sections"), [&] (auto& passages)
     {
         const int index = theory::findPlanNode (project.plan, node);
         const auto passage = project.plan[static_cast<std::size_t> (index)];
@@ -773,7 +773,7 @@ void AppState::passageToSections (int node)
         auto parts = slice.form;
         if (parts.empty() || parts.front().first > 0)
         {
-            const std::string label = passage.name != kPassageName ? passage.name : (parts.empty() ? "Section" : "Intro");
+            const std::string label = passage.name != kPassageName ? passage.name : (parts.empty() ? std::string (tr ("Section")) : std::string ("Intro"));
             parts.insert (parts.begin(), theory::FormSection { label, 0, 1 });
         }
 

@@ -1,3 +1,4 @@
+#include <mbox/i18n/Translation.h>
 #include <mbox/video/VideoRenderer.h>
 
 #include <catch2/catch_approx.hpp>
@@ -370,6 +371,35 @@ TEST_CASE ("Effects change the finished picture and nothing else", "[video][effe
         CHECK (brightness (picture (motif, track, attack, 160, 90, style)) > 3.0);
         CHECK (picture (motif, track, -5.0, 7, 3, style) == picture (motif, track, -5.0, 7, 3, style)); // tiny, before the sound
     }
+}
+
+TEST_CASE ("The motifs and the effects are translated", "[video][i18n]")
+{
+    const auto check = [] (const char* french)
+    {
+        INFO (french);
+        for (const auto language : i18n::kLanguages)
+            CHECK (i18n::hasTranslation (language, french));
+    };
+    const auto checkAll = [&] (const std::vector<Parameter>& parameters)
+    {
+        for (const auto& p : parameters)
+        {
+            check (p.name);
+            check (p.tip);
+            for (const auto* choice : p.choices)
+                check (choice);
+        }
+    };
+    for (const auto& motif : allMotifs())
+    {
+        check (motif.name);
+        check (motif.description);
+        checkAll (motif.parameters);
+    }
+    checkAll (effectParameters());
+    for (const auto& preset : effectPresets())
+        check (preset.name);
 }
 
 TEST_CASE ("Soundtrack conversion", "[video]")

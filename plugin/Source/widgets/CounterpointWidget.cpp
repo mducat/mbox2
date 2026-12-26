@@ -281,9 +281,9 @@ void CounterpointScore::paint (juce::Graphics& g)
     // Voice names.
     g.setFont (juce::FontOptions (juce::jmax (10.0f, 1.25f * sp)));
     g.setColour (cpColour.withAlpha (0.8f));
-    g.drawText (u8 ("Contrepoint"), juce::Rectangle<float> (0.8f * sp, cpS.top - 3.6f * sp, 12.0f * sp, 1.6f * sp), juce::Justification::left);
+    g.drawText (loc ("Contrepoint"), juce::Rectangle<float> (0.8f * sp, cpS.top - 3.6f * sp, 12.0f * sp, 1.6f * sp), juce::Justification::left);
     g.setColour (cantusColour.withAlpha (0.7f));
-    g.drawText (u8 ("Cantus firmus"), juce::Rectangle<float> (0.8f * sp, cfS.top - 3.6f * sp, 12.0f * sp, 1.6f * sp), juce::Justification::left);
+    g.drawText (loc ("Cantus firmus"), juce::Rectangle<float> (0.8f * sp, cfS.top - 3.6f * sp, 12.0f * sp, 1.6f * sp), juce::Justification::left);
 
     // Notes involved in an issue.
     std::vector<juce::Colour> noteInk (line.size(), cpColour);
@@ -548,10 +548,9 @@ CounterpointWidget::CounterpointWidget (AppState& s) : Widget (s)
 {
     int id = 1;
     for (const auto& cf : classicCantusFirmi())
-        cantusBox.addItem (u8 (std::string (cf.name)), id++);
-    cantusBox.addItem (u8 ("Personnalisé"), kCustomCantusId);
-    cantusBox.setTooltip (u8 ("Le cantus firmus : ceux de Fux (Gradus ad Parnassum, 1725), un par mode, "
-                              "ou le vôtre (« Modifier le cantus »)"));
+        cantusBox.addItem (loc (cf.name), id++);
+    cantusBox.addItem (loc ("Personnalisé"), kCustomCantusId);
+    cantusBox.setTooltip (loc ("Le cantus firmus : ceux de Fux (Gradus ad Parnassum, 1725), un par mode, ou le vôtre (« Modifier le cantus »)"));
     cantusBox.onChange = [this]
     {
         const int sel = cantusBox.getSelectedId();
@@ -562,13 +561,13 @@ CounterpointWidget::CounterpointWidget (AppState& s) : Widget (s)
 
     for (int sp = 1; sp <= 5; ++sp)
         speciesBox.addItem (u8 (speciesName (static_cast<Species> (sp))), sp);
-    speciesBox.setTooltip (u8 ("1re : note contre note · 2e : deux notes contre une · 3e : quatre notes contre une · "
-                               "4e : syncopes et retards · 5e : contrepoint fleuri"));
+    speciesBox.setTooltip (loc ("1re : note contre note · 2e : deux notes contre une · 3e : quatre notes contre une · 4e : syncopes et retards · 5e : "
+                                "contrepoint fleuri"));
     speciesBox.onChange = [this] { setSpecies (static_cast<Species> (juce::jlimit (1, 5, speciesBox.getSelectedId()))); };
     addAndMakeVisible (speciesBox);
 
-    positionBox.addItem (u8 ("Au-dessus du cantus"), 1);
-    positionBox.addItem (u8 ("Au-dessous du cantus"), 2);
+    positionBox.addItem (loc ("Au-dessus du cantus"), 1);
+    positionBox.addItem (loc ("Au-dessous du cantus"), 2);
     positionBox.onChange = [this]
     {
         exercise.above = positionBox.getSelectedId() != 2;
@@ -578,33 +577,31 @@ CounterpointWidget::CounterpointWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (positionBox);
 
-    valueBox.addItem (u8 ("Valeur : auto"), 1);
-    valueBox.addItem (u8 ("Ronde"), 9);
-    valueBox.addItem (u8 ("Blanche pointée"), 7);
-    valueBox.addItem (u8 ("Blanche"), 5);
-    valueBox.addItem (u8 ("Noire"), 3);
-    valueBox.addItem (u8 ("Croche"), 2);
+    valueBox.addItem (loc ("Valeur : auto"), 1);
+    valueBox.addItem (loc ("Ronde"), 9);
+    valueBox.addItem (loc ("Blanche pointée"), 7);
+    valueBox.addItem (loc ("Blanche"), 5);
+    valueBox.addItem (loc ("Noire"), 3);
+    valueBox.addItem (loc ("Croche"), 2);
     valueBox.setSelectedId (1, juce::dontSendNotification);
-    valueBox.setTooltip (u8 ("Durée de la prochaine note. Auto : la valeur de l'espèce (en 5e espèce, choisir librement)"));
+    valueBox.setTooltip (loc ("Durée de la prochaine note. Auto : la valeur de l'espèce (en 5e espèce, choisir librement)"));
     valueBox.onChange = [this] { refreshScore(); };
     addAndMakeVisible (valueBox);
 
-    restToggle.setTooltip (u8 ("Commencer par un demi-soupir (la note entre sur le temps faible). "
-                               "Habituel en 4e espèce ; se choisit avant la première note."));
+    restToggle.setTooltip (loc ("Commencer par un demi-soupir (la note entre sur le temps faible). Habituel en 4e espèce ; se choisit avant la première note."));
     restToggle.onClick = [this] { lineChanged(); };
     addAndMakeVisible (restToggle);
 
-    liveToggle.setTooltip (u8 ("Signale les fautes à mesure que les notes sont écrites"));
+    liveToggle.setTooltip (loc ("Signale les fautes à mesure que les notes sont écrites"));
     liveToggle.onClick = [this] { lineChanged(); };
     addAndMakeVisible (liveToggle);
 
-    hintToggle.setTooltip (u8 ("Montre en vert, à la place de la note suivante, les hauteurs possibles sans faute"));
+    hintToggle.setTooltip (loc ("Montre en vert, à la place de la note suivante, les hauteurs possibles sans faute"));
     hintToggle.onClick = [this] { refreshScore(); };
     addAndMakeVisible (hintToggle);
 
-    editCantusToggle.setTooltip (u8 ("Écrire son propre cantus : clic après la dernière note pour ajouter une ronde, "
-                                     "glisser une note pour la changer, Retour arrière pour effacer la dernière. "
-                                     "Le mode est celui de la dernière note."));
+    editCantusToggle.setTooltip (loc ("Écrire son propre cantus : clic après la dernière note pour ajouter une ronde, glisser une note pour la changer, Retour "
+                                      "arrière pour effacer la dernière. Le mode est celui de la dernière note."));
     editCantusToggle.onClick = [this]
     {
         selectedCantus = -1;
@@ -615,7 +612,7 @@ CounterpointWidget::CounterpointWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (editCantusToggle);
 
-    checkButton.setTooltip (u8 ("Corrige l'exercice : fautes (rouge), maladresses (orange) et note sur 20"));
+    checkButton.setTooltip (loc ("Corrige l'exercice : fautes (rouge), maladresses (orange) et note sur 20"));
     checkButton.onClick = [this]
     {
         recheck (true);
@@ -625,15 +622,15 @@ CounterpointWidget::CounterpointWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (checkButton);
 
-    solutionButton.setTooltip (u8 ("Écrit un contrepoint correct ; cliquer encore pour une autre solution"));
+    solutionButton.setTooltip (loc ("Écrit un contrepoint correct ; cliquer encore pour une autre solution"));
     solutionButton.onClick = [this] { solution(); };
     addAndMakeVisible (solutionButton);
 
-    undoButton.setTooltip (u8 ("Efface la dernière note (Retour arrière)"));
+    undoButton.setTooltip (loc ("Efface la dernière note (Retour arrière)"));
     undoButton.onClick = [this] { removeLast(); };
     addAndMakeVisible (undoButton);
 
-    clearButton.setTooltip (u8 ("Efface tout le contrepoint (en modifiant le cantus : efface le cantus)"));
+    clearButton.setTooltip (loc ("Efface tout le contrepoint (en modifiant le cantus : efface le cantus)"));
     clearButton.onClick = [this]
     {
         if (editCantusToggle.getToggleState())
@@ -645,7 +642,7 @@ CounterpointWidget::CounterpointWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (clearButton);
 
-    playButton.setTooltip (u8 ("Joue les deux voix dans le tempérament courant"));
+    playButton.setTooltip (loc ("Joue les deux voix dans le tempérament courant"));
     playButton.onClick = [this] { playStart >= 0.0 ? stop() : play(); };
     addAndMakeVisible (playButton);
 
@@ -807,7 +804,7 @@ void CounterpointWidget::refreshScore()
     undoButton.setEnabled (cantusMode ? ! exercise.cantus.empty() : ! line.empty());
     checkButton.setEnabled (! cantusMode && ! line.empty());
     solutionButton.setEnabled (! cantusMode && exercise.cantus.size() >= 2);
-    playButton.setButtonText (playStart >= 0.0 ? u8 ("Stop") : u8 ("Jouer"));
+    playButton.setButtonText (playStart >= 0.0 ? loc ("Stop") : loc ("Jouer"));
     repaint (panelArea);
 }
 
@@ -962,9 +959,9 @@ void CounterpointWidget::solution()
         line.clear();
         solutionShown = false;
         lineChanged();
-        issues.push_back ({ CpRule::incomplete, CpSeverity::error, 0, {}, false, u8 ("Pas de solution trouvée").toStdString(),
-                            {}, u8 ("Ce cantus ne se laisse pas accompagner sans faute dans cette espèce "
-                                    "(un saut de triton, une fin qui ne descend pas sur la finale...).").toStdString() });
+        issues.push_back ({ CpRule::incomplete, CpSeverity::error, 0, {}, false, loc ("Pas de solution trouvée").toStdString(),
+                            {}, loc ("Ce cantus ne se laisse pas accompagner sans faute dans cette espèce (un saut de triton, une fin qui ne descend pas sur la "
+                                     "finale...).").toStdString() });
         refreshScore();
         return;
     }
@@ -1053,7 +1050,7 @@ void CounterpointWidget::resized()
     valueBox.setBounds (row1.removeFromLeft (130));
     row1.removeFromLeft (6);
     restToggle.setBounds (row1.removeFromLeft (140));
-    sound.setBounds (row1.removeFromRight (100));
+    sound.setBounds (row1.removeFromRight (120));
     area.removeFromTop (6);
 
     auto row2 = area.removeFromTop (26);
@@ -1088,10 +1085,9 @@ juce::String CounterpointWidget::noteDetail() const
     const int divisions = state.getDivisions();
     const int steps = std::abs (n.pitch.noteNumber (divisions) - cf.noteNumber (divisions));
     const double cents = state.getTuning().intervalCents (steps);
-    auto text = u8 (n.pitch.name()) + u8 (" sur ") + u8 (cf.name()) + u8 (" : ") + u8 (iv.name())
-              + u8 (" · ") + juce::String (juce::roundToInt (cents)) + u8 (" cents (") + u8 (state.getTuning().name()) + ")";
+    auto text = loc ("{0} sur {1} : {2} · {3} cents ({4})", u8 (n.pitch.name()), u8 (cf.name()), u8 (iv.name()), juce::String (juce::roundToInt (cents)), u8 (state.getTuning().name()));
     if (divisions != 12)
-        text << u8 (", ") << juce::String (steps) << u8 (" pas");
+        text << loc (", {0} pas", juce::String (steps));
     return text;
 }
 
@@ -1129,39 +1125,37 @@ void CounterpointWidget::paintPanel (juce::Graphics& g) const
     const bool cantusMode = editCantusToggle.getToggleState();
     const int bars = static_cast<int> (exercise.cantus.size());
     text (u8 (speciesName (exercise.species)) + u8 (" · ") + u8 (std::string (counterpointModeName (exercise.mode)))
-          + (exercise.above ? u8 (" · au-dessus") : u8 (" · au-dessous")), 16.0f, colours::text, true);
+          + (exercise.above ? loc (" · au-dessus") : loc (" · au-dessous")), 16.0f, colours::text, true);
     text (u8 (speciesSummary (exercise.species)), 12.5f, colours::textDim, false, 10);
 
     if (cantusMode)
     {
-        text (u8 ("Modification du cantus : ") + juce::String (bars) + u8 (" notes. Mode d'après la finale : ")
-              + u8 (std::string (counterpointModeName (exercise.mode))) + u8 ("."), 13.0f, colours::text, false, 6);
-        text (u8 ("Un cantus de 8 à 16 rondes, conjoint pour l'essentiel, qui finit sur la finale par degré "
-                  "conjoint (2-1 de préférence)."), 12.0f, colours::textDim, false, 8);
+        text (loc ("Modification du cantus : {0} notes. Mode d'après la finale : {1}.", juce::String (bars), u8 (std::string (counterpointModeName (exercise.mode)))), 13.0f, colours::text, false, 6);
+        text (loc ("Un cantus de 8 à 16 rondes, conjoint pour l'essentiel, qui finit sur la finale par degré conjoint (2-1 de préférence)."), 12.0f, colours::textDim, false, 8);
     }
     else
     {
         const int end = line.empty() ? 0 : line.back().end();
         const int written = juce::jmin (bars, (end + kCpTicksPerBar - 1) / kCpTicksPerBar);
-        text (u8 ("Mesures écrites : ") + juce::String (written) + " / " + juce::String (bars), 13.0f, colours::text);
+        text (loc ("Mesures écrites : {0} / {1}", juce::String (written), juce::String (bars)), 13.0f, colours::text);
 
         int errors = 0, warnings = 0;
         for (const auto& i : issues)
             (i.severity == CpSeverity::error ? errors : warnings)++;
-        auto counts = juce::String (errors) + (errors > 1 ? u8 (" fautes, ") : u8 (" faute, "))
-                    + juce::String (warnings) + (warnings > 1 ? u8 (" remarques") : u8 (" remarque"));
+        auto counts = juce::String (errors) + (errors > 1 ? loc (" fautes, ") : loc (" faute, "))
+                    + juce::String (warnings) + (warnings > 1 ? loc (" remarques") : loc (" remarque"));
         if (checked)
         {
             const int mark = counterpointMark (issues);
             const auto colour = errors > 0 ? errorColour : (warnings > 0 ? warningColour : hintColour);
-            text (u8 ("Note : ") + juce::String (mark) + u8 ("/20"), 20.0f, colour, true, 0);
-            text (counts + (solutionShown ? u8 (" · solution proposée (variante ") + juce::String (variant + 1) + ")" : juce::String()),
+            text (loc ("Note : {0}/20", juce::String (mark)), 20.0f, colour, true, 0);
+            text (counts + (solutionShown ? loc (" · solution proposée (variante {0})", juce::String (variant + 1)) : juce::String()),
                   12.5f, colours::textDim, false, 8);
         }
         else if (liveToggle.getToggleState())
-            text (u8 ("Correction en direct : ") + counts, 13.0f, errors > 0 ? errorColour : colours::textDim, false, 8);
+            text (loc ("Correction en direct : {0}", counts), 13.0f, errors > 0 ? errorColour : colours::textDim, false, 8);
         else
-            text (u8 ("Écrivez le contrepoint sur la portée, puis « Vérifier ». « Indice » montre les notes possibles."),
+            text (loc ("Écrivez le contrepoint sur la portée, puis « Vérifier ». « Indice » montre les notes possibles."),
                   12.5f, colours::textDim, false, 8);
 
         if (const auto detail = noteDetail(); detail.isNotEmpty())
@@ -1171,7 +1165,7 @@ void CounterpointWidget::paintPanel (juce::Graphics& g) const
     // Issues (scrollable).
     area = area.withY (area.getY() - panelScroll).withHeight (area.getHeight() + panelScroll);
     if (checked && issues.empty())
-        text (u8 ("Aucune faute ni maladresse : bravo !"), 14.0f, hintColour, true);
+        text (loc ("Aucune faute ni maladresse : bravo !"), 14.0f, hintColour, true);
     for (int k = 0; k < static_cast<int> (issues.size()); ++k)
     {
         const auto& issue = issues[(size_t) k];
@@ -1203,8 +1197,8 @@ void CounterpointWidget::paintPanel (juce::Graphics& g) const
     g.setColour (colours::textDim);
     g.setFont (juce::FontOptions (11.0f));
     const auto help = cantusMode
-        ? u8 ("Clic après la dernière note : ajouter · glisser ou ↑↓ : hauteur · # b n : altération · Retour arrière : effacer")
-        : u8 ("Clic sur la portée : note suivante · glisser ou ↑↓ : hauteur · # b n : altération · Retour arrière : effacer · Espace : jouer");
+        ? loc ("Clic après la dernière note : ajouter · glisser ou ↑↓ : hauteur · # b n : altération · Retour arrière : effacer")
+        : loc ("Clic sur la portée : note suivante · glisser ou ↑↓ : hauteur · # b n : altération · Retour arrière : effacer · Espace : jouer");
     g.drawFittedText (help, panelArea.reduced (12, 6).removeFromBottom (30), juce::Justification::bottomLeft, 2);
 }
 

@@ -1,4 +1,5 @@
 #include "mbox/theory/Modulation.h"
+#include "mbox/i18n/Translation.h"
 #include "mbox/theory/Progressions.h"
 #include "mbox/theory/Voicing.h"
 
@@ -47,21 +48,21 @@ std::vector<RelatedKey> relatedKeys (const Key& key)
     using M = Mode;
     if (key.mode == M::Major)
         return {
-            { keyOn (key, 5, M::Minor), "vi",  "relatif mineur" },
-            { keyOn (key, 2, M::Minor), "iii", "médiante" },
-            { keyOn (key, 4, M::Major), "V",   "dominante" },
-            { keyOn (key, 3, M::Major), "IV",  "sous-dominante" },
-            { keyOn (key, 1, M::Minor), "ii",  "sus-tonique" },
-            { key.parallel(),           "i",   "homonyme mineur", true },
+            { keyOn (key, 5, M::Minor), "vi",  tr ("relatif mineur") },
+            { keyOn (key, 2, M::Minor), "iii", tr ("médiante") },
+            { keyOn (key, 4, M::Major), "V",   tr ("dominante") },
+            { keyOn (key, 3, M::Major), "IV",  tr ("sous-dominante") },
+            { keyOn (key, 1, M::Minor), "ii",  tr ("sus-tonique") },
+            { key.parallel(),           "i",   tr ("homonyme mineur"), true },
         };
 
     return {
-        { keyOn (key, 5, M::Major), "VI",  "sus-dominante" },
-        { keyOn (key, 2, M::Major), "III", "relatif majeur" },
-        { keyOn (key, 4, M::Minor), "v",   "dominante" },
-        { keyOn (key, 3, M::Minor), "iv",  "sous-dominante" },
-        { keyOn (key, 6, M::Major), "VII", "sous-tonique" },
-        { key.parallel(),           "I",   "homonyme majeur", true },
+        { keyOn (key, 5, M::Major), "VI",  tr ("sus-dominante") },
+        { keyOn (key, 2, M::Major), "III", tr ("relatif majeur") },
+        { keyOn (key, 4, M::Minor), "v",   tr ("dominante") },
+        { keyOn (key, 3, M::Minor), "iv",  tr ("sous-dominante") },
+        { keyOn (key, 6, M::Major), "VII", tr ("sous-tonique") },
+        { key.parallel(),           "I",   tr ("homonyme majeur"), true },
     };
 }
 
@@ -284,14 +285,14 @@ const char* techniqueName (ModulationTechnique t) noexcept
 {
     switch (t)
     {
-        case ModulationTechnique::DiatonicPivot:  return "Accord pivot";
-        case ModulationTechnique::ChromaticPivot: return "Pivot chromatique";
-        case ModulationTechnique::Enharmonic:     return "Enharmonie";
-        case ModulationTechnique::ChromaticShift: return "Glissement chromatique";
-        case ModulationTechnique::CommonTone:     return "Médiante chromatique";
-        case ModulationTechnique::DominantChain:  return "Chaîne de dominantes";
-        case ModulationTechnique::ViaKey:         return "Par une tonalité voisine";
-        case ModulationTechnique::Direct:         return "Modulation directe";
+        case ModulationTechnique::DiatonicPivot:  return tr ("Accord pivot");
+        case ModulationTechnique::ChromaticPivot: return tr ("Pivot chromatique");
+        case ModulationTechnique::Enharmonic:     return tr ("Enharmonie");
+        case ModulationTechnique::ChromaticShift: return tr ("Glissement chromatique");
+        case ModulationTechnique::CommonTone:     return tr ("Médiante chromatique");
+        case ModulationTechnique::DominantChain:  return tr ("Chaîne de dominantes");
+        case ModulationTechnique::ViaKey:         return tr ("Par une tonalité voisine");
+        case ModulationTechnique::Direct:         return tr ("Modulation directe");
     }
     return "";
 }
@@ -308,11 +309,11 @@ namespace
 {
     std::string keyName (const Key& k)
     {
-        return k.tonic.convertedTo (kDefaultDivisions).name (k.prefersFlats()) + (k.mode == Mode::Major ? " majeur" : " mineur");
+        return trf (k.mode == Mode::Major ? "{0} majeur" : "{0} mineur", k.tonic.convertedTo (kDefaultDivisions).name (k.prefersFlats()));
     }
 
     /** "en C majeur" / "en A mineur". */
-    std::string inKey (const Key& k) { return "en " + keyName (k); }
+    std::string inKey (const Key& k) { return trf ("en {0}", keyName (k)); }
 
     SpelledPitchClass spelledTonic (const Key& k)
     {
@@ -401,8 +402,8 @@ namespace
         if (isPlainDominant (pivot))
         {
             if (! isSeventh (pivot))
-                add (v7, "dominante");
-            add (tonic, "arrivée");
+                add (v7, tr ("dominante"));
+            add (tonic, tr ("arrivée"));
             return out;
         }
 
@@ -413,21 +414,21 @@ namespace
         if (augmentedSixth || leadingToneChord)
         {
             if (const auto c64 = cadentialOf (to))
-                add (*c64, "cadence");
-            add (v7, "dominante");
-            add (tonic, "arrivée");
+                add (*c64, tr ("cadence"));
+            add (v7, tr ("dominante"));
+            add (tonic, tr ("arrivée"));
             return out;
         }
 
         if (pivot.origin == ChordOrigin::Secondary && pivot.targetDegree && *pivot.targetDegree != 4)
             if (const auto goal = diatonicOn (to, *pivot.targetDegree))
-                add (*goal, "résolution");
+                add (*goal, tr ("résolution"));
 
         if (pivot.function == HarmonicFunction::Tonic && pivot.origin != ChordOrigin::Secondary)
-            add (predominantOf (to, pivot.chord), "pré-dominante");
+            add (predominantOf (to, pivot.chord), tr ("pré-dominante"));
 
-        add (v7, "dominante");
-        add (tonic, "arrivée");
+        add (v7, tr ("dominante"));
+        add (tonic, tr ("arrivée"));
         return out;
     }
 
@@ -444,16 +445,16 @@ namespace
 
     const char* originText (const RomanChord& rc)
     {
-        if (rc.special == RomanChord::Special::Neapolitan)   return "l'accord napolitain";
-        if (rc.special == RomanChord::Special::GermanSixth)  return "la sixte allemande";
-        if (rc.special == RomanChord::Special::FrenchSixth)  return "la sixte française";
-        if (rc.special == RomanChord::Special::ItalianSixth) return "la sixte italienne";
+        if (rc.special == RomanChord::Special::Neapolitan)   return tr ("l'accord napolitain");
+        if (rc.special == RomanChord::Special::GermanSixth)  return tr ("la sixte allemande");
+        if (rc.special == RomanChord::Special::FrenchSixth)  return tr ("la sixte française");
+        if (rc.special == RomanChord::Special::ItalianSixth) return tr ("la sixte italienne");
         switch (rc.origin)
         {
-            case ChordOrigin::Diatonic:  return "diatonique";
-            case ChordOrigin::Secondary: return "dominante secondaire";
-            case ChordOrigin::Borrowed:  return rc.key.mode == Mode::Major ? "emprunt au mineur" : "emprunt au majeur";
-            default:                     return "chromatique";
+            case ChordOrigin::Diatonic:  return tr ("diatonique");
+            case ChordOrigin::Secondary: return tr ("dominante secondaire");
+            case ChordOrigin::Borrowed:  return rc.key.mode == Mode::Major ? tr ("emprunt au mineur") : tr ("emprunt au majeur");
+            default:                     return tr ("chromatique");
         }
     }
 
@@ -488,9 +489,9 @@ namespace
 
         const bool startsOnPivot = isTonicOf (src) && ! isSeventh (src) && src.origin == ChordOrigin::Diatonic;
         if (! startsOnPivot)
-            p.steps.push_back ({ tonicOf (from), std::nullopt, std::nullopt, "départ" });
+            p.steps.push_back ({ tonicOf (from), std::nullopt, std::nullopt, tr ("départ") });
         p.pivotIndex = static_cast<int> (p.steps.size());
-        p.steps.push_back ({ tgt, src, enharmonic ? std::optional (src) : std::nullopt, enharmonic ? "enharmonie" : "pivot" });
+        p.steps.push_back ({ tgt, src, enharmonic ? std::optional (src) : std::nullopt, enharmonic ? tr ("enharmonie") : tr ("pivot") });
         for (auto& s : cadenceAfter (to, tgt))
             p.steps.push_back (std::move (s));
 
@@ -516,19 +517,17 @@ namespace
         const auto tgtText = tgt.numeral() + " " + inKey (to);
         if (! enharmonic)
         {
-            p.summary = src.symbol() + " : " + srcText + " = " + tgtText;
+            p.summary = src.symbol() + tr (" : ") + srcText + " = " + tgtText;
             if (diatonic)
-                p.explanation = "L'accord de " + src.symbol() + " appartient aux deux tonalit\xc3\xa9s : " + srcText + ", " + tgtText
-                              + ". On l'entend d'abord dans l'ancienne tonalit\xc3\xa9, puis la suite (" + numeralsOf (p.steps, (std::size_t) p.pivotIndex + 1)
-                              + ") le r\xc3\xa9interpr\xc3\xa8te dans la nouvelle. C'est la modulation la plus douce.";
+                p.explanation = trf ("L'accord de {0} appartient aux deux tonalités : {1}, {2}. On l'entend d'abord dans l'ancienne tonalité, puis la suite ({3}) "
+                                     "le réinterprète dans la nouvelle. C'est la modulation la plus douce.", src.symbol(), srcText, tgtText, numeralsOf (p.steps, (std::size_t) p.pivotIndex + 1));
             else
-                p.explanation = "L'accord de " + src.symbol() + " est " + originText (src) + " " + inKey (from) + " (" + src.numeral() + ") et "
-                              + originText (tgt) + " " + inKey (to) + " (" + tgt.numeral() + "). Le chromatisme qu'il apporte annonce la nouvelle tonalit\xc3\xa9, "
-                              + "que la suite (" + numeralsOf (p.steps, (std::size_t) p.pivotIndex + 1) + ") confirme.";
+                p.explanation = trf ("L'accord de {0} est {1} {2} ({3}) et {4} {5} ({6}). Le chromatisme qu'il apporte annonce la nouvelle tonalité, que la suite "
+                                     "({7}) confirme.", src.symbol(), originText (src), inKey (from), src.numeral(), originText (tgt), inKey (to), tgt.numeral(), numeralsOf (p.steps, (std::size_t) p.pivotIndex + 1));
         }
         else
         {
-            p.summary = src.symbol() == tgt.symbol() ? src.symbol() + " : " + srcText + " = " + tgtText
+            p.summary = src.symbol() == tgt.symbol() ? src.symbol() + tr (" : ") + srcText + " = " + tgtText
                                                      : src.symbol() + " (" + srcText + ") = " + tgt.symbol() + " (" + tgtText + ")";
 
             // Which notes change name.
@@ -545,20 +544,13 @@ namespace
             const bool dim7 = &src.chord.quality() == &chords::diminished7;
             const bool aug6 = tgt.special == RomanChord::Special::GermanSixth || src.special == RomanChord::Special::GermanSixth;
             if (dim7)
-                p.explanation = "La septi\xc3\xa8me diminu\xc3\xa9" "e " + src.symbol() + " (" + srcText + ") est sym\xc3\xa9trique : ses quatre notes, r\xc3\xa9\xc3\xa9" "crites "
-                              + tgt.symbol() + (names.empty() ? "" : " (" + names + ")") + ", forment " + tgtText
-                              + ". Elle se r\xc3\xa9sout alors dans la nouvelle tonalit\xc3\xa9 (" + numeralsOf (p.steps, (std::size_t) p.pivotIndex + 1) + ").";
+                p.explanation = trf ("La septième diminuée {0} ({1}) est symétrique : ses quatre notes, réécrites {2}{3}, forment {4}. Elle se résout alors dans "
+                                     "la nouvelle tonalité ({5}).", src.symbol(), srcText, tgt.symbol(), names.empty() ? "" : " (" + names + ")", tgtText, numeralsOf (p.steps, (std::size_t) p.pivotIndex + 1));
             else if (aug6)
-                p.explanation = src.symbol() + " est " + srcText + (src.special == RomanChord::Special::GermanSixth ? " (sixte allemande)" : "")
-                              + " ; r\xc3\xa9\xc3\xa9" "crit" + (names.empty() ? "" : " (" + names + ")") + ", c'est " + tgtText
-                              + (tgt.special == RomanChord::Special::GermanSixth ? " (sixte allemande)" : "")
-                              + " : la septi\xc3\xa8me de dominante et la sixte allemande ont les m\xc3\xaa" "mes notes en 12-TET. "
-                              + "L'accord part alors dans la direction de la nouvelle lecture (" + numeralsOf (p.steps, (std::size_t) p.pivotIndex + 1)
-                              + "), effet de surprise garanti.";
+                p.explanation = trf ("{0} est {1}{2} ; réécrit{3}, c'est {4}{5} : la septième de dominante et la sixte allemande ont les mêmes notes en 12-TET. "
+                                     "L'accord part alors dans la direction de la nouvelle lecture ({6}), effet de surprise garanti.", src.symbol(), srcText, src.special == RomanChord::Special::GermanSixth ? tr (" (sixte allemande)") : "", names.empty() ? "" : " (" + names + ")", tgtText, tgt.special == RomanChord::Special::GermanSixth ? tr (" (sixte allemande)") : "", numeralsOf (p.steps, (std::size_t) p.pivotIndex + 1));
             else
-                p.explanation = src.symbol() + " (" + srcText + ") et " + tgt.symbol() + " (" + tgtText + ") ont les m\xc3\xaa" "mes notes"
-                              + (names.empty() ? "" : " (" + names + ")") + " : on r\xc3\xa9\xc3\xa9" "crit l'accord et il se r\xc3\xa9sout dans la nouvelle tonalit\xc3\xa9 ("
-                              + numeralsOf (p.steps, (std::size_t) p.pivotIndex + 1) + ").";
+                p.explanation = trf ("{0} ({1}) et {2} ({3}) ont les mêmes notes{4} : on réécrit l'accord et il se résout dans la nouvelle tonalité ({5}).", src.symbol(), srcText, tgt.symbol(), tgtText, names.empty() ? "" : " (" + names + ")", numeralsOf (p.steps, (std::size_t) p.pivotIndex + 1));
         }
         return p;
     }
@@ -641,9 +633,9 @@ namespace
             p.technique = ModulationTechnique::ChromaticShift;
             p.from = from;
             p.to = to;
-            p.steps.push_back ({ start, std::nullopt, std::nullopt, "départ" });
+            p.steps.push_back ({ start, std::nullopt, std::nullopt, tr ("départ") });
             p.pivotIndex = 1;
-            p.steps.push_back ({ t, std::nullopt, std::nullopt, "glissement" });
+            p.steps.push_back ({ t, std::nullopt, std::nullopt, tr ("glissement") });
             for (auto& s : cadenceAfter (to, t))
                 p.steps.push_back (std::move (s));
             p.cost = 2.0f + 0.3f * static_cast<float> (total) + 0.1f * static_cast<float> (p.steps.size())
@@ -664,11 +656,8 @@ namespace
                 motion += (motion.empty() ? "" : ", ") + spelled (startNames, a) + " \xe2\x86\x92 " + spelled (targetNames, b);
 
             p.summary = start.symbol() + " \xe2\x86\x92 " + t.symbol() + " (" + motion + ")";
-            p.explanation = "Pas d'accord commun : depuis " + start.symbol() + ", " + motion + " (demi-ton chromatique)"
-                          + (total > static_cast<int> (moves.size()) ? ", les autres voix bougent d'un pas au plus" : "")
-                          + ", et l'on obtient " + t.symbol() + ", " + t.numeral() + " " + inKey (to)
-                          + ". La note alt\xc3\xa9r\xc3\xa9" "e fait basculer l'oreille vers la nouvelle tonalit\xc3\xa9, que la cadence ("
-                          + numeralsOf (p.steps, 2) + ") confirme.";
+            p.explanation = trf ("Pas d'accord commun : depuis {0}, {1} (demi-ton chromatique){2}, et l'on obtient {3}, {4} {5}. La note altérée fait basculer "
+                                 "l'oreille vers la nouvelle tonalité, que la cadence ({6}) confirme.", start.symbol(), motion, total > static_cast<int> (moves.size()) ? tr (", les autres voix bougent d'un pas au plus") : "", t.symbol(), t.numeral(), inKey (to), numeralsOf (p.steps, 2));
             if (! best || p.cost < best->cost)
                 best = p;
         }
@@ -698,12 +687,12 @@ namespace
         p.technique = ModulationTechnique::CommonTone;
         p.from = from;
         p.to = to;
-        p.steps.push_back ({ a, std::nullopt, std::nullopt, "départ" });
+        p.steps.push_back ({ a, std::nullopt, std::nullopt, tr ("départ") });
         p.pivotIndex = 1;
-        p.steps.push_back ({ b, spellInKey (from, b.chord), std::nullopt, "médiante" });
-        p.steps.push_back ({ predominantOf (to), std::nullopt, std::nullopt, "pré-dominante" });
-        p.steps.push_back ({ dominantOf (to), std::nullopt, std::nullopt, "dominante" });
-        p.steps.push_back ({ b, std::nullopt, std::nullopt, "arrivée" });
+        p.steps.push_back ({ b, spellInKey (from, b.chord), std::nullopt, tr ("médiante") });
+        p.steps.push_back ({ predominantOf (to), std::nullopt, std::nullopt, tr ("pré-dominante") });
+        p.steps.push_back ({ dominantOf (to), std::nullopt, std::nullopt, tr ("dominante") });
+        p.steps.push_back ({ b, std::nullopt, std::nullopt, tr ("arrivée") });
         p.cost = 2.3f + 0.1f * static_cast<float> (p.steps.size());
 
         std::string commonNames;
@@ -713,10 +702,9 @@ namespace
                 if (n.pitchClass() == c)
                     commonNames += (commonNames.empty() ? "" : ", ") + n.name();
 
-        p.summary = a.symbol() + " \xe2\x86\x92 " + b.symbol() + " (note commune : " + commonNames + ")";
-        p.explanation = "Les toniques sont \xc3\xa0 distance de tierce et ne partagent que " + std::string (common.size() > 1 ? "les notes " : "la note ") + commonNames
-                      + " : on la garde pendant que les autres voix glissent, et " + b.symbol() + " arrive sans pr\xc3\xa9paration. "
-                      + "Couleur romantique (Schubert, musiques de film). La cadence " + numeralsOf (p.steps, 2) + " installe ensuite " + keyName (to) + ".";
+        p.summary = trf ("{0} → {1} (note commune : {2})", a.symbol(), b.symbol(), commonNames);
+        p.explanation = trf ("Les toniques sont à distance de tierce et ne partagent que {0}{1} : on la garde pendant que les autres voix glissent, et {2} "
+                             "arrive sans préparation. Couleur romantique (Schubert, musiques de film). La cadence {3} installe ensuite {4}.", std::string (common.size() > 1 ? tr ("les notes ") : tr ("la note ")), commonNames, b.symbol(), numeralsOf (p.steps, 2), keyName (to));
         return p;
     }
 
@@ -737,22 +725,20 @@ namespace
                 p.technique = ModulationTechnique::DominantChain;
                 p.from = from;
                 p.to = to;
-                p.steps.push_back ({ tonicOf (from), std::nullopt, std::nullopt, "départ" });
-                p.steps.push_back ({ *inSource, spellInKey (to, c), std::nullopt, "dominante secondaire" });
+                p.steps.push_back ({ tonicOf (from), std::nullopt, std::nullopt, tr ("départ") });
+                p.steps.push_back ({ *inSource, spellInKey (to, c), std::nullopt, tr ("dominante secondaire") });
                 p.pivotIndex = 2;
                 for (auto it = chain.rbegin(); it != chain.rend(); ++it)
-                    p.steps.push_back ({ *it, std::nullopt, std::nullopt, it + 1 == chain.rend() ? "dominante" : "dominante secondaire" });
-                p.steps.push_back ({ tonicOf (to), std::nullopt, std::nullopt, "arrivée" });
+                    p.steps.push_back ({ *it, std::nullopt, std::nullopt, it + 1 == chain.rend() ? tr ("dominante") : tr ("dominante secondaire") });
+                p.steps.push_back ({ tonicOf (to), std::nullopt, std::nullopt, tr ("arrivée") });
                 p.cost = 2.0f + 0.3f * static_cast<float> (k) + 0.1f * static_cast<float> (p.steps.size());
 
                 std::string arrows;
                 for (std::size_t i = 1; i + 1 < p.steps.size(); ++i)
                     arrows += (arrows.empty() ? "" : " \xe2\x86\x92 ") + p.steps[i].roman.symbol();
                 p.summary = arrows + " \xe2\x86\x92 " + tonicOf (to).symbol();
-                p.explanation = "Une cha\xc3\xaene de septi\xc3\xa8mes de dominante descend le cercle des quintes (" + arrows
-                              + ") : chacune se r\xc3\xa9sout sur la suivante, si bien que l'oreille perd l'ancienne tonique. Le premier accord, "
-                              + inSource->symbol() + ", est encore " + inSource->numeral() + " " + inKey (from) + " ; le dernier, "
-                              + v7.symbol() + ", conclut " + inKey (to) + ".";
+                p.explanation = trf ("Une chaîne de septièmes de dominante descend le cercle des quintes ({0}) : chacune se résout sur la suivante, si bien que "
+                                     "l'oreille perd l'ancienne tonique. Le premier accord, {1}, est encore {2} {3} ; le dernier, {4}, conclut {5}.", arrows, inSource->symbol(), inSource->numeral(), inKey (from), v7.symbol(), inKey (to));
                 return p;
             }
             const auto inTarget = spellInKey (to, c);
@@ -806,15 +792,14 @@ namespace
             }
             for (std::size_t i = skip; i < more.size(); ++i)
                 p.steps.push_back (more[i]);
-            p.steps[(std::size_t) p.pivotIndex].role = "pivot 1";
+            p.steps[(std::size_t) p.pivotIndex].role = tr ("pivot 1");
             for (std::size_t i = (std::size_t) p.pivotIndex + 1; i < p.steps.size(); ++i)
-                if (p.steps[i].role == "pivot")
-                    p.steps[i].role = "pivot 2";
+                if (p.steps[i].role == tr ("pivot"))
+                    p.steps[i].role = tr ("pivot 2");
 
             p.cost = 2.4f + first->cost + second->cost;
-            p.summary = "Par " + keyName (k) + " : " + first->summary + ", puis " + second->summary;
-            p.explanation = keyName (from) + " et " + keyName (to) + " n'ont pas d'accord commun simple : on passe par " + keyName (k)
-                          + ", voisine des deux. Premier pivot " + first->summary + ", second pivot " + second->summary + ".";
+            p.summary = trf ("Par {0} : {1}, puis {2}", keyName (k), first->summary, second->summary);
+            p.explanation = trf ("{0} et {1} n'ont pas d'accord commun simple : on passe par {2}, voisine des deux. Premier pivot {3}, second pivot {4}.", keyName (from), keyName (to), keyName (k), first->summary, second->summary);
             if (! out || p.cost < out->cost)
                 out = p;
         }
@@ -827,16 +812,15 @@ namespace
         p.technique = ModulationTechnique::Direct;
         p.from = from;
         p.to = to;
-        p.steps.push_back ({ tonicOf (from), std::nullopt, std::nullopt, "départ" });
+        p.steps.push_back ({ tonicOf (from), std::nullopt, std::nullopt, tr ("départ") });
         p.pivotIndex = 1;
-        p.steps.push_back ({ *findChord (to, to.mode == Mode::Major ? "IV" : "iv"), std::nullopt, std::nullopt, "pré-dominante" });
-        p.steps.push_back ({ dominantOf (to), std::nullopt, std::nullopt, "dominante" });
-        p.steps.push_back ({ tonicOf (to), std::nullopt, std::nullopt, "arrivée" });
+        p.steps.push_back ({ *findChord (to, to.mode == Mode::Major ? "IV" : "iv"), std::nullopt, std::nullopt, tr ("pré-dominante") });
+        p.steps.push_back ({ dominantOf (to), std::nullopt, std::nullopt, tr ("dominante") });
+        p.steps.push_back ({ tonicOf (to), std::nullopt, std::nullopt, tr ("arrivée") });
         p.cost = 4.0f;
         p.summary = tonicOf (from).symbol() + " | " + symbolsOf ({ p.steps.begin() + 1, p.steps.end() });
-        p.explanation = "Modulation directe (ou de phrase) : apr\xc3\xa8s une cadence " + inKey (from) + ", la phrase suivante commence d'embl\xc3\xa9" "e "
-                      + inKey (to) + " (" + numeralsOf (p.steps, 1) + "), sans accord de transition. Radical, mais naturel entre deux sections "
-                      + "et efficace pour les tonalit\xc3\xa9s \xc3\xa9loign\xc3\xa9" "es.";
+        p.explanation = trf ("Modulation directe (ou de phrase) : après une cadence {0}, la phrase suivante commence d'emblée {1} ({2}), sans accord de "
+                             "transition. Radical, mais naturel entre deux sections et efficace pour les tonalités éloignées.", inKey (from), inKey (to), numeralsOf (p.steps, 1));
         return p;
     }
 } // namespace

@@ -110,10 +110,10 @@ private:
     juce::ComboBox contourBox, registerBox, scopeBox;
     juce::Slider densitySlider { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
     juce::Slider leapsSlider { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
-    juce::ToggleButton tensionToggle { "Tension" };
-    juce::ToggleButton motifToggle { "Motif" };
+    juce::ToggleButton tensionToggle { loc ("Tension") };
+    juce::ToggleButton motifToggle { loc ("Motif") };
     juce::TextButton againButton { juce::String::fromUTF8 ("\xe2\x86\xbb") };
-    juce::TextButton writeButton { juce::String::fromUTF8 ("\xc3\x89" "crire") };
+    juce::TextButton writeButton { loc ("Écrire") };
 
     Cards cardsView { *this };
 

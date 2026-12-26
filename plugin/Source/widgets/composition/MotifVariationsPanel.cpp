@@ -46,27 +46,27 @@ namespace
 
 MotifVariationsPanel::MotifVariationsPanel (AppState& s) : state (s)
 {
-    styleLabel (intervalLabel, "Intervalle");
-    styleLabel (copiesLabel, "Fois");
+    styleLabel (intervalLabel, tr ("Intervalle"));
+    styleLabel (copiesLabel, tr ("Fois"));
     addAndMakeVisible (intervalLabel);
     addAndMakeVisible (copiesLabel);
 
-    intervalBox.setTooltip (juce::String::fromUTF8 ("Intervalle des séquences et des transpositions, en degrés de la gamme"));
-    directionBox.addItem ("Montant", 1);
-    directionBox.addItem ("Descendant", 2);
+    intervalBox.setTooltip (loc ("Intervalle des séquences et des transpositions, en degrés de la gamme"));
+    directionBox.addItem (loc ("Montant"), 1);
+    directionBox.addItem (loc ("Descendant"), 2);
     directionBox.setSelectedId (1, juce::dontSendNotification);
-    directionBox.setTooltip (juce::String::fromUTF8 ("Sens des séquences et des transpositions"));
+    directionBox.setTooltip (loc ("Sens des séquences et des transpositions"));
     for (int c = 2; c <= 6; ++c)
         copiesBox.addItem (juce::String (c), c);
     copiesBox.setSelectedId (3, juce::dontSendNotification);
-    copiesBox.setTooltip (juce::String::fromUTF8 ("Nombre d'énoncés du motif dans une séquence (le motif compris)"));
+    copiesBox.setTooltip (loc ("Nombre d'énoncés du motif dans une séquence (le motif compris)"));
     for (auto* box : { &intervalBox, &directionBox, &copiesBox })
     {
         box->onChange = [this] { refresh(); };
         addAndMakeVisible (*box);
     }
 
-    playMotifButton.setTooltip (juce::String::fromUTF8 ("Écouter le motif sélectionné"));
+    playMotifButton.setTooltip (loc ("Écouter le motif sélectionné"));
     playMotifButton.onClick = [this]
     {
         if (onPlay && ! motif.empty())
@@ -74,19 +74,19 @@ MotifVariationsPanel::MotifVariationsPanel (AppState& s) : state (s)
     };
     addAndMakeVisible (playMotifButton);
 
-    replaceButton.setTooltip (juce::String::fromUTF8 ("Écrit la variation choisie à la place du motif (double-clic sur une carte)"));
+    replaceButton.setTooltip (loc ("Écrit la variation choisie à la place du motif (double-clic sur une carte)"));
     replaceButton.onClick = [this] { insert (chosen, Placement::replace); };
-    afterButton.setTooltip (juce::String::fromUTF8 ("Écrit la variation choisie juste après le motif, à la place des notes qui y étaient"));
+    afterButton.setTooltip (loc ("Écrit la variation choisie juste après le motif, à la place des notes qui y étaient"));
     afterButton.onClick = [this] { insert (chosen, Placement::after); };
     addAndMakeVisible (replaceButton);
     addAndMakeVisible (afterButton);
 
     withChordsToggle.setToggleState (true, juce::dontSendNotification);
-    withChordsToggle.setTooltip (juce::String::fromUTF8 ("Joue les accords de la progression sous le motif ou la variation écoutés"));
+    withChordsToggle.setTooltip (loc ("Joue les accords de la progression sous le motif ou la variation écoutés"));
     withChordsToggle.setColour (juce::ToggleButton::textColourId, colours::text);
     addAndMakeVisible (withChordsToggle);
 
-    closeButton.setTooltip (juce::String::fromUTF8 ("Désélectionner le motif"));
+    closeButton.setTooltip (loc ("Désélectionner le motif"));
     closeButton.onClick = [this] { if (onClose) onClose(); };
     addAndMakeVisible (closeButton);
 
@@ -188,7 +188,7 @@ juce::String MotifVariationsPanel::explanation (int index) const
     if (! juce::isPositiveAndBelow (index, static_cast<int> (variations.size())))
         return {};
     const auto& v = variations[static_cast<std::size_t> (index)];
-    return utf8 (v.name) + " : " + utf8 (v.description);
+    return utf8 (v.name) + loc (" : ") + utf8 (v.description);
 }
 
 void MotifVariationsPanel::paint (juce::Graphics& g)
@@ -198,8 +198,8 @@ void MotifVariationsPanel::paint (juce::Graphics& g)
     g.drawFittedText (where, getLocalBounds().removeFromTop (kRowHeight).withTrimmedRight (28), juce::Justification::centredLeft, 1, 0.75f);
 
     g.setColour (colours::textDim);
-    drawSectionText (g, variations.empty() ? juce::String::fromUTF8 ("Aucune variation pour ce motif.")
-                                         : juce::String::fromUTF8 ("Clic : écouter  ·  double-clic : remplacer\nMaj + clic : étendre la sélection"),
+    drawSectionText (g, variations.empty() ? loc ("Aucune variation pour ce motif.")
+                                         : loc ("Clic : écouter  ·  double-clic : remplacer\nMaj + clic : étendre la sélection"),
                      getLocalBounds().withTrimmedTop (kSettingsHeight - kTextHeight).removeFromTop (kTextHeight));
 }
 

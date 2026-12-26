@@ -58,11 +58,11 @@ private:
     void compare();
 
     AppState& state;
-    ToolButton temperedButton { Icon::none, juce::String::fromUTF8 ("Tempéré"), true }, pureButton { Icon::none, "Juste", true };
+    ToolButton temperedButton { Icon::none, loc ("Tempéré"), true }, pureButton { Icon::none, loc ("Juste"), true };
     juce::Label amountLabel, limitLabel, anchorLabel;
     juce::Slider amountSlider { juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight };
     juce::ComboBox limitBox, anchorBox;
-    ToolButton compareButton { Icon::play, "Comparer" };
+    ToolButton compareButton { Icon::play, loc ("Comparer") };
 
     // The selected chord.
     theory::ji::ChordIntonation intonation;

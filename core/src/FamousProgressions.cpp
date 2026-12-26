@@ -1,4 +1,5 @@
 #include "mbox/theory/FamousProgressions.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -333,10 +334,10 @@ const char* familyName (ProgressionFamily family) noexcept
 {
     switch (family)
     {
-        case ProgressionFamily::Jazz:        return "Jazz";
-        case ProgressionFamily::Blues:       return "Blues";
-        case ProgressionFamily::Pop:         return "Pop et rock";
-        case ProgressionFamily::Traditional: return "Baroque et traditions";
+        case ProgressionFamily::Jazz:        return tr ("Jazz");
+        case ProgressionFamily::Blues:       return tr ("Blues");
+        case ProgressionFamily::Pop:         return tr ("Pop et rock");
+        case ProgressionFamily::Traditional: return tr ("Baroque et traditions");
     }
     return "";
 }

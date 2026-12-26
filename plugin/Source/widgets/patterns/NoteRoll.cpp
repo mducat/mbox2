@@ -546,7 +546,7 @@ void NoteRoll::paint (juce::Graphics& g)
         {
             g.setColour (colours::textDim);
             g.setFont (juce::FontOptions (12.0f));
-            g.drawText (juce::String::fromUTF8 ("Pas d'accords : écrivez une progression dans l'onglet Composition"), lane.reduced (8, 0),
+            g.drawText (loc ("Pas d'accords : écrivez une progression dans l'onglet Composition"), lane.reduced (8, 0),
                         juce::Justification::centredLeft, true);
         }
     }
@@ -571,7 +571,7 @@ void NoteRoll::paint (juce::Graphics& g)
         g.fillRect (corner);
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (11.0f));
-        g.drawText ("Accords", corner, juce::Justification::centred, false);
+        g.drawText (loc ("Accords"), corner, juce::Justification::centred, false);
     }
     if (hasKeyboardFocus (false))
     {
@@ -647,7 +647,7 @@ void NoteRoll::showMenu (int index)
         juce::PopupMenu lengths;
         const auto current = notes[(std::size_t) index];
         for (const auto& c : choices)
-            lengths.addItem (juce::String::fromUTF8 (c.label), true, current.length == c.ticks, [this, current, c]
+            lengths.addItem (loc (c.label), true, current.length == c.ticks, [this, current, c]
             {
                 auto rest = notes;
                 std::erase (rest, current);
@@ -657,8 +657,8 @@ void NoteRoll::showMenu (int index)
                     changed.length = juce::jmin (changed.length, limit - changed.start);
                 edit (theory::pasteIntoLine (std::move (rest), { changed }), { changed });
             });
-        menu.addSubMenu (juce::String::fromUTF8 ("Durée de la note"), lengths);
-        menu.addItem ("Supprimer la note", [this, current]
+        menu.addSubMenu (loc ("Durée de la note"), lengths);
+        menu.addItem (loc ("Supprimer la note"), [this, current]
         {
             auto rest = notes;
             std::erase (rest, current);
@@ -666,9 +666,9 @@ void NoteRoll::showMenu (int index)
         });
     }
     if (selection.size() > 1)
-        menu.addItem (juce::String::fromUTF8 ("Supprimer la sélection (") + juce::String ((int) selection.size()) + " notes)", [this] { deleteSelection(); });
+        menu.addItem (loc ("Supprimer la sélection ({0} notes)", juce::String ((int) selection.size())), [this] { deleteSelection(); });
     if (! notes.empty())
-        menu.addItem (juce::String::fromUTF8 ("Tout sélectionner"), [this] { selectAll(); });
+        menu.addItem (loc ("Tout sélectionner"), [this] { selectAll(); });
 
     if (menu.getNumItems() > 0)
         menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withMousePosition());

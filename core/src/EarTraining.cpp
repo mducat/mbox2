@@ -1,4 +1,5 @@
 #include "mbox/theory/EarTraining.h"
+#include "mbox/i18n/Translation.h"
 
 #include "mbox/theory/Chord.h"
 #include "mbox/theory/Modes.h"
@@ -31,7 +32,7 @@ namespace
 
     std::string stepsText (int steps)
     {
-        return std::to_string (steps) + " pas";
+        return trf ("{0} pas", std::to_string (steps));
     }
 
     void addUnique (std::vector<int>& list, int value)
@@ -230,7 +231,7 @@ namespace
             }
             Answer a;
             a.id = std::string ("c:") + defs[i].id;
-            a.label = defs[i].label;
+            a.label = tr (defs[i].label);
             std::string labels;
             for (std::size_t k = 0; k < steps.size(); ++k)
                 labels += (k ? " " : "") + (k == 0 ? std::string ("1") : modes::intervalLabel (steps[k], divisions, defs[i].degrees[k]));
@@ -271,7 +272,7 @@ namespace
             {
                 Answer a;
                 a.id = "d" + std::to_string (d + 1);
-                const std::string name = (d == 6 && minor) ? std::string ("sous-tonique") : std::string (kDegreeNames[static_cast<std::size_t> (d)]);
+                const std::string name = (d == 6 && minor) ? std::string (tr ("sous-tonique")) : std::string (tr (kDegreeNames[static_cast<std::size_t> (d)]));
                 a.label = std::to_string (d + 1) + " (" + name + ")";
                 const int s = steps[static_cast<std::size_t> (d)];
                 a.detail = modes::intervalLabel (s, divisions, d) + " · " + stepsText (s) + " · " + centsText (centsOf (s, divisions));
@@ -294,7 +295,7 @@ namespace
             Answer a;
             a.id = "s" + std::to_string (s);
             a.label = s == 0 ? std::string ("1") : modes::intervalLabel (s, divisions);
-            a.detail = (s == 0 ? std::string ("tonique") : intervalName (s, divisions)) + " · " + stepsText (s) + " · "
+            a.detail = (s == 0 ? std::string (tr ("tonique")) : intervalName (s, divisions)) + " · " + stepsText (s) + " · "
                      + centsText (centsOf (s, divisions));
             a.steps = { s };
             out.push_back (std::move (a));
@@ -346,8 +347,8 @@ namespace
             const auto& d = cadenceDefs()[i];
             Answer a;
             a.id = std::string ("k:") + d.id;
-            a.label = d.label;
-            a.detail = d.detail;
+            a.label = tr (d.label);
+            a.detail = tr (d.detail);
             a.cadence = d.cadence;
             out.push_back (std::move (a));
         }
@@ -561,10 +562,10 @@ std::string exerciseName (Exercise e)
 {
     switch (e)
     {
-        case Exercise::interval: return "Intervalles";
-        case Exercise::chord:    return "Accords";
-        case Exercise::degree:   return "Degrés";
-        case Exercise::cadence:  return "Cadences";
+        case Exercise::interval: return tr ("Intervalles");
+        case Exercise::chord:    return tr ("Accords");
+        case Exercise::degree:   return tr ("Degrés");
+        case Exercise::cadence:  return tr ("Cadences");
     }
     return {};
 }
@@ -573,10 +574,10 @@ std::string levelName (int level)
 {
     switch (level)
     {
-        case 1:  return "Débutant";
-        case 2:  return "Intermédiaire";
-        case 3:  return "Avancé";
-        default: return "Microtonal";
+        case 1:  return tr ("Débutant");
+        case 2:  return tr ("Intermédiaire");
+        case 3:  return tr ("Avancé");
+        default: return tr ("Microtonal");
     }
 }
 
@@ -692,17 +693,17 @@ std::string intervalName (int steps, int divisions)
 {
     divisions = clampDivisions (divisions);
     if (steps == 0)
-        return "unisson";
+        return tr ("unisson");
     if (steps == divisions)
-        return "octave";
+        return tr ("octave");
     if (steps > divisions)
-        return intervalName (steps - divisions, divisions) + " + octave";
+        return trf ("{0} + octave", intervalName (steps - divisions, divisions));
     if (steps < 0)
         return intervalName (-steps, divisions);
 
     const double cents = centsOf (steps, divisions);
     if (divisions % 12 == 0 && std::abs (cents - 600.0) < 1.0)
-        return "triton";
+        return tr ("triton");
 
     const std::string label = modes::intervalLabel (steps, divisions);
 
@@ -727,34 +728,34 @@ std::string intervalName (int steps, int divisions)
     if (degree == 1)
     {
         if (acc == half + "#")
-            return "quart de ton" + (rest.empty() ? std::string() : " (" + rest + ")");
+            return trf ("quart de ton{0}", rest.empty() ? std::string() : " (" + rest + ")");
         if (acc == "#")
-            return "unisson augmenté" + (rest.empty() ? std::string() : " (" + rest + ")");
+            return trf ("unisson augmenté{0}", rest.empty() ? std::string() : " (" + rest + ")");
         return label;
     }
     if (perfect)
     {
-        if (acc.empty())             quality = "juste";
-        else if (acc == "b")         quality = "diminuée";
-        else if (acc == "#")         quality = "augmentée";
-        else if (acc == "bb")        quality = "sous-diminuée";
-        else if (acc == "##")        quality = "sur-augmentée";
-        else if (acc == half + "b")  quality = "juste basse";
-        else if (acc == half + "#")  quality = "juste haute";
+        if (acc.empty())             quality = tr ("juste");
+        else if (acc == "b")         quality = tr ("diminuée");
+        else if (acc == "#")         quality = tr ("augmentée");
+        else if (acc == "bb")        quality = tr ("sous-diminuée");
+        else if (acc == "##")        quality = tr ("sur-augmentée");
+        else if (acc == half + "b")  quality = tr ("juste basse");
+        else if (acc == half + "#")  quality = tr ("juste haute");
         else return label;
     }
     else
     {
-        if (acc.empty())             quality = "majeure";
-        else if (acc == "b")         quality = "mineure";
-        else if (acc == half + "b")  quality = "neutre";
-        else if (acc == "#")         quality = "augmentée";
-        else if (acc == "bb")        quality = "diminuée";
-        else if (acc == half + "#")  quality = "sur-majeure";
-        else if (acc == "b" + half + "b" || acc == half + "bb") quality = "sous-mineure";
+        if (acc.empty())             quality = tr ("majeure");
+        else if (acc == "b")         quality = tr ("mineure");
+        else if (acc == half + "b")  quality = tr ("neutre");
+        else if (acc == "#")         quality = tr ("augmentée");
+        else if (acc == "bb")        quality = tr ("diminuée");
+        else if (acc == half + "#")  quality = tr ("sur-majeure");
+        else if (acc == "b" + half + "b" || acc == half + "bb") quality = tr ("sous-mineure");
         else return label;
     }
-    std::string name = std::string (ordinals[static_cast<std::size_t> (degree - 1)]) + " " + quality;
+    std::string name = trf ("{0} {1}@@intervalle", tr (ordinals[static_cast<std::size_t> (degree - 1)]), quality); // "major third" in English
     if (! rest.empty())
         name += " (" + rest + ")";
     return name;

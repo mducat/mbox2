@@ -1,4 +1,5 @@
 #include "mbox/theory/FunctionalAnalysis.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <array>
@@ -150,11 +151,11 @@ const char* cadenceName (CadenceKind kind) noexcept
 {
     switch (kind)
     {
-        case CadenceKind::Perfect:   return "parfaite";
-        case CadenceKind::Imperfect: return "imparfaite";
-        case CadenceKind::Half:      return "demi-cadence";
-        case CadenceKind::Plagal:    return "plagale";
-        case CadenceKind::Deceptive: return "rompue";
+        case CadenceKind::Perfect:   return tr ("parfaite");
+        case CadenceKind::Imperfect: return tr ("imparfaite");
+        case CadenceKind::Half:      return tr ("demi-cadence");
+        case CadenceKind::Plagal:    return tr ("plagale");
+        case CadenceKind::Deceptive: return tr ("rompue");
     }
     return "";
 }

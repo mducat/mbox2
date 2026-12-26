@@ -80,13 +80,13 @@ void drawSheetItems (juce::Graphics& g, const std::vector<notation::SheetItem>& 
 
 ChordShapesPanel::ChordShapesPanel (AppState& s, const ScoreComponent& shownScore)
     : state (s), score (shownScore),
-      automaticButton (Icon::recentre, "Automatique"), exportButton (Icon::file, u8 ("Exporter\xe2\x80\xa6"))
+      automaticButton (Icon::recentre, loc ("Automatique")), exportButton (Icon::file, loc ("Exporter…"))
 {
     const auto presets = instrument::stringTunings::presets();
     for (std::size_t i = 0; i < presets.size(); ++i)
-        instrumentBox.addItem (utf8 (std::string (presets[i]->name)), static_cast<int> (i) + 1);
+        instrumentBox.addItem (loc (presets[i]->name), static_cast<int> (i) + 1);
     instrumentBox.setSelectedItemIndex (0, juce::dontSendNotification);
-    instrumentBox.setTooltip (u8 ("Instrument et accordage de la tablature"));
+    instrumentBox.setTooltip (loc ("Instrument et accordage de la tablature"));
     instrumentBox.onChange = [this]
     {
         const auto all = instrument::stringTunings::presets();
@@ -96,19 +96,19 @@ ChordShapesPanel::ChordShapesPanel (AppState& s, const ScoreComponent& shownScor
     };
     addAndMakeVisible (instrumentBox);
 
-    modeBox.addItem (u8 ("Auto : les plus faciles"), 1);
-    modeBox.addItem (u8 ("Auto : proches de la portée"), 2);
-    modeBox.setTooltip (u8 ("Comment l'application choisit les doigtés : les plus faciles, avec le moins de déplacements de la main, "
-                            "ou ceux qui jouent les notes écrites sur la portée (mêmes octaves, même basse, même note du haut), "
-                            "au plus près quand la main ne peut pas toutes les prendre. Les doigtés choisis à la main sont gardés."));
+    modeBox.addItem (loc ("Auto : les plus faciles"), 1);
+    modeBox.addItem (loc ("Auto : proches de la portée"), 2);
+    modeBox.setTooltip (loc ("Comment l'application choisit les doigtés : les plus faciles, avec le moins de déplacements de la main, ou ceux qui jouent "
+                             "les notes écrites sur la portée (mêmes octaves, même basse, même note du haut), au plus près quand la main ne peut pas "
+                             "toutes les prendre. Les doigtés choisis à la main sont gardés."));
     modeBox.onChange = [this] { state.setShapesFollowNotes (modeBox.getSelectedId() == 2); };
     addAndMakeVisible (modeBox);
 
-    automaticButton.setTooltip (u8 ("Oublier le doigté choisi pour cet accord et laisser l'application choisir"));
+    automaticButton.setTooltip (loc ("Oublier le doigté choisi pour cet accord et laisser l'application choisir"));
     automaticButton.onClick = [this] { choose ({}); };
     addAndMakeVisible (automaticButton);
 
-    exportButton.setTooltip (u8 ("Exporter les diagrammes et la tablature de toute la composition (PDF, SVG, PNG, texte)"));
+    exportButton.setTooltip (loc ("Exporter les diagrammes et la tablature de toute la composition (PDF, SVG, PNG, texte)"));
     exportButton.onClick = [this] { exportMenu().showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&exportButton)); };
     addAndMakeVisible (exportButton);
 
@@ -208,12 +208,12 @@ void ChordShapesPanel::paint (juce::Graphics& g)
     const int chord = selectedChord();
     if (chord < 0)
     {
-        drawSectionText (g, u8 ("Ajoutez des accords pour voir\ncomment les jouer."), header);
+        drawSectionText (g, loc ("Ajoutez des accords pour voir\ncomment les jouer."), header);
         return;
     }
     if (shapes.empty())
     {
-        drawSectionText (g, score.symbolOf (chord) + u8 (" : aucun doigté possible\nsur cet instrument."), header);
+        drawSectionText (g, loc ("{0} : aucun doigté possible\nsur cet instrument.", score.symbolOf (chord)), header);
         return;
     }
 
@@ -221,15 +221,15 @@ void ChordShapesPanel::paint (juce::Graphics& g)
     if (current >= 0)
     {
         const auto& shape = shapes[static_cast<std::size_t> (current)];
-        text << " : " << shapeText (shape.voicing) << (automaticButton.isEnabled() ? u8 (", choisi") : juce::String (", automatique"));
+        text << loc (" : ") << shapeText (shape.voicing) << (automaticButton.isEnabled() ? loc (", choisi") : loc (", automatique"));
         if (const auto* request = score.frettingOf (chord); request != nullptr && ! shape.dropped.empty())
-            text << ", sans " << degreesText (*request, shape.dropped, state.getDivisions());
+            text << loc (", sans {0}", degreesText (*request, shape.dropped, state.getDivisions()));
         if (! shape.bassKept)
-            text << u8 (", autre basse");
+            text << loc (", autre basse");
     }
     const auto* request = score.frettingOf (chord);
     const auto second = current >= 0 && request != nullptr && ! request->written.empty()
-                          ? staffText (*request, shapes[static_cast<std::size_t> (current)].voicing) : u8 ("Clic : écouter et choisir");
+                          ? staffText (*request, shapes[static_cast<std::size_t> (current)].voicing) : loc ("Clic : écouter et choisir");
     drawSectionText (g, text + "\n" + second, header);
 }
 
@@ -244,18 +244,17 @@ juce::String ChordShapesPanel::staffText (const instrument::FrettingRequest& req
         notes->erase (std::unique (notes->begin(), notes->end()), notes->end());
     }
     if (played == written)
-        return u8 ("Mêmes notes que la portée");
+        return loc ("Mêmes notes que la portée");
 
     // The whole chord in another octave (a low piano part on a ukulele).
     const int n = score.getFretboard().stepsPerOctave();
     if (const int shift = played.front() - written.front(); played.size() == written.size() && shift % n == 0
         && std::equal (played.begin(), played.end(), written.begin(), [shift] (int p, int w) { return p == w + shift; }))
-        return u8 ("Mêmes notes, ") + juce::String (std::abs (shift) / n) + (std::abs (shift) > n ? " octaves " : " octave ")
-             + (shift > 0 ? u8 ("au-dessus de la portée") : u8 ("sous la portée"));
+        return loc ("Mêmes notes, {0}{1}{2}", juce::String (std::abs (shift) / n), std::abs (shift) > n ? loc (" octaves ") : loc (" octave "), shift > 0 ? loc ("au-dessus de la portée") : loc ("sous la portée"));
 
     std::vector<int> common;
     std::set_intersection (played.begin(), played.end(), written.begin(), written.end(), std::back_inserter (common));
-    return juce::String (static_cast<int> (common.size())) + " des " + juce::String (static_cast<int> (written.size())) + u8 (" notes de la portée");
+    return loc ("{0} des {1} notes de la portée", juce::String (static_cast<int> (common.size())), juce::String (static_cast<int> (written.size())));
 }
 
 std::vector<std::string> ChordShapesPanel::degreesOf (const instrument::FrettingRequest& request, const instrument::GuitarVoicing& shape) const
@@ -313,9 +312,8 @@ void ChordShapesPanel::Cards::mouseMove (const juce::MouseEvent& e)
     setHovered (over);
     setMouseCursor (over >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
     setTooltip (over < 0 ? juce::String()
-                         : shapeText (panel.shapes[static_cast<std::size_t> (over)].voicing)
-                               + u8 (" : clic pour l'écouter et l'écrire sur la tablature. Dans les ronds, les doigts "
-                                     "(1 index à 4 auriculaire) ; sous les cordes, les degrés de l'accord."));
+                         : loc ("{0} : clic pour l'écouter et l'écrire sur la tablature. Dans les ronds, les doigts (1 index à 4 auriculaire) ; sous les "
+                                "cordes, les degrés de l'accord.", shapeText (panel.shapes[static_cast<std::size_t> (over)].voicing)));
 }
 
 void ChordShapesPanel::Cards::mouseExit (const juce::MouseEvent&) { setHovered (-1); }
@@ -342,7 +340,7 @@ void ChordShapesPanel::choose (std::vector<int> frets)
     if (chord.frets == frets)
         return;
     chord.frets = std::move (frets);
-    const AppState::NamedUndoStep step (state, "choisir un doigt\xc3\xa9");
+    const AppState::NamedUndoStep step (state, tr ("choisir un doigté"));
     state.replaceChord (index, std::move (chord));
 }
 
@@ -375,18 +373,20 @@ notation::ChordSheet ChordShapesPanel::makeSheet (const juce::String& title) con
     sheet.stepsPerOctave = n;
     sheet.meter = meter;
     sheet.sections = state.getSections();
+    for (auto& s : sheet.sections)
+        s.label = theory::displaySectionLabel (s.label);
 
     juce::StringArray details;
     const auto& type = key.type();
     details.add (utf8 (key.tonic().name (flats)) + " "
-                 + (type.name == theory::scales::major.name ? juce::String ("majeur")
-                    : type.name == theory::scales::naturalMinor.name ? juce::String ("mineur") : utf8 (std::string (type.displayName()))));
+                 + (type.name == theory::scales::major.name ? loc ("majeur")
+                    : type.name == theory::scales::naturalMinor.name ? loc ("mineur") : utf8 (type.displayName())));
     details.add (utf8 (meter.text()));
     if (tempoBpm)
-        details.add (juce::String (juce::roundToInt (tempoBpm())) + " bpm");
-    details.add (utf8 (std::string (score.getStringTuning().name)));
+        details.add (loc ("{0} bpm", juce::String (juce::roundToInt (tempoBpm()))));
+    details.add (loc (score.getStringTuning().name));
     if (! state.getTuning().isTwelveTet())
-        details.add (u8 ("frettes en ") + juce::String (n) + "-TET");
+        details.add (loc ("frettes en {0}-TET", juce::String (n)));
     sheet.subtitle = details.joinIntoString (u8 (" \xc2\xb7 ")).toStdString();
 
     // Open strings by the name of their 12-TET note, the highest in lower case when the lowest has the same name (E ... e).
@@ -420,15 +420,15 @@ juce::PopupMenu ChordShapesPanel::exportMenu()
 {
     juce::PopupMenu menu;
     const bool any = ! state.getProgression().empty();
-    menu.addItem (u8 ("PDF, pages A4 \xc3\xa0 imprimer\xe2\x80\xa6"), any, false, [this] { exportSheet (Format::pdf); });
-    menu.addItem (u8 ("Image PNG\xe2\x80\xa6"), any, false, [this] { exportSheet (Format::png); });
-    menu.addItem (u8 ("Dessin SVG\xe2\x80\xa6"), any, false, [this] { exportSheet (Format::svg); });
-    menu.addItem (u8 ("Tablature en texte\xe2\x80\xa6"), any, false, [this] { exportSheet (Format::text); });
+    menu.addItem (loc ("PDF, pages A4 à imprimer…"), any, false, [this] { exportSheet (Format::pdf); });
+    menu.addItem (loc ("Image PNG…"), any, false, [this] { exportSheet (Format::png); });
+    menu.addItem (loc ("Dessin SVG…"), any, false, [this] { exportSheet (Format::svg); });
+    menu.addItem (loc ("Tablature en texte…"), any, false, [this] { exportSheet (Format::text); });
     menu.addSeparator();
-    menu.addItem (u8 ("Copier la tablature en texte"), any, false, [this]
+    menu.addItem (loc ("Copier la tablature en texte"), any, false, [this]
     {
-        juce::SystemClipboard::copyTextToClipboard (utf8 (notation::writeTextTab (makeSheet ("Composition"))));
-        notify (u8 ("Tablature copiée."));
+        juce::SystemClipboard::copyTextToClipboard (utf8 (notation::writeTextTab (makeSheet (tr ("Composition")))));
+        notify (loc ("Tablature copiée."));
     });
     return menu;
 }
@@ -439,7 +439,7 @@ void ChordShapesPanel::exportSheet (Format format)
     const auto suggested = (lastExport != juce::File() ? lastExport
                                                        : juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("composition"))
                                .withFileExtension (extension);
-    chooser = std::make_unique<juce::FileChooser> (u8 ("Exporter les diagrammes et la tablature"), suggested, "*." + extension);
+    chooser = std::make_unique<juce::FileChooser> (loc ("Exporter les diagrammes et la tablature"), suggested, "*." + extension);
     chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                               | juce::FileBrowserComponent::warnAboutOverwriting,
                           [this, format, extension] (const juce::FileChooser& fc)
@@ -458,7 +458,7 @@ void ChordShapesPanel::exportSheet (Format format)
             const auto pages = notation::layoutChordSheet (sheet);
             const auto pdf = notation::writePdf (pages, sheet.title);
             data.write (pdf.data(), pdf.size());
-            details = " (" + juce::String (static_cast<int> (pages.size())) + (pages.size() > 1 ? " pages)" : " page)");
+            details = " (" + juce::String (static_cast<int> (pages.size())) + (pages.size() > 1 ? loc (" pages)") : loc (" page)"));
         }
         else if (format == Format::svg)
         {
@@ -489,11 +489,11 @@ void ChordShapesPanel::exportSheet (Format format)
         if (file.replaceWithData (data.getData(), data.getDataSize()))
         {
             lastExport = file;
-            notify (u8 ("Exporté : ") + file.getFileName() + details);
+            notify (loc ("Exporté : {0}{1}", file.getFileName(), details));
         }
         else
         {
-            notify (u8 ("Impossible d'écrire ") + file.getFullPathName());
+            notify (loc ("Impossible d'écrire {0}", file.getFullPathName()));
         }
     });
 }

@@ -88,23 +88,23 @@ private:
     void updatePreview (bool thumbnails = true);
 
     juce::Label title, soundLabel, notice, timeLabel;
-    juce::TextButton soundButton { juce::String::fromUTF8 ("Choisir un son…") };
-    juce::TextButton playButton { "Play" };
+    juce::TextButton soundButton { loc ("Choisir un son…") };
+    juce::TextButton playButton { loc ("Play") };
     juce::Slider positionSlider { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
 
     juce::Label tempoLabel, paletteLabel, reactionLabel, haloLabel, speedLabel, formatLabel, queueLabel;
     juce::Slider tempoSlider, reactionSlider, haloSlider, speedSlider;
-    juce::ToggleButton namesToggle { "Noms des notes" };
+    juce::ToggleButton namesToggle { loc ("Noms des notes") };
     juce::ComboBox paletteBox, formatBox, rateBox;
-    juce::TextButton motifTab { "Motif" }, effectsTab { "Effets" };
-    juce::TextButton resetButton { juce::String::fromUTF8 ("Réglages par défaut") };
+    juce::TextButton motifTab { loc ("Motif") }, effectsTab { loc ("Effets") };
+    juce::TextButton resetButton { loc ("Réglages par défaut") };
     juce::Label presetLabel;
     juce::ComboBox presetBox;
     ParameterList ownList, effectList;
     juce::Component motifPage, effectsPage; // of the settings, one or the other in the view
     juce::Viewport settingsView;
-    juce::TextButton renderButton { juce::String::fromUTF8 ("Lancer un rendu…") };
-    juce::TextButton clearButton { "Vider la liste" };
+    juce::TextButton renderButton { loc ("Lancer un rendu…") };
+    juce::TextButton clearButton { loc ("Vider la liste") };
     juce::Viewport queueView;
     std::unique_ptr<QueueList> queueList;
 

@@ -1,4 +1,5 @@
 #include "mbox/theory/NoteNaming.h"
+#include "mbox/i18n/Translation.h"
 
 #include <array>
 #include <atomic>
@@ -14,6 +15,10 @@ namespace
     // "R\xC3\xA9" = "Ré" in UTF-8 (escaped so the source encoding does not matter).
     constexpr std::array<std::string_view, 7> kSolfege { "Do", "R\xC3\xA9", "Mi", "Fa", "Sol", "La", "Si" };
 
+    // The solfege of the language shown: Spanish, Italian (and the others) write "Re", Portuguese has its own accents.
+    constexpr std::array<std::string_view, 7> kSolfegePlain { "Do", "Re", "Mi", "Fa", "Sol", "La", "Si" };
+    constexpr std::array<std::string_view, 7> kSolfegePortuguese { "D\xC3\xB3", "R\xC3\xA9", "Mi", "F\xC3\xA1", "Sol", "L\xC3\xA1", "Si" };
+
     constexpr int wrap (int i) noexcept
     {
         const int r = i % 7;
@@ -22,28 +27,73 @@ namespace
 
     const std::array<std::string_view, 7>& table (NoteNaming n) noexcept
     {
-        return n == NoteNaming::Solfege ? kSolfege : kEnglish;
+        if (n == NoteNaming::English)
+            return kEnglish;
+        switch (i18n::language())
+        {
+            case i18n::Language::french:     return kSolfege;
+            case i18n::Language::portuguese: return kSolfegePortuguese;
+            default:                         return kSolfegePlain;
+        }
     }
 
-    /** Letter index and length of the note name at the start of `s` in naming `n`, or {-1, 0}. */
+    /** Letter index and length of the note name at the start of `s` in naming `n` (solfege of any language), or {-1, 0}. */
     std::pair<int, std::size_t> matchAt (std::string_view s, NoteNaming n) noexcept
     {
-        const auto& names = table (n);
         // Longest match first ("Sol" before "Si" is not ambiguous, but keep it general).
         int best = -1;
         std::size_t bestLen = 0;
-        for (int i = 0; i < 7; ++i)
+        const auto look = [&] (const std::array<std::string_view, 7>& names)
         {
-            const auto name = names[static_cast<std::size_t> (i)];
-            if (name.size() > bestLen && s.substr (0, name.size()) == name)
+            for (int i = 0; i < 7; ++i)
             {
-                best = i;
-                bestLen = name.size();
+                const auto name = names[static_cast<std::size_t> (i)];
+                if (name.size() > bestLen && s.starts_with (name))
+                {
+                    best = i;
+                    bestLen = name.size();
+                }
             }
+        };
+        if (n == NoteNaming::English)
+        {
+            look (kEnglish);
         }
-        if (best < 0 && n == NoteNaming::Solfege && s.substr (0, 2) == "Re") // unaccented spelling
-            return { 1, 2 };
+        else
+        {
+            look (kSolfege);
+            look (kSolfegePlain);
+            look (kSolfegePortuguese);
+        }
         return { best, bestLen };
+    }
+
+    /** Rewrites the names of `text`; `write` gives the new name of a letter. */
+    template <typename Write>
+    std::string rewriteNames (std::string_view text, NoteNaming from, Write&& write)
+    {
+        std::string out;
+        out.reserve (text.size() + 8);
+
+        std::size_t i = 0;
+        bool atNameStart = true;
+        while (i < text.size())
+        {
+            if (atNameStart)
+            {
+                atNameStart = false;
+                if (const auto [letter, len] = matchAt (text.substr (i), from); letter >= 0)
+                {
+                    out += write (letter);
+                    i += len;
+                    continue;
+                }
+            }
+            const char c = text[i++];
+            out += c;
+            atNameStart = (c == '/' || c == '|');
+        }
+        return out;
     }
 } // namespace
 
@@ -70,31 +120,16 @@ int letterIndexOf (std::string_view name) noexcept
 
 std::string convertNoteNames (std::string_view text, NoteNaming from, NoteNaming to)
 {
-    if (from == to)
+    if (from == NoteNaming::English && to == NoteNaming::English)
         return std::string (text);
+    return rewriteNames (text, from, [to] (int letter) { return letterName (letter, to); });
+}
 
-    std::string out;
-    out.reserve (text.size() + 8);
-
-    std::size_t i = 0;
-    bool atNameStart = true;
-    while (i < text.size())
-    {
-        if (atNameStart)
-        {
-            atNameStart = false;
-            if (const auto [letter, len] = matchAt (text.substr (i), from); letter >= 0)
-            {
-                out += letterName (letter, to);
-                i += len;
-                continue;
-            }
-        }
-        const char c = text[i++];
-        out += c;
-        atNameStart = (c == '/' || c == '|');
-    }
-    return out;
+std::string storedNoteNames (std::string_view text, NoteNaming naming)
+{
+    if (naming == NoteNaming::English)
+        return std::string (text);
+    return rewriteNames (text, naming, [] (int letter) { return std::string (kSolfege[static_cast<std::size_t> (letter)]); });
 }
 
 } // namespace mbox::theory

@@ -1,4 +1,5 @@
 #include "mbox/theory/MelodyGenerator.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <array>
@@ -13,12 +14,12 @@ const char* melodyContourName (MelodyContour contour) noexcept
 {
     switch (contour)
     {
-        case MelodyContour::arc:     return "Arc";
-        case MelodyContour::rising:  return "Mont\xc3\xa9" "e";
-        case MelodyContour::falling: return "Descente";
-        case MelodyContour::valley:  return "Vall\xc3\xa9" "e";
-        case MelodyContour::waves:   return "Vagues";
-        case MelodyContour::free:    return "Libre";
+        case MelodyContour::arc:     return tr ("Arc");
+        case MelodyContour::rising:  return tr ("Montée");
+        case MelodyContour::falling: return tr ("Descente");
+        case MelodyContour::valley:  return tr ("Vallée");
+        case MelodyContour::waves:   return tr ("Vagues");
+        case MelodyContour::free:    return tr ("Libre");
     }
     return "";
 }

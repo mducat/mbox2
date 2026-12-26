@@ -1,4 +1,5 @@
 #include "mbox/midi/MicrotonalOutput.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <cmath>
@@ -412,11 +413,11 @@ std::string modeName (OutputMode mode)
 {
     switch (mode)
     {
-        case OutputMode::nearest12:  return "12-TET arrondi";
-        case OutputMode::pitchBend:  return "Pitch bend multicanal";
+        case OutputMode::nearest12:  return tr ("12-TET arrondi");
+        case OutputMode::pitchBend:  return tr ("Pitch bend multicanal");
         case OutputMode::mpe:        return "MPE";
-        case OutputMode::mtsSysex:   return "MTS SysEx (accord par note)";
-        case OutputMode::mappedKeys: return "Touches mapp\xc3\xa9" "es (MTS-ESP / Scala)";
+        case OutputMode::mtsSysex:   return tr ("MTS SysEx (accord par note)");
+        case OutputMode::mappedKeys: return tr ("Touches mappées (MTS-ESP / Scala)");
     }
     return {};
 }

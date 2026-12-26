@@ -65,8 +65,8 @@ private:
     float cellSize = 64.0f;
 
     std::array<juce::TextButton, 6> opButtons;
-    juce::TextButton addButton { juce::String::fromUTF8 ("Ajouter à la progression") };
-    juce::ToggleButton chainToggle { juce::String::fromUTF8 ("Enchaîner dans la progression") };
+    juce::TextButton addButton { loc ("Ajouter à la progression") };
+    juce::ToggleButton chainToggle { loc ("Enchaîner dans la progression") };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TonnetzWidget)
 };

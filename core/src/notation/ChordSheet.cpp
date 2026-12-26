@@ -1,4 +1,5 @@
 #include "mbox/notation/ChordSheet.h"
+#include "mbox/i18n/Translation.h"
 
 #include "mbox/notation/MusicXml.h"
 
@@ -221,7 +222,7 @@ namespace
     {
         std::string s;
         for (const auto& d : c.dropped)
-            s += (s.empty() ? "sans " : ", ") + d;
+            s += (s.empty() ? std::string (tr ("sans ")) : std::string (", ")) + d;
         return s;
     }
 
@@ -359,7 +360,7 @@ std::vector<SheetPage> layoutChordSheet (const ChordSheet& sheet, double pageHei
             }
             else
             {
-                pen().text ("injouable", centre, y + kNameRow + 0.5 * size.height, 9.0, Align::centre, false, 0.35);
+                pen().text (tr ("injouable"), centre, y + kNameRow + 0.5 * size.height, 9.0, Align::centre, false, 0.35);
             }
         }
         y += height;
@@ -607,7 +608,7 @@ std::string writeTextTab (const ChordSheet& sheet, int columns)
     };
 
     const std::size_t numStrings = sheet.stringNames.size();
-    std::string out = sheet.title + "\n" + sheet.subtitle + "\n\nAccords (de la corde grave à la corde aiguë, x = corde étouffée)\n";
+    std::string out = sheet.title + "\n" + sheet.subtitle + "\n\n" + tr ("Accords (de la corde grave à la corde aiguë, x = corde étouffée)") + "\n";
 
     // Shapes: "Am7   x02010   doigts x02010".
     const auto diagrams = diagramsOf (sheet);
@@ -625,7 +626,7 @@ std::string writeTextTab (const ChordSheet& sheet, int columns)
         }
         else
         {
-            shape = "injouable";
+            shape = tr ("injouable");
         }
         shapeWidth = std::max (shapeWidth, shape.size());
         shapes.push_back (std::move (shape));
@@ -636,7 +637,7 @@ std::string writeTextTab (const ChordSheet& sheet, int columns)
         std::string line = "  " + padded (c.symbol, nameWidth) + "  " + padded (shapes[i], shapeWidth);
         if (const auto fingering = c.shape ? instrument::fingerVoicing (c.shape->voicing.frets, sheet.stepsPerOctave) : std::nullopt)
         {
-            line += "  doigts ";
+            line += "  " + std::string (tr ("doigts")) + " ";
             for (std::size_t s = 0; s < numStrings; ++s)
                 line += fretAt (c, s) < 0 ? "x" : std::to_string (fingering->fingers[s]);
         }

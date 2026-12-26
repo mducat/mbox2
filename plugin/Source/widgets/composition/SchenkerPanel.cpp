@@ -1,5 +1,7 @@
 #include "SchenkerPanel.h"
 
+#include "../../state/Localisation.h"
+
 namespace mbox::composition
 {
 
@@ -134,7 +136,7 @@ void SchenkerPanel::paint (juce::Graphics& g)
     g.fillRoundedRectangle (getLocalBounds().toFloat(), 6.0f);
 
     juce::AttributedString header;
-    header.append (juce::String::fromUTF8 ("Analyse schenk\xc3\xa9rienne : "), juce::FontOptions (13.0f, juce::Font::bold), text);
+    header.append (loc ("Analyse schenkérienne : "), juce::FontOptions (13.0f, juce::Font::bold), text);
     header.append (summary, juce::FontOptions (13.0f, juce::Font::bold), summaryColour);
     header.setJustification (juce::Justification::centredLeft);
     header.setWordWrap (juce::AttributedString::none);

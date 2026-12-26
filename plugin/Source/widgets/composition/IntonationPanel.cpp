@@ -24,31 +24,31 @@ namespace
     /** "+3,9", "−13,7". */
     juce::String signedCents (double cents)
     {
-        const auto digits = juce::String (std::abs (cents), 1).replaceCharacter ('.', ',');
+        const auto digits = juce::String (std::abs (cents), 1).replaceCharacter ('.', i18n::decimalSeparator());
         return std::abs (cents) < 0.05 ? digits : juce::String::fromUTF8 (cents > 0.0 ? "+" : "\xe2\x88\x92") + digits;
     }
 
     juce::String beatsText (double perSecond)
     {
         if (perSecond < 0.05)
-            return "aucun";
-        return perSecond < 9.95 ? juce::String (perSecond, 1).replaceCharacter ('.', ',') : juce::String (juce::roundToInt (perSecond));
+            return loc ("aucun");
+        return perSecond < 9.95 ? juce::String (perSecond, 1).replaceCharacter ('.', i18n::decimalSeparator()) : juce::String (juce::roundToInt (perSecond));
     }
 } // namespace
 
 IntonationPanel::IntonationPanel (AppState& s) : state (s)
 {
-    temperedButton.setTooltip (juce::String::fromUTF8 ("Écouter les hauteurs du tempérament. Change tout de suite, même au milieu d'un accord"));
-    pureButton.setTooltip (juce::String::fromUTF8 ("Écouter chaque accord ajusté vers les rapports justes (Play, suivi du DAW, export WAV). "
-                                                   "Change tout de suite : les notes qui sonnent glissent vers leur hauteur juste"));
+    temperedButton.setTooltip (loc ("Écouter les hauteurs du tempérament. Change tout de suite, même au milieu d'un accord"));
+    pureButton.setTooltip (loc ("Écouter chaque accord ajusté vers les rapports justes (Play, suivi du DAW, export WAV). Change tout de suite : les notes qui "
+                                "sonnent glissent vers leur hauteur juste"));
     temperedButton.onClick = [this] { change ([] (AdaptiveIntonation& i) { i.enabled = false; }); };
     pureButton.onClick = [this] { change ([] (AdaptiveIntonation& i) { i.enabled = true; }); };
     addAndMakeVisible (temperedButton);
     addAndMakeVisible (pureButton);
 
-    amountLabel.setText ("Justesse", juce::dontSendNotification);
-    limitLabel.setText ("Accords", juce::dontSendNotification);
-    anchorLabel.setText ("Hauteur", juce::dontSendNotification);
+    amountLabel.setText (loc ("Justesse"), juce::dontSendNotification);
+    limitLabel.setText (loc ("Accords"), juce::dontSendNotification);
+    anchorLabel.setText (loc ("Hauteur"), juce::dontSendNotification);
     for (auto* label : { &amountLabel, &limitLabel, &anchorLabel })
     {
         label->setColour (juce::Label::textColourId, colours::textDim);
@@ -62,22 +62,21 @@ IntonationPanel::IntonationPanel (AppState& s) : state (s)
     amountSlider.setColour (juce::Slider::backgroundColourId, colours::dim);
     amountSlider.setColour (juce::Slider::trackColourId, colours::accent);
     amountSlider.setDoubleClickReturnValue (true, 100.0);
-    amountSlider.setTooltip (juce::String::fromUTF8 ("Jusqu'où « Juste » ajuste les accords : 100 % = rapports purs, sans battements"));
+    amountSlider.setTooltip (loc ("Jusqu'où « Juste » ajuste les accords : 100 % = rapports purs, sans battements"));
     amountSlider.onValueChange = [this] { change ([this] (AdaptiveIntonation& i) { i.amount = amountSlider.getValue() / 100.0; }); };
     addAndMakeVisible (amountSlider);
 
-    limitBox.addItem ("Tierces pures", 5);
-    limitBox.addItem (juce::String::fromUTF8 ("Septièmes pures aussi"), 7);
-    limitBox.setTooltip (juce::String::fromUTF8 ("Tierces pures (5-limite) : 5/4 et 6/5. Septièmes pures aussi (7-limite) : un accord de septième "
-                                                 "devient 4:5:6:7, sa septième baisse nettement (31 cents sous le 12-TET)"));
+    limitBox.addItem (loc ("Tierces pures"), 5);
+    limitBox.addItem (loc ("Septièmes pures aussi"), 7);
+    limitBox.setTooltip (loc ("Tierces pures (5-limite) : 5/4 et 6/5. Septièmes pures aussi (7-limite) : un accord de septième devient 4:5:6:7, sa septième "
+                              "baisse nettement (31 cents sous le 12-TET)"));
     limitBox.onChange = [this] { change ([this] (AdaptiveIntonation& i) { i.primeLimit = limitBox.getSelectedId(); }); };
     addAndMakeVisible (limitBox);
 
-    anchorBox.addItem ("Stable", 1);
-    anchorBox.addItem (juce::String::fromUTF8 ("Notes communes tenues"), 2);
-    anchorBox.setTooltip (juce::String::fromUTF8 ("Stable : le morceau garde sa hauteur, une note commune à deux accords peut bouger de quelques cents. "
-                                                  "Notes communes tenues : elles ne bougent pas, mais le morceau peut dériver "
-                                                  "(I vi ii V I finit un comma plus bas)"));
+    anchorBox.addItem (loc ("Stable"), 1);
+    anchorBox.addItem (loc ("Notes communes tenues"), 2);
+    anchorBox.setTooltip (loc ("Stable : le morceau garde sa hauteur, une note commune à deux accords peut bouger de quelques cents. Notes communes tenues : "
+                               "elles ne bougent pas, mais le morceau peut dériver (I vi ii V I finit un comma plus bas)"));
     anchorBox.onChange = [this]
     {
         change ([this] (AdaptiveIntonation& i)
@@ -85,7 +84,7 @@ IntonationPanel::IntonationPanel (AppState& s) : state (s)
     };
     addAndMakeVisible (anchorBox);
 
-    compareButton.setTooltip (juce::String::fromUTF8 ("Joue l'accord sélectionné deux fois : tempéré, puis juste"));
+    compareButton.setTooltip (loc ("Joue l'accord sélectionné deux fois : tempéré, puis juste"));
     compareButton.onClick = [this] { compare(); };
     addAndMakeVisible (compareButton);
 
@@ -123,9 +122,9 @@ void IntonationPanel::refresh()
     intonation = {};
     const auto* chord = state.getSelectedChord();
     if (! possible)
-        message = juce::String::fromUTF8 ("Ce tempérament ne se répète pas à l'octave : ses accords ne peuvent pas être ajustés.");
+        message = loc ("Ce tempérament ne se répète pas à l'octave : ses accords ne peuvent pas être ajustés.");
     else if (chord == nullptr)
-        message = juce::String::fromUTF8 ("Sélectionne un accord pour voir et comparer ses hauteurs justes.");
+        message = loc ("Sélectionne un accord pour voir et comparer ses hauteurs justes.");
     else
         intonation = intoneChord (state, state.getSelectedChordIndex());
 
@@ -157,17 +156,15 @@ void IntonationPanel::refresh()
         }
 
         if (const auto beating = theory::ji::fastestBeating (tuning, intonation, 0.0))
-            remarks.add (juce::String::fromUTF8 ("Battements ") + nameOf (beating->low) + juce::String::fromUTF8 (" \xe2\x80\x93 ") + nameOf (beating->high)
-                         + juce::String::fromUTF8 (" : ") + beatsText (beating->perSecond) + juce::String::fromUTF8 (" par seconde en tempéré, ")
-                         + beatsText (theory::ji::beatsPerSecond (tuning, intonation, *beating, settings.amount)) + " en juste.");
+            remarks.add (loc ("Battements {0} – {1} : {2} par seconde en tempéré, {3} en juste.", nameOf (beating->low), nameOf (beating->high), beatsText (beating->perSecond), beatsText (theory::ji::beatsPerSecond (tuning, intonation, *beating, settings.amount))));
         if (settings.anchor == theory::ji::Anchor::heldNotes)
-            remarks.add (juce::String::fromUTF8 ("Dérive du morceau à cet accord : ") + signedCents (intonation.driftCents * settings.amount) + " cents.");
+            remarks.add (loc ("Dérive du morceau à cet accord : {0} cents.", signedCents (intonation.driftCents * settings.amount)));
     }
     else if (message.isEmpty())
-        message = juce::String::fromUTF8 ("Cet accord n'a pas de notes à ajuster.");
+        message = loc ("Cet accord n'a pas de notes à ajuster.");
 
     compareButton.setEnabled (! intonation.empty());
-    compareButton.setButtonText (intonation.empty() ? juce::String ("Comparer") : juce::String::fromUTF8 ("Comparer : tempéré, puis juste"));
+    compareButton.setButtonText (intonation.empty() ? loc ("Comparer") : loc ("Comparer : tempéré, puis juste"));
 
     repaint();
     if (onHeightChanged && heightForWidth (getWidth()) != height)

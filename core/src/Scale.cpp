@@ -1,4 +1,5 @@
 #include "mbox/theory/Scale.h"
+#include "mbox/i18n/Translation.h"
 
 #include <array>
 #include <algorithm>
@@ -8,6 +9,38 @@
 
 namespace mbox::theory
 {
+
+namespace
+{
+    /** Generated modes are labelled "<parent>, mode <number>" (see scales::modeOf): the two parts, or nothing. */
+    struct ModeLabel
+    {
+        std::string_view parent, number;
+    };
+
+    std::optional<ModeLabel> modeLabel (const ScaleType& type) noexcept
+    {
+        constexpr std::string_view separator = ", mode ";
+        const auto at = type.label.rfind (separator);
+        if (at == std::string_view::npos)
+            return std::nullopt;
+        return ModeLabel { type.label.substr (0, at), type.label.substr (at + separator.size()) };
+    }
+} // namespace
+
+std::string ScaleType::displayName() const
+{
+    if (const auto mode = modeLabel (*this))
+        return trf ("{0}, mode {1}", tr (mode->parent), mode->number);
+    return tr (label.empty() ? name : label);
+}
+
+std::string ScaleType::displayDescription() const
+{
+    if (const auto mode = modeLabel (*this))
+        return trf ("Mode {0} de la gamme {1} : les mêmes notes, lues à partir de son degré {2}.", mode->number, tr (mode->parent), mode->number);
+    return tr (description);
+}
 
 namespace scales
 {
@@ -302,9 +335,8 @@ namespace scales
                         g.parent = t;
                         g.rotation = r;
                         g.name = std::string (t->name) + " mode " + std::to_string (r + 1);
-                        g.label = std::string (t->displayName()) + ", mode " + std::to_string (r + 1);
-                        g.description = "Mode " + std::to_string (r + 1) + " de la gamme " + std::string (t->displayName())
-                                      + " : les mêmes notes, lues à partir de son degré " + std::to_string (r + 1) + ".";
+                        g.label = std::string (t->label.empty() ? t->name : t->label) + ", mode " + std::to_string (r + 1); // in French, like the others: see displayName
+                        g.description = "Mode " + std::to_string (r + 1);
                         g.intervals = std::move (rot);
                         g.type = ScaleType { g.name, g.intervals, t->divisions, g.label, t->family, g.description };
                     }

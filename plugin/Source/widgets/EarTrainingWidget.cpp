@@ -58,7 +58,7 @@ EarTrainingWidget::EarTrainingWidget (AppState& s) : Widget (s)
     for (const auto e : { ear::Exercise::interval, ear::Exercise::chord, ear::Exercise::degree, ear::Exercise::cadence })
         exerciseBox.addItem (utf8 (ear::exerciseName (e)), static_cast<int> (e) + 1);
     exerciseBox.setSelectedId (1, juce::dontSendNotification);
-    exerciseBox.setTooltip (u8 ("Ce qu'il faut reconnaître"));
+    exerciseBox.setTooltip (loc ("Ce qu'il faut reconnaître"));
     exerciseBox.onChange = [this]
     {
         rebuildLevelBox();
@@ -67,67 +67,67 @@ EarTrainingWidget::EarTrainingWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (exerciseBox);
 
-    levelBox.setTooltip (u8 ("Réponses proposées. Chaque niveau contient le précédent ; « Microtonal » ajoute les "
-                             "intervalles que le 12-TET n'a pas (tierce neutre, quart de ton...) quand le tempérament les a."));
+    levelBox.setTooltip (loc ("Réponses proposées. Chaque niveau contient le précédent ; « Microtonal » ajoute les intervalles que le 12-TET n'a pas "
+                              "(tierce neutre, quart de ton...) quand le tempérament les a."));
     levelBox.onChange = [this] { newQuestion (false); };
     addAndMakeVisible (levelBox);
 
-    directionBox.addItem (u8 ("Montant"), static_cast<int> (ear::Direction::ascending) + 1);
-    directionBox.addItem (u8 ("Descendant"), static_cast<int> (ear::Direction::descending) + 1);
-    directionBox.addItem (u8 ("Harmonique"), static_cast<int> (ear::Direction::harmonic) + 1);
-    directionBox.addItem (u8 ("Mélangé"), static_cast<int> (ear::Direction::mixed) + 1);
+    directionBox.addItem (loc ("Montant"), static_cast<int> (ear::Direction::ascending) + 1);
+    directionBox.addItem (loc ("Descendant"), static_cast<int> (ear::Direction::descending) + 1);
+    directionBox.addItem (loc ("Harmonique"), static_cast<int> (ear::Direction::harmonic) + 1);
+    directionBox.addItem (loc ("Mélangé"), static_cast<int> (ear::Direction::mixed) + 1);
     directionBox.setSelectedId (static_cast<int> (ear::Direction::ascending) + 1, juce::dontSendNotification);
-    directionBox.setTooltip (u8 ("Notes l'une après l'autre (vers l'aigu ou le grave) ou ensemble"));
+    directionBox.setTooltip (loc ("Notes l'une après l'autre (vers l'aigu ou le grave) ou ensemble"));
     directionBox.onChange = [this] { newQuestion (false); };
     addChildComponent (directionBox);
 
-    chordModeBox.addItem (u8 ("Plaqué"), chordBlock);
-    chordModeBox.addItem (u8 ("Arpégé"), chordArpeggio);
+    chordModeBox.addItem (loc ("Plaqué"), chordBlock);
+    chordModeBox.addItem (loc ("Arpégé"), chordArpeggio);
     chordModeBox.setSelectedId (chordBlock, juce::dontSendNotification);
-    chordModeBox.setTooltip (u8 ("Arpégé : les notes une à une, puis ensemble"));
+    chordModeBox.setTooltip (loc ("Arpégé : les notes une à une, puis ensemble"));
     chordModeBox.onChange = [this] { newQuestion (false); };
     addChildComponent (chordModeBox);
 
-    inversionsToggle.setTooltip (u8 ("La basse n'est pas toujours la fondamentale"));
+    inversionsToggle.setTooltip (loc ("La basse n'est pas toujours la fondamentale"));
     inversionsToggle.onClick = [this] { newQuestion (false); };
     addChildComponent (inversionsToggle);
 
-    keyBox.addItem (u8 ("Tonalité de l'appli"), keyOfApp);
-    keyBox.addItem (u8 ("Tonalité au hasard"), keyRandom);
+    keyBox.addItem (loc ("Tonalité de l'appli"), keyOfApp);
+    keyBox.addItem (loc ("Tonalité au hasard"), keyRandom);
     keyBox.setSelectedId (keyOfApp, juce::dontSendNotification);
-    keyBox.setTooltip (u8 ("La tonalité de l'en-tête, ou une tonique et un mode (majeur / mineur) au hasard à chaque question"));
+    keyBox.setTooltip (loc ("La tonalité de l'en-tête, ou une tonique et un mode (majeur / mineur) au hasard à chaque question"));
     keyBox.onChange = [this] { newQuestion (false); };
     addChildComponent (keyBox);
 
-    tempoBox.addItem (u8 ("Lent"), tempoSlow);
-    tempoBox.addItem (u8 ("Modéré"), tempoMedium);
-    tempoBox.addItem (u8 ("Rapide"), tempoFast);
+    tempoBox.addItem (loc ("Lent"), tempoSlow);
+    tempoBox.addItem (loc ("Modéré"), tempoMedium);
+    tempoBox.addItem (loc ("Rapide"), tempoFast);
     tempoBox.setSelectedId (tempoMedium, juce::dontSendNotification);
-    tempoBox.setTooltip (u8 ("Vitesse de lecture"));
+    tempoBox.setTooltip (loc ("Vitesse de lecture"));
     addAndMakeVisible (tempoBox);
 
     addAndMakeVisible (soundBox);
 
-    listenButton.setTooltip (u8 ("Réécouter la question (Espace)"));
+    listenButton.setTooltip (loc ("Réécouter la question (Espace)"));
     listenButton.onClick = [this] { playQuestion (false); };
     addAndMakeVisible (listenButton);
 
-    contextButton.setTooltip (u8 ("Réécouter la cadence qui installe la tonalité (T)"));
+    contextButton.setTooltip (loc ("Réécouter la cadence qui installe la tonalité (T)"));
     contextButton.onClick = [this] { playContext(); };
     addChildComponent (contextButton);
 
-    revealButton.setTooltip (u8 ("Donner la réponse (compte comme une erreur)"));
+    revealButton.setTooltip (loc ("Donner la réponse (compte comme une erreur)"));
     revealButton.onClick = [this] { reveal(); };
     addAndMakeVisible (revealButton);
 
-    nextButton.setTooltip (u8 ("Nouvelle question (Entrée)"));
+    nextButton.setTooltip (loc ("Nouvelle question (Entrée)"));
     nextButton.onClick = [this] { newQuestion (true); };
     addAndMakeVisible (nextButton);
 
-    autoNextToggle.setTooltip (u8 ("Passer à la question suivante après une bonne réponse"));
+    autoNextToggle.setTooltip (loc ("Passer à la question suivante après une bonne réponse"));
     addAndMakeVisible (autoNextToggle);
 
-    resetButton.setTooltip (u8 ("Efface le score de cet exercice dans ce tempérament"));
+    resetButton.setTooltip (loc ("Efface le score de cet exercice dans ce tempérament"));
     resetButton.onClick = [this]
     {
         currentStats().reset();
@@ -355,17 +355,17 @@ std::pair<juce::String, juce::String> EarTrainingWidget::intervalNames (int low,
 juce::String EarTrainingWidget::keyName() const
 {
     const auto pc = state.getTuning().pitchClassOf (question.root);
-    return utf8 (theory::modes::noteName (pc)) + (question.minor ? " mineur" : " majeur");
+    return loc (question.minor ? "{0} mineur" : "{0} majeur", utf8 (theory::modes::noteName (pc)));
 }
 
 juce::String EarTrainingWidget::prompt() const
 {
     switch (question.exercise)
     {
-        case ear::Exercise::interval: return u8 ("Quel intervalle entends-tu ?");
-        case ear::Exercise::chord:    return u8 ("Quel accord entends-tu ?");
-        case ear::Exercise::degree:   return u8 ("Quel degré de la tonalité est la note jouée après la cadence ?");
-        case ear::Exercise::cadence:  return u8 ("Quelle cadence termine la progression ?");
+        case ear::Exercise::interval: return loc ("Quel intervalle entends-tu ?");
+        case ear::Exercise::chord:    return loc ("Quel accord entends-tu ?");
+        case ear::Exercise::degree:   return loc ("Quel degré de la tonalité est la note jouée après la cadence ?");
+        case ear::Exercise::cadence:  return loc ("Quelle cadence termine la progression ?");
     }
     return {};
 }
@@ -385,11 +385,9 @@ juce::String EarTrainingWidget::explanation() const
             const bool down = question.direction == ear::Direction::descending;
             auto [lowName, highName] = intervalNames (low, high, a.steps[0]);
             const auto from = down ? highName : lowName, to = down ? lowName : highName;
-            const juce::String how = question.direction == ear::Direction::harmonic ? u8 ("ensemble")
-                                   : (down ? u8 ("descendant") : u8 ("montant"));
-            return from + (question.direction == ear::Direction::harmonic ? " + " : u8 (" → ")) + to
-                 + " (" + how + ") : " + utf8 (ear::intervalName (a.steps[0], question.divisions)) + ", "
-                 + juce::String (a.steps[0]) + " pas, " + juce::String (juce::roundToInt (cents)) + u8 (" ¢");
+            const juce::String how = question.direction == ear::Direction::harmonic ? loc ("ensemble")
+                                   : (down ? loc ("descendant") : loc ("montant"));
+            return loc ("{0}{1}{2} ({3}) : {4}, {5} pas, {6} ¢", from, question.direction == ear::Direction::harmonic ? " + " : u8 (" → "), to, how, utf8 (ear::intervalName (a.steps[0], question.divisions)), juce::String (a.steps[0]), juce::String (juce::roundToInt (cents)));
         }
         case ear::Exercise::chord:
         {
@@ -397,25 +395,22 @@ juce::String EarTrainingWidget::explanation() const
             if (! question.sounds.empty())
                 for (const int n : question.sounds.back().notes)
                     names.add (noteName (n));
-            juce::String text = u8 ("Fondamentale ") + noteName (question.root) + " : " + names.joinIntoString (" ")
-                              + " (" + utf8 (a.detail) + ")";
+            juce::String text = loc ("Fondamentale {0} : {1} ({2})", noteName (question.root), names.joinIntoString (" "), utf8 (a.detail));
             const int inversion = juce::jmin (question.inversion, static_cast<int> (a.steps.size()) - 1);
             if (inversion == 1)
-                text << u8 (", 1er renversement");
+                text << loc (", 1er renversement");
             else if (inversion > 1)
-                text << ", " << inversion << u8 ("e renversement");
+                text << loc (", {0}e renversement", inversion);
             return text;
         }
         case ear::Exercise::degree:
         {
             const int note = question.root + a.steps[0];
             const double cents = tuning.centsFromMiddleC (note) - tuning.centsFromMiddleC (question.root);
-            return "En " + keyName() + u8 (", la note était ") + noteName (note) + u8 (" : degré ") + utf8 (a.label) + ", "
-                 + juce::String (a.steps[0]) + u8 (" pas au-dessus de la tonique, ") + juce::String (juce::roundToInt (cents)) + u8 (" ¢");
+            return loc ("En {0}, la note était {1} : degré {2}, {3} pas au-dessus de la tonique, {4} ¢", keyName(), noteName (note), utf8 (a.label), juce::String (a.steps[0]), juce::String (juce::roundToInt (cents)));
         }
         case ear::Exercise::cadence:
-            return "En " + keyName() + " : " + utf8 (ear::cadenceNumerals (a.cadence, question.minor)) + u8 (". ")
-                 + utf8 (a.label) + " : " + utf8 (a.detail) + ".";
+            return loc ("En {0} : {1}. {2} : {3}.", keyName(), ear::cadenceNumerals (a.cadence, question.minor), a.label, a.detail);
     }
     return {};
 }
@@ -568,8 +563,7 @@ void EarTrainingWidget::paintQuestion (juce::Graphics& g)
     const auto settings = currentSettings();
     g.setColour (colours::textDim);
     g.setFont (font (12.5f));
-    juce::String header = "Question " + juce::String (questionNumber) + u8 (" · ") + utf8 (ear::exerciseName (settings.exercise))
-                        + u8 (" · ") + utf8 (ear::levelName (settings.level)) + u8 (" · ") + utf8 (state.getTuning().name());
+    juce::String header = loc ("Question {0} · {1} · {2} · {3}", juce::String (questionNumber), utf8 (ear::exerciseName (settings.exercise)), utf8 (ear::levelName (settings.level)), utf8 (state.getTuning().name()));
     if (question.exercise == ear::Exercise::degree || question.exercise == ear::Exercise::cadence)
         if (keyBox.getSelectedId() == keyOfApp || answered)
             header << u8 (" · ") << keyName();
@@ -588,8 +582,7 @@ void EarTrainingWidget::paintQuestion (juce::Graphics& g)
     {
         g.setColour (colours::textDim);
         g.setFont (font (13.5f));
-        g.drawFittedText (u8 ("Écoute la question (Espace), puis clique sur la réponse ou tape son numéro. Entrée : question suivante")
-                              + (question.exercise == ear::Exercise::degree ? u8 (", T : réentendre la tonalité.") : juce::String (".")),
+        g.drawFittedText (loc ("Écoute la question (Espace), puis clique sur la réponse ou tape son numéro. Entrée : question suivante{0}", question.exercise == ear::Exercise::degree ? loc (", T : réentendre la tonalité.") : juce::String (".")),
                           area, juce::Justification::topLeft, 3);
         return;
     }
@@ -597,16 +590,15 @@ void EarTrainingWidget::paintQuestion (juce::Graphics& g)
     juce::String headline;
     juce::Colour colour = colours::secondary;
     if (revealed)
-        headline = u8 ("Réponse : ") + utf8 (right.label);
+        headline = loc ("Réponse : {0}", utf8 (right.label));
     else if (chosen == question.correct)
     {
-        headline = u8 ("Juste ! ") + utf8 (right.label);
+        headline = loc ("Juste ! {0}", utf8 (right.label));
         colour = kRight;
     }
     else
     {
-        headline = u8 ("Non : c'était « ") + utf8 (right.label) + u8 (" », pas « ")
-                 + utf8 (question.choices[static_cast<std::size_t> (chosen)].label) + u8 (" ».");
+        headline = loc ("Non : c'était « {0} », pas « {1} ».", utf8 (right.label), utf8 (question.choices[static_cast<std::size_t> (chosen)].label));
         colour = kWrong;
     }
     g.setColour (colour);
@@ -617,10 +609,10 @@ void EarTrainingWidget::paintQuestion (juce::Graphics& g)
     g.setFont (font (13.5f));
     juce::String more = explanation();
     if (compared >= 0 && compared != question.correct)
-        more << u8 ("\nÉcouté : ") << utf8 (question.choices[static_cast<std::size_t> (compared)].label) << u8 (". ");
+        more << loc ("\nÉcouté : {0}. ", utf8 (question.choices[static_cast<std::size_t> (compared)].label));
     else
         more << "\n";
-    more << u8 ("Clique sur les réponses pour les comparer.");
+    more << loc ("Clique sur les réponses pour les comparer.");
     g.drawFittedText (more, area, juce::Justification::topLeft, 3);
 }
 
@@ -686,7 +678,7 @@ void EarTrainingWidget::paintStats (juce::Graphics& g)
 
     g.setColour (colours::textDim);
     g.setFont (font (13.0f, true));
-    g.drawText (u8 ("Score (premiers essais)"), area.removeFromTop (18), juce::Justification::centredLeft);
+    g.drawText (loc ("Score (premiers essais)"), area.removeFromTop (18), juce::Justification::centredLeft);
 
     g.setColour (colours::text);
     g.setFont (font (28.0f, true));
@@ -694,15 +686,14 @@ void EarTrainingWidget::paintStats (juce::Graphics& g)
     g.drawText (juce::String (st.correct()) + " / " + juce::String (st.total()), area.removeFromTop (34), juce::Justification::centredLeft);
     g.setFont (font (13.0f));
     g.setColour (colours::textDim);
-    g.drawText ((st.total() > 0 ? juce::String (percent) + u8 (" % · ") : juce::String()) + u8 ("série ") + juce::String (st.streak())
-                    + u8 (" · record ") + juce::String (st.bestStreak()),
+    g.drawText (loc ("{0}série {1} · record {2}", st.total() > 0 ? juce::String (percent) + u8 (" % · ") : juce::String(), juce::String (st.streak()), juce::String (st.bestStreak())),
                 area.removeFromTop (18), juce::Justification::centredLeft);
     area.removeFromTop (10);
 
     // Success rate of each answer of the level.
     g.setColour (colours::textDim);
     g.setFont (font (13.0f, true));
-    g.drawText (u8 ("Par réponse"), area.removeFromTop (18), juce::Justification::centredLeft);
+    g.drawText (loc ("Par réponse"), area.removeFromTop (18), juce::Justification::centredLeft);
 
     const auto confusions = st.confusions (4);
     const int confusionHeight = confusions.empty() ? 0 : 24 + 17 * static_cast<int> (confusions.size());
@@ -738,11 +729,11 @@ void EarTrainingWidget::paintStats (juce::Graphics& g)
         auto conf = area.removeFromBottom (confusionHeight);
         g.setColour (colours::textDim);
         g.setFont (font (13.0f, true));
-        g.drawText (u8 ("Confusions fréquentes"), conf.removeFromTop (22).withTrimmedTop (4), juce::Justification::centredLeft);
+        g.drawText (loc ("Confusions fréquentes"), conf.removeFromTop (22).withTrimmedTop (4), juce::Justification::centredLeft);
         auto labelOf = [this] (const std::string& id) -> juce::String
         {
             if (id.empty())
-                return u8 ("(réponse donnée)");
+                return loc ("(réponse donnée)");
             for (const auto& a : question.choices)
                 if (a.id == id)
                     return utf8 (a.label);

@@ -30,19 +30,19 @@ namespace
         if (ticks <= 0 || ticks == bar)
             return {};
         if (bar > 0 && ticks % bar == 0)
-            return juce::String (ticks / bar) + " mesures";
+            return loc ("{0} mesures", juce::String (ticks / bar));
         const double beats = static_cast<double> (ticks) / meter.beatTicks();
         auto text = std::abs (beats - std::round (beats)) < 1e-9 ? juce::String (juce::roundToInt (beats))
-                                                                  : juce::String (beats, 2).trimCharactersAtEnd ("0").replaceCharacter ('.', ',');
-        return text + " temps";
+                                                                  : juce::String (beats, 2).trimCharactersAtEnd ("0").replaceCharacter ('.', i18n::decimalSeparator());
+        return loc ("{0} temps", text);
     }
 } // namespace
 
 void fillPlacementBox (juce::ComboBox& box, const AppState& state, ChordTextPlacement initial)
 {
-    box.addItem (utf8 ("À la fin de la progression"), 1);
-    box.addItem (utf8 ("Après l'accord sélectionné"), 2);
-    box.addItem (utf8 ("À la place de la progression"), 3);
+    box.addItem (loc ("À la fin de la progression"), 1);
+    box.addItem (loc ("Après l'accord sélectionné"), 2);
+    box.addItem (loc ("À la place de la progression"), 3);
     box.setItemEnabled (2, state.getSelectedChord() != nullptr);
     auto id = initial == ChordTextPlacement::replace ? 3 : initial == ChordTextPlacement::afterSelected ? 2 : 1;
     if ((id == 2 && state.getSelectedChord() == nullptr) || state.getProgression().empty())
@@ -162,11 +162,9 @@ int insertTypedChords (AppState& state, const theory::ParsedProgression& parsed,
 ChordTextDialog::ChordTextDialog (AppState& s, juce::String initialText, ChordTextPlacement initialPlacement)
     : state (s)
 {
-    help.setText (utf8 ("Accords séparés par des espaces, un par mesure : Ebm7 Em7 GbM7 Bb7sus4.\n"
-                        "Barres de mesure pour en mettre plusieurs : | Dm7 G7 | Cmaj7 |   "
-                        "« / » prolonge l'accord, « % » répète la mesure.\n"
-                        "Qualités : m, dim (°), aug (+), ø, maj7 (M7, Δ), sus2, sus4, 6, 6/9, 7, 9, 11, 13, add9, "
-                        "b9, #11, alt, no3… Basse : C/E. Noms anglais ou Do Ré Mi."),
+    help.setText (loc ("Accords séparés par des espaces, un par mesure : Ebm7 Em7 GbM7 Bb7sus4.\nBarres de mesure pour en mettre plusieurs : | Dm7 G7 "
+                       "| Cmaj7 |   « / » prolonge l'accord, « % » répète la mesure.\nQualités : m, dim (°), aug (+), ø, maj7 (M7, Δ), sus2, sus4, 6, "
+                       "6/9, 7, 9, 11, 13, add9, b9, #11, alt, no3… Basse : C/E. Noms anglais ou Do Ré Mi."),
                   juce::dontSendNotification);
     help.setFont (juce::FontOptions (12.5f));
     help.setColour (juce::Label::textColourId, colours::textDim);
@@ -181,7 +179,7 @@ ChordTextDialog::ChordTextDialog (AppState& s, juce::String initialText, ChordTe
     editor.setColour (juce::TextEditor::textColourId, colours::text);
     editor.setColour (juce::TextEditor::outlineColourId, colours::dim);
     editor.setColour (juce::TextEditor::focusedOutlineColourId, colours::accent);
-    editor.setTextToShowWhenEmpty ("Ebm7 Em7 GbM7 Bb7sus4", colours::textDim.withAlpha (0.6f));
+    editor.setTextToShowWhenEmpty (loc ("Ebm7 Em7 GbM7 Bb7sus4"), colours::textDim.withAlpha (0.6f));
     editor.setText (initialText, false);
     editor.onTextChange = [this] { updatePreview(); };
     editor.onReturnKey = [this] { insert(); };
@@ -197,7 +195,7 @@ ChordTextDialog::ChordTextDialog (AppState& s, juce::String initialText, ChordTe
     addAndMakeVisible (placementBox);
 
     insertButton.setColour (juce::TextButton::buttonColourId, colours::accent.withAlpha (0.35f));
-    insertButton.setTooltip (utf8 ("Écrit les accords dans la composition (Entrée)"));
+    insertButton.setTooltip (loc ("Écrit les accords dans la composition (Entrée)"));
     insertButton.onClick = [this] { insert(); };
     addAndMakeVisible (insertButton);
     cancelButton.onClick = [this] { close(); };
@@ -214,7 +212,7 @@ void ChordTextDialog::updatePreview()
 
     juce::String text;
     if (parsed.chords.empty())
-        text = parsed.errors.empty() ? utf8 ("Tapez une progression.") : juce::String();
+        text = parsed.errors.empty() ? loc ("Tapez une progression.") : juce::String();
     else
     {
         int ticks = 0;
@@ -228,9 +226,7 @@ void ChordTextDialog::updatePreview()
             ticks += c.ticks > 0 ? c.ticks : meter.barTicks();
         }
         const double bars = static_cast<double> (ticks) / juce::jmax (1, meter.barTicks());
-        text << juce::String (static_cast<int> (parsed.chords.size())) << (parsed.chords.size() > 1 ? " accords" : " accord") << ", "
-             << (std::abs (bars - std::round (bars)) < 1e-9 ? juce::String (juce::roundToInt (bars)) : juce::String (bars, 1).replaceCharacter ('.', ','))
-             << (bars > 1.0 ? " mesures" : " mesure") << " en " << juce::String (meter.text()) << " : " << names.joinIntoString (utf8 (" \xc2\xb7 "));
+        text << loc ("{0}{1}, {2}{3} en {4} : {5}", juce::String (static_cast<int> (parsed.chords.size())), parsed.chords.size() > 1 ? loc (" accords") : loc (" accord"), std::abs (bars - std::round (bars)) < 1e-9 ? juce::String (juce::roundToInt (bars)) : juce::String (bars, 1).replaceCharacter ('.', i18n::decimalSeparator()), bars > 1.0 ? loc (" mesures") : loc (" mesure"), juce::String (meter.text()), names.joinIntoString (utf8 (" \xc2\xb7 ")));
     }
     if (! parsed.errors.empty())
     {
@@ -239,7 +235,7 @@ void ChordTextDialog::updatePreview()
             bad.add (juce::String::fromUTF8 (e.token.c_str()) + " (" + juce::String::fromUTF8 (e.reason.c_str()) + ")");
         if (text.isNotEmpty())
             text << "\n";
-        text << utf8 ("Ignoré : ") << bad.joinIntoString (", ");
+        text << loc ("Ignoré : {0}", bad.joinIntoString (", "));
     }
     preview.setText (text, juce::dontSendNotification);
     preview.setColour (juce::Label::textColourId, parsed.errors.empty() ? colours::text : colours::secondary);
@@ -256,9 +252,9 @@ void ChordTextDialog::insert()
     const auto where = placementOf (placementBox);
     const int count = insertTypedChords (state, parsed, where);
     juce::String summary;
-    summary << count << (count > 1 ? utf8 (" accords insérés") : utf8 (" accord inséré"));
+    summary << count << (count > 1 ? loc (" accords insérés") : loc (" accord inséré"));
     if (! parsed.errors.empty())
-        summary << " (" << static_cast<int> (parsed.errors.size()) << utf8 (" ignoré") << (parsed.errors.size() > 1 ? "s" : "") << ")";
+        summary << loc (parsed.errors.size() > 1 ? " ({0} ignorés)" : " ({0} ignoré)", parsed.errors.size());
     if (onInserted)
         onInserted (editor.getText(), where, summary);
     close();

@@ -1,4 +1,5 @@
 #include "mbox/theory/ChordScale.h"
+#include "mbox/i18n/Translation.h"
 
 #include "mbox/theory/Modes.h"
 
@@ -131,24 +132,17 @@ namespace
         return type.divisions != kDefaultDivisions && type.divisions == divisions;
     }
 
-    std::string lowerFirst (std::string s)
-    {
-        if (! s.empty() && s[0] >= 'A' && s[0] <= 'Z')
-            s[0] = static_cast<char> (s[0] - 'A' + 'a');
-        return s;
-    }
-
     /** "Altéré (super-locrien)" -> "altéré"; Major and Natural Minor read as modes: "ionien", "éolien". */
     std::string shortLabel (const ScaleType& type, bool asMode)
     {
         if (asMode && &type == &scales::major)
-            return "ionien";
+            return tr ("ionien");
         if (asMode && &type == &scales::naturalMinor)
-            return "\xc3\xa9olien";
-        std::string label (type.displayName());
+            return tr ("éolien");
+        auto label = type.displayName();
         if (const auto paren = label.find (" ("); paren != std::string::npos)
             label.erase (paren);
-        return lowerFirst (label);
+        return i18n::insideSentence (label);
     }
 
     std::string romanNumber (int n)
@@ -167,8 +161,7 @@ namespace
     std::string keyName (const Key& key, int divisions)
     {
         const bool major = key.mode == Mode::Major;
-        return tonicName (Scale (key.tonic.convertedTo (divisions), major ? scales::major : scales::naturalMinor))
-             + (major ? " majeur" : " mineur");
+        return trf (major ? "{0} majeur" : "{0} mineur", tonicName (Scale (key.tonic.convertedTo (divisions), major ? scales::major : scales::naturalMinor)));
     }
 
     std::string scaleName (const Scale& scale, bool asMode)
@@ -189,7 +182,7 @@ namespace
             if (&scales::modeOf (parent, r) == &type)
             {
                 const Scale parentScale (scale.tonic().transposed (-parentSteps[static_cast<std::size_t> (r)]), parent);
-                return "mode " + romanNumber (r + 1) + " de " + scaleName (parentScale, false);
+                return trf ("mode {0} de {1}", romanNumber (r + 1), scaleName (parentScale, false));
             }
         return {};
     }
@@ -246,11 +239,11 @@ namespace
     {
         switch (semi)
         {
-            case 0:  return "la fondamentale";
-            case 3: case 4: return "la tierce";
-            case 6: case 7: case 8: return "la quinte";
-            case 9: case 10: case 11: return "la septi\xc3\xa8me";
-            default: return "une note de l'accord";
+            case 0:  return tr ("la fondamentale");
+            case 3: case 4: return tr ("la tierce");
+            case 6: case 7: case 8: return tr ("la quinte");
+            case 9: case 10: case 11: return tr ("la septième");
+            default: return tr ("une note de l'accord");
         }
     }
 
@@ -450,7 +443,7 @@ std::vector<ChordScale> chordScales (const Chord& chord, const ChordScaleContext
                     if (dominant && (chordSemi == 0 || chordSemi == 7))
                         continue;
                     note.role = ChordScaleRole::Avoid;
-                    note.avoidReason = std::string ("demi-ton au-dessus de ") + chordToneName (chordSemi);
+                    note.avoidReason = trf ("demi-ton au-dessus de {0}", chordToneName (chordSemi));
                     break;
                 }
             }
@@ -471,21 +464,21 @@ std::vector<ChordScale> chordScales (const Chord& chord, const ChordScaleContext
         // Why: the fit with the context, then what the scale brings.
         std::string reason;
         if (bestOutside == 0)
-            reason = "Tout dans " + scaleName (*usedRef, false);
+            reason = trf ("Tout dans {0}", scaleName (*usedRef, false));
         else
         {
             std::string outsideNames;
             for (const auto& note : cs.notes)
                 if (note.outsideKey)
                     outsideNames += (outsideNames.empty() ? "" : ", ") + note.label;
-            reason = outsideNames + " hors de " + scaleName (*usedRef, false);
+            reason = trf ("{0} hors de {1}", outsideNames, scaleName (*usedRef, false));
         }
-        reason += " : ";
-        reason += usual ? usual->hint : std::string (type->description);
+        reason += tr (" : ");
+        reason += usual ? tr (std::string_view (usual->hint)) : type->displayDescription();
         if (omitsFifth)
-            reason += " (sans la quinte de l'accord)";
+            reason += tr (" (sans la quinte de l'accord)");
         if (cs.melodyMisses > 0)
-            reason += " (ne contient pas toute la m\xc3\xa9lodie)";
+            reason += tr (" (ne contient pas toute la mélodie)");
         cs.reason = std::move (reason);
 
         candidates.push_back ({ std::move (cs), set, raw });
@@ -570,7 +563,7 @@ std::vector<ChordScaleChoice> progressionChordScales (const ChordScaleRequest& r
             {
                 auto lyd = std::move (*it);
                 choice.scales.erase (it);
-                lyd.reason = "Substitution tritonique : #11 et 9, les notes de l'altéré du V qu'il remplace";
+                lyd.reason = tr ("Substitution tritonique : #11 et 9, les notes de l'altéré du V qu'il remplace");
                 lyd.score = 1.0;
                 choice.scales.insert (choice.scales.begin(), std::move (lyd));
             }
@@ -580,15 +573,15 @@ std::vector<ChordScaleChoice> progressionChordScales (const ChordScaleRequest& r
         choice.referenceLabel = scaleName (reference, false);
         const std::string numeral = f.numeral.empty() ? chord.symbol() : f.numeral;
         if (tritoneSub)
-            choice.contextLabel = "subV7 \xe2\x86\x92 " + request.chords[i + 1].symbol();
+            choice.contextLabel = trf ("subV7 → {0}", request.chords[i + 1].symbol());
         else if (ctx.target)
             choice.contextLabel = numeral + " \xe2\x86\x92 " + ctx.target->symbol();
         else if (ctx.origin == ChordOrigin::Borrowed)
-            choice.contextLabel = numeral + " emprunt\xc3\xa9 \xc3\xa0 " + keyName (f.key.parallel(), n);
+            choice.contextLabel = trf ("{0} emprunté à {1}", numeral, keyName (f.key.parallel(), n));
         else if (! f.explained)
-            choice.contextLabel = numeral + " (chromatique en " + keyName (f.key, n) + ")";
+            choice.contextLabel = trf ("{0} (chromatique en {1})", numeral, keyName (f.key, n));
         else
-            choice.contextLabel = numeral + " de " + keyName (f.key, n);
+            choice.contextLabel = trf ("{0} de {1}", numeral, keyName (f.key, n));
         out.push_back (std::move (choice));
     }
     return out;

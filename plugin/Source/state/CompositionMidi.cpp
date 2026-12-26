@@ -15,12 +15,12 @@ juce::String partName (CompositionPart part)
 {
     switch (part)
     {
-        case CompositionPart::chords: return "Accords";
-        case CompositionPart::melody: return "Melodie";
-        case CompositionPart::bass:   return "Basse";
+        case CompositionPart::chords: return loc ("Accords");
+        case CompositionPart::melody: return loc ("Melodie");
+        case CompositionPart::bass:   return loc ("Basse");
         case CompositionPart::all:    break;
     }
-    return "Composition";
+    return loc ("Composition");
 }
 
 double quartersPerMinute (const AppState& state, double beatsPerMinute)
@@ -34,7 +34,7 @@ midiexport::Song compositionSong (const AppState& state, double beatsPerMinute, 
     const auto wants = [part] (CompositionPart p) { return part == CompositionPart::all || part == p; };
 
     midiexport::Song song;
-    song.title = part == CompositionPart::all ? juce::String ("Music Box 2 - composition") : "Music Box 2 - " + partName (part);
+    song.title = part == CompositionPart::all ? loc ("Music Box 2 - composition") : loc ("Music Box 2 - {0}", partName (part));
     song.tempoBpm = quartersPerMinute (state, beatsPerMinute);
     song.tuning = state.getTuning();
     song.numerator = state.getTimeSignature().numerator;
@@ -82,12 +82,12 @@ midiexport::Song compositionSong (const AppState& state, double beatsPerMinute, 
             spans.push_back ({ beat, c.beats(), c.notes, 3 * state.getDivisions() + c.chord.root().value() });
             beat += c.beats();
         }
-        midiexport::Track drums { "Percussions", 10, {}, true };
+        midiexport::Track drums { loc ("Percussions"), 10, {}, true };
         std::vector<midiexport::Track> pitched (section.voices.size());
         int channel = 4;
         for (std::size_t v = 0; v < section.voices.size(); ++v)
         {
-            pitched[v].name = juce::String::fromUTF8 (section.voices[v].name.c_str());
+            pitched[v].name = loc (section.voices[v].name);
             pitched[v].channel = juce::jmin (16, channel);
             if (section.voices[v].sound.kind != rhythm::VoiceSound::Kind::drum && ++channel == 10)
                 ++channel;

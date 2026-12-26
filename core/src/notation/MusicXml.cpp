@@ -1,4 +1,5 @@
 #include "mbox/notation/MusicXml.h"
+#include "mbox/i18n/Translation.h"
 #include "mbox/theory/NoteNaming.h"
 
 #include <algorithm>
@@ -681,11 +682,11 @@ std::string writeMusicXml (const MusicXmlScore& score, MusicXmlInfo* info)
     // -- Parts -------------------------------------------------------------------
     std::vector<Part> parts;
     if (const auto melody = lineEvents (score.melody); ! melody.empty())
-        parts.push_back ({ "P1", "M\xc3\xa9lodie", "M\xc3\xa9l.", 1, { layOut (melody, 1, 1, numMeasures, meter, true) }, { "G" } });
-    parts.push_back ({ "P2", "Accords", "Acc.", 1,
+        parts.push_back ({ "P1", tr ("Mélodie"), tr ("Mél."), 1, { layOut (melody, 1, 1, numMeasures, meter, true) }, { "G" } });
+    parts.push_back ({ "P2", tr ("Accords"), tr ("Acc."), 1,
                        { layOut (treble, 1, 1, numMeasures, meter), layOut (bassStaff, 5, 2, numMeasures, meter) }, { "G", "F" } });
     if (const auto bassLine = lineEvents (score.bass); ! bassLine.empty())
-        parts.push_back ({ "P3", "Basse", "B.", 33, { layOut (bassLine, 1, 1, numMeasures, meter, true) }, { "F" } });
+        parts.push_back ({ "P3", tr ("Basse"), tr ("B.@@partition"), 33, { layOut (bassLine, 1, 1, numMeasures, meter, true) }, { "F" } });
 
     // -- Document ----------------------------------------------------------------
     std::ostringstream x;

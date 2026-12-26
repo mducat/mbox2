@@ -1,4 +1,5 @@
 #include "mbox/analysis/Dissonance.h"
+#include "mbox/i18n/Translation.h"
 
 #include "mbox/sound/Instruments.h"
 
@@ -13,9 +14,9 @@ const char* timbreName (Timbre timbre) noexcept
 {
     switch (timbre)
     {
-        case Timbre::harmonic: return "Harmonique";
-        case Timbre::piano:    return "Piano";
-        case Timbre::guitar:   return "Guitare";
+        case Timbre::harmonic: return tr ("Harmonique");
+        case Timbre::piano:    return tr ("Piano");
+        case Timbre::guitar:   return tr ("Guitare");
     }
     return "";
 }

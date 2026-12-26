@@ -68,7 +68,7 @@ private:
 
     juce::Label title, summary;
     juce::ComboBox pitchSource, lineVoice;
-    juce::ToggleButton fifthsOrder { juce::String::fromUTF8 ("Ordre des quintes") };
+    juce::ToggleButton fifthsOrder { loc ("Ordre des quintes") };
     juce::Rectangle<int> habitsArea, gridArea;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (StatisticsWidget)

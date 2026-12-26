@@ -101,7 +101,7 @@ private:
 
     juce::Label sopranoLabel, startLabel, spacingLabel;
     juce::ComboBox sopranoBox, startBox, spacingBox;
-    juce::TextButton restoreButton { juce::String::fromUTF8 ("R\xc3\xa9tablir") };
+    juce::TextButton restoreButton { loc ("Rétablir") };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FourPartPanel)
 };

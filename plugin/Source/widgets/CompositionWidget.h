@@ -312,35 +312,35 @@ private:
     double tempoBpm() const; // beats of the time signature per minute, the DAW's while following it
 
     juce::Label title, notice;
-    ToolButton voiceLeadingToggle { Icon::voiceLeading, "Voix", true }; // conduite des voix
-    ToolButton tabToggle { Icon::tablature, "Tablature", true };
-    ToolButton analysisToggle { Icon::analysis, "Analyse", true };
+    ToolButton voiceLeadingToggle { Icon::voiceLeading, loc ("Voix"), true }; // conduite des voix
+    ToolButton tabToggle { Icon::tablature, loc ("Tablature"), true };
+    ToolButton analysisToggle { Icon::analysis, loc ("Analyse"), true };
 
-    ToolButton checkToggle { Icon::warning, "Fautes", true };
-    ToolButton tensionToggle { Icon::tension, "Tension", true };
-    ToolButton formToggle { Icon::form, "Forme", true };
+    ToolButton checkToggle { Icon::warning, loc ("Fautes"), true };
+    ToolButton tensionToggle { Icon::tension, loc ("Tension"), true };
+    ToolButton formToggle { Icon::form, loc ("Forme"), true };
 
-    ToolButton playButton { Icon::play, "Play" };
+    ToolButton playButton { Icon::play, loc ("Play") };
     juce::Slider tempoSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
     juce::Label tempoLabel, hostTempoLabel;
     HostSyncButton syncButton { state, HostSync::Source::composition };
-    ToolButton loopToggle { Icon::loop, "Boucle", true };
+    ToolButton loopToggle { Icon::loop, loc ("Boucle"), true };
     SoundSelector soundBox;
-    MidiDragButton midiButton { Icon::file, juce::String::fromUTF8 ("MIDI\xe2\x80\xa6") }; // a click opens the menu, a drag takes everything
+    MidiDragButton midiButton { Icon::file, loc ("MIDI…") }; // a click opens the menu, a drag takes everything
     // Drag and drop to a track of the DAW.
-    MidiDragButton dragAll { Icon::dragOut, "Tout" }, dragChords { Icon::chords, "Accords" },
-                   dragMelody { Icon::melody, juce::String::fromUTF8 ("Mélodie") }, dragBass { Icon::octaveDown, "Basse" };
+    MidiDragButton dragAll { Icon::dragOut, loc ("Tout") }, dragChords { Icon::chords, loc ("Accords") },
+                   dragMelody { Icon::melody, loc ("Mélodie") }, dragBass { Icon::octaveDown, loc ("Basse") };
     std::unique_ptr<juce::FileChooser> exportChooser, importChooser;
     juce::File lastExport, lastImport, lastMusicXmlExport, lastAudioExport;
     sound::AudioExporter* audioExporter = nullptr; // the processor's, once an export was started from here
     bool musicXmlExactPitches = false; // N-TET: decimal <alter> (exact, Dorico / Finale) instead of 12-TET notation + cents
-    ToolButton typeChordsButton { Icon::keyboard, juce::String::fromUTF8 ("Saisir\xe2\x80\xa6") };
+    ToolButton typeChordsButton { Icon::keyboard, loc ("Saisir…") };
     juce::Component::SafePointer<juce::DialogWindow> chordEntryWindow;
     juce::String lastChordText;
     composition::ChordTextPlacement lastChordPlacement = composition::ChordTextPlacement::append;
     composition::TabEntryPane::Session lastTab;
     bool lastEntryWasTab = false;
-    ToolButton modulateButton { Icon::modulate, juce::String::fromUTF8 ("Moduler\xe2\x80\xa6") };
+    ToolButton modulateButton { Icon::modulate, loc ("Moduler…") };
     juce::Component::SafePointer<juce::DialogWindow> modulationWindow;
     std::optional<theory::Key> lastModulationTarget;
     composition::ChordTextPlacement lastModulationPlacement = composition::ChordTextPlacement::append;
@@ -353,19 +353,19 @@ private:
     juce::Label durationLabel;
     juce::ComboBox durationBox;
     juce::ComboBox meterBox;
-    ToolButton deleteButton { Icon::trash, "Supprimer" };
+    ToolButton deleteButton { Icon::trash, loc ("Supprimer") };
     juce::Label bassLabel, counterLabel, valueLabel;
     juce::ComboBox bassBox, counterBox, valueBox;
-    ToolButton bassAgain { Icon::refresh, "Autre basse" }, counterAgain { Icon::refresh, "Autre contrechant" };
-    ToolButton harmonizeButton { Icon::harmonize, juce::String::fromUTF8 ("Harmoniser\xe2\x80\xa6") };
+    ToolButton bassAgain { Icon::refresh, loc ("Autre basse") }, counterAgain { Icon::refresh, loc ("Autre contrechant") };
+    ToolButton harmonizeButton { Icon::harmonize, loc ("Harmoniser…") };
     std::vector<ShownLineNote> bassLine, counterLine; // shown on the staves (generated or written), current tuning
     bool selectedLineBass = false;
     int selectedLineIndex = -1; // into bassLine / counterLine
     int lineAnchor = -1;        // other end of a selected motif (Shift + click), into the same line
 
-    ToolButton previousVoicing { Icon::previous, juce::String::fromUTF8 ("Voicing précédent") }, nextVoicing { Icon::next, "Voicing suivant" };
-    ToolButton rollDown { Icon::octaveDown, "Roulement vers le bas" }, rollUp { Icon::octaveUp, "Roulement vers le haut" };
-    ToolButton chordTonesButton { Icon::chordNotes, juce::String::fromUTF8 ("Notes\xe2\x80\xa6") };
+    ToolButton previousVoicing { Icon::previous, loc ("Voicing précédent") }, nextVoicing { Icon::next, loc ("Voicing suivant") };
+    ToolButton rollDown { Icon::octaveDown, loc ("Roulement vers le bas") }, rollUp { Icon::octaveUp, loc ("Roulement vers le haut") };
+    ToolButton chordTonesButton { Icon::chordNotes, loc ("Notes…") };
     bool playing = false;
     double playStartMs = 0.0;
     std::vector<double> playEnds; // end of each scheduled chord, in seconds from the start

@@ -91,35 +91,35 @@ private:
     void selectedRowsChanged (int lastRowSelected) override;
 
     // Toolbar
-    ToolGroup lineGroup { "Ligne" }, writeGroup { juce::String::fromUTF8 ("Écrire") }, playGroup { juce::String::fromUTF8 ("Écoute") },
-              blockGroup { "Blocs" };
-    ToolButton melodyButton { Icon::melody, juce::String::fromUTF8 ("Mélodie"), true };
-    ToolButton bassButton { Icon::octaveDown, "Basse", true };
-    ToolButton ghostToggle { Icon::layers, "Autre ligne", true };
+    ToolGroup lineGroup { loc ("Ligne") }, writeGroup { loc ("Écrire") }, playGroup { loc ("Écoute") },
+              blockGroup { loc ("Blocs") };
+    ToolButton melodyButton { Icon::melody, loc ("Mélodie"), true };
+    ToolButton bassButton { Icon::octaveDown, loc ("Basse"), true };
+    ToolButton ghostToggle { Icon::layers, loc ("Autre ligne"), true };
     juce::Label durationLabel, tempoLabel, pasteLabel, info;
     juce::ComboBox durationBox, transpositionBox;
-    ToolButton clearButton { Icon::eraser, "Effacer" };
-    MidiDragButton dragLineButton { Icon::dragOut, "Vers le DAW" }; // drag and drop of the line
-    ToolButton playButton { Icon::play, "Play" };
+    ToolButton clearButton { Icon::eraser, loc ("Effacer") };
+    MidiDragButton dragLineButton { Icon::dragOut, loc ("Vers le DAW") }; // drag and drop of the line
+    ToolButton playButton { Icon::play, loc ("Play") };
     juce::Slider tempoSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
-    ToolButton loopToggle { Icon::loop, "Boucle", true };
+    ToolButton loopToggle { Icon::loop, loc ("Boucle"), true };
     SoundSelector soundBox;
-    ToolButton createButton { Icon::plus, juce::String::fromUTF8 ("Créer un bloc") };
-    ToolButton fitToggle { Icon::chordNotes, "Ajuster aux accords", true };
-    ToolButton pasteEndButton { Icon::insert, juce::String::fromUTF8 ("Coller à la fin") };
+    ToolButton createButton { Icon::plus, loc ("Créer un bloc") };
+    ToolButton fitToggle { Icon::chordNotes, loc ("Ajuster aux accords"), true };
+    ToolButton pasteEndButton { Icon::insert, loc ("Coller à la fin") };
 
     patterns::NoteRoll roll;
 
     // Library
     juce::Label libraryTitle, editorTitle, lengthLabel;
-    juce::ListBox library { "Blocs" };
-    ToolButton newButton { Icon::plus, "Nouveau" };
-    ToolButton duplicateButton { Icon::layers, "Dupliquer" };
-    ToolButton deleteButton { Icon::trash, "Supprimer" };
+    juce::ListBox library { loc ("Blocs") };
+    ToolButton newButton { Icon::plus, loc ("Nouveau") };
+    ToolButton duplicateButton { Icon::layers, loc ("Dupliquer") };
+    ToolButton deleteButton { Icon::trash, loc ("Supprimer") };
     juce::TextEditor nameEditor;
     juce::ComboBox lengthBox;
-    ToolButton playBlockButton { Icon::play, juce::String::fromUTF8 ("Écouter") };
-    MidiDragButton dragBlockButton { Icon::dragOut, "Vers le DAW" }; // drag and drop of the selected block
+    ToolButton playBlockButton { Icon::play, loc ("Écouter") };
+    MidiDragButton dragBlockButton { Icon::dragOut, loc ("Vers le DAW") }; // drag and drop of the selected block
     patterns::NoteRoll editor;
 
     int current = -1;     // selected block

@@ -1,4 +1,5 @@
 #include "mbox/theory/StyleProgression.h"
+#include "mbox/i18n/Translation.h"
 
 #include "mbox/theory/FourPartWriting.h"
 #include "mbox/theory/Spelling.h"
@@ -287,6 +288,7 @@ namespace
 
         void idea (std::string text)
         {
+            text = tr (std::string_view (text)); // the ideas of the cells are written in French in the tables
             if (! text.empty() && std::find (ideas.begin(), ideas.end(), text) == ideas.end())
                 ideas.push_back (std::move (text));
         }
@@ -455,7 +457,7 @@ namespace
         static const Cells secondMinor { { "iv7 | iv7 | i7 | i7", "" }, { "iv7 | VII7 | i7 | i7", "" } };
 
         const auto level = static_cast<std::size_t> (context.colour);
-        grid.idea (context.minor ? "blues mineur de 12 mesures" : "blues de 12 mesures");
+        grid.idea (context.minor ? tr ("blues mineur de 12 mesures") : tr ("blues de 12 mesures"));
         grid.add (random.pick ((context.minor ? firstMinor : firstMajor)[level]));
         grid.add (random.pick (context.minor ? secondMinor : secondMajor[level]));
         grid.add (random.pick ((context.minor ? thirdMinor : thirdMajor)[level]));
@@ -549,13 +551,13 @@ namespace
                     auto two = token (toMinor ? "ii%7" : "ii7");
                     two.target = only.target;
                     bar = { two, only };
-                    grid.idea ("dominantes préparées par leur ii");
+                    grid.idea (tr ("dominantes préparées par leur ii"));
                 }
                 // The tonic, then ii: a passing diminished chord between them.
                 else if (! minor && only.plain() && only.roman == "I" && only.quality == "M7" && next->plain() && next->roman == "ii" && random.chance (50))
                 {
                     bar.push_back (token ("#io7"));
-                    grid.idea ("diminué de passage");
+                    grid.idea (tr ("diminué de passage"));
                 }
             }
 
@@ -569,7 +571,7 @@ namespace
                     {
                         t.sub = true;
                         --left;
-                        grid.idea ("substitution tritonique");
+                        grid.idea (tr ("substitution tritonique"));
                     }
                 }
         }
@@ -715,52 +717,52 @@ namespace
             if (grid.bars[size - 3].front().roman == grid.bars[size - 2].front().roman)
                 grid.bars[size - 2] = { token (grid.bars[size - 3].front().roman == dominant ? (minor ? "iv" : "IV") : dominant) };
             grid.bars[size - 1] = { token (minor ? "i" : "I") };
-            grid.idea ("fin sur la tonique");
+            grid.idea (tr ("fin sur la tonique"));
         };
 
         switch (context.bars)
         {
             case 4:
                 addLoop (verse);
-                name ("boucle", verse);
+                name (tr ("boucle"), verse);
                 break;
             case 8:
                 twice (verse, true);
-                name ("boucle", verse);
+                name (tr ("boucle"), verse);
                 break;
             case 12:
             {
                 grid.section ("Couplet");
                 addLoop (verse);
-                name ("couplet", verse);
+                name (tr ("couplet"), verse);
                 grid.section ("Pré-refrain");
                 grid.add (parseBars (minor ? "iv | iv | VI | VII" : (random.chance (50) ? "ii | ii | IV | V" : "IV | IV | ii | V")));
                 grid.section ("Refrain");
                 addLoop (chorus);
-                name ("refrain", chorus);
+                name (tr ("refrain"), chorus);
                 break;
             }
             case 16:
                 grid.section ("Couplet");
                 twice (verse, true);
-                name ("couplet", verse);
+                name (tr ("couplet"), verse);
                 grid.section ("Refrain");
                 twice (chorus, false);
-                name ("refrain", chorus);
+                name (tr ("refrain"), chorus);
                 ending();
                 break;
             default:
             {
                 grid.section ("Couplet");
                 twice (verse, true);
-                name ("couplet", verse);
+                name (tr ("couplet"), verse);
                 grid.section ("Refrain");
                 twice (chorus, false);
-                name ("refrain", chorus);
+                name (tr ("refrain"), chorus);
                 grid.section ("Pont");
                 grid.add (parseBars (minor ? (random.chance (50) ? "iv | iv | III | III | VI | VI | VII | VII" : "VI | VI | iv | iv | III | III | VII | VII")
                                            : (random.chance (50) ? "ii | ii | vi | vi | IV | IV | V | V" : "IV | IV | iii | iii | ii | ii | V | V")));
-                grid.idea ("pont deux fois plus lent");
+                grid.idea (tr ("pont deux fois plus lent"));
                 grid.section ("Refrain");
                 twice (chorus, false);
                 ending();
@@ -800,27 +802,27 @@ namespace
                 if (now == "I" && next == "vi" && decide ("walk", 60))
                 {
                     bars[b].push_back (token ("V@7"));
-                    grid.idea ("basse qui descend de I à vi");
+                    grid.idea (tr ("basse qui descend de I à vi"));
                 }
                 else if (now == "IV" && next == "I" && decide ("iv", rich ? 75 : 30))
                 {
                     bars[b].push_back (token ("iv"));
-                    grid.idea ("IV mineur emprunté");
+                    grid.idea (tr ("IV mineur emprunté"));
                 }
                 else if (now == "V" && next == "vi" && decide ("III7", rich ? 65 : 0))
                 {
                     bars[b].push_back (token ("V7/vi"));
-                    grid.idea ("dominante secondaire vers vi");
+                    grid.idea (tr ("dominante secondaire vers vi"));
                 }
                 else if (now == "V" && next == "IV" && decide ("bVII", rich ? 60 : 0))
                 {
                     bars[b] = { token ("bVII") };
-                    grid.idea ("bVII emprunté");
+                    grid.idea (tr ("bVII emprunté"));
                 }
                 else if (now == "V" && next == "I" && decide ("sus", 55))
                 {
                     bars[b] = { token ("Vsus4"), token ("V") };
-                    grid.idea ("quarte suspendue sur V");
+                    grid.idea (tr ("quarte suspendue sur V"));
                 }
             }
             else
@@ -828,17 +830,17 @@ namespace
                 if ((now == "v" || now == "VII") && next == "i" && decide ("V", rich ? 60 : 35))
                 {
                     bars[b] = now == "v" ? Bar { token ("V") } : Bar { token ("VII"), token ("V") };
-                    grid.idea ("dominante majeure (sensible)");
+                    grid.idea (tr ("dominante majeure (sensible)"));
                 }
                 else if (now == "iv" && next != "i" && decide ("IV", rich ? 50 : 0))
                 {
                     bars[b] = { token ("IV") };
-                    grid.idea ("IV majeur, couleur dorienne");
+                    grid.idea (tr ("IV majeur, couleur dorienne"));
                 }
                 else if (now == "i" && next == "VI" && decide ("walk", 50))
                 {
                     bars[b].push_back (token ("i@b7"));
-                    grid.idea ("basse qui descend de i à VI");
+                    grid.idea (tr ("basse qui descend de i à VI"));
                 }
             }
         }
@@ -994,7 +996,7 @@ namespace
                 for (auto& t : bar)
                     t.target = "bII";
             grid.add (shifted);
-            grid.idea ("pont : la même chose un demi-ton plus haut");
+            grid.idea (tr ("pont : la même chose un demi-ton plus haut"));
         }
         else
         {
@@ -1027,7 +1029,7 @@ namespace
                         break;
                     }
         if (used)
-            grid.idea ("pédale de tonique");
+            grid.idea (tr ("pédale de tonique"));
     }
 
     // -- Baroque -------------------------------------------------------------------
@@ -1152,18 +1154,18 @@ namespace
             if (minor && before.front().roman.substr (0, 2) != "V" && random.chance (50))
             {
                 before.front() = token ("bII:6");
-                grid.idea ("sixte napolitaine");
+                grid.idea (tr ("sixte napolitaine"));
             }
             if (before.size() == 2 && random.chance (70))
             {
                 before = { before[0], token ("V7sus4"), token ("V7") };
-                grid.idea ("retard de la quarte sur la dominante");
+                grid.idea (tr ("retard de la quarte sur la dominante"));
             }
         }
         if (minor && random.chance (context.rich() ? 60 : 35))
         {
             bars.back() = { token ("I") };
-            grid.idea ("tierce picarde");
+            grid.idea (tr ("tierce picarde"));
         }
 
         // Diminished sevenths instead of some inverted dominants, sevenths in the sequences.
@@ -1177,14 +1179,14 @@ namespace
                     auto dim = token ("viio7");
                     dim.target = t.target;
                     t = dim;
-                    grid.idea ("septièmes diminuées");
+                    grid.idea (tr ("septièmes diminuées"));
                 }
                 else if (context.rich() && next != nullptr && t.target.empty() && t.figure.empty() && t.quality.empty()
                          && (t.roman == "vi" || t.roman == "ii" || t.roman == "iii" || t.roman == "iv")
                          && fallsAFifth (t, *next, minor))
                 {
                     t.quality = "7";
-                    grid.idea ("septièmes en marche");
+                    grid.idea (tr ("septièmes en marche"));
                 }
             }
     }
@@ -1260,10 +1262,10 @@ const char* progressionStyleName (ProgressionStyle style) noexcept
 {
     switch (style)
     {
-        case ProgressionStyle::Jazz:    return "Jazz";
+        case ProgressionStyle::Jazz:    return tr ("Jazz");
         case ProgressionStyle::Pop:     return "Pop";
-        case ProgressionStyle::Modal:   return "Modal";
-        case ProgressionStyle::Baroque: return "Baroque";
+        case ProgressionStyle::Modal:   return tr ("Modal");
+        case ProgressionStyle::Baroque: return tr ("Baroque");
     }
     return "";
 }
