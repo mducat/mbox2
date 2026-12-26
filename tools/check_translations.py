@@ -6,7 +6,8 @@
 
 Problems: a text given to tr(), trf() or loc() that a catalogue misses, a catalogue
 line whose French text no longer exists in the sources, a translation that lost or
-gained a {0}, an empty or doubled line. How to add a text: Translation.h.
+gained a {0}, a plural {0|one|few|many} without its forms or whose number the call
+does not give, an empty or doubled line. How to add a text: Translation.h.
 """
 
 import re
@@ -16,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ["core/src", "core/include", "video/src", "video/include", "plugin/Source"]
 CATALOGUES = ROOT / "core/src/i18n"
-LANGUAGES = ["en", "de", "es", "it", "pt"]
+LANGUAGES = ["en", "de", "es", "it", "pt", "pl"]
 
 TOKEN = re.compile(
     r"""(?P<comment>//[^\n]*|/\*.*?\*/)
@@ -66,16 +67,17 @@ def tokens(path):
 
 
 def translated_texts(toks):
-    """The literals of the first argument of each tr(), trf(), loc(): both sides of a ?:, not nested calls."""
+    """(text, line, number of values given) for the literals of the first argument of each tr(), trf(), loc():
+    both sides of a ?:, not nested calls."""
     for i, (kind, text, _) in enumerate(toks):
         if kind != "word" or text not in ("tr", "trf", "loc") or i + 1 >= len(toks) or toks[i + 1][1] != "(":
             continue
-        depth = 0
+        depth = values = 0
         found = []
         for j in range(i + 1, len(toks)):
             k, t, line = toks[j]
             if k == "string":
-                if depth == 1:
+                if depth == 1 and not values:
                     found.append((j, t, line))
             elif t in "([{" and k == "other":
                 depth += 1
@@ -84,11 +86,13 @@ def translated_texts(toks):
                 if depth == 0:
                     break
             elif t == "," and depth == 1:
-                break
+                values += 1
+            elif values:
+                continue
             elif t == "?" and depth == 1:
                 found = [f for f in found if f[0] > j]
         for _, t, line in found:
-            yield t, line
+            yield t, line, values
 
 
 def catalogue(language):
@@ -104,15 +108,16 @@ def main():
             print(f"{french!r}\n    {translation!r}")
         return 0
 
-    used, literals = {}, set()
+    used, values, literals = {}, {}, set()
     for folder in SOURCES:
         for path in sorted((ROOT / folder).rglob("*")):
             if path.suffix not in (".cpp", ".h") or CATALOGUES in path.parents:
                 continue
             toks = tokens(path)
             literals.update(t for kind, t, _ in toks if kind == "string")
-            for text, line in translated_texts(toks):
+            for text, line, given in translated_texts(toks):
                 if text:
+                    values[text] = min((given, f"{path.relative_to(ROOT)}:{line}"), values.get(text, (99, "")))
                     used.setdefault(text, f"{path.relative_to(ROOT).as_posix()}:{line}")
 
     problems = []
@@ -129,6 +134,12 @@ def main():
                 problems.append(f"{where}: no longer in the sources: {french!r}")
             if set(re.findall(r"\{\d+\}", french)) != set(re.findall(r"\{\d+\}", translation)):
                 problems.append(f"{where}: not the same {{0}}, {{1}}...: {french!r}")
+            for index, forms in re.findall(r"\{(\d+)\|([^}]*)\}", translation):
+                if forms.count("|") not in (2, 3):
+                    problems.append(f"{where}: a plural has 3 or 4 forms: {translation!r}")
+                given, call = values.get(french, (99, ""))
+                if int(index) >= given:
+                    problems.append(f"{call}: give the number to loc() or trf() for the plural of {language}: {french!r}")
         for text, where in used.items():
             if text not in seen and (language != "fr" or "@@" in text):
                 problems.append(f"{where}: missing in {language}.cpp: {text!r}")

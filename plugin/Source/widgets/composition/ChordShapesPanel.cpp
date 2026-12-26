@@ -250,7 +250,7 @@ juce::String ChordShapesPanel::staffText (const instrument::FrettingRequest& req
     const int n = score.getFretboard().stepsPerOctave();
     if (const int shift = played.front() - written.front(); played.size() == written.size() && shift % n == 0
         && std::equal (played.begin(), played.end(), written.begin(), [shift] (int p, int w) { return p == w + shift; }))
-        return loc ("Mêmes notes, {0}{1}{2}", juce::String (std::abs (shift) / n), std::abs (shift) > n ? loc (" octaves ") : loc (" octave "), shift > 0 ? loc ("au-dessus de la portée") : loc ("sous la portée"));
+        return loc ("Mêmes notes, {0}{1}{2}", juce::String (std::abs (shift) / n), std::abs (shift) > n ? loc (" octaves ", std::abs (shift) / n) : loc (" octave "), shift > 0 ? loc ("au-dessus de la portée") : loc ("sous la portée"));
 
     std::vector<int> common;
     std::set_intersection (played.begin(), played.end(), written.begin(), written.end(), std::back_inserter (common));
@@ -458,7 +458,7 @@ void ChordShapesPanel::exportSheet (Format format)
             const auto pages = notation::layoutChordSheet (sheet);
             const auto pdf = notation::writePdf (pages, sheet.title);
             data.write (pdf.data(), pdf.size());
-            details = " (" + juce::String (static_cast<int> (pages.size())) + (pages.size() > 1 ? loc (" pages)") : loc (" page)"));
+            details = " (" + juce::String (static_cast<int> (pages.size())) + (i18n::isPlural (pages.size()) ? loc (" pages)", pages.size()) : loc (" page)"));
         }
         else if (format == Format::svg)
         {

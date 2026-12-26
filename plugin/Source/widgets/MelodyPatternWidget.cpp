@@ -185,7 +185,7 @@ MelodyPatternWidget::MelodyPatternWidget (AppState& s) : Widget (s)
     roll.onContextMenu = [this] (juce::PopupMenu& menu)
     {
         const auto n = static_cast<int> (roll.getSelection().size());
-        menu.addItem (loc ("Créer un bloc avec la sélection{0}", n > 0 ? " (" + juce::String (n) + (n > 1 ? loc (" notes)") : loc (" note)")) : juce::String()),
+        menu.addItem (loc ("Créer un bloc avec la sélection{0}", n > 0 ? " (" + juce::String (n) + (i18n::isPlural (n) ? loc (" notes)", n) : loc (" note)")) : juce::String()),
                       n > 0, false, [this] { createFromSelection(); });
         if (const auto* p = currentPattern())
             menu.addItem (loc ("Coller {0} à la fin", quoted (p->name)), [this] { pasteAtEnd(); });
@@ -331,7 +331,7 @@ void MelodyPatternWidget::writeLine (const theory::Motif& notes, const char* wha
         const AppState::NamedUndoStep step (state, what);
         commitWrittenLine (state, voice(), std::move (line));
     }
-    notice = dropped > 0 ? loc ("{0}{1} après la fin de la progression : ajoutez des accords pour les écrire.", juce::String (dropped), juce::String::fromUTF8 (dropped > 1 ? tr (" notes tombent") : tr (" note tombe")))
+    notice = dropped > 0 ? loc ("{0}{1} après la fin de la progression : ajoutez des accords pour les écrire.", juce::String (dropped), i18n::isPlural (dropped) ? loc (" notes tombent", dropped) : loc (" note tombe"))
                          : juce::String();
     refreshLine();
     updateInfo();
@@ -597,8 +597,7 @@ void MelodyPatternWidget::updateInfo()
     {
         const auto n = roll.getSelection().size();
         if (n > 0)
-            text = juce::String ((int) n) + (n > 1 ? loc (" notes sélectionnées : « Créer un bloc » en fait un bloc. ")
-                                                     : loc (" note sélectionnée. "));
+            text = juce::String ((int) n) + (i18n::isPlural (n) ? loc (" notes sélectionnées : « Créer un bloc » en fait un bloc. ", n) : loc (" note sélectionnée. "));
         text += notice;
     }
     info.setText (text, juce::dontSendNotification);

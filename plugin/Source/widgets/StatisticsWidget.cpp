@@ -46,7 +46,7 @@ namespace
         const int semis = juce::roundToInt (cents / 100.0);
         juce::String name = loc ((shortName ? kIntervalShort : kIntervalLong)[juce::jlimit (0, 12, semis)]);
         if (octaves > 0 && semis == 0 && rest == 0)
-            name = octaves == 1 ? (shortName ? juce::String ("8") : loc ("octave")) : juce::String (octaves) + (shortName ? loc (" 8ves") : loc (" octaves"));
+            name = octaves == 1 ? (shortName ? juce::String ("8") : loc ("octave")) : juce::String (octaves) + (shortName ? loc (" 8ves") : loc (" octaves", octaves));
         else if (octaves > 0)
             name = shortName ? name + "+8" : name + loc (" + octave");
         if (! shortName && divisions != 12 && std::abs (cents - semis * 100.0) > 1.0)
@@ -186,8 +186,8 @@ void StatisticsWidget::recompute()
     if (hasPiece)
     {
         const int bars = juce::roundToInt (std::ceil (stats.totalBeats / 4.0));
-        juce::String text = juce::String (progression.size()) + (progression.size() > 1 ? loc (" accords · ") : loc (" accord · "))
-                          + juce::String (bars) + (bars > 1 ? loc (" mesures · ") : loc (" mesure · "))
+        juce::String text = juce::String (progression.size()) + (i18n::isPlural (progression.size()) ? loc (" accords · ", progression.size()) : loc (" accord · "))
+                          + juce::String (bars) + (i18n::isPlural (bars) ? loc (" mesures · ", bars) : loc (" mesure · "))
                           + keyDisplayName (in.home)
                           + loc (" · mélodie : ") + (stats.melodyFromChords ? loc ("voix supérieure des accords") : loc ("écrite"))
                           + loc (" · basse : ") + (stats.bassFromChords ? loc ("basse des accords") : loc ("écrite"));
@@ -230,9 +230,9 @@ std::vector<juce::String> StatisticsWidget::habits() const
     if (! stats.pairs.empty() && stats.pairs.front().count >= 2)
     {
         const auto& p = stats.pairs.front();
-        juce::String t = loc ("Enchaînement favori : ") + successionText (p) + " (" + juce::String (p.count) + loc (" fois)");
+        juce::String t = loc ("Enchaînement favori : ") + successionText (p) + " (" + juce::String (p.count) + loc (" fois)", p.count);
         if (! stats.triples.empty() && stats.triples.front().count >= 2)
-            t += loc (", formule favorite : ") + successionText (stats.triples.front()) + " (" + juce::String (stats.triples.front().count) + loc (" fois)");
+            t += loc (", formule favorite : ") + successionText (stats.triples.front()) + " (" + juce::String (stats.triples.front().count) + loc (" fois)", stats.triples.front().count);
         out.push_back (t + ".");
     }
 
@@ -450,7 +450,7 @@ void StatisticsWidget::paintPitches (juce::Graphics& g, juce::Rectangle<float> r
         }
 
         juce::String tip = u (name.c_str()) + (inKey ? loc (" (dans la gamme)") : loc (" (hors gamme)")) + loc (" : ")
-                         + beatsText (v) + loc (" temps, ") + percent (v, total);
+                         + beatsText (v) + loc (" temps, ", beatsText (v)) + percent (v, total);
         addRegion ({ x, inner.getY(), barWidth, inner.getHeight() + labels.getHeight() }, tip);
     }
 }
@@ -539,8 +539,8 @@ void StatisticsWidget::paintIntervals (juce::Graphics& g, juce::Rectangle<float>
         else
             tip = intervalName (std::abs (d), n, false) + direction (d, n)
                 + (std::abs (d) == range && range == n ? loc (" (ou plus)") : juce::String())
-                + (n != 12 ? " (" + juce::String (std::abs (d)) + loc (" pas)") : juce::String());
-        tip += loc (" : ") + juce::String (c) + loc (" fois, ") + percent (c, is.total);
+                + (n != 12 ? " (" + juce::String (std::abs (d)) + loc (" pas)", std::abs (d)) : juce::String());
+        tip += loc (" : ") + juce::String (c) + loc (" fois, ", c) + percent (c, is.total);
         addRegion ({ x, inner.getY(), barWidth, inner.getHeight() + labels.getHeight() }, tip);
     }
 }
@@ -585,7 +585,7 @@ void StatisticsWidget::paintRootMotions (juce::Graphics& g, juce::Rectangle<floa
         static const char* classNames[] = { "forte@@progression", "superforte", "faible@@progression", "neutre@@progression" };
         addRegion (row.withX (inner.getX()).withWidth (inner.getWidth()),
                    u (theory::rootMotionName (m)) + u (" (") + loc (classNames[theory::rootMotionStrength (m)]) + u (") : ")
-                       + juce::String (c) + loc (" fois sur ") + juce::String (stats.motionCount));
+                       + juce::String (c) + loc (" fois sur ", c) + juce::String (stats.motionCount));
     }
 
     // Legend.
@@ -636,7 +636,7 @@ void StatisticsWidget::paintRootMotions (juce::Graphics& g, juce::Rectangle<floa
             g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
             g.drawText (juce::String (c), box, juce::Justification::centred);
             addRegion (box, u (kFunctionShort[from]) + u (" \xe2\x86\x92 ") + u (kFunctionShort[to]) + loc (" : ") + juce::String (c)
-                                + loc (" fois (") + percent (c, rowTotal) + loc (" des accords ") + u (kFunctionShort[from]) + ")");
+                                + loc (" fois (", c) + percent (c, rowTotal) + loc (" des accords ") + u (kFunctionShort[from]) + ")");
         }
     }
 }
@@ -681,7 +681,7 @@ void StatisticsWidget::paintSuccessions (juce::Graphics& g, juce::Rectangle<floa
         const int modulations = juce::jmax (0, static_cast<int> (stats.analysis.regions.size()) - 1);
         vocab.push_back (loc ("Rythme harmonique : ") + rhythm + loc (" · cadences : ") + (cad.isEmpty() ? loc ("aucune") : cad)
                          + u (" · ") + (modulations == 0 ? loc ("aucune modulation")
-                                                  : juce::String (modulations) + (modulations > 1 ? loc (" modulations") : loc (" modulation"))));
+                                                  : juce::String (modulations) + (i18n::isPlural (modulations) ? loc (" modulations", modulations) : loc (" modulation"))));
     }
     auto vocabArea = inner.removeFromBottom (16.0f * static_cast<float> (vocab.size()));
     g.setFont (juce::FontOptions (11.5f));

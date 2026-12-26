@@ -389,9 +389,9 @@ void SightReadingWidget::finishTimedRun()
         juce::StringArray parts;
         parts.add (loc ("{0} / {1} en place", juce::String (timedRun->correctCount()), juce::String (score.numNotes())));
         if (wrong > 0)
-            parts.add (juce::String (wrong) + (wrong > 1 ? loc (" fausses") : loc (" fausse")));
+            parts.add (juce::String (wrong) + (i18n::isPlural (wrong) ? loc (" fausses", wrong) : loc (" fausse")));
         if (missed > 0)
-            parts.add (juce::String (missed) + (missed > 1 ? loc (" manquées") : loc (" manquée")));
+            parts.add (juce::String (missed) + (i18n::isPlural (missed) ? loc (" manquées", missed) : loc (" manquée")));
         if (timedRun->extraNotes() > 0)
             parts.add (loc ("{0} en trop", juce::String (timedRun->extraNotes())));
         const int offset = juce::roundToInt (timedRun->meanOffset() * msPerTick());

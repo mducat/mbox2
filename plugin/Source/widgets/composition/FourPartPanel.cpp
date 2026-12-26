@@ -34,9 +34,9 @@ namespace
             return loc ("Aucune faute");
         juce::StringArray parts;
         if (r.errors > 0)
-            parts.add (plural (r.errors, loc ("faute"), loc ("fautes")));
+            parts.add (plural (r.errors, loc ("faute"), loc ("fautes", r.errors)));
         if (r.warnings > 0)
-            parts.add (plural (r.warnings, loc ("avertissement"), loc ("avertissements")));
+            parts.add (plural (r.warnings, loc ("avertissement"), loc ("avertissements", r.warnings)));
         return parts.joinIntoString (juce::String::fromUTF8 (" \xc2\xb7 "));
     }
 

@@ -271,7 +271,7 @@ juce::String MidiOutputPanel::mtsEspText() const
         case MtsEspMaster::Status::connected:
         {
             const int n = mts.numClients();
-            return loc ("MTS-ESP : connecté, {0}{1}", juce::String (n), utf8 (n > 1 ? tr (" synthés accordés.") : tr (" synthé accordé.")));
+            return loc ("MTS-ESP : connecté, {0}{1}", juce::String (n), i18n::isPlural (n) ? loc (" synthés accordés.", n) : loc (" synthé accordé."));
         }
         case MtsEspMaster::Status::unavailable:
             return loc ("MTS-ESP absent de cet ordinateur (installez la bibliothèque libMTS d'ODDSound, gratuite), ou chargez l'export Scala dans le "

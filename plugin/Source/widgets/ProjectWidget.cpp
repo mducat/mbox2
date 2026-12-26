@@ -33,7 +33,7 @@ namespace
     {
         const int tenths = juce::roundToInt (bars * 10.0);
         const auto number = tenths % 10 == 0 ? juce::String (tenths / 10) : juce::String (tenths / 10) + "," + juce::String (tenths % 10);
-        return number + (tenths >= 20 ? loc (" mesures") : loc (" mesure"));
+        return number + (tenths >= 20 ? loc (" mesures", number) : loc (" mesure"));
     }
 
     /** Start and end of each node of the plan in the piece, in ticks. */

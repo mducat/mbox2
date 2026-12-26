@@ -1368,7 +1368,7 @@ void CompositionWidget::writeVariation (const theory::Motif& variation, composit
         updateMotifPanel();
     }
     if (dropped > 0)
-        notice.setText (loc ("{0}{1} la fin de la progression : ajoute des accords pour les écrire.", juce::String (dropped), juce::String::fromUTF8 (dropped > 1 ? tr (" notes de la variation dépassent") : tr (" note de la variation dépasse"))),
+        notice.setText (loc ("{0}{1} la fin de la progression : ajoute des accords pour les écrire.", juce::String (dropped), i18n::isPlural (dropped) ? loc (" notes de la variation dépassent", dropped) : loc (" note de la variation dépasse")),
                         juce::dontSendNotification);
 }
 
@@ -2994,7 +2994,7 @@ void CompositionWidget::updateReduction()
         for (const auto& [role, count] : counts)
         {
             // "2 notes de passage", "3 broderies".
-            const auto name = juce::String::fromUTF8 (count > 1 ? theory::noteRolePluralName (role) : theory::noteRoleName (role));
+            const auto name = juce::String::fromUTF8 ((count > 1 ? theory::noteRolePluralName (role, count) : std::string (theory::noteRoleName (role))).c_str());
             line << (line.isEmpty() ? juce::String() : juce::String (", ")) << juce::String (count) << " "
                  << name << " (" << juce::String::fromUTF8 (theory::noteRoleAbbreviation (role)) << ")";
         }

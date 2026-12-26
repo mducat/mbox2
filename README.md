@@ -119,12 +119,13 @@ l'info-bulle).
 
 ### Langues
 
-L'interface existe en français, anglais, allemand, espagnol, italien et
-portugais. Elle prend la langue du système, ou l'anglais si celle-ci n'est pas
+L'interface existe en français, anglais, allemand, espagnol, italien, portugais
+et polonais. Elle prend la langue du système, ou l'anglais si celle-ci n'est pas
 traduite ; le menu « Fichier », *Langue*, en choisit une autre. Ce choix est
 propre à l'ordinateur : il n'est pas enregistré dans les projets, qui sont les
 mêmes dans toutes les langues. Les noms de notes ont leur propre réglage
-(C D E / Do Ré Mi).
+(C D E / Do Ré Mi) ; en allemand et en polonais aussi, si s'y écrit B et si bémol
+Bb, et non H et B.
 
 Les traductions sont compilées dans le programme, sans fichier à côté
 (`core/include/mbox/i18n/Translation.h`, `core/src/i18n/`). Le texte français
@@ -134,6 +135,11 @@ Les traductions sont compilées dans le programme, sans fichier à côté
   `loc ("Mesure {0}", n)` dans le plugin, puis sa traduction dans chaque
   catalogue (`en.cpp`, `de.cpp`...). Un même mot traduit de deux façons se
   distingue par un contexte : `"Mode@@menu"` ;
+- **les pluriels** : le code choisit entre « accord » et « accords ». Quand une
+  langue en a davantage, la traduction du pluriel les donne tous,
+  `{0|un|quelques|beaucoup}` : `{0} {0|akord|akordy|akordów}`. Le nombre doit
+  donc être passé même si le texte français ne l'affiche pas :
+  `loc (" accords", n)` ;
 - **vérifier** : `python3 tools/check_translations.py` signale les textes
   manquants, inutiles, en double, ou dont les `{0}` ne correspondent plus. Il
   fait partie des tests ;

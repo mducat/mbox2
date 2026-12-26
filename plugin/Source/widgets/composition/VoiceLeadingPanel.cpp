@@ -197,7 +197,7 @@ void VoiceLeadingPanel::paint (juce::Graphics& g)
 
     juce::AttributedString summary;
     summary.append (loc ("Conduite des voix : "), juce::FontOptions (13.0f, juce::Font::bold), text);
-    auto plural = [] (int n, const char* one, const char* many) { return juce::String (n) + " " + loc (n > 1 ? many : one); };
+    auto plural = [] (int n, const char* one, const char* many) { return juce::String (n) + " " + loc (i18n::isPlural (n) ? many : one, n); };
     if (errors > 0)
         summary.append (plural (errors, "faute", "fautes"), juce::FontOptions (13.0f, juce::Font::bold), voiceLeadingColours::error);
     if (errors > 0 && warnings > 0)

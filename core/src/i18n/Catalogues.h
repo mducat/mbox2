@@ -11,4 +11,5 @@ std::span<const Entry> german() noexcept;
 std::span<const Entry> spanish() noexcept;
 std::span<const Entry> italian() noexcept;
 std::span<const Entry> portuguese() noexcept;
+std::span<const Entry> polish() noexcept;
 } // namespace mbox::i18n::catalogues

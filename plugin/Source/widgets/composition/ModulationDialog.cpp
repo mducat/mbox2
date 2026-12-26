@@ -541,7 +541,7 @@ void ModulationDialog::selectPlan (int index)
                     by = b[k] - a[k];
                 }
             note << loc ("En {0}-TET, les deux orthographes ne sont plus les mêmes notes : {1} ({2}) et {3} ({4}) diffèrent de {5}{6} ({7}). L'accord "
-                 "pivot est donc écrit deux fois : {8} d'{9}{10} (un diésis) : l'enharmonie, exacte en 12-TET, devient un mouvement audible.", n, utf8 (plan.steps[i].spelledBefore->symbol()), utf8 (plan.steps[i].spelledBefore->numeral()), utf8 (plan.steps[i].roman.symbol()), utf8 (plan.steps[i].roman.numeral()), moved, moved > 1 ? loc (" notes") : loc (" note"), utf8 (voiced[i].slide), moved > 1 ? loc ("les voix glissent") : loc ("la voix glisse"), std::abs (by) > 1 ? loc ("{0} pas", juce::String (std::abs (by))) : loc ("un pas"), by > 0 ? loc (" vers le haut") : loc (" vers le bas"));
+                 "pivot est donc écrit deux fois : {8} d'{9}{10} (un diésis) : l'enharmonie, exacte en 12-TET, devient un mouvement audible.", n, utf8 (plan.steps[i].spelledBefore->symbol()), utf8 (plan.steps[i].spelledBefore->numeral()), utf8 (plan.steps[i].roman.symbol()), utf8 (plan.steps[i].roman.numeral()), moved, i18n::isPlural (moved) ? loc (" notes", moved) : loc (" note"), utf8 (voiced[i].slide), i18n::isPlural (moved) ? loc ("les voix glissent", moved) : loc ("la voix glisse"), std::abs (by) > 1 ? loc ("{0} pas", juce::String (std::abs (by))) : loc ("un pas"), by > 0 ? loc (" vers le haut") : loc (" vers le bas"));
             break;
         }
     if (note.isEmpty() && n != theory::kDefaultDivisions)
@@ -600,7 +600,7 @@ void ModulationDialog::insert()
     const auto where = placement();
     const int count = insertModulationPlan (state, plan, where, ticksPerChord());
     juce::String summary;
-    summary << loc ("Modulation vers {0} ({1}) : {2}{3}", keyDisplayName (plan.to), utf8 (theory::techniqueName (plan.technique)), count, count > 1 ? loc (" accords insérés") : loc (" accord inséré"));
+    summary << loc ("Modulation vers {0} ({1}) : {2}{3}", keyDisplayName (plan.to), utf8 (theory::techniqueName (plan.technique)), count, i18n::isPlural (count) ? loc (" accords insérés", count) : loc (" accord inséré"));
     if (onInserted)
         onInserted (plan.to, where, rhythmBox.getSelectedId(), summary);
     close();

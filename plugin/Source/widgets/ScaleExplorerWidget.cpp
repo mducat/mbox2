@@ -754,8 +754,7 @@ void ScaleExplorerWidget::paintContent (juce::Graphics& g)
     {
         g.setColour (colours::textDim);
         g.setFont (font (13.0f));
-        g.drawText (rotations.size() > 1 ? loc ("Modes sur la même tonique, du plus lumineux au plus sombre (clic : passer à ce mode)")
-                                     : loc ("Gamme symétrique : toutes ses rotations donnent la même gamme"),
+        g.drawText (rotations.size() > 1 ? loc ("Modes sur la même tonique, du plus lumineux au plus sombre (clic : passer à ce mode)") : loc ("Gamme symétrique : toutes ses rotations donnent la même gamme"),
                     modesArea.removeFromTop (20), juce::Justification::centredLeft);
 
         for (std::size_t i = 0; i < hits.size(); ++i)
