@@ -1695,8 +1695,10 @@ Avec `-Draft`, la release est envoyée en brouillon, à relire et publier sur Gi
 
 - La première fois, installer GitHub CLI (`winget install --id GitHub.cli`), puis
   se connecter dans un nouveau terminal (`gh auth login`).
-- La version est `VERSION` dans `CMakeLists.txt`, le tag `vx.y.z`. L'augmenter,
-  commiter et pousser sur `main` avant chaque nouvelle release.
+- La version augmente toute seule : 0.1.0 devient 0.1.1, ou 0.2.0 avec `-Minor`,
+  ou 1.0.0 avec `-Major`. Une fois les tests passés, le script l'écrit dans
+  `CMakeLists.txt`, la commite et la pousse sur `main`, puis crée le tag
+  `vx.y.z`. Relancer après un échec garde le même numéro.
 - Les binaires ne sont pas signés : Windows affiche un avertissement au premier
   lancement.
 
