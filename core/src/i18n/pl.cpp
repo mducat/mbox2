@@ -1256,7 +1256,7 @@ std::span<const Entry> polish() noexcept
           "Po skoku o kwintę lub więcej linia zawraca w przeciwną stronę, najlepiej krokiem sekundowym." },
         { "Deux grands sauts dans le même sens déséquilibrent la ligne ; au-delà de l'octave, c'est une faute. Deux tierces (un arpège d'accord) passent.",
           "Dwa duże skoki w tym samym kierunku wytrącają linię z równowagi; powyżej oktawy to błąd. Dwie tercje (arpeggio akordu) ujdą." },
-        { "Entre deux sommets de la ligne, on entend un triton (F-B) : éviter ce contour, ou adoucir avec si b.",
+        { "Entre deux sommets de la ligne, on entend un triton (fa-si) : éviter ce contour, ou adoucir avec si b.",
           "Między dwoma szczytami linii słychać tryton (F-B): unikaj tego konturu albo złagodź go przez Bb." },
         { "Une belle ligne a un seul point culminant ; le reprendre affaiblit la courbe.",
           "Piękna linia ma tylko jedną kulminację; powtórzenie jej osłabia łuk." },
