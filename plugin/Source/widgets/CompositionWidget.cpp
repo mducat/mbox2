@@ -2534,7 +2534,7 @@ void CompositionWidget::applyForm (composition::ScoreInput& in, const theory::Fu
         for (const auto& p : section.phrases)
         {
             const auto halves = static_cast<int> (std::lround (p.bars * 2.0));
-            auto label = loc ("{0}{1} mes. · {2}", juce::String (halves / 2), halves % 2 != 0 ? std::string (1, i18n::decimalSeparator()) + "5" : std::string(), p.cadence ? juce::String (theory::cadenceName (*p.cadence)) : loc ("ouverte"));
+            auto label = loc ("{0}{1} mes. · {2}", juce::String (halves / 2), halves % 2 != 0 ? std::string (1, i18n::decimalSeparator()) + "5" : std::string(), p.cadence ? juce::String::fromUTF8 (theory::cadenceName (*p.cadence)) : loc ("ouverte"));
             if (! p.role.empty())
                 label = juce::String::fromUTF8 (p.role.c_str()) + juce::String::fromUTF8 (" \xc2\xb7 ") + label;
             in.phrases.push_back ({ p.first, p.last, label.toStdString(), p.regular });

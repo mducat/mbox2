@@ -130,7 +130,7 @@ void TonalMapWidget::syncKey()
             notes.insert (pc.convertedTo (theory::kDefaultDivisions));
         const theory::Scale scale12 (scale.tonic().convertedTo (theory::kDefaultDivisions), type);
         map.setModeNotes (notes, juce::String::fromUTF8 ((theory::modes::noteNames (scale12).front() + " ").c_str())
-                                     + juce::String::fromUTF8 (type.displayName().c_str()).toLowerCase());
+                                     + juce::String::fromUTF8 (i18n::insideSentence (type.displayName()).c_str()));
     }
     else
     {

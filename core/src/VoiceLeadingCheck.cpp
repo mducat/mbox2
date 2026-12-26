@@ -190,7 +190,7 @@ namespace
                     const int gap = v[static_cast<std::size_t> (i + 1)] - v[static_cast<std::size_t> (i)];
                     if (gap > divisions)
                         add (VoiceLeadingRule::wideSpacing, VoiceLeadingSeverity::warning, k, false, { i, i + 1 },
-                             voiceName (i, count) + " / " + voiceName (i + 1, count) + " : " + name (v[static_cast<std::size_t> (i)])
+                             voiceName (i, count) + " / " + voiceName (i + 1, count) + tr (" : ") + name (v[static_cast<std::size_t> (i)])
                                  + " - " + name (v[static_cast<std::size_t> (i + 1)]),
                              trf ("{0} et {1} sont à plus d'une octave l'un de l'autre. Entre voix supérieures voisines, on garde au plus une octave pour que "
                                   "l'accord sonne lié ; seul l'écart basse - ténor peut être plus grand. Correction : rapprocher les deux voix (monter la plus "
@@ -288,7 +288,7 @@ namespace
                     continue;
                 const int from = a[static_cast<std::size_t> (i)], to = continuation (a, b, i);
                 const int leap = std::abs (to - from);
-                const auto detail = voiceName (i, count) + " : " + name (from) + " → " + name (to);
+                const auto detail = voiceName (i, count) + tr (" : ") + name (from) + " → " + name (to);
                 if (leap > divisions)
                     add (VoiceLeadingRule::largeLeap, VoiceLeadingSeverity::warning, k, true, { i }, detail,
                          trf ("{0} saute de plus d'une octave. Un si grand saut casse la ligne mélodique et est difficile à chanter. Correction : choisir "
@@ -309,7 +309,7 @@ namespace
             const int moveLow = a2 - a1, moveHigh = b2 - b1;
             const int before = b1 - a1, after = b2 - a2;
             const auto pairName = voiceName (i, count) + " / " + voiceName (j, count);
-            const auto detail = pairName + " : " + name (a1) + "-" + name (b1) + " → " + name (a2) + "-" + name (b2);
+            const auto detail = pairName + tr (" : ") + name (a1) + "-" + name (b1) + " → " + name (a2) + "-" + name (b2);
             const auto who = trf ("{0} et {1}", capitalised (theVoice (i, count)), theVoice (j, count));
 
             const bool bothMove = moveLow != 0 && moveHigh != 0;
@@ -379,7 +379,7 @@ namespace
 
                 const int mover = upPast ? i : i + 1, other = upPast ? i + 1 : i;
                 add (VoiceLeadingRule::voiceOverlap, VoiceLeadingSeverity::warning, k, true, { i, i + 1 },
-                     voiceName (mover, count) + " : " + name (a[static_cast<std::size_t> (mover)]) + " → " + name (b[static_cast<std::size_t> (mover)])
+                     voiceName (mover, count) + tr (" : ") + name (a[static_cast<std::size_t> (mover)]) + " → " + name (b[static_cast<std::size_t> (mover)])
                          + (upPast ? tr (" au-dessus de ") : tr (" sous ")) + name (a[static_cast<std::size_t> (other)]) + " (" + voiceName (other, count) + ")",
                      trf ("{0}{1} que la note que {2} vient de jouer. Les deux lignes se chevauchent (et peuvent se croiser) : l'oreille risque de "
                           "suivre la mauvaise voix. Correction : garder chaque voix entre les notes précédentes de ses voisines, par exemple en "

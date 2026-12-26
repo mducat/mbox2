@@ -243,7 +243,7 @@ public:
             g.drawRect (area, i == selected ? 2 : 1);
             g.setColour (i == selected ? colours::accent : i == hovered ? colours::text : colours::textDim);
             g.setFont (juce::FontOptions (11.0f));
-            g.drawFittedText (juce::String::fromUTF8 (motif (i).name), text, juce::Justification::centred, 1, 0.7f);
+            g.drawFittedText (loc (motif (i).name), text, juce::Justification::centred, 1, 0.7f);
         }
     }
 

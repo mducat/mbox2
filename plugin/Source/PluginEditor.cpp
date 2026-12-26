@@ -322,7 +322,7 @@ void MusicBox2View::showHistoryMenu (bool redo)
 
 void MusicBox2View::refreshHistoryButtons()
 {
-    const auto shortcut = [] (const char* keys)
+    const auto shortcut = [] (const juce::String& keys)
     {
        #if JUCE_MAC
         return juce::String (keys).replace ("Ctrl", "Cmd");
@@ -411,7 +411,7 @@ void MusicBox2View::refreshModified()
 void MusicBox2View::showFileMenu()
 {
     const bool standalone = processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone;
-    const auto item = [&] (int id, const juce::String& text, const char* keys)
+    const auto item = [&] (int id, const juce::String& text, const juce::String& keys)
     {
         juce::PopupMenu::Item i (text);
         i.itemID = id;
@@ -421,8 +421,8 @@ void MusicBox2View::showFileMenu()
     };
     auto& files = processor.getProjectFiles();
     juce::PopupMenu menu;
-    menu.addItem (item (1, loc ("Nouveau projet"), "Ctrl+N"));
-    menu.addItem (item (2, loc ("Ouvrir…"), "Ctrl+O"));
+    menu.addItem (item (1, loc ("Nouveau projet"), loc ("Ctrl") + "+N"));
+    menu.addItem (item (2, loc ("Ouvrir…"), loc ("Ctrl") + "+O"));
     const auto recent = files.getRecentFiles();
     constexpr int kRecent = 100;
     juce::PopupMenu recentMenu;
@@ -431,8 +431,8 @@ void MusicBox2View::showFileMenu()
                             true, recent[i] == files.getFile());
     menu.addSubMenu (loc ("Projets récents"), recentMenu, ! recent.isEmpty());
     menu.addSeparator();
-    menu.addItem (item (3, loc ("Enregistrer"), "Ctrl+S"));
-    menu.addItem (item (4, mbox::tr ("Enregistrer sous…"), mbox::tr ("Ctrl+Maj+S")));
+    menu.addItem (item (3, loc ("Enregistrer"), loc ("Ctrl") + "+S"));
+    menu.addItem (item (4, loc ("Enregistrer sous…"), loc ("Ctrl+Maj+S")));
     menu.addSeparator();
     // Also in English, for whoever does not read the current language.
     menu.addSubMenu (mbox::i18n::language() == mbox::i18n::Language::english ? juce::String ("Language") : loc ("Langue") + " / Language",

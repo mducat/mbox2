@@ -191,3 +191,21 @@ TEST_CASE ("What projects save does not depend on the language", "[i18n][saves]"
         CHECK (theory::convertNoteNames ("R\xC3\xA9m7/La", NoteNaming::Solfege, NoteNaming::English) == "Dm7/A");
     }
 }
+
+TEST_CASE ("The names inside a sentence", "[i18n]")
+{
+    using i18n::insideSentence;
+    CHECK (insideSentence ("Dorien") == "dorien");
+    CHECK (insideSentence ("\xC3\x89olien") == "\xC3\xA9olien");
+    CHECK (insideSentence ("").empty());
+    {
+        const ScopedLanguage english (Language::english);
+        CHECK (insideSentence ("Dorian") == "Dorian");
+        CHECK (insideSentence ("Harmonic minor") == "harmonic minor");
+    }
+    const ScopedLanguage german (Language::german);
+    CHECK (insideSentence ("Dur") == "Dur");
+    CHECK (insideSentence ("Dorisch") == "dorisch");
+    CHECK (insideSentence ("Nat\xC3\xBCrliches Moll") == "nat\xC3\xBCrliches Moll");
+    CHECK (insideSentence ("\xC3\x9C" "berm\xC3\xA4\xC3\x9Fig") == "\xC3\xBC" "berm\xC3\xA4\xC3\x9Fig");
+}

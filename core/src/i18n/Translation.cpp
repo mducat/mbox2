@@ -5,6 +5,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <initializer_list>
 #include <unordered_map>
 
 namespace mbox::i18n
@@ -95,6 +96,29 @@ bool isPlural (double count) noexcept
 }
 
 char decimalSeparator() noexcept { return language() == Language::english ? '.' : ','; }
+
+std::string insideSentence (std::string name)
+{
+    const std::string_view first = std::string_view (name).substr (0, name.find (' '));
+    const auto endsWithOneOf = [first] (std::initializer_list<std::string_view> ends)
+    {
+        for (const auto end : ends)
+            if (first.ends_with (end))
+                return true;
+        return false;
+    };
+    if (name.empty()
+        || (language() == Language::english && endsWithOneOf ({ "ian", "ean" }))                                          // Dorian, Aeolian
+        || (language() == Language::german && ! endsWithOneOf ({ "isch", "isches", "iches", "\xC3\x9Fig", "iert" }))) // the nouns keep their capital
+        return name;
+
+    const auto letter = static_cast<unsigned char> (name[0]);
+    if (letter >= 'A' && letter <= 'Z')
+        name[0] = static_cast<char> (letter + 0x20);
+    else if (letter == 0xC3 && name.size() > 1 && static_cast<unsigned char> (name[1]) < 0x9F) // the accented letters of UTF-8
+        name[1] = static_cast<char> (static_cast<unsigned char> (name[1]) | 0x20);
+    return name;
+}
 
 bool hasTranslation (Language l, std::string_view french) noexcept
 {

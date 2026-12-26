@@ -847,7 +847,7 @@ std::span<const Entry> german() noexcept
         { "Double harmonique (byzantin)", "Doppelharmonisch (byzantinisch)" },
         { "Deux secondes augmentées (b2-3 et b6-7). Le maqam hijaz kar, très orientalisant.",
           "Zwei übermäßige Sekunden (b2-3 und b6-7). Der Maqam Hidschas Kar, mit stark orientalischem Klang." },
-        { "Mineur hongrois (tzigane)", "Ungarisches Moll (Zigeunermoll)" },
+        { "Mineur hongrois (tzigane)", "Ungarisches Moll" },
         { "Mineur harmonique à quarte augmentée : deux secondes augmentées.", "Harmonisches Moll mit übermäßiger Quarte: zwei übermäßige Sekunden." },
         { "Napolitain mineur", "Neapolitanisches Moll" },
         { "Mineur harmonique à seconde mineure.", "Harmonisches Moll mit kleiner Sekunde." },
@@ -1753,6 +1753,7 @@ std::span<const Entry> german() noexcept
         { "Exporter le tempérament (un .kbm est écrit à côté)", "Stimmung exportieren (eine .kbm wird daneben geschrieben)" },
         { "Écriture impossible : {0}", "Schreiben nicht möglich: {0}" },
         { "modifié", "geändert" },
+        { "Ctrl", "Strg" },
         // PluginEditor.h
         { "Espace de travail", "Arbeitsbereich" },
         { "Fichier", "Datei" },
@@ -3116,6 +3117,7 @@ std::span<const Entry> german() noexcept
         { "DOMINANTES SECONDAIRES", "ZWISCHENDOMINANTEN" },
         { "CHROMATIQUES", "CHROMATISCH" },
         { "CADENCE", "KADENZ" },
+        { "emprunt au mode parallèle", "aus der Varianttonart entlehnt" },
         // TonalMapComponent.h
         { "Accords affichés", "Angezeigte Akkorde" },
         { "Disposition", "Anordnung" },
@@ -3262,6 +3264,7 @@ std::span<const Entry> german() noexcept
           "Beispiel ohne Ton. Wähle einen Ton oder ziehe eine Audiodatei hierher." },
         { "Enregistrer la vidéo", "Video speichern" },
         { "Un rendu écrit déjà ce fichier.", "Ein Rendervorgang schreibt diese Datei bereits." },
+        { "{0} i/s", "{0} B/s" },
         // VideoWidget.h
         { "Choisir un son…", "Ton wählen…" },
         { "Effets", "Effekte" },
@@ -3484,7 +3487,7 @@ std::span<const Entry> german() noexcept
         { "Écrit la grille choisie dans la composition. Double-clic sur une grille : pareil.",
           "Schreibt das gewählte Schema in die Komposition. Doppelklick auf ein Schema: dasselbe." },
         { "écrire une grille", "Akkordschema schreiben" },
-        { "Grille {0} écrite : {1} mesures, {2} accords", "Schema {0} geschrieben: {1} Takte, {2} Akkorde" },
+        { "Grille {0} écrite : {1} mesures, {2} accords", "Schema geschrieben ({0}): {1} Takte, {2} Akkorde" },
         { "Clic : écouter, re-clic : arrêter\nDouble-clic ou « Écrire » : mettre sur la portée",
           "Klick: anhören, erneuter Klick: stoppen\nDoppelklick oder „Schreiben“: ins Notensystem setzen" },
         { "Grille {0}", "Schema {0}" },

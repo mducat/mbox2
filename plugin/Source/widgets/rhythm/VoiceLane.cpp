@@ -11,8 +11,6 @@ namespace
     using Kind = rhythm::VoiceSound::Kind;
     constexpr int kPitchedBase = 100;
 
-    juce::String u8 (const char* s) { return juce::String::fromUTF8 (s); }
-
     juce::Colour laneColour (int index)
     {
         static const juce::Colour palette[] { juce::Colour (0xff4fc3f7), juce::Colour (0xffffb74d), juce::Colour (0xff81c784),

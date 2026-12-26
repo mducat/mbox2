@@ -132,13 +132,6 @@ namespace
         return type.divisions != kDefaultDivisions && type.divisions == divisions;
     }
 
-    std::string lowerFirst (std::string s)
-    {
-        if (! s.empty() && s[0] >= 'A' && s[0] <= 'Z')
-            s[0] = static_cast<char> (s[0] - 'A' + 'a');
-        return s;
-    }
-
     /** "Altéré (super-locrien)" -> "altéré"; Major and Natural Minor read as modes: "ionien", "éolien". */
     std::string shortLabel (const ScaleType& type, bool asMode)
     {
@@ -149,7 +142,7 @@ namespace
         auto label = type.displayName();
         if (const auto paren = label.find (" ("); paren != std::string::npos)
             label.erase (paren);
-        return lowerFirst (label);
+        return i18n::insideSentence (label);
     }
 
     std::string romanNumber (int n)
@@ -480,7 +473,7 @@ std::vector<ChordScale> chordScales (const Chord& chord, const ChordScaleContext
                     outsideNames += (outsideNames.empty() ? "" : ", ") + note.label;
             reason = trf ("{0} hors de {1}", outsideNames, scaleName (*usedRef, false));
         }
-        reason += " : ";
+        reason += tr (" : ");
         reason += usual ? tr (std::string_view (usual->hint)) : type->displayDescription();
         if (omitsFifth)
             reason += tr (" (sans la quinte de l'accord)");

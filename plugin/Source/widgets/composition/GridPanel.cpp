@@ -26,7 +26,7 @@ namespace
             return loc ("majeur");
         if (&mode == &theory::scales::naturalMinor)
             return loc ("mineur");
-        return utf8 (mode.displayName()).toLowerCase();
+        return utf8 (i18n::insideSentence (mode.displayName()));
     }
 } // namespace
 
@@ -280,7 +280,7 @@ void GridPanel::write (int index)
     state.setSelectedChordIndex (at); // "Play" starts there
 
     if (onWritten)
-        onWritten (loc ("Grille {0} écrite : {1} mesures, {2} accords", utf8 (theory::progressionStyleName (p.grid.style)).toLowerCase(), juce::String (p.grid.bars), juce::String (count)));
+        onWritten (loc ("Grille {0} écrite : {1} mesures, {2} accords", i18n::insideSentence (theory::progressionStyleName (p.grid.style)), juce::String (p.grid.bars), juce::String (count)));
 }
 
 void GridPanel::updateButtons()

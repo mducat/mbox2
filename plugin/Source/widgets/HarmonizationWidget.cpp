@@ -593,7 +593,7 @@ void HarmonizationWidget::resized()
     insertButton.setButtonText (juce::String::fromUTF8 (row2.getWidth() >= 1000 ? tr ("Insérer dans la progression…") : tr ("Insérer…")));
     insertButton.setBounds (toolbarControlsArea (row2.removeFromRight (insertButton.getIdealWidth (true))).reduced (0, 1));
     row2.removeFromRight (groupGap);
-    rhythmGroup.layout (row2, { Item { &rhythmLabel, 52 }, Item { &rhythmBox, 170 } });
+    rhythmGroup.layout (row2, { Item { &rhythmLabel, 64 }, Item { &rhythmBox, 170 } });
     row2.removeFromLeft (groupGap);
     playGroup.layout (row2, { Item { &playButton }, Item { &tempoLabel, 50, 4 }, Item { &tempoSlider, 140 },
                               Item { &melodyToggle, 0, 6 }, Item { &chordsToggle }, Item { &loopToggle } });

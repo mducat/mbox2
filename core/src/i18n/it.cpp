@@ -844,7 +844,7 @@ std::span<const Entry> italian() noexcept
         { "Double harmonique (byzantin)", "Doppia armonica (bizantina)" },
         { "Deux secondes augmentées (b2-3 et b6-7). Le maqam hijaz kar, très orientalisant.",
           "Due seconde aumentate (b2-3 e b6-7). Il maqam hijaz kar, dal suono molto orientaleggiante." },
-        { "Mineur hongrois (tzigane)", "Minore ungherese (zigano)" },
+        { "Mineur hongrois (tzigane)", "Minore ungherese" },
         { "Mineur harmonique à quarte augmentée : deux secondes augmentées.", "Minore armonico con quarta aumentata: due seconde aumentate." },
         { "Napolitain mineur", "Napoletana minore" },
         { "Mineur harmonique à seconde mineure.", "Minore armonico con seconda minore." },
@@ -1753,6 +1753,7 @@ std::span<const Entry> italian() noexcept
         { "Exporter le tempérament (un .kbm est écrit à côté)", "Esporta il temperamento (accanto viene scritto un .kbm)" },
         { "Écriture impossible : {0}", "Impossibile scrivere: {0}" },
         { "modifié", "modificato" },
+        { "Ctrl", "Ctrl" },
         // PluginEditor.h
         { "Espace de travail", "Spazio di lavoro" },
         { "Fichier", "File" },
@@ -3114,6 +3115,7 @@ std::span<const Entry> italian() noexcept
         { "DOMINANTES SECONDAIRES", "DOMINANTI SECONDARIE" },
         { "CHROMATIQUES", "CROMATICI" },
         { "CADENCE", "CADENZA" },
+        { "emprunt au mode parallèle", "prestito dal modo omonimo" },
         // TonalMapComponent.h
         { "Accords affichés", "Accordi mostrati" },
         { "Disposition", "Disposizione" },
@@ -3259,6 +3261,7 @@ std::span<const Entry> italian() noexcept
         { "Exemple sans son. Choisis un son ou glisse un fichier audio ici.", "Esempio senza suono. Scegli un suono o trascina un file audio qui." },
         { "Enregistrer la vidéo", "Salva il video" },
         { "Un rendu écrit déjà ce fichier.", "Un rendering sta già scrivendo questo file." },
+        { "{0} i/s", "{0} fps" },
         // VideoWidget.h
         { "Choisir un son…", "Scegli un suono…" },
         { "Effets", "Effetti" },
@@ -3480,7 +3483,7 @@ std::span<const Entry> italian() noexcept
         { "Écrit la grille choisie dans la composition. Double-clic sur une grille : pareil.",
           "Scrive il giro scelto nella composizione. Doppio clic su un giro: lo stesso." },
         { "écrire une grille", "scrittura di un giro" },
-        { "Grille {0} écrite : {1} mesures, {2} accords", "Giro {0} scritto: {1} battute, {2} accordi" },
+        { "Grille {0} écrite : {1} mesures, {2} accords", "Giro scritto ({0}): {1} battute, {2} accordi" },
         { "Clic : écouter, re-clic : arrêter\nDouble-clic ou « Écrire » : mettre sur la portée",
           "Clic: ascolta, altro clic: ferma\nDoppio clic o «Scrivi»: metti sul pentagramma" },
         { "Grille {0}", "Giro {0}" },

@@ -842,7 +842,7 @@ void DissonanceWidget::paintCurve (juce::Graphics& g)
     {
         text << utf8 (" = ") << utf8 (d->ratioText());
         if (const auto name = theory::ji::intervalName ({ d->num, d->den }); ! name.empty())
-            text << " (" << utf8 (name).toLowerCase() << ")";
+            text << " (" << utf8 (i18n::insideSentence (name)) << ")";
     }
     const double r = analysis::intervalRoughness (lowFrequency(), low, high, c);
     text << loc (" : rugosité {0} % du maximum", juce::roundToInt (100.0 * r / curveTop));

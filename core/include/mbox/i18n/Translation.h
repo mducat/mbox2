@@ -56,6 +56,9 @@ bool isPlural (double count) noexcept;
 /** The decimal separator of the language: '.' in English, ',' elsewhere. */
 char decimalSeparator() noexcept;
 
+/** A name such as "Dorien" as it is written inside a sentence: "dorien", but "Dorian" in English and "Dur" in German. */
+std::string insideSentence (std::string name);
+
 /** Is there an entry for this text (the French text itself for French)? */
 bool hasTranslation (Language, std::string_view french) noexcept;
 

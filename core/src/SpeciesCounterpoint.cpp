@@ -1055,7 +1055,7 @@ namespace
         std::string s = trf ("mesure {0}", std::to_string (raw.bar + 1));
         if (raw.notes.empty())
             return s;
-        s += " : ";
+        s += tr (" : ");
         const int bars = static_cast<int> (ex.cantus.size());
         for (std::size_t k = 0; k < raw.notes.size(); ++k)
         {

@@ -544,16 +544,17 @@ void RhythmWidget::resized()
     auto gen = generatorArea.reduced (8, 6);
     auto g1 = gen.removeFromTop (28);
     genTitle.setBounds (g1.removeFromLeft (200));
-    stepsLabel.setBounds (g1.removeFromLeft (34));
+    const auto widthOf = [] (const juce::Label& l) { return juce::roundToInt (juce::GlyphArrangement::getStringWidth (l.getFont(), l.getText())) + 10; };
+    stepsLabel.setBounds (g1.removeFromLeft (juce::jmax (34, widthOf (stepsLabel))));
     stepsSlider.setBounds (g1.removeFromLeft (96).reduced (0, 2));
-    pulsesLabel.setBounds (g1.removeFromLeft (52));
+    pulsesLabel.setBounds (g1.removeFromLeft (juce::jmax (52, widthOf (pulsesLabel))));
     pulsesSlider.setBounds (g1.removeFromLeft (96).reduced (0, 2));
-    rotationLabel.setBounds (g1.removeFromLeft (64));
+    rotationLabel.setBounds (g1.removeFromLeft (juce::jmax (64, widthOf (rotationLabel))));
     rotationSlider.setBounds (g1.removeFromLeft (96).reduced (0, 2));
     g1.removeFromLeft (6);
     euclidButton.setBounds (g1.removeFromLeft (84).reduced (0, 2));
     g1.removeFromLeft (6);
-    noteLabelTitle.setBounds (g1.removeFromLeft (40));
+    noteLabelTitle.setBounds (g1.removeFromLeft (juce::jmax (40, widthOf (noteLabelTitle))));
     noteSlider.setBounds (g1.removeFromLeft (112).reduced (0, 2));
 
     gen.removeFromTop (4);

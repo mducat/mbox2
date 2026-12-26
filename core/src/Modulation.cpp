@@ -517,7 +517,7 @@ namespace
         const auto tgtText = tgt.numeral() + " " + inKey (to);
         if (! enharmonic)
         {
-            p.summary = src.symbol() + " : " + srcText + " = " + tgtText;
+            p.summary = src.symbol() + tr (" : ") + srcText + " = " + tgtText;
             if (diatonic)
                 p.explanation = trf ("L'accord de {0} appartient aux deux tonalités : {1}, {2}. On l'entend d'abord dans l'ancienne tonalité, puis la suite ({3}) "
                                      "le réinterprète dans la nouvelle. C'est la modulation la plus douce.", src.symbol(), srcText, tgtText, numeralsOf (p.steps, (std::size_t) p.pivotIndex + 1));
@@ -527,7 +527,7 @@ namespace
         }
         else
         {
-            p.summary = src.symbol() == tgt.symbol() ? src.symbol() + " : " + srcText + " = " + tgtText
+            p.summary = src.symbol() == tgt.symbol() ? src.symbol() + tr (" : ") + srcText + " = " + tgtText
                                                      : src.symbol() + " (" + srcText + ") = " + tgt.symbol() + " (" + tgtText + ")";
 
             // Which notes change name.

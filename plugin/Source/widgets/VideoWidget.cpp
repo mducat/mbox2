@@ -309,8 +309,8 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
         paletteBox.addItem (utf8 (video::paletteName (static_cast<video::Palette> (i))), i + 1);
     for (int i = 0; i < static_cast<int> (video::videoSizes().size()); ++i)
         formatBox.addItem (loc (video::videoSizes()[static_cast<std::size_t> (i)].name), i + 1);
-    rateBox.addItem ("30 i/s", 30);
-    rateBox.addItem ("60 i/s", 60);
+    rateBox.addItem (loc ("{0} i/s", 30), 30);
+    rateBox.addItem (loc ("{0} i/s", 60), 60);
     rateBox.setTooltip (loc ("Images par seconde : 60 est plus fluide, le rendu dure deux fois plus longtemps"));
     for (auto* b : { &paletteBox, &formatBox, &rateBox })
     {

@@ -706,7 +706,7 @@ void TriadSpaceWidget::paint (juce::Graphics& g)
         g.setFont (juce::FontOptions (12.0f));
         for (const auto op : plr::kOps)
         {
-            auto cell = plrLegend.removeFromLeft (92);
+            auto cell = plrLegend.removeFromLeft (112);
             g.setColour (plr::colourOf (op));
             g.fillRect (cell.removeFromLeft (14).toFloat().withSizeKeepingCentre (12.0f, 3.0f));
             cell.removeFromLeft (4);

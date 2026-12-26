@@ -221,7 +221,7 @@ void ChordShapesPanel::paint (juce::Graphics& g)
     if (current >= 0)
     {
         const auto& shape = shapes[static_cast<std::size_t> (current)];
-        text << " : " << shapeText (shape.voicing) << (automaticButton.isEnabled() ? loc (", choisi") : loc (", automatique"));
+        text << loc (" : ") << shapeText (shape.voicing) << (automaticButton.isEnabled() ? loc (", choisi") : loc (", automatique"));
         if (const auto* request = score.frettingOf (chord); request != nullptr && ! shape.dropped.empty())
             text << loc (", sans {0}", degreesText (*request, shape.dropped, state.getDivisions()));
         if (! shape.bassKept)

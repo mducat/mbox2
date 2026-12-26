@@ -841,7 +841,7 @@ std::span<const Entry> portuguese() noexcept
         { "Double harmonique (byzantin)", "Dupla harmónica (bizantina)" },
         { "Deux secondes augmentées (b2-3 et b6-7). Le maqam hijaz kar, très orientalisant.",
           "Duas segundas aumentadas (b2-3 e b6-7). O maqam hijaz kar, de som muito oriental." },
-        { "Mineur hongrois (tzigane)", "Menor húngaro (cigano)" },
+        { "Mineur hongrois (tzigane)", "Menor húngaro" },
         { "Mineur harmonique à quarte augmentée : deux secondes augmentées.", "Menor harmónico com quarta aumentada: duas segundas aumentadas." },
         { "Napolitain mineur", "Napolitana menor" },
         { "Mineur harmonique à seconde mineure.", "Menor harmónico com segunda menor." },
@@ -1744,6 +1744,7 @@ std::span<const Entry> portuguese() noexcept
         { "Exporter le tempérament (un .kbm est écrit à côté)", "Exportar o temperamento (é escrito um .kbm ao lado)" },
         { "Écriture impossible : {0}", "Impossível escrever: {0}" },
         { "modifié", "modificado" },
+        { "Ctrl", "Ctrl" },
         // PluginEditor.h
         { "Espace de travail", "Espaço de trabalho" },
         { "Fichier", "Ficheiro" },
@@ -3102,6 +3103,7 @@ std::span<const Entry> portuguese() noexcept
         { "DOMINANTES SECONDAIRES", "DOMINANTES SECUNDÁRIAS" },
         { "CHROMATIQUES", "CROMÁTICOS" },
         { "CADENCE", "CADÊNCIA" },
+        { "emprunt au mode parallèle", "empréstimo do modo homónimo" },
         // TonalMapComponent.h
         { "Accords affichés", "Acordes mostrados" },
         { "Disposition", "Disposição" },
@@ -3246,6 +3248,7 @@ std::span<const Entry> portuguese() noexcept
           "Exemplo sem som. Escolhe um som ou arrasta um ficheiro de áudio para aqui." },
         { "Enregistrer la vidéo", "Guardar o vídeo" },
         { "Un rendu écrit déjà ce fichier.", "Uma renderização já está a escrever este ficheiro." },
+        { "{0} i/s", "{0} i/s" },
         // VideoWidget.h
         { "Choisir un son…", "Escolher um som…" },
         { "Effets", "Efeitos" },
@@ -3467,7 +3470,7 @@ std::span<const Entry> portuguese() noexcept
         { "Écrit la grille choisie dans la composition. Double-clic sur une grille : pareil.",
           "Escreve a grelha escolhida na composição. Duplo clique numa grelha: o mesmo." },
         { "écrire une grille", "escrever uma grelha" },
-        { "Grille {0} écrite : {1} mesures, {2} accords", "Grelha {0} escrita: {1} compassos, {2} acordes" },
+        { "Grille {0} écrite : {1} mesures, {2} accords", "Grelha escrita ({0}): {1} compassos, {2} acordes" },
         { "Clic : écouter, re-clic : arrêter\nDouble-clic ou « Écrire » : mettre sur la portée",
           "Clique: ouvir, novo clique: parar\nDuplo clique ou «Escrever»: pôr na pauta" },
         { "Grille {0}", "Grelha {0}" },

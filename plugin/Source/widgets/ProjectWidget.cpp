@@ -136,7 +136,7 @@ public:
             c.name = utf8 (theory::displaySectionLabel (s.name));
             c.colour = composition::sectionColour (s.name);
             const auto content = state.getSpaceContent (s.id);
-            c.details = utf8 (content->key.tonic().name()) + " " + utf8 (content->key.type().displayName()).toLowerCase() + utf8 (" · ") + utf8 (content->timeSignature.text())
+            c.details = utf8 (content->key.tonic().name()) + " " + utf8 (i18n::insideSentence (content->key.type().displayName())) + utf8 (" · ") + utf8 (content->timeSignature.text())
                       + utf8 (" · ") + (content->progression.empty() ? loc ("vide") : barsText (content->bars()));
             const int placed = state.countPlacements (s.id);
             c.placed = placed == 0 ? loc ("pas encore placée") : (placed == 1 ? loc ("placée 1 fois") : loc ("placée {0} fois", juce::String (placed)));

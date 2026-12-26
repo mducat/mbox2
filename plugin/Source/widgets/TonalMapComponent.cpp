@@ -17,6 +17,21 @@ namespace
     const juce::Colour kModeDot   { 0xff81c784 }; // chords of the chosen mode (same green as the instruments)
     const juce::Colour kParallel  { 0xffb39ddb };
 
+    /** Of one chord, for its tooltip. */
+    juce::String originName (theory::ChordOrigin o)
+    {
+        switch (o)
+        {
+            case theory::ChordOrigin::Diatonic:  return loc ("diatonique");
+            case theory::ChordOrigin::Secondary: return loc ("dominante secondaire");
+            case theory::ChordOrigin::Borrowed:  return loc ("emprunt au mode parallèle");
+            case theory::ChordOrigin::Chromatic: return loc ("chromatique");
+            case theory::ChordOrigin::Cadential: return loc ("cadence");
+        }
+        return {};
+    }
+
+    /** Heading of the legend. */
     juce::String originLabel (theory::ChordOrigin o)
     {
         switch (o)
@@ -512,8 +527,8 @@ private:
         juce::String tip = numeral + " - " + symbol;
         tip << "\n" << functionLabel (chord.function);
         if (chord.alternateFunction)
-            tip << loc (" (aussi {0})", functionLabel (*chord.alternateFunction).toLowerCase());
-        tip << ", " << originLabel (chord.origin).toLowerCase();
+            tip << loc (" (aussi {0})", i18n::insideSentence (functionLabel (*chord.alternateFunction).toStdString()));
+        tip << ", " << originName (chord.origin);
         tip << loc ("\nClic : ajouter  -  Clic droit ou Ctrl+molette : renversement");
         setTooltip (tip);
     }
@@ -1370,7 +1385,7 @@ void TonalMapComponent::paint (juce::Graphics& g)
         const auto& p = theory::commonProgressions (key.mode)[static_cast<std::size_t> (i)];
         g.setColour (kPath);
         g.setFont (juce::FontOptions (12.5f).withStyle ("Italic"));
-        g.drawFittedText (juce::String::fromUTF8 (p.description.c_str()), legendArea, juce::Justification::centredLeft, 1);
+        g.drawFittedText (loc (p.description), legendArea, juce::Justification::centredLeft, 1);
     }
     else if (! legendArea.isEmpty() && motionsToggle.getToggleState())
     {

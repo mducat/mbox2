@@ -627,7 +627,7 @@ void SetTheoryWidget::paintPanel (juce::Graphics& g)
         {
             juce::String text = className (sub.primeForm) + juce::String::fromUTF8 (" ×") + juce::String (sub.count);
             if (const auto name = sets::commonName (sub.primeForm); ! name.empty())
-                text << " " << utf8 (name).toLowerCase();
+                text << " " << utf8 (i18n::insideSentence (name));
             const float w = juce::GlyphArrangement::getStringWidth (juce::Font (font (13.0f)), text) + 14.0f;
             if (x + w > area.getRight())
             {

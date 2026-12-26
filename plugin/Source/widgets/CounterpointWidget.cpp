@@ -1050,7 +1050,7 @@ void CounterpointWidget::resized()
     valueBox.setBounds (row1.removeFromLeft (130));
     row1.removeFromLeft (6);
     restToggle.setBounds (row1.removeFromLeft (140));
-    sound.setBounds (row1.removeFromRight (100));
+    sound.setBounds (row1.removeFromRight (120));
     area.removeFromTop (6);
 
     auto row2 = area.removeFromTop (26);

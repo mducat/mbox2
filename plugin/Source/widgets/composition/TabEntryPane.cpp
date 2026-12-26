@@ -12,7 +12,6 @@ namespace mbox::composition
 
 namespace
 {
-    juce::String u8 (const char* text) { return juce::String::fromUTF8 (text); }
     juce::String u8 (const std::string& text) { return juce::String::fromUTF8 (text.c_str()); }
 
     instrument::Fretboard boardFor (const instrument::TuningPreset& preset, const AppState& state)

@@ -482,7 +482,7 @@ std::vector<StackedChord> upperStructures (const Chord& original, const ChordSca
 
             const char* hint = dominant ? dominantHint (semitone, *quality) : nullptr;
             s.summary = hint != nullptr ? hint : "";
-            s.reason = trf ("{0} apporte {1}{2}", s.upperName, s.toneLabels(), hint != nullptr ? std::string (" : ") + hint : std::string());
+            s.reason = trf ("{0} apporte {1}{2}", s.upperName, s.toneLabels(), hint != nullptr ? std::string (tr (" : ")) + hint : std::string());
             if (outside == 0)
                 s.reason += tr (". Reste dans la tonalité");
             if (s.melodyClash)

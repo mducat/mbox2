@@ -455,7 +455,7 @@ std::string intervalName (Ratio r)
         return tr ("Octave");
     for (const auto& c : catalogue())
         if (Ratio::make (c.num, c.den) == r)
-            return c.name;
+            return tr (c.name);
     return {};
 }
 
