@@ -84,7 +84,7 @@ private:
     juce::Label help, preview;
     juce::TextEditor editor;
     juce::ComboBox placementBox;
-    juce::TextButton insertButton { juce::String::fromUTF8 ("Insérer") }, cancelButton { "Annuler" };
+    juce::TextButton insertButton { loc ("Insérer") }, cancelButton { loc ("Annuler") };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ChordTextDialog)
 };

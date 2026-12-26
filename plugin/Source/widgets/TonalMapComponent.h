@@ -3,6 +3,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "Toolbar.h"
+#include "../state/Localisation.h"
 
 #include <mbox/theory/Harmony.h>
 #include <mbox/theory/Progressions.h>
@@ -150,9 +151,9 @@ private:
     juce::ComboBox extensionBox;
 
     juce::Label keyLabel;
-    ToolGroup layoutGroup { "Disposition" }, chordsGroup { juce::String::fromUTF8 ("Accords affichés") },
-              motionsGroup { "Guide" }, patternGroup { juce::String::fromUTF8 ("Enchaînements et modulations") };
-    ToolButton radialButton { Icon::radial, "Cible", true }, columnsButton { Icon::columns, "Colonnes", true };
+    ToolGroup layoutGroup { loc ("Disposition") }, chordsGroup { loc ("Accords affichés") },
+              motionsGroup { loc ("Guide") }, patternGroup { loc ("Enchaînements et modulations") };
+    ToolButton radialButton { Icon::radial, loc ("Cible"), true }, columnsButton { Icon::columns, loc ("Colonnes"), true };
     ToolButton seventhsToggle { Icon::none, {}, true }, secondaryToggle { Icon::none, {}, true }, borrowedToggle { Icon::none, {}, true },
                chromaticToggle { Icon::none, {}, true }, motionsToggle { Icon::motions, {}, true };
     juce::ComboBox patternBox, modulationBox;

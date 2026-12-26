@@ -1,5 +1,7 @@
 #include "MidiExport.h"
 
+#include "Localisation.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -125,12 +127,12 @@ juce::MidiFile build (const Song& song, bool* approximated)
 juce::String exportRemark (const midi::OutputSettings& output, const theory::Tuning& tuning, bool approximated)
 {
     if (output.mode == midi::OutputMode::nearest12)
-        return approximated ? juce::String::fromUTF8 (" (notes arrondies en 12-TET)") : juce::String();
+        return approximated ? loc (" (notes arrondies en 12-TET)") : juce::String();
     if (tuning.isTwelveTet() && output.mode != midi::OutputMode::mappedKeys)
         return {};
-    auto text = juce::String::fromUTF8 (", encod\xc3\xa9 en ") + juce::String::fromUTF8 (midi::modeName (output.mode).c_str());
+    auto text = loc (", encodé en {0}", midi::modeName (output.mode));
     if (approximated)
-        text << juce::String::fromUTF8 (" (notes hors de port\xc3\xa9" "e approch\xc3\xa9" "es)");
+        text << loc (" (notes hors de portée approchées)");
     return text;
 }
 

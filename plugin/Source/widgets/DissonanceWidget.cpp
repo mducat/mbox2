@@ -59,7 +59,7 @@ namespace
     juce::String periodName (double cents)
     {
         if (isOctave (cents))
-            return "l'octave";
+            return loc ("l'octave");
         if (std::abs (cents - 1901.955) < 0.5)
             return "3/1";
         return juce::String (juce::roundToInt (cents)) + " c";
@@ -69,7 +69,7 @@ namespace
     {
         for (const auto& p : analysis::spectrumPresets())
             if (id == p.id)
-                return utf8 (p.name);
+                return loc (p.name);
         return {};
     }
 
@@ -100,17 +100,18 @@ namespace
 //==============================================================================
 DissonanceWidget::DissonanceWidget (AppState& s) : Widget (s)
 {
-    lowBox.setTooltip (utf8 ("Timbre de la note grave"));
+    lowBox.setTooltip (loc ("Timbre de la note grave"));
     lowBox.onChange = [this] { changeSettings ([this] (auto& t) { t.lowTimbre = idFor (lowBox.getSelectedId()); }); };
-    highBox.setTooltip (utf8 ("Timbre de la note aiguë. Avec deux timbres différents (un gong et une voix), les intervalles consonants changent."));
+    highBox.setTooltip (loc ("Timbre de la note aiguë. Avec deux timbres différents (un gong et une voix), les intervalles consonants changent."));
     highBox.onChange = [this] { changeSettings ([this] (auto& t) { t.highTimbre = idFor (highBox.getSelectedId()); }); };
 
     for (int octave = 2; octave <= 6; ++octave)
-        octaveBox.addItem (utf8 ("Octave ") + juce::String (octave), octave);
-    octaveBox.setTooltip (utf8 ("Hauteur de la note grave (un do). Dans le grave, l'oreille entend plus de rugosité : les petits intervalles y sont moins consonants."));
+        octaveBox.addItem (loc ("Octave {0}", juce::String (octave)), octave);
+    octaveBox.setTooltip (loc ("Hauteur de la note grave (un do). Dans le grave, l'oreille entend plus de rugosité : les petits intervalles y sont moins "
+                               "consonants."));
     octaveBox.onChange = [this] { changeSettings ([this] (auto& t) { t.octave = octaveBox.getSelectedId(); }); };
 
-    stretchLabel.setText (utf8 ("Étirement"), juce::dontSendNotification);
+    stretchLabel.setText (loc ("Étirement"), juce::dontSendNotification);
     stretchLabel.setFont (font (13.0f));
     stretchLabel.setColour (juce::Label::textColourId, colours::textDim);
     stretchLabel.setJustificationType (juce::Justification::centredRight);
@@ -118,32 +119,32 @@ DissonanceWidget::DissonanceWidget (AppState& s) : Widget (s)
     stretchSlider.setDoubleClickReturnValue (true, 1200.0);
     stretchSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 56, 20);
     stretchSlider.setTextValueSuffix (" c");
-    stretchSlider.setTooltip (utf8 ("Étire ou resserre les partiels : place du partiel d'octave, en cents (1200 = pas d'étirement, double-clic pour y revenir). "
-                                    "Les intervalles consonants suivent, l'octave aussi."));
+    stretchSlider.setTooltip (loc ("Étire ou resserre les partiels : place du partiel d'octave, en cents (1200 = pas d'étirement, double-clic pour y revenir). "
+                                   "Les intervalles consonants suivent, l'octave aussi."));
     stretchSlider.onValueChange = [this] { changeSettings ([this] (auto& t) { t.octaveCents = stretchSlider.getValue(); }); };
 
-    measureButton.setButtonText (utf8 ("Mesurer un son"));
-    measureButton.setTooltip (utf8 ("Relève les partiels d'une note de votre synthé ou d'un échantillon (fichier audio, ou entrée sidechain)"));
+    measureButton.setButtonText (loc ("Mesurer un son"));
+    measureButton.setTooltip (loc ("Relève les partiels d'une note de votre synthé ou d'un échantillon (fichier audio, ou entrée sidechain)"));
     measureButton.onClick = [this] { showMeasureMenu(); };
 
     notesSlider.setRange (TimbreSettings::kMinNotes, TimbreSettings::kMaxNotes, 1.0);
     notesSlider.setTextBoxStyle (juce::Slider::TextBoxLeft, false, 34, 22);
-    notesSlider.setTooltip (utf8 ("Nombre de notes voulu. La gamme en a moins si le timbre a moins d'intervalles consonants."));
+    notesSlider.setTooltip (loc ("Nombre de notes voulu. La gamme en a moins si le timbre a moins d'intervalles consonants."));
     notesSlider.onValueChange = [this] { changeSettings ([this] (auto& t) { t.scaleNotes = juce::roundToInt (notesSlider.getValue()); }); };
 
-    playScaleButton.setButtonText (utf8 ("Écouter"));
-    playScaleButton.setTooltip (utf8 ("Joue la gamme avec ce timbre"));
+    playScaleButton.setButtonText (loc ("Écouter"));
+    playScaleButton.setTooltip (loc ("Joue la gamme avec ce timbre"));
     playScaleButton.onClick = [this] { playScale(); };
-    useScaleButton.setButtonText (utf8 ("Utiliser"));
-    useScaleButton.setTooltip (utf8 ("Fait de cette gamme le tempérament de tout l'éditeur (Ctrl+Z pour revenir). "
-                                     "Le bouton « Scala » de l'en-tête l'exporte ensuite en .scl."));
+    useScaleButton.setButtonText (loc ("Utiliser"));
+    useScaleButton.setTooltip (loc ("Fait de cette gamme le tempérament de tout l'éditeur (Ctrl+Z pour revenir). Le bouton « Scala » de l'en-tête l'exporte "
+                                    "ensuite en .scl."));
     useScaleButton.onClick = [this]
     {
         const auto nameOf = [this] (const juce::String& id) { return id == TimbreSettings::customId ? settings.customName : presetName (id); };
         auto name = nameOf (settings.lowTimbre);
         if (settings.highTimbre != TimbreSettings::sameId && settings.highTimbre != settings.lowTimbre)
             name << " + " << nameOf (settings.highTimbre);
-        useTuning (theory::Tuning::fromCents ((name + " (" + juce::String (static_cast<int> (scale.stepCents.size())) + " notes)").toStdString(),
+        useTuning (theory::Tuning::fromCents ((loc ("{0} ({1} notes)", name, juce::String (static_cast<int> (scale.stepCents.size())))).toStdString(),
                                               scale.stepCents, scale.periodCents));
     };
 
@@ -195,12 +196,12 @@ void DissonanceWidget::refreshControls()
         box->clear (juce::dontSendNotification);
         if (box == &highBox)
         {
-            box->addItem (utf8 ("Aiguë : même timbre"), kSameItem);
+            box->addItem (loc ("Aiguë : même timbre"), kSameItem);
             box->addSeparator();
         }
-        const auto prefix = box == &highBox ? utf8 ("Aiguë : ") : utf8 ("Grave : ");
+        const auto prefix = box == &highBox ? loc ("Aiguë : ") : loc ("Grave : ");
         for (std::size_t i = 0; i < presets.size(); ++i)
-            box->addItem (prefix + utf8 (presets[i].name), static_cast<int> (i) + 1);
+            box->addItem (prefix + loc (presets[i].name), static_cast<int> (i) + 1);
         if (! settings.custom.empty())
         {
             box->addSeparator();
@@ -287,8 +288,7 @@ void DissonanceWidget::rebuildScale()
     for (const auto& fit : analysis::bestDivisions (dips, scale.periodCents))
     {
         auto* b = divisionButtons.add (new juce::TextButton (juce::String (fit.divisions)));
-        b->setTooltip (utf8 ("Passer tout l'éditeur en ") + juce::String (fit.divisions) + utf8 (" pas égaux pour ") + periodName (scale.periodCents)
-                       + utf8 (" : ") + juce::String (fit.meanErrorCents, 1) + utf8 (" c d'écart moyen avec les intervalles consonants (Ctrl+Z pour revenir)"));
+        b->setTooltip (loc ("Passer tout l'éditeur en {0} pas égaux pour {1} : {2} c d'écart moyen avec les intervalles consonants (Ctrl+Z pour revenir)", juce::String (fit.divisions), periodName (scale.periodCents), juce::String (fit.meanErrorCents, 1)));
         b->onClick = [this, n = fit.divisions]
         {
             useTuning (divisionTuning (n));
@@ -305,7 +305,7 @@ theory::Tuning DissonanceWidget::divisionTuning (int divisions) const
     std::vector<double> steps;
     for (int k = 0; k < divisions; ++k)
         steps.push_back (scale.periodCents * k / divisions);
-    return theory::Tuning::fromCents ((juce::String (divisions) + " pas pour " + periodName (scale.periodCents)).toStdString(), steps, scale.periodCents);
+    return theory::Tuning::fromCents ((loc ("{0} pas pour {1}", juce::String (divisions), periodName (scale.periodCents))).toStdString(), steps, scale.periodCents);
 }
 
 void DissonanceWidget::useTuning (const theory::Tuning& tuning)
@@ -319,8 +319,8 @@ void DissonanceWidget::useTuning (const theory::Tuning& tuning)
 void DissonanceWidget::showMeasureMenu()
 {
     juce::PopupMenu menu;
-    menu.addItem (1, utf8 ("Une note dans un fichier audio…"));
-    menu.addItem (2, utf8 ("Le son qui arrive sur l'entrée sidechain"));
+    menu.addItem (1, loc ("Une note dans un fichier audio…"));
+    menu.addItem (2, loc ("Le son qui arrive sur l'entrée sidechain"));
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (measureButton),
                         [safe = juce::Component::SafePointer<DissonanceWidget> (this)] (int chosen)
                         {
@@ -335,7 +335,7 @@ void DissonanceWidget::showMeasureMenu()
 
 void DissonanceWidget::measureFile()
 {
-    chooser = std::make_unique<juce::FileChooser> (utf8 ("Enregistrement d'une seule note"),
+    chooser = std::make_unique<juce::FileChooser> (loc ("Enregistrement d'une seule note"),
                                                    juce::File::getSpecialLocation (juce::File::userMusicDirectory),
                                                    "*.wav;*.aif;*.aiff;*.flac;*.ogg;*.mp3");
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
@@ -350,7 +350,7 @@ void DissonanceWidget::measureFile()
         std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
         if (reader == nullptr || reader->sampleRate <= 0.0 || reader->lengthInSamples <= 0)
         {
-            message = utf8 ("Format audio non reconnu : ") + file.getFileName();
+            message = loc ("Format audio non reconnu : {0}", file.getFileName());
             repaint();
             return;
         }
@@ -375,7 +375,7 @@ void DissonanceWidget::measureInput()
     // The spectrogram's engine keeps the last samples: listen to the input just long enough to fill them.
     listeningEngine = &processor->getSpectrumEngine();
     sourceBeforeListening = listeningEngine->source.exchange (spectrum::Source::sidechain);
-    message = utf8 ("Écoute de l'entrée…");
+    message = loc ("Écoute de l'entrée…");
     repaint();
     juce::Timer::callAfterDelay (500, [safe = juce::Component::SafePointer<DissonanceWidget> (this)]
     {
@@ -383,7 +383,7 @@ void DissonanceWidget::measureInput()
             return;
         auto& engine = *std::exchange (safe->listeningEngine, nullptr);
         engine.source.store (safe->sourceBeforeListening);
-        safe->useMeasured (analysis::measureSpectrum (engine.getRecentSamples(), engine.getSampleRate()), utf8 ("Son mesuré"));
+        safe->useMeasured (analysis::measureSpectrum (engine.getRecentSamples(), engine.getSampleRate()), loc ("Son mesuré"));
     });
 }
 
@@ -391,7 +391,7 @@ void DissonanceWidget::useMeasured (const std::optional<analysis::MeasuredSpectr
 {
     if (! measured)
     {
-        message = utf8 ("Aucun son mesurable : il faut une note seule, assez forte.");
+        message = loc ("Aucun son mesurable : il faut une note seule, assez forte.");
         repaint();
         return;
     }
@@ -402,8 +402,7 @@ void DissonanceWidget::useMeasured (const std::optional<analysis::MeasuredSpectr
         t.lowTimbre = TimbreSettings::customId;
         t.octaveCents = 1200.0;
     });
-    message = name + " : " + juce::String (static_cast<int> (measured->spectrum.size())) + utf8 (" partiels, note mesurée à ")
-            + juce::String (measured->fundamentalHz, 1) + " Hz";
+    message = loc ("{0} : {1} partiels, note mesurée à {2} Hz", name, juce::String (static_cast<int> (measured->spectrum.size())), juce::String (measured->fundamentalHz, 1));
     repaint();
 }
 
@@ -422,7 +421,7 @@ void DissonanceWidget::play (std::vector<analysis::SpectrumNote> notes, double n
         return;
     if (isMuted())
     {
-        message = utf8 ("Le son est coupé (sélecteur « Son » des autres onglets).");
+        message = loc ("Le son est coupé (sélecteur « Son » des autres onglets).");
         repaint();
         return;
     }
@@ -697,7 +696,7 @@ void DissonanceWidget::editPartials (const Spectrum& edited)
     changeSettings ([&] (auto& t)
     {
         if (t.lowTimbre != TimbreSettings::customId)
-            t.customName = presetName (t.lowTimbre) + utf8 (" modifié");
+            t.customName = loc ("{0} modifié", presetName (t.lowTimbre));
         t.custom = analysis::stretchSpectrum (edited, 1200.0 * 1200.0 / t.octaveCents); // the stretching is applied again by rebuild()
         t.lowTimbre = TimbreSettings::customId;
     });
@@ -719,15 +718,14 @@ void DissonanceWidget::paint (juce::Graphics& g)
         if (hoverPartial >= 0 && hoverPartial < static_cast<int> (low.size()))
         {
             const auto& p = low[static_cast<std::size_t> (hoverPartial)];
-            status = utf8 ("Partiel à ") + juce::String (p.ratio, 3) + utf8 (" × la note, niveau ") + juce::String (juce::roundToInt (100.0 * p.amplitude))
-                   + utf8 (" %. Glisser : le déplacer ; clic droit : le retirer.");
+            status = loc ("Partiel à {0} × la note, niveau {1} %. Glisser : le déplacer ; clic droit : le retirer.", juce::String (p.ratio, 3), juce::String (juce::roundToInt (100.0 * p.amplitude)));
         }
         else if (hoverCents)
-            status = utf8 ("Clic : écouter l'intervalle avec ce timbre.");
+            status = loc ("Clic : écouter l'intervalle avec ce timbre.");
         else if (settings.lowTimbre != TimbreSettings::customId)
             for (const auto& p : analysis::spectrumPresets())
                 if (settings.lowTimbre == p.id)
-                    status = utf8 (p.name) + ". " + utf8 (p.description);
+                    status = loc (p.name) + ". " + loc (p.description);
     }
     g.setColour (colours::textDim);
     g.setFont (font (12.0f));
@@ -847,7 +845,7 @@ void DissonanceWidget::paintCurve (juce::Graphics& g)
             text << " (" << utf8 (name).toLowerCase() << ")";
     }
     const double r = analysis::intervalRoughness (lowFrequency(), low, high, c);
-    text << utf8 (" : rugosité ") << juce::roundToInt (100.0 * r / curveTop) << utf8 (" % du maximum");
+    text << loc (" : rugosité {0} % du maximum", juce::roundToInt (100.0 * r / curveTop));
     g.drawText (text, heading, juce::Justification::centredLeft);
 
     g.setFont (font (11.0f));
@@ -860,9 +858,9 @@ void DissonanceWidget::paintCurve (juce::Graphics& g)
     };
     if (heading.getWidth() > 520)
     {
-        legendItem (utf8 ("| pas du tempérament"), kHigh);
+        legendItem (loc ("| pas du tempérament"), kHigh);
         if (! reference.empty())
-            legendItem (utf8 ("— son harmonique"), colours::textDim);
+            legendItem (loc ("— son harmonique"), colours::textDim);
     }
 }
 
@@ -880,14 +878,14 @@ void DissonanceWidget::paintPartials (juce::Graphics& g)
     auto heading = partialArea.reduced (10, 2).removeFromTop (15);
     g.setFont (font (12.0f, true));
     g.setColour (kLow);
-    g.drawText (utf8 ("Partiels de la note grave"), heading, juce::Justification::centredLeft);
+    g.drawText (loc ("Partiels de la note grave"), heading, juce::Justification::centredLeft);
     g.setColour (kHigh);
-    g.drawText (utf8 ("de la note aiguë, à ") + juce::String (juce::roundToInt (shownCents())) + " c", heading.withTrimmedLeft (158), juce::Justification::centredLeft);
+    g.drawText (loc ("de la note aiguë, à {0} c", juce::String (juce::roundToInt (shownCents()))), heading.withTrimmedLeft (158), juce::Justification::centredLeft);
     if (heading.getWidth() > 500)
     {
         g.setColour (kDip);
         g.setFont (font (11.0f));
-        g.drawText (utf8 ("vert : ils se rejoignent"), heading, juce::Justification::centredRight);
+        g.drawText (loc ("vert : ils se rejoignent"), heading, juce::Justification::centredRight);
     }
 
     // Axis: multiples of the lower note
@@ -954,13 +952,13 @@ void DissonanceWidget::paintIntervals (juce::Graphics& g)
     // Consonant intervals next to the current tuning
     {
         auto area = listArea.reduced (8, 6);
-        title (area.removeFromTop (18), utf8 ("Intervalles consonants"));
+        title (area.removeFromTop (18), loc ("Intervalles consonants"));
         auto line = area.removeFromTop (18);
         g.setFont (font (11.5f));
         if (dips.empty())
         {
             g.setColour (colours::textDim);
-            g.drawFittedText (utf8 ("Ce timbre n'a pas assez de partiels pour préférer un intervalle à un autre."), area.removeFromTop (36), juce::Justification::topLeft, 2);
+            g.drawFittedText (loc ("Ce timbre n'a pas assez de partiels pour préférer un intervalle à un autre."), area.removeFromTop (36), juce::Justification::topLeft, 2);
         }
         else
         {
@@ -969,7 +967,7 @@ void DissonanceWidget::paintIntervals (juce::Graphics& g)
                 steps.push_back (tuning.stepCents (s));
             const auto fit = analysis::fitSteps (dips, steps, tuning.periodCents());
             g.setColour (errorColour (fit.meanErrorCents));
-            g.drawText (utf8 ("Écart moyen ") + juce::String (fit.meanErrorCents, 1) + utf8 (" c en ") + utf8 (tuning.name()), line, juce::Justification::centredLeft, true);
+            g.drawText (loc ("Écart moyen {0} c en {1}", juce::String (fit.meanErrorCents, 1), utf8 (tuning.name())), line, juce::Justification::centredLeft, true);
         }
 
         for (std::size_t i = 0; i < rows.size(); ++i)
@@ -992,7 +990,7 @@ void DissonanceWidget::paintIntervals (juce::Graphics& g)
             const int step = tuning.stepsFromCents (d->cents);
             const double error = tuning.intervalCents (step) - d->cents;
             g.setColour (errorColour (std::abs (error)));
-            g.drawText (juce::String (step) + " pas " + signedCents (error), r.removeFromRight (70), juce::Justification::centredRight);
+            g.drawText (loc ("{0} pas {1}", juce::String (step), signedCents (error)), r.removeFromRight (70), juce::Justification::centredRight);
 
             juce::String name = utf8 (d->ratioText());
             if (d->hasRatio())
@@ -1006,28 +1004,28 @@ void DissonanceWidget::paintIntervals (juce::Graphics& g)
     // Scale of the timbre
     {
         auto area = scaleArea.reduced (8, 6);
-        title (area.removeFromTop (18), utf8 ("Gamme du timbre"));
+        title (area.removeFromTop (18), loc ("Gamme du timbre"));
         juce::StringArray cents;
         for (const double c : scale.stepCents)
             cents.add (juce::String (juce::roundToInt (c)));
         cents.add ("[" + juce::String (juce::roundToInt (scale.periodCents)) + "]");
         g.setColour (kDip);
         g.setFont (font (12.0f));
-        g.drawFittedText (scale.stepCents.size() < 2 ? utf8 ("Aucune : pas d'intervalle consonant net") : cents.joinIntoString ("  "),
+        g.drawFittedText (scale.stepCents.size() < 2 ? loc ("Aucune : pas d'intervalle consonant net") : cents.joinIntoString ("  "),
                           area.removeFromTop (30), juce::Justification::centredLeft, 2, 0.8f);
         g.setColour (colours::textDim);
-        g.drawText ("notes", notesSlider.getBounds().withX (notesSlider.getRight() + 4).withWidth (36), juce::Justification::centredLeft);
+        g.drawText (loc ("notes"), notesSlider.getBounds().withX (notesSlider.getRight() + 4).withWidth (36), juce::Justification::centredLeft);
     }
 
     // Equal divisions
     {
         auto area = divisionArea.reduced (8, 6);
-        title (area.removeFromTop (18), utf8 ("Divisions égales de ") + periodName (scale.periodCents));
+        title (area.removeFromTop (18), loc ("Divisions égales de {0}", periodName (scale.periodCents)));
         if (divisionButtons.isEmpty())
         {
             g.setColour (colours::textDim);
             g.setFont (font (12.0f));
-            g.drawText (utf8 ("Aucune ne s'en approche nettement"), area, juce::Justification::centredLeft);
+            g.drawText (loc ("Aucune ne s'en approche nettement"), area, juce::Justification::centredLeft);
         }
     }
 }

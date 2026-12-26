@@ -1,6 +1,7 @@
 #ifndef _WIN32
 
 #include "mbox/video/Mp4Writer.h"
+#include "mbox/i18n/Translation.h"
 
 #include <cerrno>
 #include <csignal>
@@ -128,7 +129,7 @@ namespace
                     int received = 0;
                     sigwait (&pipeSignal, &received);
                 }
-                error = "ffmpeg s'est arrêté pendant l'encodage";
+                error = tr ("ffmpeg s'est arrêté pendant l'encodage");
             }
             pthread_sigmask (SIG_SETMASK, &previous, nullptr);
             return ok;
@@ -139,7 +140,7 @@ namespace
             if (close())
                 return true;
             if (error.empty())
-                error = "ffmpeg n'a pas pu écrire la vidéo";
+                error = tr ("ffmpeg n'a pas pu écrire la vidéo");
             return false;
         }
 
@@ -168,7 +169,7 @@ std::unique_ptr<Mp4Writer> Mp4Writer::open (const std::filesystem::path& file, c
     auto writer = std::make_unique<FfmpegWriter>();
     if (writer->start (file, format, sound))
         return writer;
-    error = "La commande ffmpeg est introuvable : installe-la pour écrire des vidéos";
+    error = tr ("La commande ffmpeg est introuvable : installe-la pour écrire des vidéos");
     return nullptr;
 }
 

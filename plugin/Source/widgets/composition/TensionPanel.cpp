@@ -26,7 +26,7 @@ namespace
     };
 
     juce::String utf8 (const std::string& s) { return juce::String::fromUTF8 (s.c_str()); }
-    juce::String number (double v) { return juce::String (v, 2).replaceCharacter ('.', ','); }
+    juce::String number (double v) { return juce::String (v, 2).replaceCharacter ('.', i18n::decimalSeparator()); }
 } // namespace
 
 // -- Shared helpers ------------------------------------------------------------------
@@ -73,15 +73,15 @@ std::vector<double> chordStartBeats (const AppState& state)
 
 TensionPanel::TensionPanel (AppState& s) : state (s)
 {
-    shapeBox.addItem (juce::String::fromUTF8 ("Courbe : à dessiner"), shapeNone);
-    shapeBox.addItem (juce::String::fromUTF8 ("Arc (climax aux 2/3)"), shapeArc);
-    shapeBox.addItem (juce::String::fromUTF8 ("Montée"), shapeRise);
-    shapeBox.addItem (juce::String::fromUTF8 ("Détente"), shapeFall);
-    shapeBox.addItem (juce::String::fromUTF8 ("Deux vagues"), shapeWaves);
+    shapeBox.addItem (loc ("Courbe : à dessiner"), shapeNone);
+    shapeBox.addItem (loc ("Arc (climax aux 2/3)"), shapeArc);
+    shapeBox.addItem (loc ("Montée"), shapeRise);
+    shapeBox.addItem (loc ("Détente"), shapeFall);
+    shapeBox.addItem (loc ("Deux vagues"), shapeWaves);
     shapeBox.addSeparator();
-    shapeBox.addItem (juce::String::fromUTF8 ("Effacer la courbe"), shapeClear);
+    shapeBox.addItem (loc ("Effacer la courbe"), shapeClear);
     shapeBox.setSelectedId (shapeNone, juce::dontSendNotification);
-    shapeBox.setTooltip (juce::String::fromUTF8 ("Forme de la tension voulue. On peut aussi la dessiner en glissant sur le graphique."));
+    shapeBox.setTooltip (loc ("Forme de la tension voulue. On peut aussi la dessiner en glissant sur le graphique."));
     shapeBox.onChange = [this]
     {
         applyShape (shapeBox.getSelectedId());
@@ -89,8 +89,8 @@ TensionPanel::TensionPanel (AppState& s) : state (s)
     };
     addAndMakeVisible (shapeBox);
 
-    weightLeft.setText ("Fonction", juce::dontSendNotification);
-    weightRight.setText (juce::String::fromUTF8 ("Rugosité"), juce::dontSendNotification);
+    weightLeft.setText (loc ("Fonction"), juce::dontSendNotification);
+    weightRight.setText (loc ("Rugosité"), juce::dontSendNotification);
     for (auto* l : { &weightLeft, &weightRight })
     {
         l->setFont (juce::FontOptions (11.5f));
@@ -100,12 +100,12 @@ TensionPanel::TensionPanel (AppState& s) : state (s)
     weightLeft.setJustificationType (juce::Justification::centredRight);
     weightSlider.setRange (0.0, 1.0, 0.05);
     weightSlider.setValue (state.getTensionSensoryWeight(), juce::dontSendNotification);
-    weightSlider.setTooltip (juce::String::fromUTF8 ("Ce qui fait la tension : la fonction tonale (gauche) ou la rugosité du son (droite)."));
+    weightSlider.setTooltip (loc ("Ce qui fait la tension : la fonction tonale (gauche) ou la rugosité du son (droite)."));
     weightSlider.onValueChange = [this] { state.setTensionSensoryWeight (weightSlider.getValue()); };
     addAndMakeVisible (weightSlider);
 
-    completeButton.setTooltip (juce::String::fromUTF8 ("Écrit des accords après la fin de la progression jusqu'au bout de la courbe, "
-                                                       "en suivant sa tension et en revenant à la tonique."));
+    completeButton.setTooltip (loc ("Écrit des accords après la fin de la progression jusqu'au bout de la courbe, en suivant sa tension et en revenant à la "
+                                    "tonique."));
     completeButton.onClick = [this] { complete(); };
     addAndMakeVisible (completeButton);
 
@@ -219,26 +219,23 @@ void TensionPanel::paint (juce::Graphics& g)
     header.setRight (weightLeft.getX() - 6);
     g.setColour (colours::text);
     g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    g.drawText ("Tension", header.removeFromLeft (64), juce::Justification::centredLeft);
+    g.drawText (loc ("Tension"), header.removeFromLeft (64), juce::Justification::centredLeft);
     g.setFont (juce::FontOptions (12.0f));
     if (juce::isPositiveAndBelow (hovered, numChords))
     {
         const auto& t = tensions[static_cast<std::size_t> (hovered)];
         const auto& pc = state.getProgression()[static_cast<std::size_t> (hovered)];
-        juce::String text = utf8 (pc.symbol) + " : " + number (t.total)
-                          + juce::String::fromUTF8 (" = rugosité ") + number (t.sensory)
-                          + " (" + analysis::timbreName (timbre) + ", " + state.getTuning().name() + ")"
-                          + juce::String::fromUTF8 (" · tonale ") + number (t.tonal) + " (" + utf8 (t.tonalReason) + ")";
+        juce::String text = loc ("{0} : {1} = rugosité {2} ({3}, {4}) · tonale {5} ({6})", utf8 (pc.symbol), number (t.total), number (t.sensory), analysis::timbreName (timbre), state.getTuning().name(), number (t.tonal), utf8 (t.tonalReason));
         if (! curve.empty())
-            text << juce::String::fromUTF8 (" · cible ") << number (curve.over (starts[static_cast<std::size_t> (hovered)], pc.beats()));
+            text << loc (" · cible {0}", number (curve.over (starts[static_cast<std::size_t> (hovered)], pc.beats())));
         g.setColour (colours::text);
         g.drawText (text, header, juce::Justification::centredLeft, true);
     }
     else
     {
         g.setColour (colours::textDim);
-        g.drawText (curve.empty() ? juce::String::fromUTF8 ("Glisser pour dessiner la courbe voulue (montée, climax, détente) · survol : détail")
-                                  : juce::String::fromUTF8 ("Jaune : tension voulue · colonnes : tension mesurée (sombre : rugosité)"),
+        g.drawText (curve.empty() ? loc ("Glisser pour dessiner la courbe voulue (montée, climax, détente) · survol : détail")
+                                  : loc ("Jaune : tension voulue · colonnes : tension mesurée (sombre : rugosité)"),
                     header, juce::Justification::centredLeft, true);
     }
 
@@ -252,7 +249,7 @@ void TensionPanel::paint (juce::Graphics& g)
         g.setColour (colours::dim.withAlpha (0.6f));
         g.drawHorizontalLine (juce::roundToInt (y), plot.getX(), plot.getRight());
         g.setColour (colours::textDim);
-        g.drawText (juce::String (level, 1).replaceCharacter ('.', ','), juce::Rectangle<float> (0.0f, y - 6.0f, kAxisWidth - 4.0f, 12.0f),
+        g.drawText (juce::String (level, 1).replaceCharacter ('.', i18n::decimalSeparator()), juce::Rectangle<float> (0.0f, y - 6.0f, kAxisWidth - 4.0f, 12.0f),
                     juce::Justification::centredRight);
     }
     // Bar lines of the time signature (the curve counts quarter notes), every fourth one darker.

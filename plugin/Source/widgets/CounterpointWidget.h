@@ -166,15 +166,15 @@ private:
     juce::Rectangle<int> panelArea;
 
     juce::ComboBox cantusBox, speciesBox, positionBox, valueBox;
-    juce::ToggleButton restToggle { juce::String::fromUTF8 ("Silence au début") };
-    juce::ToggleButton liveToggle { juce::String::fromUTF8 ("Correction en direct") };
-    juce::ToggleButton hintToggle { juce::String::fromUTF8 ("Indice") };
-    juce::ToggleButton editCantusToggle { juce::String::fromUTF8 ("Modifier le cantus") };
-    juce::TextButton checkButton { juce::String::fromUTF8 ("Vérifier") };
-    juce::TextButton solutionButton { juce::String::fromUTF8 ("Solution") };
-    juce::TextButton undoButton { juce::String::fromUTF8 ("Effacer la dernière") };
-    juce::TextButton clearButton { juce::String::fromUTF8 ("Tout effacer") };
-    juce::TextButton playButton { juce::String::fromUTF8 ("Jouer") };
+    juce::ToggleButton restToggle { loc ("Silence au début") };
+    juce::ToggleButton liveToggle { loc ("Correction en direct") };
+    juce::ToggleButton hintToggle { loc ("Indice") };
+    juce::ToggleButton editCantusToggle { loc ("Modifier le cantus") };
+    juce::TextButton checkButton { loc ("Vérifier") };
+    juce::TextButton solutionButton { loc ("Solution") };
+    juce::TextButton undoButton { loc ("Effacer la dernière") };
+    juce::TextButton clearButton { loc ("Tout effacer") };
+    juce::TextButton playButton { loc ("Jouer") };
     SoundSelector sound;
 
     juce::Viewport viewport;

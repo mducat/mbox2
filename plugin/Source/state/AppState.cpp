@@ -416,8 +416,8 @@ std::string AppState::describe (const UndoStep& step)
         { patternsChanged, "modifier les blocs" } };
     for (const auto& n : names)
         if ((step.changes & n.change) != 0)
-            return n.text;
-    return "modification";
+            return tr (n.text);
+    return tr ("modification");
 }
 
 std::string AppState::getUndoDescription() const { return undoSteps.empty() ? std::string() : describe (undoSteps.back()); }
@@ -473,7 +473,7 @@ void AppState::setTuning (theory::Tuning newTuning)
     exploredScale.reset();
     exploredCaption.clear();
 
-    notify (allChanged, "changer de temp\xc3\xa9rament");
+    notify (allChanged, tr ("changer de tempérament"));
 }
 
 // ---------------------------------------------------------------------------
@@ -491,7 +491,7 @@ void AppState::setRhythm (rhythm::Section section)
     if (section == rhythmSection)
         return;
     rhythmSection = std::move (section);
-    notify (rhythmChanged, "modifier les rythmes");
+    notify (rhythmChanged, tr ("modifier les rythmes"));
 }
 
 // ---------------------------------------------------------------------------
@@ -506,7 +506,7 @@ void AppState::setPatterns (std::vector<theory::MelodyPattern> newPatterns, cons
     if (newPatterns == patterns)
         return;
     patterns = std::move (newPatterns);
-    notify (patternsChanged, what != nullptr ? what : "modifier les blocs");
+    notify (patternsChanged, what != nullptr ? what : tr ("modifier les blocs"));
 }
 
 // ---------------------------------------------------------------------------
@@ -517,7 +517,7 @@ void AppState::setKey (theory::PitchClass tonic, const theory::ScaleType& type)
         return;
 
     key = newKey;
-    notify (keyChanged, "changer de tonalit\xc3\xa9");
+    notify (keyChanged, tr ("changer de tonalité"));
 }
 
 // ---------------------------------------------------------------------------
@@ -544,7 +544,7 @@ void AppState::setMelody (std::vector<theory::MelodyNote> notes)
     if (notes == melody)
         return;
     melody = std::move (notes);
-    notify (melodyChanged, "modifier la m\xc3\xa9lodie \xc3\xa0 harmoniser");
+    notify (melodyChanged, tr ("modifier la mélodie à harmoniser"));
 }
 
 // ---------------------------------------------------------------------------
@@ -558,6 +558,20 @@ void AppState::setNoteNaming (theory::NoteNaming naming)
     for (auto& c : progression)
         c.symbol = theory::convertNoteNames (c.symbol, previous, naming);
     convertStoredSpaces ([naming] (SpaceContent& c) { renameNotes (c, naming); });
+    notify (notationChanged);
+}
+
+void AppState::respellSolfege()
+{
+    if (theory::noteNaming() != theory::NoteNaming::Solfege)
+        return;
+    const auto respell = [] (std::vector<ProgressionChord>& chords)
+    {
+        for (auto& c : chords)
+            c.symbol = theory::convertNoteNames (c.symbol, theory::NoteNaming::Solfege, theory::NoteNaming::Solfege);
+    };
+    respell (progression);
+    convertStoredSpaces ([&respell] (SpaceContent& c) { respell (c.progression); });
     notify (notationChanged);
 }
 
@@ -602,7 +616,7 @@ void AppState::setTimeSignature (theory::TimeSignature meter)
         }
     if (resized)
         cleanUpWrittenLines();
-    notify (meterChanged | rhythmChanged | (resized ? progressionChanged | linesChanged : 0), "changer de mesure");
+    notify (meterChanged | rhythmChanged | (resized ? progressionChanged | linesChanged : 0), tr ("changer de mesure"));
 }
 
 std::vector<int> AppState::chordStartTicks() const
@@ -617,7 +631,7 @@ int AppState::appendChord (ProgressionChord chord)
 {
     progression.push_back (normalised (std::move (chord)));
     followPlan ({});
-    notify (progressionChanged, "ajouter un accord");
+    notify (progressionChanged, tr ("ajouter un accord"));
     return static_cast<int> (progression.size()) - 1;
 }
 
@@ -628,7 +642,7 @@ void AppState::appendChords (std::vector<ProgressionChord> chords)
     for (auto& c : chords)
         progression.push_back (normalised (std::move (c)));
     followPlan ({});
-    notify (progressionChanged, "ajouter des accords");
+    notify (progressionChanged, tr ("ajouter des accords"));
 }
 
 void AppState::insertChord (int index, ProgressionChord chord)
@@ -647,7 +661,7 @@ void AppState::insertChord (int index, ProgressionChord chord)
         ++selectedIndex;
         changes |= selectionChanged;
     }
-    notify (changes, "ins\xc3\xa9rer un accord");
+    notify (changes, tr ("insérer un accord"));
 }
 
 void AppState::replaceChord (int index, ProgressionChord chord)
@@ -656,7 +670,7 @@ void AppState::replaceChord (int index, ProgressionChord chord)
         return;
     progression[static_cast<std::size_t> (index)] = normalised (std::move (chord));
     cleanUpWrittenLines(); // a shorter chord cuts its notes
-    notify (progressionChanged, "modifier un accord");
+    notify (progressionChanged, tr ("modifier un accord"));
 }
 
 void AppState::removeChord (int index)
@@ -680,7 +694,7 @@ void AppState::removeChord (int index)
         --selectedIndex;
         changes |= selectionChanged;
     }
-    notify (changes, "supprimer un accord");
+    notify (changes, tr ("supprimer un accord"));
 }
 
 void AppState::replaceChords (int first, int last, std::vector<ProgressionChord> chords)
@@ -765,7 +779,7 @@ void AppState::replaceChords (int first, int last, std::vector<ProgressionChord>
         selectedIndex += delta;
         changes |= selectionChanged;
     }
-    notify (changes, "remplacer des accords");
+    notify (changes, tr ("remplacer des accords"));
 }
 
 void AppState::moveChord (int fromIndex, int toIndex)
@@ -799,7 +813,7 @@ void AppState::moveChord (int fromIndex, int toIndex)
         if (before != selectedIndex)
             changes |= selectionChanged;
     }
-    notify (changes, "d\xc3\xa9placer un accord");
+    notify (changes, tr ("déplacer un accord"));
 }
 
 void AppState::clearProgression()
@@ -814,7 +828,7 @@ void AppState::clearProgression()
     sections.clear();
     const bool hadSelection = selectedIndex >= 0;
     selectedIndex = -1;
-    notify (progressionChanged | (hadSelection ? selectionChanged : 0) | (hadSections ? formChanged : 0), "effacer la progression");
+    notify (progressionChanged | (hadSelection ? selectionChanged : 0) | (hadSections ? formChanged : 0), tr ("effacer la progression"));
 }
 
 void AppState::setSelectedChordIndex (int index)
@@ -910,7 +924,7 @@ void AppState::setBassLine (GeneratedLineSettings settings)
     if (settings == bassLine)
         return;
     bassLine = settings;
-    notify (linesChanged, "r\xc3\xa9gler la ligne de basse");
+    notify (linesChanged, tr ("régler la ligne de basse"));
 }
 
 void AppState::setCounterLine (GeneratedLineSettings settings)
@@ -918,7 +932,7 @@ void AppState::setCounterLine (GeneratedLineSettings settings)
     if (settings == counterLine)
         return;
     counterLine = settings;
-    notify (linesChanged, "r\xc3\xa9gler le contrechant");
+    notify (linesChanged, tr ("régler le contrechant"));
 }
 
 void AppState::setHostSync (HostSync settings)
@@ -953,7 +967,7 @@ void AppState::setAccompaniment (theory::AccompanimentStyle style)
     if (style == accompaniment)
         return;
     accompaniment = style;
-    notify (accompanimentChanged, "changer d'accompagnement");
+    notify (accompanimentChanged, tr ("changer d'accompagnement"));
 }
 
 // ---------------------------------------------------------------------------
@@ -1028,7 +1042,7 @@ void AppState::setWrittenLine (WrittenVoice voice, std::vector<WrittenNote> note
     if (notes == line)
         return;
     line = std::move (notes);
-    notify (linesChanged, "\xc3\xa9" "crire des notes");
+    notify (linesChanged, tr ("écrire des notes"));
 }
 
 bool AppState::remapSections (const std::function<int (int)>& newFirstChord)
@@ -1048,7 +1062,7 @@ void AppState::setSections (std::vector<theory::FormSection> newSections)
     if (newSections == sections)
         return;
     sections = std::move (newSections);
-    notify (formChanged, "modifier les sections");
+    notify (formChanged, tr ("modifier les sections"));
 }
 
 void AppState::setPhraseBars (int bars)
@@ -1057,7 +1071,7 @@ void AppState::setPhraseBars (int bars)
     if (bars == phraseBars)
         return;
     phraseBars = bars;
-    notify (formChanged, "changer la longueur des phrases");
+    notify (formChanged, tr ("changer la longueur des phrases"));
 }
 
 void AppState::setTensionCurve (theory::TensionCurve curve)
@@ -1067,7 +1081,7 @@ void AppState::setTensionCurve (theory::TensionCurve curve)
     if (curve.values == tensionCurve.values)
         return;
     tensionCurve = std::move (curve);
-    notify (tensionChanged, "dessiner la courbe de tension");
+    notify (tensionChanged, tr ("dessiner la courbe de tension"));
 }
 
 void AppState::setTensionSensoryWeight (double weight)
@@ -1076,7 +1090,7 @@ void AppState::setTensionSensoryWeight (double weight)
     if (juce::approximatelyEqual (weight, tensionSensoryWeight))
         return;
     tensionSensoryWeight = weight;
-    notify (tensionChanged, "r\xc3\xa9gler la tension");
+    notify (tensionChanged, tr ("régler la tension"));
 }
 
 // ---------------------------------------------------------------------------
@@ -1098,7 +1112,7 @@ juce::ValueTree AppState::contentToTree (const juce::Identifier& type) const
         ct.setProperty (ids::quality, juce::String (std::string (c.chord.quality().name)), nullptr);
         ct.setProperty (ids::notes, intsToString (c.notes), nullptr);
         ct.setProperty (ids::degree, juce::String (c.degree), nullptr);
-        ct.setProperty (ids::symbol, juce::String (c.symbol), nullptr);
+        ct.setProperty (ids::symbol, juce::String::fromUTF8 (theory::storedNoteNames (c.symbol, theory::noteNaming()).c_str()), nullptr);
         ct.setProperty (ids::ticks, c.ticks, nullptr);
         if (! c.omitted.empty())
             ct.setProperty (ids::omitted, intsToString (c.omitted), nullptr);
@@ -1340,7 +1354,7 @@ void AppState::contentFromTree (const juce::ValueTree& tree)
             ProgressionChord c { theory::Chord (theory::PitchClass (ct.getProperty (ids::root), n), *quality),
                                  intsFromString (ct.getProperty (ids::notes).toString()),
                                  ct.getProperty (ids::degree).toString().toStdString(),
-                                 ct.getProperty (ids::symbol).toString().toStdString(),
+                                 theory::convertNoteNames (ct.getProperty (ids::symbol).toString().toStdString(), theory::noteNaming(), theory::noteNaming()),
                                  ct.getProperty (ids::ticks, 0),
                                  intsFromString (ct.getProperty (ids::omitted).toString()),
                                  intsFromString (ct.getProperty (ids::frets).toString()) };

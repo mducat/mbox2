@@ -1,4 +1,5 @@
 #include "mbox/video/Motifs.h"
+#include "mbox/i18n/Translation.h"
 
 #include "Lettering.h"
 #include "SpectrumMotifs.h"
@@ -1602,11 +1603,11 @@ const char* paletteName (Palette p) noexcept
 {
     switch (p)
     {
-        case Palette::notes: return "Une couleur par note";
-        case Palette::ember: return "Braise";
-        case Palette::ocean: return "Océan";
-        case Palette::neon:  return "Néon";
-        case Palette::ink:   return "Noir et blanc";
+        case Palette::notes: return tr ("Une couleur par note");
+        case Palette::ember: return tr ("Braise");
+        case Palette::ocean: return tr ("Océan");
+        case Palette::neon:  return tr ("Néon");
+        case Palette::ink:   return tr ("Noir et blanc");
         case Palette::count: break;
     }
     return "";
@@ -1634,11 +1635,11 @@ const char* familyName (Family f) noexcept
 {
     switch (f)
     {
-        case Family::spectrum: return "Spectre";
-        case Family::particles: return "Particules";
-        case Family::chords:   return "Accords";
-        case Family::voices:   return "Voix";
-        case Family::tuning:   return "Tempérament";
+        case Family::spectrum: return tr ("Spectre");
+        case Family::particles: return tr ("Particules");
+        case Family::chords:   return tr ("Accords");
+        case Family::voices:   return tr ("Voix");
+        case Family::tuning:   return tr ("Tempérament");
         case Family::count:    break;
     }
     return "";

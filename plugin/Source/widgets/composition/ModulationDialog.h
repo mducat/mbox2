@@ -91,9 +91,9 @@ private:
     juce::ComboBox fromBox, toBox, placementBox, rhythmBox;
     std::unique_ptr<PlanList> list;
     std::unique_ptr<PlanView> view;
-    juce::TextButton playButton { juce::String::fromUTF8 ("Écouter") },
-                     insertButton { juce::String::fromUTF8 ("Insérer") },
-                     closeButton { "Fermer" };
+    juce::TextButton playButton { loc ("Écouter") },
+                     insertButton { loc ("Insérer") },
+                     closeButton { loc ("Fermer") };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ModulationDialog)
 };

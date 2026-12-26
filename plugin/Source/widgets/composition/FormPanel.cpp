@@ -24,12 +24,12 @@ namespace
         beatsPerBar = juce::jmax (1, beatsPerBar);
         const int first = startBeat / beatsPerBar + 1;
         const int last = (startBeat + juce::jmax (1, beats) - 1) / beatsPerBar + 1;
-        return first == last ? "mes. " + juce::String (first) : "mes. " + juce::String (first) + juce::String::fromUTF8 ("\xe2\x80\x93") + juce::String (last);
+        return first == last ? loc ("mes. {0}", juce::String (first)) : loc ("mes. {0}–{1}", juce::String (first), juce::String (last));
     }
 
     juce::String sectionTitle (const theory::FormSection& s)
     {
-        auto title = utf8 (s.label);
+        auto title = utf8 (theory::displaySectionLabel (s.label));
         if (s.repeats > 1)
             title << juce::String::fromUTF8 (" \xc3\x97") << s.repeats;
         return title;
@@ -90,22 +90,21 @@ public:
             const juce::FontOptions bold (13.0f, juce::Font::bold);
             if (panel.state.getSections().empty())
             {
-                row.heading.append (juce::String::fromUTF8 ("Pas encore de sections. "), bold, text);
-                row.heading.append (juce::String::fromUTF8 ("Sélectionne un accord et clique « Nouvelle section » (ou clic droit sur l'accord). "
-                                                            "En attendant, le morceau est lu d'un seul tenant :"),
+                row.heading.append (loc ("Pas encore de sections. "), bold, text);
+                row.heading.append (loc ("Sélectionne un accord et clique « Nouvelle section » (ou clic droit sur l'accord). En attendant, le morceau est lu d'un seul "
+                                         "tenant :"),
                                     juce::FontOptions (12.5f), textDim);
             }
             else
             {
-                row.heading.append (juce::String::fromUTF8 ("Forme : "), bold, text);
+                row.heading.append (loc ("Forme : "), bold, text);
                 row.heading.append (utf8 (a.sequence), bold, juce::Colour (0xff4fc3f7));
                 if (! a.name.empty())
                     row.heading.append (juce::String::fromUTF8 (" \xe2\x80\x94 ") + utf8 (a.name), juce::FontOptions (13.0f), text);
                 bool repeated = false;
                 for (const auto& s : a.sections)
                     repeated = repeated || s.section.repeats > 1;
-                row.heading.append (juce::String::fromUTF8 (" \xc2\xb7 ") + juce::String (a.totalBars) + " mesures"
-                                        + (repeated ? juce::String::fromUTF8 (" avec les reprises") : juce::String()),
+                row.heading.append (loc (" · {0} mesures{1}", juce::String (a.totalBars), repeated ? loc (" avec les reprises") : juce::String()),
                                     juce::FontOptions (13.0f), textDim);
             }
             for (const auto& r : a.remarks)
@@ -129,14 +128,14 @@ public:
             if (s.endKey != s.startKey)
                 keys << juce::String::fromUTF8 (" \xe2\x86\x92 ") << utf8 (theory::frenchKeyName (s.endKey));
             row.heading.append (barRange (startBeat, s.beats, a.beatsPerBar) + juce::String::fromUTF8 (" \xc2\xb7 ")
-                                    + juce::String (static_cast<int> (std::round (s.bars))) + (s.bars > 1.0 ? " mesures" : " mesure")
+                                    + juce::String (static_cast<int> (std::round (s.bars))) + (s.bars > 1.0 ? loc (" mesures") : loc (" mesure"))
                                     + juce::String::fromUTF8 (" \xc2\xb7 ") + keys,
                                 juce::FontOptions (13.0f), text);
 
             for (std::size_t k = 0; k < s.phrases.size(); ++k)
             {
                 const auto& p = s.phrases[k];
-                row.body.append ("Phrase " + juce::String (static_cast<int> (k) + 1) + " (" + barRange (p.startBeat, p.beats, a.beatsPerBar) + ") : ",
+                row.body.append (loc ("Phrase {0} ({1}) : ", juce::String (static_cast<int> (k) + 1), barRange (p.startBeat, p.beats, a.beatsPerBar)),
                                  juce::FontOptions (12.0f), textDim);
                 row.body.append (utf8 (p.description) + "\n", juce::FontOptions (12.0f), p.regular ? text : warning);
             }
@@ -230,19 +229,19 @@ private:
 FormPanel::FormPanel (AppState& s) : state (s), list (std::make_unique<List> (*this))
 {
     for (const auto& label : theory::sectionLabels())
-        labelBox.addItem (utf8 (label), labelBox.getNumItems() + 1);
+        labelBox.addItem (utf8 (theory::displaySectionLabel (label)), labelBox.getNumItems() + 1);
     labelBox.setEditableText (true);
-    labelBox.setTooltip (juce::String::fromUTF8 ("Nom de la section de l'accord sélectionné (A, B, A', pont, couplet, refrain...), "
-                                                 "ou de la prochaine section créée. On peut taper un autre nom."));
+    labelBox.setTooltip (loc ("Nom de la section de l'accord sélectionné (A, B, A', pont, couplet, refrain...), ou de la prochaine section créée. On peut "
+                              "taper un autre nom."));
     labelBox.onChange = [this] { renameSection(); };
     addAndMakeVisible (labelBox);
 
-    startButton.setTooltip (juce::String::fromUTF8 ("Commence une nouvelle section sur l'accord sélectionné"));
+    startButton.setTooltip (loc ("Commence une nouvelle section sur l'accord sélectionné"));
     startButton.onClick = [this] { startSection(); };
     addAndMakeVisible (startButton);
 
-    repeatLabel.setText (juce::String::fromUTF8 ("Jouée"), juce::dontSendNotification);
-    phraseLabel.setText ("Phrases", juce::dontSendNotification);
+    repeatLabel.setText (loc ("Jouée"), juce::dontSendNotification);
+    phraseLabel.setText (loc ("Phrases"), juce::dontSendNotification);
     for (auto* label : { &repeatLabel, &phraseLabel })
     {
         label->setColour (juce::Label::textColourId, textDim);
@@ -250,28 +249,26 @@ FormPanel::FormPanel (AppState& s) : state (s), list (std::make_unique<List> (*t
         addAndMakeVisible (*label);
     }
 
-    repeatBox.addItem (juce::String::fromUTF8 ("1 fois"), 1);
-    repeatBox.addItem (juce::String::fromUTF8 ("2 fois (reprise)"), 2);
-    repeatBox.addItem (juce::String::fromUTF8 ("3 fois"), 3);
-    repeatBox.addItem (juce::String::fromUTF8 ("4 fois"), 4);
-    repeatBox.setTooltip (juce::String::fromUTF8 ("Nombre de fois que la section est jouée : à partir de 2, elle est écrite entre "
-                                                  "barres de reprise et la lecture la répète"));
+    repeatBox.addItem (loc ("1 fois"), 1);
+    repeatBox.addItem (loc ("2 fois (reprise)"), 2);
+    repeatBox.addItem (loc ("3 fois"), 3);
+    repeatBox.addItem (loc ("4 fois"), 4);
+    repeatBox.setTooltip (loc ("Nombre de fois que la section est jouée : à partir de 2, elle est écrite entre barres de reprise et la lecture la répète"));
     repeatBox.onChange = [this] { setRepeats (repeatBox.getSelectedId()); };
     addAndMakeVisible (repeatBox);
 
-    duplicateButton.setTooltip (juce::String::fromUTF8 ("Copie les accords de la section (et les notes écrites dessus) à la fin du morceau, "
-                                                        "comme une nouvelle section du même nom : pour construire un AABA à partir d'un A"));
+    duplicateButton.setTooltip (loc ("Copie les accords de la section (et les notes écrites dessus) à la fin du morceau, comme une nouvelle section du même nom : "
+                                     "pour construire un AABA à partir d'un A"));
     duplicateButton.onClick = [this] { duplicateSection(); };
     addAndMakeVisible (duplicateButton);
 
-    removeButton.setTooltip (juce::String::fromUTF8 ("Retire la séparation de section (les accords restent)"));
+    removeButton.setTooltip (loc ("Retire la séparation de section (les accords restent)"));
     removeButton.onClick = [this] { removeSection(); };
     addAndMakeVisible (removeButton);
 
-    phraseBox.addItem ("4 mesures", 4);
-    phraseBox.addItem ("8 mesures", 8);
-    phraseBox.setTooltip (juce::String::fromUTF8 ("Longueur de phrase attendue : les sections sont découpées en phrases de cette longueur, "
-                                                  "ajustées sur les cadences"));
+    phraseBox.addItem (loc ("4 mesures"), 4);
+    phraseBox.addItem (loc ("8 mesures"), 8);
+    phraseBox.setTooltip (loc ("Longueur de phrase attendue : les sections sont découpées en phrases de cette longueur, ajustées sur les cadences"));
     phraseBox.onChange = [this] { state.setPhraseBars (phraseBox.getSelectedId()); };
     addAndMakeVisible (phraseBox);
 
@@ -311,10 +308,10 @@ void FormPanel::updateControls()
     const int at = selected >= 0 ? selected : (sections.empty() && numChords > 0 ? 0 : -1);
     const bool startsHere = hasCurrent && sections[static_cast<std::size_t> (current)].first == at;
     startButton.setEnabled (at >= 0 && ! startsHere);
-    startButton.setButtonText (sections.empty() || at == 0 ? juce::String::fromUTF8 ("Nouvelle section") : juce::String::fromUTF8 ("Section ici"));
+    startButton.setButtonText (sections.empty() || at == 0 ? loc ("Nouvelle section") : loc ("Section ici"));
 
     if (hasCurrent)
-        labelBox.setText (utf8 (sections[static_cast<std::size_t> (current)].label), juce::dontSendNotification);
+        labelBox.setText (utf8 (theory::displaySectionLabel (sections[static_cast<std::size_t> (current)].label)), juce::dontSendNotification);
     else
         labelBox.setText (utf8 (theory::suggestSectionLabel (sections, at)), juce::dontSendNotification);
 
@@ -337,7 +334,7 @@ void FormPanel::startSection()
         return;
 
     auto sections = state.getSections();
-    auto label = labelBox.getText().trim().toStdString();
+    auto label = theory::canonicalSectionLabel (labelBox.getText().trim().toStdString());
     // The box shows the label of the section being split: take the next letter instead.
     if (const int current = currentSection(); current >= 0 && sections[static_cast<std::size_t> (current)].label == label)
         label = theory::suggestSectionLabel (sections, at);
@@ -353,7 +350,7 @@ void FormPanel::startSection()
 void FormPanel::renameSection()
 {
     const int current = currentSection();
-    const auto label = labelBox.getText().trim().toStdString();
+    const auto label = theory::canonicalSectionLabel (labelBox.getText().trim().toStdString());
     if (current < 0 || label.empty())
         return;
     auto sections = state.getSections();

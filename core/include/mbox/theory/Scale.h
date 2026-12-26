@@ -36,7 +36,9 @@ struct ScaleType
     std::vector<int> stepsIn (int targetDivisions) const;
 
     /** label, or name when there is no label. */
-    std::string_view displayName() const noexcept { return label.empty() ? name : label; }
+    /** Name and description in the current language (see mbox/i18n/Translation.h). */
+    std::string displayName() const;
+    std::string displayDescription() const;
 
     int size() const noexcept { return static_cast<int> (intervals.size()); }
 };

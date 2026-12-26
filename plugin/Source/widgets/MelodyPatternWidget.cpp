@@ -66,12 +66,12 @@ MelodyPatternWidget::MelodyPatternWidget (AppState& s) : Widget (s)
         l.setJustificationType (j);
         addAndMakeVisible (l);
     };
-    setupLabel (durationLabel, "Note");
-    setupLabel (tempoLabel, "Tempo");
-    setupLabel (pasteLabel, "Coller");
-    setupLabel (libraryTitle, "Biblioth\xc3\xa8que de blocs", juce::Justification::centredLeft);
-    setupLabel (editorTitle, "Bloc", juce::Justification::centredLeft);
-    setupLabel (lengthLabel, "Longueur");
+    setupLabel (durationLabel, tr ("Note"));
+    setupLabel (tempoLabel, tr ("Tempo"));
+    setupLabel (pasteLabel, tr ("Coller"));
+    setupLabel (libraryTitle, tr ("Bibliothèque de blocs"), juce::Justification::centredLeft);
+    setupLabel (editorTitle, tr ("Bloc"), juce::Justification::centredLeft);
+    setupLabel (lengthLabel, tr ("Longueur"));
     libraryTitle.setFont (juce::FontOptions (13.0f, juce::Font::bold));
     libraryTitle.setColour (juce::Label::textColourId, colours::text);
     editorTitle.setFont (juce::FontOptions (13.0f, juce::Font::bold));
@@ -92,18 +92,18 @@ MelodyPatternWidget::MelodyPatternWidget (AppState& s) : Widget (s)
         };
     }
     melodyButton.setToggleState (true, juce::dontSendNotification);
-    melodyButton.setTooltip (juce::String::fromUTF8 ("Écrire la mélodie de la composition (la portée au-dessus des accords)"));
-    bassButton.setTooltip (juce::String::fromUTF8 ("Écrire la basse de la composition (la portée sous les accords)"));
+    melodyButton.setTooltip (loc ("Écrire la mélodie de la composition (la portée au-dessus des accords)"));
+    bassButton.setTooltip (loc ("Écrire la basse de la composition (la portée sous les accords)"));
     ghostToggle.setToggleState (true, juce::dontSendNotification);
-    ghostToggle.setTooltip (juce::String::fromUTF8 ("Montre l'autre ligne en gris (la basse sous la mélodie, ou l'inverse), et la fait entendre"));
+    ghostToggle.setTooltip (loc ("Montre l'autre ligne en gris (la basse sous la mélodie, ou l'inverse), et la fait entendre"));
     ghostToggle.onClick = [this] { refreshLine(); };
     addAndMakeVisible (ghostToggle);
 
     int id = 1;
     for (const auto& d : kNoteValues)
-        durationBox.addItem (juce::String::fromUTF8 (d.label), id++);
+        durationBox.addItem (loc (d.label), id++);
     durationBox.setSelectedId (kDefaultNoteValue, juce::dontSendNotification);
-    durationBox.setTooltip (juce::String::fromUTF8 ("Durée des notes écrites d'un clic, et grille sur laquelle elles se placent"));
+    durationBox.setTooltip (loc ("Durée des notes écrites d'un clic, et grille sur laquelle elles se placent"));
     durationBox.onChange = [this]
     {
         roll.setNoteLength (noteLengthTicks());
@@ -111,14 +111,14 @@ MelodyPatternWidget::MelodyPatternWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (durationBox);
 
-    clearButton.setTooltip (juce::String::fromUTF8 ("Efface toutes les notes de la ligne (Ctrl+Z pour revenir)"));
-    clearButton.onClick = [this] { writeLine ({}, editingBass() ? "effacer la basse" : "effacer la m\xc3\xa9lodie"); };
+    clearButton.setTooltip (loc ("Efface toutes les notes de la ligne (Ctrl+Z pour revenir)"));
+    clearButton.onClick = [this] { writeLine ({}, editingBass() ? tr ("effacer la basse") : tr ("effacer la mélodie")); };
     addAndMakeVisible (clearButton);
 
-    dragLineButton.setTooltip (juce::String::fromUTF8 ("Glisser la ligne (mélodie ou basse) sur une piste, un canal ou le piano roll du DAW"));
+    dragLineButton.setTooltip (loc ("Glisser la ligne (mélodie ou basse) sur une piste, un canal ou le piano roll du DAW"));
     dragLineButton.getContent = [this]
     { return dragContent (roll.getNotes(), partName (editingBass() ? CompositionPart::bass : CompositionPart::melody)); };
-    dragBlockButton.setTooltip (juce::String::fromUTF8 ("Glisser le bloc choisi, tel qu'il est écrit, sur une piste, un canal ou le piano roll du DAW"));
+    dragBlockButton.setTooltip (loc ("Glisser le bloc choisi, tel qu'il est écrit, sur une piste, un canal ou le piano roll du DAW"));
     dragBlockButton.getContent = [this]() -> std::optional<MidiDragContent>
     {
         const auto* p = currentPattern();
@@ -134,7 +134,7 @@ MelodyPatternWidget::MelodyPatternWidget (AppState& s) : Widget (s)
         addAndMakeVisible (*b);
     }
 
-    playButton.setTooltip (juce::String::fromUTF8 ("Écoute les accords et les lignes de la composition"));
+    playButton.setTooltip (loc ("Écoute les accords et les lignes de la composition"));
     playButton.onClick = [this] { playing ? stopPlayback() : startPlayback(); };
     addAndMakeVisible (playButton);
     tempoSlider.setRange (40.0, 220.0, 1.0);
@@ -145,31 +145,28 @@ MelodyPatternWidget::MelodyPatternWidget (AppState& s) : Widget (s)
     addAndMakeVisible (loopToggle);
     addAndMakeVisible (soundBox);
 
-    createButton.setTooltip (juce::String::fromUTF8 ("Fait un bloc des notes sélectionnées (glisser dans la grille pour les choisir, "
-                                                     "Maj+clic pour en ajouter)"));
+    createButton.setTooltip (loc ("Fait un bloc des notes sélectionnées (glisser dans la grille pour les choisir, Maj+clic pour en ajouter)"));
     createButton.onClick = [this] { createFromSelection(); };
     addAndMakeVisible (createButton);
 
     id = 1;
     for (const auto& t : kTranspositions)
-        transpositionBox.addItem (juce::String::fromUTF8 (t.label), id++);
+        transpositionBox.addItem (loc (t.label), id++);
     transpositionBox.setSelectedId (1, juce::dontSendNotification);
     transpositionBox.onChange = [this]
     {
         if (const int i = transpositionBox.getSelectedId() - 1; i >= 0 && i < (int) std::size (kTranspositions))
-            transpositionBox.setTooltip (juce::String::fromUTF8 (kTranspositions[i].tip));
+            transpositionBox.setTooltip (loc (kTranspositions[i].tip));
         roll.setPastePreview (armed ? [this] (int tick, int note) { return placedAt (tick, note); } : std::function<theory::Motif (int, int)> {});
     };
-    transpositionBox.setTooltip (juce::String::fromUTF8 (kTranspositions[0].tip));
+    transpositionBox.setTooltip (loc (kTranspositions[0].tip));
     addAndMakeVisible (transpositionBox);
 
-    fitToggle.setTooltip (juce::String::fromUTF8 ("Les notes du bloc qui tombent sur un temps et ne sont pas dans l'accord "
-                                                  "vont sur la note de l'accord la plus proche"));
+    fitToggle.setTooltip (loc ("Les notes du bloc qui tombent sur un temps et ne sont pas dans l'accord vont sur la note de l'accord la plus proche"));
     fitToggle.onClick = [this] { if (armed) arm (true); };
     addAndMakeVisible (fitToggle);
 
-    pasteEndButton.setTooltip (juce::String::fromUTF8 ("Colle le bloc choisi juste après la dernière note de la ligne "
-                                                       "(double-clic sur un bloc aussi)"));
+    pasteEndButton.setTooltip (loc ("Colle le bloc choisi juste après la dernière note de la ligne (double-clic sur un bloc aussi)"));
     pasteEndButton.onClick = [this] { pasteAtEnd(); };
     addAndMakeVisible (pasteEndButton);
 
@@ -178,9 +175,9 @@ MelodyPatternWidget::MelodyPatternWidget (AppState& s) : Widget (s)
     addAndMakeVisible (info);
 
     // The roll of the line.
-    roll.setEmptyText (juce::String::fromUTF8 ("Cliquez dans la grille pour écrire une note, glissez pour sélectionner des notes,\n"
-                                               "puis « Créer un bloc ». Un clic sur un bloc de la bibliothèque le colle où vous cliquez."));
-    roll.onEdited = [this] (theory::Motif notes) { writeLine (notes, editingBass() ? "\xc3\xa9" "crire la basse" : "\xc3\xa9" "crire la m\xc3\xa9lodie"); };
+    roll.setEmptyText (loc ("Cliquez dans la grille pour écrire une note, glissez pour sélectionner des notes,\npuis « Créer un bloc ». Un clic sur un "
+                            "bloc de la bibliothèque le colle où vous cliquez."));
+    roll.onEdited = [this] (theory::Motif notes) { writeLine (notes, editingBass() ? tr ("écrire la basse") : tr ("écrire la mélodie")); };
     roll.onNotePreview = [this] (int note) { playNotes (*this, state, { note }, std::nullopt, 0.8f, 0.0, 0.45); };
     roll.onSelectionChanged = [this] { updateInfo(); };
     roll.onPaste = [this] (int tick, int note) { pasteAt (tick, note); };
@@ -188,10 +185,10 @@ MelodyPatternWidget::MelodyPatternWidget (AppState& s) : Widget (s)
     roll.onContextMenu = [this] (juce::PopupMenu& menu)
     {
         const auto n = static_cast<int> (roll.getSelection().size());
-        menu.addItem (juce::String::fromUTF8 ("Créer un bloc avec la sélection") + (n > 0 ? " (" + juce::String (n) + (n > 1 ? " notes)" : " note)") : juce::String()),
+        menu.addItem (loc ("Créer un bloc avec la sélection{0}", n > 0 ? " (" + juce::String (n) + (n > 1 ? loc (" notes)") : loc (" note)")) : juce::String()),
                       n > 0, false, [this] { createFromSelection(); });
         if (const auto* p = currentPattern())
-            menu.addItem (juce::String::fromUTF8 ("Coller ") + quoted (p->name) + juce::String::fromUTF8 (" à la fin"), [this] { pasteAtEnd(); });
+            menu.addItem (loc ("Coller {0} à la fin", quoted (p->name)), [this] { pasteAtEnd(); });
     };
     addAndMakeVisible (roll);
 
@@ -203,16 +200,16 @@ MelodyPatternWidget::MelodyPatternWidget (AppState& s) : Widget (s)
     library.setOutlineThickness (1);
     addAndMakeVisible (library);
 
-    newButton.setTooltip (juce::String::fromUTF8 ("Un bloc vide d'une mesure, à écrire dans le petit rouleau (il est pensé sur la tonique)"));
+    newButton.setTooltip (loc ("Un bloc vide d'une mesure, à écrire dans le petit rouleau (il est pensé sur la tonique)"));
     newButton.onClick = [this] { newPattern(); };
-    duplicateButton.setTooltip (juce::String::fromUTF8 ("Copie le bloc choisi, pour en faire une variante"));
+    duplicateButton.setTooltip (loc ("Copie le bloc choisi, pour en faire une variante"));
     duplicateButton.onClick = [this] { duplicatePattern(); };
-    deleteButton.setTooltip (juce::String::fromUTF8 ("Supprime le bloc choisi (Ctrl+Z pour revenir)"));
+    deleteButton.setTooltip (loc ("Supprime le bloc choisi (Ctrl+Z pour revenir)"));
     deleteButton.onClick = [this] { deletePattern(); };
     for (auto* b : { &newButton, &duplicateButton, &deleteButton })
         addAndMakeVisible (*b);
 
-    nameEditor.setTooltip ("Nom du bloc");
+    nameEditor.setTooltip (loc ("Nom du bloc"));
     nameEditor.setColour (juce::TextEditor::backgroundColourId, colours::panel);
     nameEditor.setColour (juce::TextEditor::outlineColourId, colours::dim);
     nameEditor.onReturnKey = [this] { renamePattern (nameEditor.getText()); roll.grabKeyboardFocus(); };
@@ -220,12 +217,12 @@ MelodyPatternWidget::MelodyPatternWidget (AppState& s) : Widget (s)
     addAndMakeVisible (nameEditor);
 
     for (int beats = 1; beats <= 16; ++beats)
-        lengthBox.addItem (juce::String (beats) + " temps", beats);
-    lengthBox.setTooltip (juce::String::fromUTF8 ("Place que prend le bloc : collé deux fois de suite, les copies se suivent"));
+        lengthBox.addItem (loc ("{0} temps", juce::String (beats)), beats);
+    lengthBox.setTooltip (loc ("Place que prend le bloc : collé deux fois de suite, les copies se suivent"));
     lengthBox.onChange = [this] { setPatternLength (lengthBox.getSelectedId()); };
     addAndMakeVisible (lengthBox);
 
-    playBlockButton.setTooltip (juce::String::fromUTF8 ("Écoute le bloc seul"));
+    playBlockButton.setTooltip (loc ("Écoute le bloc seul"));
     playBlockButton.onClick = [this]
     {
         if (const auto* p = currentPattern())
@@ -235,7 +232,7 @@ MelodyPatternWidget::MelodyPatternWidget (AppState& s) : Widget (s)
 
     editor.setShowsChordLane (false);
     editor.setNoteColour (colours::secondary);
-    editor.setEmptyText (juce::String::fromUTF8 ("Cliquez pour écrire les notes du bloc"));
+    editor.setEmptyText (loc ("Cliquez pour écrire les notes du bloc"));
     editor.onEdited = [this] (theory::Motif notes) { editPatternNotes (notes); };
     editor.onNotePreview = [this] (int note) { playNotes (*this, state, { note }, std::nullopt, 0.8f, 0.0, 0.45); };
     addAndMakeVisible (editor);
@@ -334,8 +331,7 @@ void MelodyPatternWidget::writeLine (const theory::Motif& notes, const char* wha
         const AppState::NamedUndoStep step (state, what);
         commitWrittenLine (state, voice(), std::move (line));
     }
-    notice = dropped > 0 ? juce::String (dropped) + juce::String::fromUTF8 (dropped > 1 ? " notes tombent" : " note tombe")
-                               + juce::String::fromUTF8 (" après la fin de la progression : ajoutez des accords pour les écrire.")
+    notice = dropped > 0 ? loc ("{0}{1} après la fin de la progression : ajoutez des accords pour les écrire.", juce::String (dropped), juce::String::fromUTF8 (dropped > 1 ? tr (" notes tombent") : tr (" note tombe")))
                          : juce::String();
     refreshLine();
     updateInfo();
@@ -413,10 +409,9 @@ void MelodyPatternWidget::pasteAt (int tick, int anchorNote)
     const auto name = p->name;
     const int regionEnd = tick + p->length;
     writeLine (theory::pasteIntoLine (roll.getNotes(), placed, regionEnd),
-               ("coller le bloc " + quoted (name)).toRawUTF8());
+               (loc ("coller le bloc {0}", quoted (name))).toRawUTF8());
     if (notice.isEmpty())
-        notice = juce::String::fromUTF8 ("Bloc ") + quoted (name) + juce::String::fromUTF8 (" collé mesure ")
-               + juce::String (tick / state.getTimeSignature().barTicks() + 1) + ".";
+        notice = loc ("Bloc {0} collé mesure {1}.", quoted (name), juce::String (tick / state.getTimeSignature().barTicks() + 1));
     playMotif (placed, true);
     updateInfo();
 }
@@ -426,7 +421,7 @@ void MelodyPatternWidget::pasteAtEnd()
     const auto* p = currentPattern();
     if (p == nullptr || p->notes.empty())
     {
-        notice = juce::String::fromUTF8 ("Choisissez d'abord un bloc dans la bibliothèque (ou créez-en un).");
+        notice = loc ("Choisissez d'abord un bloc dans la bibliothèque (ou créez-en un).");
         updateInfo();
         return;
     }
@@ -445,7 +440,7 @@ void MelodyPatternWidget::createFromSelection()
     auto selected = roll.selectedNotes();
     if (selected.empty())
     {
-        notice = juce::String::fromUTF8 ("Sélectionnez d'abord des notes : glissez dans la grille autour d'elles (Maj+clic pour en ajouter).");
+        notice = loc ("Sélectionnez d'abord des notes : glissez dans la grille autour d'elles (Maj+clic pour en ajouter).");
         updateInfo();
         return;
     }
@@ -461,12 +456,12 @@ void MelodyPatternWidget::createFromSelection()
     auto all = state.getPatterns();
     all.push_back (theory::makePattern (std::move (selected), theory::nextPatternName (all), root, state.getTimeSignature().beatTicks(), editingBass()));
     const auto name = all.back().name;
-    state.setPatterns (std::move (all), "cr\xc3\xa9" "er un bloc");
+    state.setPatterns (std::move (all), tr ("créer un bloc"));
     current = static_cast<int> (state.getPatterns().size()) - 1;
     library.updateContent();
     library.selectRow (current, false, true);
     refreshEditor();
-    notice = juce::String::fromUTF8 ("Bloc ") + quoted (name) + juce::String::fromUTF8 (" créé : cliquez dessus puis dans la grille pour le coller.");
+    notice = loc ("Bloc {0} créé : cliquez dessus puis dans la grille pour le coller.", quoted (name));
     updateInfo();
 }
 
@@ -479,7 +474,7 @@ void MelodyPatternWidget::newPattern()
     p.chordRoot = state.getKey().tonic(); // written on the tonic
     p.bass = editingBass();
     all.push_back (std::move (p));
-    state.setPatterns (std::move (all), "nouveau bloc");
+    state.setPatterns (std::move (all), tr ("nouveau bloc"));
     selectPattern (static_cast<int> (state.getPatterns().size()) - 1, false);
     editor.fitPitchRange();
 }
@@ -493,7 +488,7 @@ void MelodyPatternWidget::duplicatePattern()
     auto copy = *p;
     copy.name = theory::nextPatternName (all);
     all.insert (all.begin() + current + 1, std::move (copy));
-    state.setPatterns (std::move (all), "dupliquer un bloc");
+    state.setPatterns (std::move (all), tr ("dupliquer un bloc"));
     selectPattern (current + 1, false);
 }
 
@@ -504,7 +499,7 @@ void MelodyPatternWidget::deletePattern()
     auto all = state.getPatterns();
     all.erase (all.begin() + current);
     arm (false);
-    state.setPatterns (std::move (all), "supprimer un bloc");
+    state.setPatterns (std::move (all), tr ("supprimer un bloc"));
 }
 
 void MelodyPatternWidget::renamePattern (const juce::String& name)
@@ -519,7 +514,7 @@ void MelodyPatternWidget::renamePattern (const juce::String& name)
     }
     auto all = state.getPatterns();
     all[(std::size_t) current].name = text;
-    state.setPatterns (std::move (all), "renommer un bloc");
+    state.setPatterns (std::move (all), tr ("renommer un bloc"));
 }
 
 void MelodyPatternWidget::setPatternLength (int beats)
@@ -536,7 +531,7 @@ void MelodyPatternWidget::setPatternLength (int beats)
     std::erase_if (changed.notes, [length] (const theory::MotifNote& m) { return m.start >= length; });
     for (auto& m : changed.notes)
         m.length = juce::jmin (m.length, length - m.start);
-    state.setPatterns (std::move (all), "changer la longueur d'un bloc");
+    state.setPatterns (std::move (all), tr ("changer la longueur d'un bloc"));
 }
 
 void MelodyPatternWidget::editPatternNotes (const theory::Motif& notes)
@@ -545,7 +540,7 @@ void MelodyPatternWidget::editPatternNotes (const theory::Motif& notes)
         return;
     auto all = state.getPatterns();
     all[(std::size_t) current].notes = notes;
-    state.setPatterns (std::move (all), "modifier un bloc");
+    state.setPatterns (std::move (all), tr ("modifier un bloc"));
 }
 
 void MelodyPatternWidget::refreshEditor()
@@ -565,7 +560,7 @@ void MelodyPatternWidget::refreshEditor()
         c->setEnabled (has);
     if (! has)
     {
-        editorTitle.setText ("Bloc", juce::dontSendNotification);
+        editorTitle.setText (loc ("Bloc"), juce::dontSendNotification);
         nameEditor.setText ({}, false);
         editor.setNotes ({});
         editor.setLimit (state.getTimeSignature().barTicks());
@@ -574,9 +569,9 @@ void MelodyPatternWidget::refreshEditor()
 
     if (! nameEditor.hasKeyboardFocus (true))
         nameEditor.setText (juce::String::fromUTF8 (p->name.c_str()), false);
-    auto title = juce::String::fromUTF8 ("Bloc choisi");
+    auto title = loc ("Bloc choisi");
     if (p->chordRoot)
-        title << juce::String::fromUTF8 (" (pensé sur ") << juce::String::fromUTF8 (p->chordRoot->convertedTo (state.getDivisions()).name().c_str()) << ")";
+        title << loc (" (pensé sur {0})", p->chordRoot->convertedTo (state.getDivisions()).name());
     editorTitle.setText (title, juce::dontSendNotification);
     const int beat = state.getTimeSignature().beatTicks();
     lengthBox.setSelectedId (juce::jlimit (1, 16, (p->length + beat - 1) / beat), juce::dontSendNotification);
@@ -592,20 +587,18 @@ void MelodyPatternWidget::updateInfo()
     juce::String text;
     if (armed && currentPattern() != nullptr)
     {
-        text = juce::String::fromUTF8 ("Coller ") + quoted (currentPattern()->name)
-             + juce::String::fromUTF8 (" : cliquez dans la grille (la souris donne le moment et la hauteur de départ). "
-                                       "Échap ou clic droit pour arrêter.");
+        text = loc ("Coller {0} : cliquez dans la grille (la souris donne le moment et la hauteur de départ). Échap ou clic droit pour arrêter.", quoted (currentPattern()->name));
     }
     else if (state.getProgression().empty())
     {
-        text = juce::String::fromUTF8 ("Écrivez d'abord des accords (onglet Composition) : la mélodie et la basse se posent sur eux.");
+        text = loc ("Écrivez d'abord des accords (onglet Composition) : la mélodie et la basse se posent sur eux.");
     }
     else
     {
         const auto n = roll.getSelection().size();
         if (n > 0)
-            text = juce::String ((int) n) + (n > 1 ? juce::String::fromUTF8 (" notes sélectionnées : « Créer un bloc » en fait un bloc. ")
-                                                     : juce::String::fromUTF8 (" note sélectionnée. "));
+            text = juce::String ((int) n) + (n > 1 ? loc (" notes sélectionnées : « Créer un bloc » en fait un bloc. ")
+                                                     : loc (" note sélectionnée. "));
         text += notice;
     }
     info.setText (text, juce::dontSendNotification);
@@ -688,7 +681,7 @@ void MelodyPatternWidget::startPlayback()
     playLengthSeconds = starts.back() * tick;
     playing = true;
     playStartMs = juce::Time::getMillisecondCounterHiRes();
-    playButton.setButtonText ("Stop");
+    playButton.setButtonText (loc ("Stop"));
     playButton.setIcon (Icon::stop);
     tempoSlider.setEnabled (false);
     startTimerHz (30);
@@ -702,7 +695,7 @@ void MelodyPatternWidget::stopPlayback()
     stopTimer();
     stopAllNotes (*this);
     roll.setPlayhead (-1);
-    playButton.setButtonText ("Play");
+    playButton.setButtonText (loc ("Play"));
     playButton.setIcon (Icon::play);
     tempoSlider.setEnabled (true);
 }
@@ -715,7 +708,7 @@ void MelodyPatternWidget::timerCallback()
         playing = false; // let the last chord ring
         stopTimer();
         roll.setPlayhead (-1);
-        playButton.setButtonText ("Play");
+        playButton.setButtonText (loc ("Play"));
         playButton.setIcon (Icon::play);
         tempoSlider.setEnabled (true);
         if (loopToggle.getToggleState())
@@ -771,13 +764,13 @@ void MelodyPatternWidget::paintListBoxItem (int row, juce::Graphics& g, int widt
 
     g.setColour (colours::text);
     g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    g.drawFittedText (juce::String::fromUTF8 (p.name.c_str()) + (p.bass ? juce::String::fromUTF8 (" · basse") : juce::String()),
+    g.drawFittedText (juce::String::fromUTF8 (p.name.c_str()) + (p.bass ? loc (" · basse") : juce::String()),
                       inner.removeFromTop (inner.getHeight() * 0.5f).toNearestInt(), juce::Justification::centredLeft, 1, 0.8f);
     g.setColour (colours::textDim);
     g.setFont (juce::FontOptions (11.0f));
     auto description = juce::String::fromUTF8 (theory::describePattern (p, state.getKey(), state.getTimeSignature().beatTicks()).c_str());
     if (p.notes.empty())
-        description = juce::String::fromUTF8 ("vide : écrivez-le en dessous");
+        description = loc ("vide : écrivez-le en dessous");
     g.drawFittedText (description, inner.toNearestInt(), juce::Justification::centredLeft, 1, 0.8f);
 }
 

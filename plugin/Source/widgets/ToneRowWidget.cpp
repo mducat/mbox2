@@ -47,17 +47,17 @@ ToneRowWidget::ToneRowWidget (AppState& s) : Widget (s)
     rowLabel.setColour (juce::Label::textColourId, colours::text);
     addAndMakeVisible (rowLabel);
 
-    rowEditor.setTooltip (u8 ("Numéros de pas (0 11 7 8...), ou noms de notes (Do Si Sol Sol#..., C B G G#...). "
-                              "En 12-TET, t = 10 et e = 11. Entrée pour valider."));
+    rowEditor.setTooltip (loc ("Numéros de pas (0 11 7 8...), ou noms de notes (Do Si Sol Sol#..., C B G G#...). En 12-TET, t = 10 et e = 11. Entrée pour "
+                               "valider."));
     rowEditor.onReturnKey = [this] { applyText(); };
     rowEditor.onFocusLost = [this] { applyText(); };
     addAndMakeVisible (rowEditor);
 
-    examples.setTextWhenNothingSelected (u8 ("Séries célèbres"));
-    examples.setTooltip (u8 ("Séries de douze sons du répertoire (en 12-TET)"));
+    examples.setTextWhenNothingSelected (loc ("Séries célèbres"));
+    examples.setTooltip (loc ("Séries de douze sons du répertoire (en 12-TET)"));
     int id = 1;
     for (const auto& named : theory::famousRows())
-        examples.addItem (u8 (std::string (named.name).c_str()), id++);
+        examples.addItem (loc (named.name), id++);
     examples.onChange = [this]
     {
         const int index = examples.getSelectedId() - 1;
@@ -67,35 +67,33 @@ ToneRowWidget::ToneRowWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (examples);
 
-    randomButton.setTooltip (u8 ("Une série aléatoire de tous les pas du tempérament"));
+    randomButton.setTooltip (loc ("Une série aléatoire de tous les pas du tempérament"));
     randomButton.onClick = [this] { randomRow (false); };
     addAndMakeVisible (randomButton);
 
-    allIntervalButton.setTooltip (u8 ("Une série dont les intervalles successifs sont tous différents "
-                                      "(possible seulement quand N est pair)"));
+    allIntervalButton.setTooltip (loc ("Une série dont les intervalles successifs sont tous différents (possible seulement quand N est pair)"));
     allIntervalButton.onClick = [this] { randomRow (true); };
     addAndMakeVisible (allIntervalButton);
 
-    namesToggle.setTooltip (u8 ("Affiche les noms des notes au lieu des numéros de pas, quand la case est assez grande"));
+    namesToggle.setTooltip (loc ("Affiche les noms des notes au lieu des numéros de pas, quand la case est assez grande"));
     namesToggle.onClick = [this] { rowEditor.setText (rowText (row), false); repaint(); };
     addAndMakeVisible (namesToggle);
 
-    relativeToggle.setTooltip (u8 ("Indices relatifs (usage européen) : la série écrite est P0. "
-                                   "Sinon indices absolus : P n commence sur le pas n (0 = do)."));
+    relativeToggle.setTooltip (loc ("Indices relatifs (usage européen) : la série écrite est P0. Sinon indices absolus : P n commence sur le pas n (0 = do)."));
     relativeToggle.onClick = [this] { repaint(); };
     addAndMakeVisible (relativeToggle);
 
     addAndMakeVisible (sound);
 
-    playButton.setTooltip (u8 ("Joue la forme sélectionnée (la série si rien n'est sélectionné)"));
+    playButton.setTooltip (loc ("Joue la forme sélectionnée (la série si rien n'est sélectionné)"));
     playButton.onClick = [this] { playRow (selected ? row.form (*selected) : row); };
     addAndMakeVisible (playButton);
 
-    melodyButton.setTooltip (u8 ("Ajoute la forme sélectionnée à la fin de la mélodie de l'onglet Harmonisation, en croches"));
+    melodyButton.setTooltip (loc ("Ajoute la forme sélectionnée à la fin de la mélodie de l'onglet Harmonisation, en croches"));
     melodyButton.onClick = [this] { addToMelody(); };
     addAndMakeVisible (melodyButton);
 
-    showButton.setTooltip (u8 ("Allume les notes de la forme sélectionnée sur le piano et la guitare"));
+    showButton.setTooltip (loc ("Allume les notes de la forme sélectionnée sur le piano et la guitare"));
     showButton.onClick = [this] { showOnInstruments(); };
     addAndMakeVisible (showButton);
 
@@ -128,14 +126,13 @@ void ToneRowWidget::applyText()
     auto parsed = ToneRow::parse (text.toStdString(), state.getDivisions());
     if (! parsed)
     {
-        error = u8 ("Série illisible : écrire des numéros de pas (0 à ") + juce::String (state.getDivisions() - 1)
-              + u8 (") ou des noms de notes, séparés par des espaces.");
+        error = loc ("Série illisible : écrire des numéros de pas (0 à {0}) ou des noms de notes, séparés par des espaces.", juce::String (state.getDivisions() - 1));
         repaint();
         return;
     }
     if (parsed->size() < 2)
     {
-        error = u8 ("Il faut au moins deux notes.");
+        error = loc ("Il faut au moins deux notes.");
         repaint();
         return;
     }
@@ -148,7 +145,7 @@ void ToneRowWidget::applyText()
         juce::StringArray names;
         for (const int s : repeated)
             names.add (stepText (s));
-        error = u8 ("Notes répétées retirées : ") + names.joinIntoString (", ");
+        error = loc ("Notes répétées retirées : {0}", names.joinIntoString (", "));
         repaint();
     }
 }
@@ -594,50 +591,47 @@ void ToneRowWidget::paintPanel (juce::Graphics& g) const
     };
 
     // Selected form (or the row).
-    juce::String title = u8 ("Série");
+    juce::String title = loc ("Série");
     if (n == 12)
         for (const auto& named : theory::famousRows())
             if (ToneRow (named.steps, 12) == row)
-                title << " : " << u8 (std::string (named.name).c_str());
-    heading (selected ? u8 ("Forme ") + formLabel (*selected) : title);
+                title << " : " << loc (named.name);
+    heading (selected ? loc ("Forme {0}", formLabel (*selected)) : title);
     const auto shown = selected ? row.form (*selected) : row;
     paragraph (rowText (shown, "  "), selected ? colourOf (selected->form) : colours::text, 15.0f, 3);
     if (! selected)
-        paragraph (u8 ("Cliquer une étiquette P, R, I ou RI pour choisir une forme."), colours::textDim, 12.0f, 2);
+        paragraph (loc ("Cliquer une étiquette P, R, I ou RI pour choisir une forme."), colours::textDim, 12.0f, 2);
 
     // Row analysis.
-    heading (u8 ("Analyse (") + juce::String (n) + "-TET)");
+    heading (loc ("Analyse ({0}-TET)", juce::String (n)));
     if (row.isComplete())
-        paragraph (u8 ("Série complète : les ") + juce::String (n) + u8 (" sons, chacun une fois."), colours::text);
+        paragraph (loc ("Série complète : les {0} sons, chacun une fois.", juce::String (n)), colours::text);
     else
-        paragraph (juce::String (row.size()) + " sons sur " + juce::String (n) + u8 (" (série partielle). Absents : ")
-                       + rowText (ToneRow (row.missing(), n), " "),
+        paragraph (loc ("{0} sons sur {1} (série partielle). Absents : {2}", juce::String (row.size()), juce::String (n), rowText (ToneRow (row.missing(), n), " ")),
                    colours::secondary);
 
     juce::StringArray ivs;
     for (const int iv : row.intervals())
         ivs.add (juce::String (iv));
-    paragraph (u8 ("Intervalles : ") + ivs.joinIntoString (" "), colours::text);
+    paragraph (loc ("Intervalles : {0}", ivs.joinIntoString (" ")), colours::text);
 
     if (row.isAllInterval())
-        paragraph (u8 ("Série tous-intervalles : chaque intervalle apparaît une fois."), colours::accent);
+        paragraph (loc ("Série tous-intervalles : chaque intervalle apparaît une fois."), colours::accent);
 
     auto symmetries = row.symmetries();
     symmetries.erase (std::remove (symmetries.begin(), symmetries.end(), RowFormId { RowForm::prime, row.empty() ? 0 : row[0] }),
                       symmetries.end());
     if (! symmetries.empty())
-        paragraph (u8 ("Symétrique : la série est aussi ") + formList (symmetries)
-                       + u8 (", la matrice n'a que ") + juce::String (4 * n / (static_cast<int> (symmetries.size()) + 1))
-                       + u8 (" formes distinctes."),
+        paragraph (loc ("Symétrique : la série est aussi {0}, la matrice n'a que {1} formes distinctes.", formList (symmetries), juce::String (4 * n / (static_cast<int> (symmetries.size()) + 1))),
                    colours::accent);
 
     if (n % 2 == 0 && row.isComplete())
     {
         const auto comb = row.combinatorialForms();
         if (comb.empty())
-            paragraph (u8 ("Pas de combinatorialité hexacordale."), colours::textDim);
+            paragraph (loc ("Pas de combinatorialité hexacordale."), colours::textDim);
         else
-            paragraph (u8 ("Combinatoire (hexacordes complémentaires) avec ") + formList (comb), colours::text);
+            paragraph (loc ("Combinatoire (hexacordes complémentaires) avec {0}", formList (comb)), colours::text);
     }
 
     if (error.isNotEmpty())
@@ -649,7 +643,7 @@ void ToneRowWidget::paintPanel (juce::Graphics& g) const
     // Legend at the bottom of the text area.
     g.setFont (juce::FontOptions (11.5f));
     g.setColour (colours::textDim);
-    g.drawFittedText (u8 ("P n : commence sur n, R n : rétrograde de P n, I n : renversement, RI n : rétrograde de I n."),
+    g.drawFittedText (loc ("P n : commence sur n, R n : rétrograde de P n, I n : renversement, RI n : rétrograde de I n."),
                       legend, juce::Justification::bottomLeft, 3, 0.9f);
 }
 

@@ -97,10 +97,10 @@ private:
 
     juce::ComboBox intervalBox, directionBox, copiesBox;
     juce::Label intervalLabel, copiesLabel;
-    juce::TextButton playMotifButton { juce::String::fromUTF8 ("\xe2\x96\xb6 Motif") };
-    juce::TextButton replaceButton { juce::String::fromUTF8 ("Remplacer le motif") };
-    juce::TextButton afterButton { juce::String::fromUTF8 ("\xc3\x89" "crire apr\xc3\xa8s le motif") };
-    juce::ToggleButton withChordsToggle { juce::String::fromUTF8 ("Avec les accords") };
+    juce::TextButton playMotifButton { loc ("▶ Motif") };
+    juce::TextButton replaceButton { loc ("Remplacer le motif") };
+    juce::TextButton afterButton { loc ("Écrire après le motif") };
+    juce::ToggleButton withChordsToggle { loc ("Avec les accords") };
     juce::TextButton closeButton { juce::String::fromUTF8 ("\xc3\x97") };
 
     Cards cardsView { *this };

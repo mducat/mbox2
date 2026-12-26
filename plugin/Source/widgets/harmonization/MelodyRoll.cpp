@@ -309,8 +309,7 @@ void MelodyRoll::paint (juce::Graphics& g)
         {
             g.setColour (colours::textDim);
             g.setFont (juce::FontOptions (13.0f));
-            g.drawFittedText (juce::String::fromUTF8 ("Cliquez dans la grille pour écrire une mélodie,\n"
-                                                      "ou jouez-la note par note au clavier MIDI / sur le clavier à gauche."),
+            g.drawFittedText (loc ("Cliquez dans la grille pour écrire une mélodie,\nou jouez-la note par note au clavier MIDI / sur le clavier à gauche."),
                               grid.reduced (20), juce::Justification::centred, 3);
         }
     }
@@ -402,7 +401,7 @@ void MelodyRoll::paint (juce::Graphics& g)
     g.fillRect (getLocalBounds().removeFromBottom (kChordLaneHeight).removeFromLeft (kKeyboardWidth));
     g.setColour (colours::textDim);
     g.setFont (juce::FontOptions (11.0f));
-    g.drawText ("Accords", getLocalBounds().removeFromBottom (kChordLaneHeight).removeFromLeft (kKeyboardWidth),
+    g.drawText (loc ("Accords"), getLocalBounds().removeFromBottom (kChordLaneHeight).removeFromLeft (kKeyboardWidth),
                 juce::Justification::centred, false);
 }
 
@@ -451,7 +450,7 @@ void MelodyRoll::showNoteMenu (int index)
     juce::PopupMenu menu;
     const auto current = melody[(std::size_t) index];
     for (const auto& c : choices)
-        menu.addItem (juce::String::fromUTF8 (c.label), true, std::abs (current.beats - c.beats) < kEps, [this, index, c]
+        menu.addItem (loc (c.label), true, std::abs (current.beats - c.beats) < kEps, [this, index, c]
         {
             if (! juce::isPositiveAndBelow (index, static_cast<int> (melody.size())))
                 return;
@@ -463,7 +462,7 @@ void MelodyRoll::showNoteMenu (int index)
             edit (std::move (notes));
         });
     menu.addSeparator();
-    menu.addItem ("Supprimer", [this, index]
+    menu.addItem (loc ("Supprimer"), [this, index]
     {
         if (! juce::isPositiveAndBelow (index, static_cast<int> (melody.size())))
             return;

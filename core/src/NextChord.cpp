@@ -1,4 +1,5 @@
 #include "mbox/theory/NextChord.h"
+#include "mbox/i18n/Translation.h"
 
 #include "mbox/theory/Voicing.h"
 
@@ -16,7 +17,7 @@ namespace
 
     std::string keyName (const Key& k)
     {
-        return k.tonic.name (k.prefersFlats()) + (k.mode == Mode::Major ? " majeur" : " mineur");
+        return trf (k.mode == Mode::Major ? "{0} majeur" : "{0} mineur", k.tonic.name (k.prefersFlats()));
     }
 
     bool hasMajorThird (const Chord& c)
@@ -138,79 +139,79 @@ namespace
             {
                 kind = SuggestionKind::Chromatic;
                 score *= 0.75;
-                label = d.special == RomanChord::Special::Neapolitan ? "Sixte napolitaine" : "Sixte augmentée";
-                reason = to + " colore la sous-dominante et prépare fortement la dominante.";
+                label = d.special == RomanChord::Special::Neapolitan ? tr ("Sixte napolitaine") : tr ("Sixte augmentée");
+                reason = trf ("{0} colore la sous-dominante et prépare fortement la dominante.", to);
             }
             else if (isCadential (d))
             {
                 kind = SuggestionKind::Cadence;
-                label = "Quarte et sixte de cadence";
-                reason = to + " pose la basse sur le 5e degré et retarde la dominante : la cadence s'annonce.";
+                label = tr ("Quarte et sixte de cadence");
+                reason = trf ("{0} pose la basse sur le 5e degré et retarde la dominante : la cadence s'annonce.", to);
             }
             else if (*strength == MotionStrength::Deceptive)
             {
                 kind = SuggestionKind::Cadence;
-                label = "Cadence rompue";
-                reason = from + " évite la tonique et va sur " + to + " (" + d.numeral() + "), qui garde deux de ses notes.";
+                label = tr ("Cadence rompue");
+                reason = trf ("{0} évite la tonique et va sur {1} ({2}), qui garde deux de ses notes.", from, to, d.numeral());
             }
             else if (isTonicChord (d) && ! isSecondary (cur) && cur.function == HarmonicFunction::Dominant)
             {
                 kind = SuggestionKind::Cadence;
-                label = isMajorDominant (cur) ? "Cadence parfaite" : "Résolution sur la tonique";
+                label = isMajorDominant (cur) ? tr ("Cadence parfaite") : tr ("Résolution sur la tonique");
                 reason = isMajorDominant (cur) || cur.degree == 6
-                           ? "La sensible monte vers la tonique : " + from + " résout sur " + to + "."
-                           : from + " revient à la tonique sans sensible (couleur modale).";
+                           ? trf ("La sensible monte vers la tonique : {0} résout sur {1}.", from, to)
+                           : trf ("{0} revient à la tonique sans sensible (couleur modale).", from);
             }
             else if (isTonicChord (d) && cur.function == HarmonicFunction::Subdominant)
             {
                 kind = SuggestionKind::Cadence;
-                label = "Cadence plagale";
-                reason = from + " → " + to + " : la sous-dominante revient à la tonique (« Amen »).";
+                label = tr ("Cadence plagale");
+                reason = trf ("{0} → {1} : la sous-dominante revient à la tonique (« Amen »).", from, to);
             }
             else if (isSecondary (cur))
             {
                 kind = SuggestionKind::Cadence;
-                label = "Résolution";
-                reason = from + " (" + cur.numeral() + ") se résout sur son accord cible, " + to + ".";
+                label = tr ("Résolution");
+                reason = trf ("{0} ({1}) se résout sur son accord cible, {2}.", from, cur.numeral(), to);
             }
             else if (isMajorDominant (d) && cur.function != HarmonicFunction::Dominant)
             {
                 kind = SuggestionKind::Cadence;
-                label = seventh ? "Vers la dominante" : "Demi-cadence";
-                reason = from + " prépare la dominante " + to + (seventh ? ", qui appelle la tonique." : " : une phrase peut s'y suspendre.");
+                label = seventh ? tr ("Vers la dominante") : tr ("Demi-cadence");
+                reason = trf ("{0} prépare la dominante {1}{2}", from, to, seventh ? tr (", qui appelle la tonique.") : tr (" : une phrase peut s'y suspendre."));
             }
             else if (d.function == HarmonicFunction::Dominant && cur.function != HarmonicFunction::Dominant)
             {
-                label = "Vers la dominante";
-                reason = to + " (" + d.numeral() + ") joue le rôle de dominante, plus discrètement que V.";
+                label = tr ("Vers la dominante");
+                reason = trf ("{0} ({1}) joue le rôle de dominante, plus discrètement que V.", to, d.numeral());
                 score *= 0.7; // vii°, v: less expected than V itself
             }
             else if (step == 3)
             {
-                label = "Quinte descendante";
-                reason = "La basse descend d'une quinte (" + from + " → " + to + ") : l'enchaînement le plus naturel.";
+                label = tr ("Quinte descendante");
+                reason = trf ("La basse descend d'une quinte ({0} → {1}) : l'enchaînement le plus naturel.", from, to);
             }
             else if (step == 5)
             {
-                label = "Tierce descendante";
-                reason = from + " → " + to + " : deux notes communes, un mouvement très doux.";
+                label = tr ("Tierce descendante");
+                reason = trf ("{0} → {1} : deux notes communes, un mouvement très doux.", from, to);
             }
             else if (d.function == HarmonicFunction::Subdominant && cur.function == HarmonicFunction::Tonic)
             {
-                label = "Vers la sous-dominante";
-                reason = "On quitte la tonique pour la prédominante " + to + " (" + d.numeral() + ").";
+                label = tr ("Vers la sous-dominante");
+                reason = trf ("On quitte la tonique pour la prédominante {0} ({1}).", to, d.numeral());
             }
             else
             {
-                label = "Enchaînement courant";
-                reason = from + " → " + to + " est un enchaînement usuel de la tonalité.";
+                label = tr ("Enchaînement courant");
+                reason = trf ("{0} → {1} est un enchaînement usuel de la tonalité.", from, to);
             }
 
             if (d.origin == ChordOrigin::Borrowed && kind != SuggestionKind::Cadence)
             {
                 kind = SuggestionKind::Borrowed;
-                label = "Emprunt au mode homonyme";
-                reason = to + " (" + d.numeral() + ") vient de " + keyName (d.key.parallel()) + " : couleur plus sombre (ou plus claire).";
+                label = tr ("Emprunt au mode homonyme");
+                reason = trf ("{0} ({1}) vient de {2} : couleur plus sombre (ou plus claire).", to, d.numeral(), keyName (d.key.parallel()));
                 score *= 0.75;
             }
             else if (d.origin == ChordOrigin::Borrowed)
@@ -233,9 +234,9 @@ namespace
                 return;
             for (const auto& d : all)
                 if (d.targetDegree == 3 && isDominantSeventh (d.chord) && d.degree == 0)
-                    r.add (r.make (d, SuggestionKind::SecondaryDominant, "Cadence évitée",
-                                   nameOf (cur) + " va bien sur la tonique, mais " + nameOf (d)
-                                       + " y ajoute une septième mineure : elle devient la dominante de la sous-dominante et relance la phrase.",
+                    r.add (r.make (d, SuggestionKind::SecondaryDominant, tr ("Cadence évitée"),
+                                   trf ("{0} va bien sur la tonique, mais {1} y ajoute une septième mineure : elle devient la dominante de la sous-dominante et "
+                                        "relance la phrase.", nameOf (cur), nameOf (d)),
                                    0.45),
                            d, familyOf (d));
             return;
@@ -268,8 +269,8 @@ namespace
                 continue;
 
             const auto tonicised = nameOf (*target);
-            r.add (r.make (d, SuggestionKind::SecondaryDominant, "Dominante secondaire",
-                           nameOf (d) + " est la dominante de " + tonicised + " (" + target->numeral() + ") : il le met en valeur comme une petite tonique.",
+            r.add (r.make (d, SuggestionKind::SecondaryDominant, tr ("Dominante secondaire"),
+                           trf ("{0} est la dominante de {1} ({2}) : il le met en valeur comme une petite tonique.", nameOf (d), tonicised, target->numeral()),
                            score),
                    d, familyOf (d));
         }
@@ -283,7 +284,7 @@ namespace
         for (const auto& c : existing)
         {
             if (! isDominantSeventh (c.s.chord) || c.s.inversion != 0 || c.s.kind == SuggestionKind::Modulation
-                || c.s.kind == SuggestionKind::TritoneSubstitution || c.s.label == "Cadence évitée")
+                || c.s.kind == SuggestionKind::TritoneSubstitution || c.s.label == tr ("Cadence évitée"))
                 continue;
 
             const auto root = c.s.chord.root();
@@ -294,9 +295,8 @@ namespace
             const auto tritone = root.transposed (4).name (r.localKey.prefersFlats()) + "–" + root.transposed (10).name (flats);
 
             ChordSuggestion s { sub, 0, c.s.key, "sub" + c.s.numeral, subName, {}, SuggestionKind::TritoneSubstitution,
-                                "Substitution tritonique",
-                                subName + " remplace " + c.s.symbol + " : même triton (" + tritone + "), et la basse descend d'un demi-ton vers "
-                                    + target.name (r.localKey.prefersFlats()) + ".",
+                                tr ("Substitution tritonique"),
+                                trf ("{0} remplace {1} : même triton ({2}), et la basse descend d'un demi-ton vers {3}.", subName, c.s.symbol, tritone, target.name (r.localKey.prefersFlats())),
                                 c.s.score * 0.7, std::nullopt };
             s.homeNumeral = r.numeralInHome (s, std::nullopt);
             r.add (std::move (s), std::nullopt);
@@ -328,9 +328,8 @@ namespace
                 if (! v7)
                     continue;
                 double score = 0.42 + (inTarget->function == HarmonicFunction::Subdominant ? 0.1 : 0.0);
-                auto s = r.make (*v7, SuggestionKind::Modulation, "Modulation vers " + keyName (target),
-                                 nameOf (cur) + " est " + cur.numeral() + " de " + keyName (cur.key) + " et " + inTarget->numeral()
-                                     + " de " + keyName (target) + " : il sert de pivot, " + nameOf (*v7) + " (V7) installe la nouvelle tonalité.",
+                auto s = r.make (*v7, SuggestionKind::Modulation, trf ("Modulation vers {0}", keyName (target)),
+                                 trf ("{0} est {1} de {2} et {3} de {4} : il sert de pivot, {5} (V7) installe la nouvelle tonalité.", nameOf (cur), cur.numeral(), keyName (cur.key), inTarget->numeral(), keyName (target), nameOf (*v7)),
                                  score);
                 s.modulatesTo = target;
                 r.add (std::move (s), spellInKey (cur.key, v7->chord));
@@ -358,10 +357,8 @@ namespace
                 continue;
 
             const auto v7 = findChord (target, "V7");
-            auto s = r.make (best->inSource, SuggestionKind::Modulation, "Pivot vers " + keyName (target),
-                             nameOf (best->inSource) + " est " + best->inSource.numeral() + " de " + keyName (cur.key) + " et "
-                                 + best->inTarget.numeral() + " de " + keyName (target) + " : après lui, "
-                                 + (v7 ? nameOf (*v7) + " (V7)" : std::string ("la dominante")) + " fera moduler.",
+            auto s = r.make (best->inSource, SuggestionKind::Modulation, trf ("Pivot vers {0}", keyName (target)),
+                             trf ("{0} est {1} de {2} et {3} de {4} : après lui, {5} fera moduler.", nameOf (best->inSource), best->inSource.numeral(), keyName (cur.key), best->inTarget.numeral(), keyName (target), v7 ? nameOf (*v7) + " (V7)" : std::string (tr ("la dominante"))),
                              bestScore);
             s.modulatesTo = target;
             r.add (std::move (s), best->inSource, familyOf (best->inSource));
@@ -375,11 +372,11 @@ namespace
         const bool major = key.mode == Mode::Major;
         struct Entry { const char* numeral; double score; const char* label; const char* reason; };
         const Entry entries[] {
-            { major ? "I" : "i", 1.0, "Départ sur la tonique", "Commencer sur la tonique installe la tonalité." },
-            { major ? "vi" : "VI", 0.55, "Départ sur le relatif", "Un début plus voilé, qui rejoint vite la tonique." },
-            { major ? "IV" : "iv", 0.5, "Départ sur la sous-dominante", "Commencer hors de la tonique crée une attente." },
-            { major ? "ii" : "iv7", 0.4, "Départ sur la prédominante", "Le début d'un ii-V-I : la tonique arrive en point d'orgue." },
-            { "V7", 0.35, "Anacrouse de dominante", "La dominante en levée appelle la tonique." },
+            { major ? "I" : "i", 1.0, tr ("Départ sur la tonique"), tr ("Commencer sur la tonique installe la tonalité.") },
+            { major ? "vi" : "VI", 0.55, tr ("Départ sur le relatif"), tr ("Un début plus voilé, qui rejoint vite la tonique.") },
+            { major ? "IV" : "iv", 0.5, tr ("Départ sur la sous-dominante"), tr ("Commencer hors de la tonique crée une attente.") },
+            { major ? "ii" : "iv7", 0.4, tr ("Départ sur la prédominante"), tr ("Le début d'un ii-V-I : la tonique arrive en point d'orgue.") },
+            { "V7", 0.35, tr ("Anacrouse de dominante"), tr ("La dominante en levée appelle la tonique.") },
         };
         for (const auto& e : entries)
             if (const auto rc = findChord (key, e.numeral))
@@ -393,8 +390,8 @@ namespace
         if (isDominantSeventh (current))
         {
             const struct { int steps; double score; const char* label; const char* how; } moves[] {
-                { 5, 0.8, "Résolution", "descend d'une quinte, comme une dominante" },
-                { 11, 0.7, "Résolution", "descend d'un demi-ton, comme un substitut tritonique" },
+                { 5, 0.8, tr ("Résolution"), tr ("descend d'une quinte, comme une dominante") },
+                { 11, 0.7, tr ("Résolution"), tr ("descend d'un demi-ton, comme un substitut tritonique") },
             };
             for (const auto& m : moves)
             {
@@ -407,7 +404,7 @@ namespace
                 const Chord target = reading ? reading->chord : Chord (root, chords::major);
                 ChordSuggestion s { target, 0, key, reading ? reading->numeral() : std::string(), nameIn (target, key), {},
                                     SuggestionKind::Cadence, m.label,
-                                    nameIn (current, key) + " " + m.how + " vers " + nameIn (target, key) + ".",
+                                    trf ("{0} {1} vers {2}.", nameIn (current, key), m.how, nameIn (target, key)),
                                     m.score + (reading && isTonicChord (*reading) ? 0.15 : 0.0), std::nullopt };
                 s.homeNumeral = r.numeralInHome (s, reading);
                 r.add (std::move (s), reading);
@@ -416,12 +413,12 @@ namespace
 
         // Back home in any case, and the key's usual chords.
         if (const auto tonic = findChord (key, key.mode == Mode::Major ? "I" : "i"))
-            r.add (r.make (*tonic, SuggestionKind::Cadence, "Retour à la tonique",
-                           nameOf (*tonic) + " ramène la tonalité de " + keyName (key) + " après cet accord étranger.", 0.5),
+            r.add (r.make (*tonic, SuggestionKind::Cadence, tr ("Retour à la tonique"),
+                           trf ("{0} ramène la tonalité de {1} après cet accord étranger.", nameOf (*tonic), keyName (key)), 0.5),
                    *tonic, familyOf (*tonic));
         if (const auto v7 = findChord (key, "V7"))
-            r.add (r.make (*v7, SuggestionKind::Functional, "Vers la dominante",
-                           nameOf (*v7) + " recadre la tonalité en appelant sa tonique.", 0.4),
+            r.add (r.make (*v7, SuggestionKind::Functional, tr ("Vers la dominante"),
+                           trf ("{0} recadre la tonalité en appelant sa tonique.", nameOf (*v7)), 0.4),
                    *v7, familyOf (*v7));
     }
 
@@ -448,7 +445,7 @@ namespace
             if (leads)
             {
                 c.s.score += 0.15;
-                c.s.reason += " Il mène bien vers " + nextName + ", l'accord suivant.";
+                c.s.reason += trf (" Il mène bien vers {0}, l'accord suivant.", nextName);
             }
             else
             {
@@ -477,7 +474,7 @@ namespace
             {
                 if (sameSymbol && c.s.modulatesTo && ! same->modulatesTo && same->kind != SuggestionKind::Modulation)
                 {
-                    static const std::string note = " Accord pivot possible vers ";
+                    const std::string note = tr (" Accord pivot possible vers ");
                     if (same->reason.find (note) == std::string::npos)
                         same->reason += note + keyName (*c.s.modulatesTo) + ".";
                     else
@@ -508,14 +505,14 @@ const char* suggestionKindName (SuggestionKind kind) noexcept
 {
     switch (kind)
     {
-        case SuggestionKind::Start:               return "Départ";
-        case SuggestionKind::Cadence:             return "Cadence";
-        case SuggestionKind::Functional:          return "Fonctionnel";
-        case SuggestionKind::Borrowed:            return "Emprunt";
-        case SuggestionKind::Chromatic:           return "Chromatique";
-        case SuggestionKind::SecondaryDominant:   return "Dominante secondaire";
-        case SuggestionKind::TritoneSubstitution: return "Substitution tritonique";
-        case SuggestionKind::Modulation:          return "Modulation";
+        case SuggestionKind::Start:               return tr ("Départ");
+        case SuggestionKind::Cadence:             return tr ("Cadence");
+        case SuggestionKind::Functional:          return tr ("Fonctionnel");
+        case SuggestionKind::Borrowed:            return tr ("Emprunt");
+        case SuggestionKind::Chromatic:           return tr ("Chromatique");
+        case SuggestionKind::SecondaryDominant:   return tr ("Dominante secondaire");
+        case SuggestionKind::TritoneSubstitution: return tr ("Substitution tritonique");
+        case SuggestionKind::Modulation:          return tr ("Modulation");
     }
     return "";
 }

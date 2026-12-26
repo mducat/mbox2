@@ -1,4 +1,5 @@
 #include "mbox/video/VideoRenderer.h"
+#include "mbox/i18n/Translation.h"
 
 #ifdef _WIN32
  #ifndef NOMINMAX
@@ -36,7 +37,7 @@ RenderResult renderVideo (const RenderRequest& request, const FeatureTrack& trac
     const auto& format = request.format;
     if (request.motif == nullptr || track.empty() || format.width < 2 || format.height < 2 || (format.width | format.height) % 2 != 0 || format.framesPerSecond < 1)
     {
-        result.error = "Rien à dessiner";
+        result.error = tr ("Rien à dessiner");
         return result;
     }
 
@@ -45,7 +46,7 @@ RenderResult renderVideo (const RenderRequest& request, const FeatureTrack& trac
     const int total = static_cast<int> (std::ceil ((end - start) * format.framesPerSecond));
     if (total <= 0)
     {
-        result.error = "Rien à dessiner";
+        result.error = tr ("Rien à dessiner");
         return result;
     }
 
@@ -157,7 +158,7 @@ RenderResult renderVideo (const RenderRequest& request, const FeatureTrack& trac
     if (failure)
     {
         discard();
-        result.error = "Impossible d'écrire le fichier (ouvert dans un autre programme ?)";
+        result.error = tr ("Impossible d'écrire le fichier (ouvert dans un autre programme ?)");
         return result;
     }
     result.ok = true;

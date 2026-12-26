@@ -52,7 +52,7 @@ class VideoWidget::Job final : public juce::Thread
 {
 public:
     Job (VideoWidget& w, juce::String soundName, theory::Tuning t)
-        : juce::Thread (utf8 ("Son de la vidéo")), owner (&w), progress (w.jobProgress), name (std::move (soundName)), tuning (std::move (t))
+        : juce::Thread (loc ("Son de la vidéo")), owner (&w), progress (w.jobProgress), name (std::move (soundName)), tuning (std::move (t))
     {
     }
 
@@ -95,7 +95,7 @@ public:
         if (threadShouldExit())
             return;
         if (error.isEmpty() && (result->channels.empty() || result->channels.front().empty()))
-            error = "Aucun son";
+            error = loc ("Aucun son");
 
         if (error.isEmpty())
         {
@@ -130,9 +130,9 @@ private:
         formats.registerBasicFormats();
         const std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
         if (reader == nullptr)
-            return "Format audio non reconnu";
+            return loc ("Format audio non reconnu");
         if (reader->sampleRate <= 0.0 || reader->lengthInSamples <= 0)
-            return "Fichier vide";
+            return loc ("Fichier vide");
 
         const auto total = static_cast<juce::int64> (juce::jmin (static_cast<double> (reader->lengthInSamples), kMaxSeconds * reader->sampleRate));
         const int channels = juce::jlimit (1, 2, static_cast<int> (reader->numChannels));
@@ -183,8 +183,8 @@ public:
             const auto& item = shown[static_cast<std::size_t> (i)];
             auto& b = *buttons[i];
             const bool active = item.status == Status::waiting || item.status == Status::running;
-            b.setButtonText (active ? "Annuler" : "Dossier");
-            b.setTooltip (active ? utf8 ("Arrêter ce rendu") : utf8 ("Montrer la vidéo dans son dossier"));
+            b.setButtonText (active ? loc ("Annuler") : loc ("Dossier"));
+            b.setTooltip (active ? loc ("Arrêter ce rendu") : loc ("Montrer la vidéo dans son dossier"));
             b.setVisible (active || item.status == Status::done);
             b.onClick = [this, item, active]
             {
@@ -228,11 +228,11 @@ public:
             juce::String status;
             switch (item.status)
             {
-                case Status::waiting:   status = "En attente"; break;
+                case Status::waiting:   status = loc ("En attente"); break;
                 case Status::running:   status = juce::String (juce::roundToInt (item.progress * 100.0f)) + " %"; break;
-                case Status::done:      status = utf8 ("Terminé"); break;
+                case Status::done:      status = loc ("Terminé"); break;
                 case Status::failed:    status = item.error; break;
-                case Status::cancelled: status = utf8 ("Annulé"); break;
+                case Status::cancelled: status = loc ("Annulé"); break;
             }
             if (item.status != Status::failed)
                 status = item.motif + utf8 (" · ") + status;
@@ -250,7 +250,7 @@ private:
 
 VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
 {
-    title.setText (utf8 ("Vidéo"), juce::dontSendNotification);
+    title.setText (loc ("Vidéo"), juce::dontSendNotification);
     title.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     title.setColour (juce::Label::textColourId, colours::text);
     addAndMakeVisible (title);
@@ -264,16 +264,16 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
     }
     notice.setColour (juce::Label::textColourId, colours::secondary);
     timeLabel.setJustificationType (juce::Justification::centredRight);
-    tempoLabel.setText ("Tempo", juce::dontSendNotification);
-    paletteLabel.setText ("Couleurs", juce::dontSendNotification);
-    reactionLabel.setText (utf8 ("Réaction"), juce::dontSendNotification);
-    presetLabel.setText (utf8 ("Ambiance"), juce::dontSendNotification);
-    haloLabel.setText ("Halo", juce::dontSendNotification);
-    speedLabel.setText ("Mouvement", juce::dontSendNotification);
-    formatLabel.setText ("Format", juce::dontSendNotification);
-    queueLabel.setText ("Rendus", juce::dontSendNotification);
+    tempoLabel.setText (loc ("Tempo"), juce::dontSendNotification);
+    paletteLabel.setText (loc ("Couleurs"), juce::dontSendNotification);
+    reactionLabel.setText (loc ("Réaction"), juce::dontSendNotification);
+    presetLabel.setText (loc ("Ambiance"), juce::dontSendNotification);
+    haloLabel.setText (loc ("Halo"), juce::dontSendNotification);
+    speedLabel.setText (loc ("Mouvement"), juce::dontSendNotification);
+    formatLabel.setText (loc ("Format"), juce::dontSendNotification);
+    queueLabel.setText (loc ("Rendus"), juce::dontSendNotification);
 
-    soundButton.setTooltip (utf8 ("Un fichier audio, l'enregistrement de l'onglet « Analyse audio » ou la composition"));
+    soundButton.setTooltip (loc ("Un fichier audio, l'enregistrement de l'onglet « Analyse audio » ou la composition"));
     soundButton.onClick = [this] { showSoundMenu(); };
     addAndMakeVisible (soundButton);
 
@@ -293,7 +293,7 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
     tempoSlider.setTextBoxStyle (juce::Slider::TextBoxLeft, false, 64, 22);
     tempoSlider.setRange (40.0, 220.0, 1.0);
     tempoSlider.setTextValueSuffix (" BPM");
-    tempoSlider.setTooltip (utf8 ("Tempo de la composition dans la vidéo"));
+    tempoSlider.setTooltip (loc ("Tempo de la composition dans la vidéo"));
     tempoSlider.onValueChange = [this]
     {
         if (auto* s = studio())
@@ -308,10 +308,10 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
     for (int i = 0; i < static_cast<int> (video::Palette::count); ++i)
         paletteBox.addItem (utf8 (video::paletteName (static_cast<video::Palette> (i))), i + 1);
     for (int i = 0; i < static_cast<int> (video::videoSizes().size()); ++i)
-        formatBox.addItem (utf8 (video::videoSizes()[static_cast<std::size_t> (i)].name), i + 1);
+        formatBox.addItem (loc (video::videoSizes()[static_cast<std::size_t> (i)].name), i + 1);
     rateBox.addItem ("30 i/s", 30);
     rateBox.addItem ("60 i/s", 60);
-    rateBox.setTooltip (utf8 ("Images par seconde : 60 est plus fluide, le rendu dure deux fois plus longtemps"));
+    rateBox.setTooltip (loc ("Images par seconde : 60 est plus fluide, le rendu dure deux fois plus longtemps"));
     for (auto* b : { &paletteBox, &formatBox, &rateBox })
     {
         b->onChange = [this] { settingsChanged(); };
@@ -319,9 +319,9 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
     }
 
     const std::pair<juce::Slider*, const char*> sliders[] {
-        { &reactionSlider, "Force avec laquelle le son déforme les formes" },
-        { &haloSlider, "Lumière autour des traits" },
-        { &speedSlider, "Vitesse des rotations, du défilement et du passage d'un accord à l'autre (à gauche : le plus calme)" },
+        { &reactionSlider, tr ("Force avec laquelle le son déforme les formes") },
+        { &haloSlider, tr ("Lumière autour des traits") },
+        { &speedSlider, tr ("Vitesse des rotations, du défilement et du passage d'un accord à l'autre (à gauche : le plus calme)") },
     };
     for (const auto& [slider, tip] : sliders)
     {
@@ -337,7 +337,7 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
         addAndMakeVisible (slider);
     }
 
-    namesToggle.setTooltip (utf8 ("Écrit le nom des notes et des accords (motifs d'accords et de voix)"));
+    namesToggle.setTooltip (loc ("Écrit le nom des notes et des accords (motifs d'accords et de voix)"));
     namesToggle.setColour (juce::ToggleButton::textColourId, colours::textDim);
     namesToggle.onClick = [this] { settingsChanged(); };
     addAndMakeVisible (namesToggle);
@@ -349,7 +349,7 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
             s->settings.own[s->settings.motif->id] = ownList.getValues();
         updatePreview();
     };
-    resetButton.setTooltip (utf8 ("Remet les réglages propres à ce motif à leur valeur de départ (un double clic sur un curseur ne remet que lui)"));
+    resetButton.setTooltip (loc ("Remet les réglages propres à ce motif à leur valeur de départ (un double clic sur un curseur ne remet que lui)"));
     resetButton.onClick = [this]
     {
         if (auto* s = studio())
@@ -363,9 +363,9 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
 
     const auto& presets = video::effectPresets();
     for (int i = 0; i < static_cast<int> (presets.size()); ++i)
-        presetBox.addItem (utf8 (presets[static_cast<std::size_t> (i)].name), i + 1);
-    presetBox.setTextWhenNothingSelected (utf8 ("Personnalisée"));
-    presetBox.setTooltip (utf8 ("Des effets prêts à l'emploi, à retoucher ensuite"));
+        presetBox.addItem (loc (presets[static_cast<std::size_t> (i)].name), i + 1);
+    presetBox.setTextWhenNothingSelected (loc ("Personnalisée"));
+    presetBox.setTooltip (loc ("Des effets prêts à l'emploi, à retoucher ensuite"));
     presetBox.onChange = [this]
     {
         auto* s = studio();
@@ -392,8 +392,8 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
     for (auto* c : std::initializer_list<juce::Component*> { &presetLabel, &presetBox, &effectList })
         effectsPage.addAndMakeVisible (c);
 
-    motifTab.setTooltip (utf8 ("Couleurs, mouvement et réglages propres au motif choisi"));
-    effectsTab.setTooltip (utf8 ("Effets appliqués à l'image finie, quel que soit le motif, dans l'aperçu comme dans la vidéo"));
+    motifTab.setTooltip (loc ("Couleurs, mouvement et réglages propres au motif choisi"));
+    effectsTab.setTooltip (loc ("Effets appliqués à l'image finie, quel que soit le motif, dans l'aperçu comme dans la vidéo"));
     for (auto* b : { &motifTab, &effectsTab })
     {
         b->setClickingTogglesState (true);
@@ -408,10 +408,10 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
     settingsView.setViewedComponent (&motifPage, false);
     addAndMakeVisible (settingsView);
 
-    renderButton.setTooltip (utf8 ("Écrit la vidéo MP4 avec le son, en tâche de fond. Plusieurs rendus peuvent attendre leur tour."));
+    renderButton.setTooltip (loc ("Écrit la vidéo MP4 avec le son, en tâche de fond. Plusieurs rendus peuvent attendre leur tour."));
     renderButton.onClick = [this] { chooseRender(); };
     addAndMakeVisible (renderButton);
-    clearButton.setTooltip (utf8 ("Retire de la liste les rendus terminés (les fichiers restent)"));
+    clearButton.setTooltip (loc ("Retire de la liste les rendus terminés (les fichiers restent)"));
     clearButton.onClick = [this]
     {
         if (auto* s = studio())
@@ -473,7 +473,7 @@ void VideoWidget::parentHierarchyChanged()
 
 void VideoWidget::prepareDemo()
 {
-    auto next = std::make_unique<Job> (*this, "Exemple", state.getTuning());
+    auto next = std::make_unique<Job> (*this, loc ("Exemple"), state.getTuning());
     next->events = demoEvents (state.getTuning(), next->sampleRate);
     next->isDemo = true;
     startJob (std::move (next));
@@ -515,11 +515,11 @@ void VideoWidget::showSoundMenu()
         return;
     const auto& analysed = processor->getAudioAnalysis();
     juce::PopupMenu menu;
-    menu.addItem (utf8 ("Ouvrir un fichier audio…"), [this] { chooseFile(); });
-    menu.addItem (analysed.samples != nullptr ? utf8 ("Enregistrement de l'onglet « Analyse audio » : ") + analysed.file.getFileName()
-                                              : utf8 ("Enregistrement de l'onglet « Analyse audio » (aucun)"),
+    menu.addItem (loc ("Ouvrir un fichier audio…"), [this] { chooseFile(); });
+    menu.addItem (analysed.samples != nullptr ? loc ("Enregistrement de l'onglet « Analyse audio » : {0}", analysed.file.getFileName())
+                                              : loc ("Enregistrement de l'onglet « Analyse audio » (aucun)"),
                   analysed.samples != nullptr, false, [this] { loadAnalysedRecording(); });
-    menu.addItem (state.getProgression().empty() ? utf8 ("La composition (vide)") : utf8 ("La composition, telle que « Play » la joue"),
+    menu.addItem (state.getProgression().empty() ? loc ("La composition (vide)") : loc ("La composition, telle que « Play » la joue"),
                   ! state.getProgression().empty(), false, [this] { loadComposition(); });
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (soundButton));
 }
@@ -527,7 +527,7 @@ void VideoWidget::showSoundMenu()
 void VideoWidget::chooseFile()
 {
     const auto start = lastFolder != juce::File() ? lastFolder : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
-    chooser = std::make_unique<juce::FileChooser> (utf8 ("Son de la vidéo"), start, kFilePatterns);
+    chooser = std::make_unique<juce::FileChooser> (loc ("Son de la vidéo"), start, kFilePatterns);
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& fc)
     {
         if (const auto f = fc.getResult(); f.existsAsFile())
@@ -652,7 +652,7 @@ void VideoWidget::startPlayback (double from)
     playing = true;
     position = startedFrom = from;
     startedAt = juce::Time::getMillisecondCounterHiRes() * 0.001;
-    playButton.setButtonText ("Stop");
+    playButton.setButtonText (loc ("Stop"));
 }
 
 void VideoWidget::stopPlayback()
@@ -662,7 +662,7 @@ void VideoWidget::stopPlayback()
     playing = false;
     if (processor != nullptr)
         processor->getSpectrumEngine().getPreviewPlayer().stop();
-    playButton.setButtonText ("Play");
+    playButton.setButtonText (loc ("Play"));
 }
 
 double VideoWidget::currentTime()
@@ -679,7 +679,7 @@ double VideoWidget::currentTime()
 void VideoWidget::timerCallback()
 {
     if (job != nullptr && ! job->isDemo)
-        soundLabel.setText (utf8 ("Analyse du son… ") + juce::String (juce::roundToInt (jobProgress.load() * 100.0f)) + " %", juce::dontSendNotification);
+        soundLabel.setText (loc ("Analyse du son… {0} %", juce::String (juce::roundToInt (jobProgress.load() * 100.0f))), juce::dontSendNotification);
 
     const auto sound = shownSound();
     if (sound == nullptr || ! isShowing())
@@ -737,8 +737,8 @@ void VideoWidget::refreshControls()
     playButton.setEnabled (hasSound);
     renderButton.setEnabled (hasSound);
     timeLabel.setText (hasSound ? clock (position) + " / " + clock (duration) : juce::String(), juce::dontSendNotification);
-    soundLabel.setText (hasSound ? s->sound->name : utf8 ("Aucun son choisi"), juce::dontSendNotification);
-    preview.setCaption (hasSound ? juce::String() : utf8 ("Exemple sans son. Choisis un son ou glisse un fichier audio ici."));
+    soundLabel.setText (hasSound ? (s->sound->file == juce::File() ? loc (s->sound->name.toStdString()) : s->sound->name) : loc ("Aucun son choisi"), juce::dontSendNotification);
+    preview.setCaption (hasSound ? juce::String() : loc ("Exemple sans son. Choisis un son ou glisse un fichier audio ici."));
     const bool composition = hasSound && s->sound->name == "Composition" && s->sound->file == juce::File();
     tempoSlider.setVisible (composition);
     tempoLabel.setVisible (composition);
@@ -752,7 +752,7 @@ void VideoWidget::refreshMotif()
         return;
     const auto& m = *s->settings.motif;
     namesToggle.setEnabled (m.names);
-    ownList.setParameters (m.parameters, { { 0, utf8 (m.name) } });
+    ownList.setParameters (m.parameters, { { 0, loc (m.name) } });
     ownList.setValues (s->settings.styleFor (m).own);
     layoutPages();
 }
@@ -857,11 +857,11 @@ void VideoWidget::chooseRender()
     const auto folder = juce::File::getSpecialLocation (juce::File::userMoviesDirectory);
     const auto baseName = juce::File::createLegalFileName (s->sound->name.upToLastOccurrenceOf (".", false, false).isNotEmpty() && s->sound->file != juce::File()
                                                                ? s->sound->file.getFileNameWithoutExtension() : s->sound->name);
-    auto suggested = folder.getChildFile (baseName + " - " + utf8 (request.motif->name) + ".mp4");
+    auto suggested = folder.getChildFile (baseName + " - " + loc (request.motif->name) + ".mp4");
     for (int i = 2; suggested.exists() || s->queue.isWriting (suggested); ++i)
-        suggested = folder.getChildFile (baseName + " - " + utf8 (request.motif->name) + " " + juce::String (i) + ".mp4");
+        suggested = folder.getChildFile (baseName + " - " + loc (request.motif->name) + " " + juce::String (i) + ".mp4");
 
-    chooser = std::make_unique<juce::FileChooser> (utf8 ("Enregistrer la vidéo"), suggested, "*.mp4");
+    chooser = std::make_unique<juce::FileChooser> (loc ("Enregistrer la vidéo"), suggested, "*.mp4");
     chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
                           [this, request, sound = s->sound] (const juce::FileChooser& fc)
     {
@@ -873,7 +873,7 @@ void VideoWidget::chooseRender()
             file = file.withFileExtension ("mp4");
         if (target->queue.isWriting (file))
         {
-            notice.setText (utf8 ("Un rendu écrit déjà ce fichier."), juce::dontSendNotification);
+            notice.setText (loc ("Un rendu écrit déjà ce fichier."), juce::dontSendNotification);
             return;
         }
         notice.setText ({}, juce::dontSendNotification);

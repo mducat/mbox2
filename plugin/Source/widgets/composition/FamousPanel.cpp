@@ -32,7 +32,7 @@ namespace
 
     juce::String keyName (const theory::Key& k)
     {
-        return utf8 (k.tonic.name (k.prefersFlats())) + (k.mode == theory::Mode::Major ? " majeur" : " mineur");
+        return loc (k.mode == theory::Mode::Major ? "{0} majeur" : "{0} mineur", utf8 (k.tonic.name (k.prefersFlats())));
     }
 
     /** Long grids take two lines. */
@@ -84,7 +84,7 @@ juce::String famousSummary (const std::vector<theory::FamousMatch>& matches, int
 {
     juce::StringArray names;
     for (const auto& m : matches)
-        names.addIfNotAlreadyThere (utf8 (m.progression->name) + " (" + keyName (m.key) + ")");
+        names.addIfNotAlreadyThere (loc (m.progression->name) + " (" + keyName (m.key) + ")");
     const int others = names.size() - maxNames;
     if (others > 0)
         names.removeRange (maxNames, others);
@@ -93,12 +93,12 @@ juce::String famousSummary (const std::vector<theory::FamousMatch>& matches, int
 
 FamousPanel::FamousPanel (AppState& s) : state (s)
 {
-    familyBox.addItem ("Tous les styles", kAllFamilies);
+    familyBox.addItem (loc ("Tous les styles"), kAllFamilies);
     for (const auto family : { theory::ProgressionFamily::Jazz, theory::ProgressionFamily::Blues,
                                theory::ProgressionFamily::Pop, theory::ProgressionFamily::Traditional })
         familyBox.addItem (utf8 (theory::familyName (family)), kAllFamilies + 1 + static_cast<int> (family));
     familyBox.setSelectedId (kAllFamilies, juce::dontSendNotification);
-    familyBox.setTooltip (utf8 ("Style des progressions affichées"));
+    familyBox.setTooltip (loc ("Style des progressions affichées"));
     familyBox.onChange = [this]
     {
         rebuildCards();
@@ -107,8 +107,8 @@ FamousPanel::FamousPanel (AppState& s) : state (s)
     };
     addAndMakeVisible (familyBox);
 
-    tonicBox.setTooltip (utf8 ("Tonique sur laquelle écrire les progressions. « Tonalité du morceau » : une progression mineure "
-                               "dans un morceau majeur s'écrit dans le ton relatif, et inversement."));
+    tonicBox.setTooltip (loc ("Tonique sur laquelle écrire les progressions. « Tonalité du morceau » : une progression mineure dans un morceau majeur "
+                              "s'écrit dans le ton relatif, et inversement."));
     tonicBox.onChange = familyBox.onChange; // the cards may take more or fewer lines
     addAndMakeVisible (tonicBox);
 
@@ -120,7 +120,7 @@ void FamousPanel::fillTonicBox()
 {
     const int id = juce::jmax (1, tonicBox.getSelectedId());
     tonicBox.clear (juce::dontSendNotification);
-    tonicBox.addItem (utf8 ("Tonalité du morceau"), 1);
+    tonicBox.addItem (loc ("Tonalité du morceau"), 1);
     for (int pc = 0; pc < theory::kDefaultDivisions; ++pc)
     {
         const theory::PitchClass tonic (pc);
@@ -208,11 +208,11 @@ juce::String FamousPanel::foundText (const theory::FamousMatch& m) const
     const int bar = juce::jmax (1, state.getTimeSignature().barTicks());
     const int from = m.startTick / bar + 1, to = juce::jmax (from, (m.endTick - 1) / bar + 1);
     juce::String text = keyName (m.key) + utf8 (" · ");
-    text << (from == to ? "mesure " + juce::String (from) : "mesures " + juce::String (from) + utf8 (" à ") + juce::String (to));
+    text << (from == to ? loc ("mesure {0}", juce::String (from)) : loc ("mesures {0} à {1}", juce::String (from), juce::String (to)));
     if (m.repeats > 1)
         text << utf8 (" · ×") << m.repeats;
     if (! m.exact)
-        text << utf8 (" · variante");
+        text << loc (" · variante");
     return text;
 }
 
@@ -221,10 +221,9 @@ juce::String FamousPanel::explanation (int index) const
     if (! juce::isPositiveAndBelow (index, static_cast<int> (cards.size())))
         return {};
     const auto& c = cards[static_cast<std::size_t> (index)];
-    juce::String text = utf8 (c.progression->name) + " en " + keyName (keyFor (*c.progression)) + " : " + utf8 (c.progression->description)
-                      + "\n" + c.chords;
+    juce::String text = loc ("{0} en {1} : {2}\n{3}", loc (c.progression->name), keyName (keyFor (*c.progression)), loc (c.progression->description), c.chords);
     if (! c.progression->examples.empty())
-        text << "\nExemples : " << utf8 (c.progression->examples);
+        text << loc ("\nExemples : {0}", loc (c.progression->examples));
     return text;
 }
 
@@ -233,15 +232,15 @@ void FamousPanel::paint (juce::Graphics& g)
     const int library = foundHeight();
     g.setColour (colours::text);
     g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    g.drawText ("Dans ce morceau", 0, 0, getWidth(), kTitleHeight, juce::Justification::topLeft);
-    g.drawText (utf8 ("Bibliothèque"), 0, library, getWidth(), kTitleHeight, juce::Justification::topLeft);
+    g.drawText (loc ("Dans ce morceau"), 0, 0, getWidth(), kTitleHeight, juce::Justification::topLeft);
+    g.drawText (loc ("Bibliothèque"), 0, library, getWidth(), kTitleHeight, juce::Justification::topLeft);
 
     g.setColour (colours::textDim);
     g.setFont (juce::FontOptions (12.0f));
     if (found.empty())
-        g.drawFittedText (state.getProgression().empty() ? utf8 ("Pas encore d'accords.") : utf8 ("Aucune progression célèbre reconnue."),
+        g.drawFittedText (state.getProgression().empty() ? loc ("Pas encore d'accords.") : loc ("Aucune progression célèbre reconnue."),
                           0, kTitleHeight, getWidth(), kHintHeight, juce::Justification::centredLeft, 1, 0.7f);
-    g.drawFittedText (utf8 ("Clic : écouter  ·  + : insérer"),
+    g.drawFittedText (loc ("Clic : écouter  ·  + : insérer"),
                       0, library + kTitleHeight + 2 * (kBoxHeight + kGap) - 3, getWidth(), kHintHeight, juce::Justification::centredLeft, 1, 0.7f);
 }
 
@@ -261,7 +260,7 @@ void FamousPanel::Cards::paint (juce::Graphics& g)
         auto content = f.bounds.reduced (10, 3);
         g.setColour (colours::text);
         g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
-        g.drawFittedText (utf8 (f.match.progression->name), content.removeFromTop (18), juce::Justification::centredLeft, 1, 0.7f);
+        g.drawFittedText (loc (f.match.progression->name), content.removeFromTop (18), juce::Justification::centredLeft, 1, 0.7f);
         g.setColour (colours::textDim.brighter (0.3f));
         g.setFont (juce::FontOptions (12.0f));
         g.drawFittedText (panel.foundText (f.match), content, juce::Justification::centredLeft, 1, 0.7f);
@@ -284,7 +283,7 @@ void FamousPanel::Cards::paint (juce::Graphics& g)
         auto content = card.bounds.reduced (9, 4);
         g.setColour (colours::text);
         g.setFont (juce::FontOptions (14.5f, juce::Font::bold));
-        g.drawFittedText (utf8 (p.name), content.removeFromTop (20).withTrimmedRight (kInsertSize + 2), juce::Justification::centredLeft, 1, 0.7f);
+        g.drawFittedText (loc (p.name), content.removeFromTop (20).withTrimmedRight (kInsertSize + 2), juce::Justification::centredLeft, 1, 0.7f);
         g.setColour (colour);
         g.setFont (juce::FontOptions (12.0f));
         g.drawFittedText (utf8 (p.numerals), content.removeFromTop (16), juce::Justification::centredLeft, 1, 0.65f);
@@ -355,8 +354,7 @@ void FamousPanel::setHovered (int card, int foundItem)
     hovered = card;
     hoveredFound = foundItem;
     if (juce::isPositiveAndBelow (foundItem, static_cast<int> (found.size())))
-        view.setTooltip (utf8 (found[static_cast<std::size_t> (foundItem)].match.progression->description)
-                         + utf8 ("\nClic : aller à cet endroit de la partition"));
+        view.setTooltip (loc ("{0}\nClic : aller à cet endroit de la partition", loc (found[static_cast<std::size_t> (foundItem)].match.progression->description)));
     else
         view.setTooltip (explanation (card));
     view.repaint();
@@ -404,7 +402,7 @@ void FamousPanel::insert (int index)
     stopAllNotes (*this);
     heard = nullptr;
 
-    const AppState::NamedUndoStep step (state, juce::String (utf8 ("insérer « ") + utf8 (p->name) + utf8 (" »")).toStdString());
+    const AppState::NamedUndoStep step (state, juce::String (loc ("insérer « {0} »", loc (p->name))).toStdString());
     insertTypedChords (state, theory::realiseFamous (*p, keyFor (*p).tonic, state.getTimeSignature()), ChordTextPlacement::afterSelected);
     if (onShowChord)
         onShowChord (state.getSelectedChordIndex());

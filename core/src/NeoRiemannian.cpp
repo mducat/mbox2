@@ -1,4 +1,5 @@
 #include "mbox/theory/NeoRiemannian.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <cctype>
@@ -23,9 +24,9 @@ std::string_view name (Op op) noexcept
 {
     switch (op)
     {
-        case Op::P: return "Parall\xc3\xa8le";
-        case Op::L: return "Sensible";
-        case Op::R: return "Relatif";
+        case Op::P: return tr ("Parallèle");
+        case Op::L: return tr ("Sensible");
+        case Op::R: return tr ("Relatif");
     }
     return {};
 }

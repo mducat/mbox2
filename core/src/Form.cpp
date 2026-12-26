@@ -1,4 +1,5 @@
 #include "mbox/theory/Form.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <cmath>
@@ -36,16 +37,16 @@ namespace
         const double rounded = std::round (value * 2.0) / 2.0;
         std::string s = std::to_string (static_cast<int> (rounded));
         if (rounded != std::floor (rounded))
-            s += ",5";
-        return s + (rounded > 1.0 ? " mesures" : " mesure");
+            s += std::string (1, i18n::decimalSeparator()) + "5";
+        return s + (rounded > 1.0 ? tr (" mesures") : tr (" mesure"));
     }
 
     // French adjective of a cadence, after "cadence ".
     std::string cadencePhrase (CadenceKind kind)
     {
         if (kind == CadenceKind::Half)
-            return "demi-cadence";
-        return std::string ("cadence ") + cadenceName (kind);
+            return tr ("demi-cadence");
+        return trf ("cadence {0}", cadenceName (kind));
     }
 
     /** Length of the longest common subsequence. */
@@ -119,7 +120,7 @@ namespace
         std::string name;
         if (verse && chorus)
         {
-            name = std::string ("forme couplet") + kEnDash + "refrain";
+            name = tr ("forme couplet–refrain");
         }
         else
         {
@@ -149,25 +150,25 @@ namespace
 
             const auto distinct = std::set<char> (letters.begin(), letters.end()).size();
             if (distinct == 1)
-                name = letters.size() == 1 ? "une seule section" : "forme strophique (" + letters + ")";
+                name = letters.size() == 1 ? tr ("une seule section") : trf ("forme strophique ({0})", letters);
             else if (letters == "AABA")
-                name = "forme AABA (chanson)";
+                name = tr ("forme AABA (chanson)");
             else if (letters == "ABA")
-                name = "forme ternaire (ABA)";
+                name = tr ("forme ternaire (ABA)");
             else if (letters == "AB" || letters == "AABB")
-                name = "forme binaire (" + letters + ")";
+                name = trf ("forme binaire ({0})", letters);
             else if (alternating && countA >= 3)
-                name = "rondo (" + letters + ")";
+                name = trf ("rondo ({0})", letters);
             else
-                name = "forme " + letters;
+                name = trf ("forme {0}", letters);
         }
 
         if (intro && coda)
-            name += ", avec introduction et coda";
+            name += tr (", avec introduction et coda");
         else if (intro)
-            name += ", avec introduction";
+            name += tr (", avec introduction");
         else if (coda)
-            name += ", avec coda";
+            name += tr (", avec coda");
         return name;
     }
 } // namespace
@@ -176,6 +177,39 @@ const std::vector<std::string>& sectionLabels()
 {
     static const std::vector<std::string> labels { "A", "B", "C", "D", "A'", "B'", "Intro", "Couplet", "Refrain", "Pont", "Coda" };
     return labels;
+}
+
+namespace
+{
+    // Names with a translation: the labels proposed, those of the generated songs, and the free passages of a project.
+    constexpr const char* kTranslatedLabels[] { "Intro", "Couplet", "Pré-refrain", "Refrain", "Pont", "Coda", "Passage libre" };
+
+    /** `label` with the name it starts with replaced; the rest is a number or a part of the section. */
+    std::string replaceName (const std::string& label, std::string_view from, std::string_view to)
+    {
+        if (! label.starts_with (from))
+            return {};
+        const auto rest = label.substr (from.size());
+        const bool whole = rest.empty() || rest.starts_with (" · ")
+                        || (rest.size() > 1 && rest[0] == ' ' && rest[1] >= '0' && rest[1] <= '9');
+        return whole ? std::string (to) + rest : std::string();
+    }
+} // namespace
+
+std::string displaySectionLabel (const std::string& label)
+{
+    for (const char* name : kTranslatedLabels)
+        if (auto shown = replaceName (label, name, tr (name)); ! shown.empty())
+            return shown;
+    return label;
+}
+
+std::string canonicalSectionLabel (const std::string& shown)
+{
+    for (const char* name : kTranslatedLabels)
+        if (auto label = replaceName (shown, tr (name), name); ! label.empty())
+            return label;
+    return shown;
 }
 
 std::vector<FormSection> normaliseSections (std::vector<FormSection> sections, int numChords)
@@ -253,7 +287,7 @@ std::vector<FormSection> remapSections (const std::vector<FormSection>& sections
 
 std::string frenchKeyName (const Key& key)
 {
-    return key.tonic.convertedTo (12).name (key.prefersFlats()) + (key.mode == Mode::Major ? " majeur" : " mineur");
+    return trf (key.mode == Mode::Major ? "{0} majeur" : "{0} mineur", key.tonic.convertedTo (12).name (key.prefersFlats()));
 }
 
 FormAnalysis analyseForm (const std::vector<Chord>& chords, const std::vector<int>& beats,
@@ -368,17 +402,14 @@ FormAnalysis analyseForm (const std::vector<Chord>& chords, const std::vector<in
             if (! a.role.empty() || a.beats != b.beats || ! a.cadence || ! b.cadence || *b.cadence != CadenceKind::Perfect
                 || (*a.cadence != CadenceKind::Half && *a.cadence != CadenceKind::Imperfect && *a.cadence != CadenceKind::Deceptive))
                 continue;
-            a.role = "ant\xC3\xA9" "c\xC3\xA9" "dent";
-            b.role = "cons\xC3\xA9quent";
+            a.role = tr ("antécédent");
+            b.role = tr ("conséquent");
 
             // Parallel when both start alike (the first half of each).
             const int halfA = a.first + std::max (1, (a.last - a.first + 1) / 2) - 1;
             const int halfB = b.first + std::max (1, (b.last - b.first + 1) / 2) - 1;
             const bool parallel = similarity (tokens (chords, a.first, halfA, false), tokens (chords, b.first, halfB, false)) >= 0.75;
-            sa.remarks.push_back ("Phrases " + std::to_string (i + 1) + " et " + std::to_string (i + 2) + " : p\xC3\xA9riode "
-                                  + (parallel ? "parall\xC3\xA8le" : "contrastante") + " (ant\xC3\xA9" "c\xC3\xA9" "dent sur "
-                                  + (*a.cadence == CadenceKind::Half ? std::string ("une demi-cadence") : "une " + cadencePhrase (*a.cadence))
-                                  + ", cons\xC3\xA9quent sur la cadence parfaite)");
+            sa.remarks.push_back (trf ("Phrases {0} et {1} : période {2} (antécédent sur {3}, conséquent sur la cadence parfaite)", std::to_string (i + 1), std::to_string (i + 2), parallel ? tr ("parallèle") : tr ("contrastante"), *a.cadence == CadenceKind::Half ? std::string (tr ("une demi-cadence")) : trf ("une {0}", cadencePhrase (*a.cadence))));
             ++i;
         }
 
@@ -386,8 +417,8 @@ FormAnalysis analyseForm (const std::vector<Chord>& chords, const std::vector<in
         {
             p.description = bars (p.bars);
             if (! p.regular)
-                p.description += p.beats < phraseBeats ? " (courte)" : " (longue)";
-            p.description += ", " + (p.cadence ? cadencePhrase (*p.cadence) : std::string ("sans cadence"));
+                p.description += p.beats < phraseBeats ? tr (" (courte)") : tr (" (longue)");
+            p.description += ", " + (p.cadence ? cadencePhrase (*p.cadence) : std::string (tr ("sans cadence")));
             if (! p.role.empty())
                 p.description += " " + std::string (kEnDash) + " " + p.role;
         }
@@ -398,20 +429,19 @@ FormAnalysis analyseForm (const std::vector<Chord>& chords, const std::vector<in
         sa.closed = sa.ending == CadenceKind::Perfect;
 
         if (sa.startKey != sa.endKey)
-            sa.remarks.push_back ("Module : " + frenchKeyName (sa.startKey) + " " + kArrow + " " + frenchKeyName (sa.endKey) + ".");
+            sa.remarks.push_back (trf ("Module : {0} {1} {2}.", frenchKeyName (sa.startKey), kArrow, frenchKeyName (sa.endKey)));
 
         if (! sa.ending)
-            sa.remarks.push_back ("Se termine sans cadence : section ouverte, elle encha\xC3\xAEne sur la suite.");
+            sa.remarks.push_back (tr ("Se termine sans cadence : section ouverte, elle enchaîne sur la suite."));
         else if (*sa.ending == CadenceKind::Half)
-            sa.remarks.push_back ("Se termine sur une demi-cadence : section suspendue, qui appelle la suite.");
+            sa.remarks.push_back (tr ("Se termine sur une demi-cadence : section suspendue, qui appelle la suite."));
         else if (*sa.ending == CadenceKind::Perfect)
-            sa.remarks.push_back ("Se termine sur une cadence parfaite : section close.");
+            sa.remarks.push_back (tr ("Se termine sur une cadence parfaite : section close."));
         else
-            sa.remarks.push_back ("Se termine sur une " + cadencePhrase (*sa.ending) + " : conclusion partielle.");
+            sa.remarks.push_back (trf ("Se termine sur une {0} : conclusion partielle.", cadencePhrase (*sa.ending)));
 
         if (sa.beats % phraseBeats != 0 && ! isFrame (sa.section.label))
-            sa.remarks.push_back (bars (sa.bars) + " : pas un multiple de " + std::to_string (phraseBars)
-                                  + " mesures (phrase irr\xC3\xA9guli\xC3\xA8re ou extension).");
+            sa.remarks.push_back (trf ("{0} : pas un multiple de {1} mesures (phrase irrégulière ou extension).", bars (sa.bars), std::to_string (phraseBars)));
 
         // -- Resemblance to an earlier section.
         absolute.push_back (tokens (chords, first, last, false));
@@ -451,17 +481,16 @@ FormAnalysis analyseForm (const std::vector<Chord>& chords, const std::vector<in
                 const double v = similarity (absolute.back(), absolute[static_cast<std::size_t> (namesake)]);
                 const auto& other = sections[static_cast<std::size_t> (namesake)].label;
                 if (v >= 0.999)
-                    sa.remarks.push_back ("Reprend " + other + " \xC3\xA0 l'identique.");
+                    sa.remarks.push_back (trf ("Reprend {0} à l'identique.", other));
                 else if (v >= 0.5)
-                    sa.remarks.push_back ("Reprend " + other + " \xC3\xA0 " + percent (v) + " (variante).");
+                    sa.remarks.push_back (trf ("Reprend {0} à {1} (variante).", other, percent (v)));
                 else
-                    sa.remarks.push_back ("Porte la lettre de " + other + " mais n'en garde que " + percent (v) + " des accords.");
+                    sa.remarks.push_back (trf ("Porte la lettre de {0} mais n'en garde que {1} des accords.", other, percent (v)));
             }
             else if (sa.similarTo >= 0 && sa.similarity >= 0.9)
             {
                 const auto& other = sections[static_cast<std::size_t> (sa.similarTo)].label;
-                sa.remarks.push_back (std::string (sa.transposed ? "Transpose " : "Reprend ") + other + " \xC3\xA0 " + percent (sa.similarity)
-                                      + " : lui donner la m\xC3\xAAme lettre (" + baseLabel (other) + "') ?");
+                sa.remarks.push_back (trf ("{0}{1} à {2} : lui donner la même lettre ({3}') ?", std::string (sa.transposed ? tr ("Transpose ") : tr ("Reprend ")), other, percent (sa.similarity), baseLabel (other)));
             }
         }
 
@@ -483,15 +512,14 @@ FormAnalysis analyseForm (const std::vector<Chord>& chords, const std::vector<in
         result.name = formName (played);
 
         if (! result.sections.back().closed && ! isFrame (result.sections.back().section.label))
-            result.remarks.push_back ("Le morceau ne se termine pas sur une cadence parfaite.");
+            result.remarks.push_back (tr ("Le morceau ne se termine pas sur une cadence parfaite."));
         const auto home = result.sections.front().startKey;
         if (result.sections.back().endKey != home)
-            result.remarks.push_back ("Le morceau commence en " + frenchKeyName (home) + " et finit en "
-                                      + frenchKeyName (result.sections.back().endKey) + ".");
+            result.remarks.push_back (trf ("Le morceau commence en {0} et finit en {1}.", frenchKeyName (home), frenchKeyName (result.sections.back().endKey)));
         if (const int before = sections.front().first; before == 1)
-            result.remarks.push_back ("Le premier accord n'appartient \xC3\xA0 aucune section.");
+            result.remarks.push_back (tr ("Le premier accord n'appartient à aucune section."));
         else if (before > 1)
-            result.remarks.push_back ("Les " + std::to_string (before) + " premiers accords n'appartiennent \xC3\xA0 aucune section.");
+            result.remarks.push_back (trf ("Les {0} premiers accords n'appartiennent à aucune section.", std::to_string (before)));
     }
     return result;
 }

@@ -69,11 +69,11 @@ private:
     theory::FormAnalysis analysis;
 
     juce::ComboBox labelBox;
-    juce::TextButton startButton { "Nouvelle section" };
+    juce::TextButton startButton { loc ("Nouvelle section") };
     juce::Label repeatLabel, phraseLabel;
     juce::ComboBox repeatBox, phraseBox;
-    juce::TextButton duplicateButton { "Dupliquer" };
-    juce::TextButton removeButton { "Retirer" };
+    juce::TextButton duplicateButton { loc ("Dupliquer") };
+    juce::TextButton removeButton { loc ("Retirer") };
 
     juce::Viewport viewport;
     std::unique_ptr<List> list;

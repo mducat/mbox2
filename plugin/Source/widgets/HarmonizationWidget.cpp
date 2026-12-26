@@ -25,7 +25,7 @@ namespace
 
     juce::String keyName (const theory::Key& k)
     {
-        return juce::String::fromUTF8 (k.tonic.name (k.prefersFlats()).c_str()) + (k.mode == theory::Mode::Major ? " majeur" : " mineur");
+        return loc (k.mode == theory::Mode::Major ? "{0} majeur" : "{0} mineur", juce::String::fromUTF8 (k.tonic.name (k.prefersFlats()).c_str()));
     }
 
     double melodyEnd (const std::vector<theory::MelodyNote>& melody)
@@ -47,7 +47,7 @@ namespace
 
 HarmonizationWidget::HarmonizationWidget (AppState& s) : Widget (s)
 {
-    title.setText ("Harmonisation", juce::dontSendNotification);
+    title.setText (loc ("Harmonisation"), juce::dontSendNotification);
     title.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     title.setColour (juce::Label::textColourId, colours::text);
     addChildComponent (title); // the tab bar names the tab
@@ -64,23 +64,23 @@ HarmonizationWidget::HarmonizationWidget (AppState& s) : Widget (s)
         l.setJustificationType (juce::Justification::centredRight);
         addAndMakeVisible (l);
     };
-    setupLabel (durationLabel, "Note");
-    setupLabel (rhythmLabel, "Rythme");
-    setupLabel (tempoLabel, "Tempo");
+    setupLabel (durationLabel, tr ("Note"));
+    setupLabel (rhythmLabel, tr ("Rythme"));
+    setupLabel (tempoLabel, tr ("Tempo"));
 
     keyLabel.setColour (juce::Label::textColourId, colours::text);
-    keyLabel.setTooltip (juce::String::fromUTF8 ("Tonalité de l'harmonisation : celle choisie en haut de la fenêtre"));
+    keyLabel.setTooltip (loc ("Tonalité de l'harmonisation : celle choisie en haut de la fenêtre"));
     addAndMakeVisible (keyLabel);
 
-    detectKeyButton.setTooltip (juce::String::fromUTF8 ("Devine la tonalité de la mélodie et l'applique"));
+    detectKeyButton.setTooltip (loc ("Devine la tonalité de la mélodie et l'applique"));
     detectKeyButton.onClick = [this] { detectKey(); };
     addAndMakeVisible (detectKeyButton);
 
     int id = 1;
     for (const auto& d : kNoteDurations)
-        durationBox.addItem (juce::String::fromUTF8 (d.label), id++);
+        durationBox.addItem (loc (d.label), id++);
     durationBox.setSelectedId (kDefaultDuration, juce::dontSendNotification);
-    durationBox.setTooltip (juce::String::fromUTF8 ("Durée des notes écrites dans la grille ou au clavier"));
+    durationBox.setTooltip (loc ("Durée des notes écrites dans la grille ou au clavier"));
     durationBox.onChange = [this]
     {
         if (const int i = durationBox.getSelectedId() - 1; i >= 0 && i < (int) std::size (kNoteDurations))
@@ -90,28 +90,28 @@ HarmonizationWidget::HarmonizationWidget (AppState& s) : Widget (s)
 
     id = 1;
     for (const auto& r : kRhythms)
-        rhythmBox.addItem (juce::String::fromUTF8 (r.label), id++);
+        rhythmBox.addItem (loc (r.label), id++);
     rhythmBox.setSelectedId (kDefaultRhythm, juce::dontSendNotification);
-    rhythmBox.setTooltip (juce::String::fromUTF8 ("Rythme harmonique : à quelle fréquence l'accord change"));
+    rhythmBox.setTooltip (loc ("Rythme harmonique : à quelle fréquence l'accord change"));
     rhythmBox.onChange = [this] { recompute(); };
     addAndMakeVisible (rhythmBox);
 
     stepInputToggle.setToggleState (true, juce::dontSendNotification);
     stepInputToggle.setColour (juce::ToggleButton::textColourId, colours::text);
-    stepInputToggle.setTooltip (juce::String::fromUTF8 ("Chaque note jouée sur l'entrée MIDI s'ajoute à la fin de la mélodie"));
+    stepInputToggle.setTooltip (loc ("Chaque note jouée sur l'entrée MIDI s'ajoute à la fin de la mélodie"));
     addAndMakeVisible (stepInputToggle);
 
-    undoButton.setTooltip (juce::String::fromUTF8 ("Retire la dernière note de la mélodie"));
+    undoButton.setTooltip (loc ("Retire la dernière note de la mélodie"));
     undoButton.onClick = [this] { removeLastNote(); };
     addAndMakeVisible (undoButton);
 
-    clearButton.setTooltip (juce::String::fromUTF8 ("Efface toute la mélodie"));
+    clearButton.setTooltip (loc ("Efface toute la mélodie"));
     clearButton.onClick = [this] { setMelody ({}); };
     addAndMakeVisible (clearButton);
 
     addAndMakeVisible (soundBox);
 
-    playButton.setTooltip (juce::String::fromUTF8 ("Écoute l'harmonisation choisie (double-clic sur une proposition aussi)"));
+    playButton.setTooltip (loc ("Écoute l'harmonisation choisie (double-clic sur une proposition aussi)"));
     playButton.onClick = [this] { playing ? stopPlayback() : startPlayback(); };
     addAndMakeVisible (playButton);
 
@@ -129,8 +129,8 @@ HarmonizationWidget::HarmonizationWidget (AppState& s) : Widget (s)
     melodyToggle.setToggleState (true, juce::dontSendNotification);
     chordsToggle.setToggleState (true, juce::dontSendNotification);
 
-    insertButton.setTooltip (juce::String::fromUTF8 ("Écrit les accords de l'harmonisation choisie dans la progression (onglet Composition), "
-                                                     "et la mélodie sur sa portée, où elle peut être modifiée"));
+    insertButton.setTooltip (loc ("Écrit les accords de l'harmonisation choisie dans la progression (onglet Composition), et la mélodie sur sa portée, où elle "
+                                  "peut être modifiée"));
     insertButton.onClick = [this] { showInsertMenu(); };
     addAndMakeVisible (insertButton);
 
@@ -338,7 +338,7 @@ void HarmonizationWidget::showChordMenu (int index)
     const auto now = h->chords[(std::size_t) index].symbol;
 
     juce::PopupMenu menu;
-    menu.addSectionHeader (juce::String::fromUTF8 ("Accords possibles (les plus adaptés d'abord)"));
+    menu.addSectionHeader (loc ("Accords possibles (les plus adaptés d'abord)"));
     for (const auto& alt : alternatives)
     {
         const auto label = juce::String::fromUTF8 ((alt.symbol + "   " + alt.numeral).c_str())
@@ -350,7 +350,7 @@ void HarmonizationWidget::showChordMenu (int index)
 
 void HarmonizationWidget::updateLabels()
 {
-    keyLabel.setText (juce::String::fromUTF8 ("Tonalité : ") + keyName (currentKey()), juce::dontSendNotification);
+    keyLabel.setText (loc ("Tonalité : {0}", keyName (currentKey())), juce::dontSendNotification);
 
     const bool any = current() != nullptr;
     playButton.setEnabled (any || playing);
@@ -358,10 +358,9 @@ void HarmonizationWidget::updateLabels()
 
     juce::String text;
     if (state.getMelody().empty())
-        text = juce::String::fromUTF8 ("Écrivez une mélodie : plusieurs harmonisations seront proposées dans la tonalité courante.");
+        text = loc ("Écrivez une mélodie : plusieurs harmonisations seront proposées dans la tonalité courante.");
     else if (const auto* h = current())
-        text = juce::String::fromUTF8 (h->description.c_str())
-             + juce::String::fromUTF8 ("  Clic sur un accord : accord suivant possible, clic droit : liste.");
+        text = loc ("{0}  Clic sur un accord : accord suivant possible, clic droit : liste.", h->description);
     info.setText (text, juce::dontSendNotification);
 }
 
@@ -372,8 +371,8 @@ void HarmonizationWidget::updateLabels()
 void HarmonizationWidget::showInsertMenu()
 {
     juce::PopupMenu menu;
-    menu.addItem (juce::String::fromUTF8 ("Remplacer la progression"), [this] { insert (true); });
-    menu.addItem (juce::String::fromUTF8 ("Ajouter à la fin de la progression"), [this] { insert (false); });
+    menu.addItem (loc ("Remplacer la progression"), [this] { insert (true); });
+    menu.addItem (loc ("Ajouter à la fin de la progression"), [this] { insert (false); });
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&insertButton));
 }
 
@@ -470,7 +469,7 @@ void HarmonizationWidget::startPlayback()
 
     playing = true;
     playStartMs = juce::Time::getMillisecondCounterHiRes();
-    playButton.setButtonText ("Stop");
+    playButton.setButtonText (loc ("Stop"));
     playButton.setIcon (Icon::stop);
     tempoSlider.setEnabled (false);
     startTimerHz (30);
@@ -484,7 +483,7 @@ void HarmonizationWidget::stopPlayback()
     stopTimer();
     stopAllNotes (*this);
     roll.setPlayhead (-1.0);
-    playButton.setButtonText ("Play");
+    playButton.setButtonText (loc ("Play"));
     playButton.setIcon (Icon::play);
     tempoSlider.setEnabled (true);
 }
@@ -497,7 +496,7 @@ void HarmonizationWidget::timerCallback()
         playing = false; // let the last chord ring
         stopTimer();
         roll.setPlayhead (-1.0);
-        playButton.setButtonText ("Play");
+        playButton.setButtonText (loc ("Play"));
         playButton.setIcon (Icon::play);
         tempoSlider.setEnabled (true);
         if (loopToggle.getToggleState())
@@ -541,8 +540,7 @@ void HarmonizationWidget::paintListBoxItem (int row, juce::Graphics& g, int widt
     g.setColour (colours::textDim);
     g.setFont (juce::FontOptions (11.0f));
     const bool modified = row < (int) results.size() && results[(std::size_t) row].numerals() != h.numerals();
-    g.drawText (juce::String::fromUTF8 ("Notes de la mélodie dans l'accord : ") + juce::String (juce::roundToInt (h.fit * 100.0)) + " %"
-                    + (modified ? juce::String::fromUTF8 (" · modifiée") : juce::String()),
+    g.drawText (loc ("Notes de la mélodie dans l'accord : {0} %{1}", juce::String (juce::roundToInt (h.fit * 100.0)), modified ? loc (" · modifiée") : juce::String()),
                 left, juce::Justification::centredLeft, true);
 
     g.setColour (colours::text);
@@ -592,7 +590,7 @@ void HarmonizationWidget::resized()
     // Row 2: how often the chords change, the playback, and the way out to the progression.
     area.removeFromTop (2);
     auto row2 = area.removeFromTop (ToolGroup::kRowHeight);
-    insertButton.setButtonText (juce::String::fromUTF8 (row2.getWidth() >= 1000 ? "Insérer dans la progression…" : "Insérer…"));
+    insertButton.setButtonText (juce::String::fromUTF8 (row2.getWidth() >= 1000 ? tr ("Insérer dans la progression…") : tr ("Insérer…")));
     insertButton.setBounds (toolbarControlsArea (row2.removeFromRight (insertButton.getIdealWidth (true))).reduced (0, 1));
     row2.removeFromRight (groupGap);
     rhythmGroup.layout (row2, { Item { &rhythmLabel, 52 }, Item { &rhythmBox, 170 } });

@@ -20,6 +20,11 @@ if(MSVC)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
+# The sources are in UTF-8, and so are the texts of the program.
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
+
 # Pure C++ music theory library: no JUCE, no UI.
 add_subdirectory(core)
 

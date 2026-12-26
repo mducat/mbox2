@@ -13,7 +13,7 @@ namespace
 
     juce::File dragFolder()
     {
-        return juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("MusicBox2-midi");
+        return juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (loc ("MusicBox2-midi"));
     }
 
     void removeOldFiles()
@@ -39,14 +39,13 @@ juce::String startMidiDrag (juce::Component& source, MidiDragContent content, st
     content.song.compact = true;
     bool approximated = false;
     if (folder.createDirectory().failed() || ! midiexport::write (midiexport::build (content.song, &approximated), file))
-        return juce::String::fromUTF8 ("Impossible d'écrire ") + file.getFullPathName();
+        return loc ("Impossible d'écrire {0}", file.getFullPathName());
 
     if (! juce::DragAndDropContainer::performExternalDragDropOfFiles ({ file.getFullPathName() }, false, &source, std::move (onEnd)))
-        return juce::String::fromUTF8 ("Le glisser-déposer n'a pas pu démarrer : passez par l'export MIDI.");
+        return loc ("Le glisser-déposer n'a pas pu démarrer : passez par l'export MIDI.");
 
     // Short: the toolbars leave little room for messages.
-    return content.name + juce::String::fromUTF8 (" : à lâcher dans le DAW")
-         + midiexport::exportRemark (content.song.output, content.song.tuning, approximated);
+    return loc ("{0} : à lâcher dans le DAW{1}", content.name, midiexport::exportRemark (content.song.output, content.song.tuning, approximated));
 }
 
 MidiDragButton::MidiDragButton (Icon i, const juce::String& buttonText) : ToolButton (i, buttonText)
@@ -78,7 +77,7 @@ void MidiDragButton::mouseDrag (const juce::MouseEvent& e)
                                      if (button != nullptr)
                                          button->setState (buttonNormal);
                                  })
-                                 : juce::String::fromUTF8 ("Rien à glisser");
+                                 : loc ("Rien à glisser");
     if (onMessage)
         onMessage (message);
 }
@@ -86,7 +85,7 @@ void MidiDragButton::mouseDrag (const juce::MouseEvent& e)
 void MidiDragButton::clicked()
 {
     if (onClick == nullptr && onMessage)
-        onMessage (juce::String::fromUTF8 ("À glisser vers le DAW"));
+        onMessage (loc ("À glisser vers le DAW"));
 }
 
 } // namespace mbox

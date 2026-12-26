@@ -40,7 +40,7 @@ namespace
 
     juce::String keyName (const theory::Key& k)
     {
-        return juce::String (k.tonic.name (k.prefersFlats())) + (k.mode == theory::Mode::Major ? " majeur" : " mineur");
+        return loc (k.mode == theory::Mode::Major ? "{0} majeur" : "{0} mineur", juce::String (k.tonic.name (k.prefersFlats())));
     }
 
     int inversionOf (const theory::Chord& chord, const std::vector<int>& notes, int divisions)
@@ -124,7 +124,7 @@ void ReharmPanel::refresh()
 
     if (selected < 0)
     {
-        contextText = juce::String::fromUTF8 ("Ajoutez des accords pour les réharmoniser.");
+        contextText = loc ("Ajoutez des accords pour les réharmoniser.");
         layoutCards();
         repaint();
         if (onHeightChanged)
@@ -177,12 +177,12 @@ void ReharmPanel::refresh()
     }
 
     const auto& current = progression[static_cast<std::size_t> (selected)];
-    contextText = juce::String::fromUTF8 ("Autour de ") + utf8 (current.symbol);
+    contextText = loc ("Autour de {0}", utf8 (current.symbol));
     if (result.current)
         contextText << " (" << utf8 (result.current->numeral()) << ")";
-    contextText << " en " << keyName (result.localKey);
+    contextText << loc (" en {0}", keyName (result.localKey));
     if (! request.melody.empty())
-        contextText << juce::String::fromUTF8 (", avec la mélodie");
+        contextText << loc (", avec la mélodie");
 
     layoutCards();
     repaint();
@@ -226,10 +226,9 @@ juce::String ReharmPanel::explanation (int index) const
     juce::String replaced;
     for (int i = p.first; i <= p.last && i < static_cast<int> (progression.size()); ++i)
         replaced << (replaced.isEmpty() ? "" : " ") << utf8 (progression[static_cast<std::size_t> (i)].symbol);
-    juce::String text = utf8 (p.label) + juce::String::fromUTF8 (" (remplace ") + replaced + ") : " + utf8 (p.reason);
+    juce::String text = loc ("{0} (remplace {1}) : {2}", utf8 (p.label), replaced, utf8 (p.reason));
     if (p.melodyFit >= 0.0)
-        text << juce::String::fromUTF8 ("\nMélodie tenue par les accords : ") << juce::roundToInt (p.originalFit * 100.0)
-             << juce::String::fromUTF8 (" % → ") << juce::roundToInt (p.melodyFit * 100.0) << " %";
+        text << loc ("\nMélodie tenue par les accords : {0} % → {1} %", juce::roundToInt (p.originalFit * 100.0), juce::roundToInt (p.melodyFit * 100.0));
     return text;
 }
 
@@ -237,10 +236,10 @@ void ReharmPanel::paint (juce::Graphics& g)
 {
     g.setFont (juce::FontOptions (12.0f));
     g.setColour (colours::textDim);
-    drawSectionText (g, contextText + (cards.empty() ? juce::String() : juce::String::fromUTF8 ("\nClic : avant puis après  ·  + : remplacer")),
+    drawSectionText (g, contextText + (cards.empty() ? juce::String() : loc ("\nClic : avant puis après  ·  + : remplacer")),
                      getLocalBounds().removeFromTop (kHeaderHeight));
     if (cards.empty() && ! state.getProgression().empty())
-        g.drawFittedText (juce::String::fromUTF8 ("Aucune réharmonisation pour cet accord."), cardsView.getBounds(), juce::Justification::topLeft, 2);
+        g.drawFittedText (loc ("Aucune réharmonisation pour cet accord."), cardsView.getBounds(), juce::Justification::topLeft, 2);
 }
 
 void ReharmPanel::Cards::paint (juce::Graphics& g)
@@ -283,8 +282,8 @@ void ReharmPanel::Cards::paint (juce::Graphics& g)
         // "Avant" / "Après" buttons, and the melody fit on the right.
         const bool beforeLit = isHeard && panel.heardVersion == Version::before;
         const bool afterLit = isHeard && panel.heardVersion == Version::after;
-        for (const auto& [bounds, text, lit] : { std::tuple { card.beforeBounds, juce::String ("Avant"), beforeLit },
-                                                 std::tuple { card.afterBounds, juce::String::fromUTF8 ("Apr\xc3\xa8s"), afterLit } })
+        for (const auto& [bounds, text, lit] : { std::tuple { card.beforeBounds, loc ("Avant"), beforeLit },
+                                                 std::tuple { card.afterBounds, loc ("Après"), afterLit } })
         {
             const auto b = bounds.toFloat();
             g.setColour (lit ? colour : colours::dim.withAlpha (isHovered ? 1.0f : 0.7f));

@@ -26,14 +26,14 @@ namespace
 
     juce::String nameOf (const AppState& state, const theory::PlanNode& n)
     {
-        return utf8 (n.kind == Kind::section ? state.getSpaceName (n.section) : n.name);
+        return utf8 (theory::displaySectionLabel (n.kind == Kind::section ? state.getSpaceName (n.section) : n.name));
     }
 
     juce::String barsText (double bars)
     {
         const int tenths = juce::roundToInt (bars * 10.0);
         const auto number = tenths % 10 == 0 ? juce::String (tenths / 10) : juce::String (tenths / 10) + "," + juce::String (tenths % 10);
-        return number + (tenths >= 20 ? " mesures" : " mesure");
+        return number + (tenths >= 20 ? loc (" mesures") : loc (" mesure"));
     }
 
     /** Start and end of each node of the plan in the piece, in ticks. */
@@ -57,9 +57,9 @@ namespace
     juce::String barRange (Span s, int barTicks)
     {
         if (s.end <= s.start)
-            return "vide";
+            return loc ("vide");
         const int first = s.start / barTicks + 1, last = (s.end - 1) / barTicks + 1;
-        return first == last ? "mes. " + juce::String (first) : "mes. " + juce::String (first) + utf8 ("\xe2\x80\x93") + juce::String (last);
+        return first == last ? loc ("mes. {0}", juce::String (first)) : loc ("mes. {0}–{1}", juce::String (first), juce::String (last));
     }
 
     juce::String chordsText (const std::vector<ProgressionChord>& chords, int first, int count)
@@ -133,13 +133,13 @@ public:
         {
             Card c;
             c.id = s.id;
-            c.name = utf8 (s.name);
+            c.name = utf8 (theory::displaySectionLabel (s.name));
             c.colour = composition::sectionColour (s.name);
             const auto content = state.getSpaceContent (s.id);
-            c.details = utf8 (content->key.tonic().name()) + " " + utf8 (std::string (content->key.type().displayName())).toLowerCase() + utf8 (" · ") + utf8 (content->timeSignature.text())
-                      + utf8 (" · ") + (content->progression.empty() ? juce::String ("vide") : barsText (content->bars()));
+            c.details = utf8 (content->key.tonic().name()) + " " + utf8 (content->key.type().displayName()).toLowerCase() + utf8 (" · ") + utf8 (content->timeSignature.text())
+                      + utf8 (" · ") + (content->progression.empty() ? loc ("vide") : barsText (content->bars()));
             const int placed = state.countPlacements (s.id);
-            c.placed = placed == 0 ? utf8 ("pas encore placée") : (placed == 1 ? utf8 ("placée 1 fois") : utf8 ("placée ") + juce::String (placed) + " fois");
+            c.placed = placed == 0 ? loc ("pas encore placée") : (placed == 1 ? loc ("placée 1 fois") : loc ("placée {0} fois", juce::String (placed)));
             c.chords = chordsText (content->progression, 0, 24);
             c.current = s.id == state.getCurrentSpace();
             cards.push_back (std::move (c));
@@ -150,13 +150,13 @@ public:
         placeButtons.resize (juce::jmin (placeButtons.size(), cards.size()));
         for (std::size_t i = openButtons.size(); i < cards.size(); ++i)
         {
-            auto open = std::make_unique<ToolButton> (Icon::compose, "Ouvrir");
-            open->setTooltip (utf8 ("Travailler sur cette section, seule, dans tous les onglets (double-clic sur la carte)"));
+            auto open = std::make_unique<ToolButton> (Icon::compose, loc ("Ouvrir"));
+            open->setTooltip (loc ("Travailler sur cette section, seule, dans tous les onglets (double-clic sur la carte)"));
             open->onClick = [this, i] { owner.openSpace (cards[i].id); };
             addAndMakeVisible (*open);
             openButtons.push_back (std::move (open));
-            auto place = std::make_unique<ToolButton> (Icon::plus, "Placer");
-            place->setTooltip (utf8 ("Ajouter au morceau, après l'élément sélectionné du plan (ou glisser la carte dans le plan)"));
+            auto place = std::make_unique<ToolButton> (Icon::plus, loc ("Placer"));
+            place->setTooltip (loc ("Ajouter au morceau, après l'élément sélectionné du plan (ou glisser la carte dans le plan)"));
             place->onClick = [this, i]
             {
                 const auto [index, depth] = owner.insertionPlace();
@@ -178,7 +178,7 @@ public:
                 if (auto* view = findParentComponentOfClass<juce::Viewport>())
                     view->autoScroll (10, cardArea (i).getCentreY() - view->getViewPositionY(), kCard, view->getMaximumVisibleHeight());
                 NameEditor::open (editor, *this, cardArea (i).withTrimmedLeft (12).withHeight (26).withTrimmedRight (kButtons + 8).translated (0, 3),
-                                  cards[i].name, [this, section] (const juce::String& name) { owner.state.renameSection (section, name.toStdString()); });
+                                  cards[i].name, [this, section] (const juce::String& name) { owner.state.renameSection (section, theory::canonicalSectionLabel (name.toStdString())); });
             }
     }
 
@@ -199,8 +199,8 @@ public:
         {
             g.setColour (colours::textDim);
             g.setFont (juce::FontOptions (14.0f));
-            g.drawFittedText (utf8 ("Aucune section pour l'instant.\n« Nouvelle section » crée un espace vide pour essayer une idée "
-                                    "à part, à placer ensuite dans le morceau."),
+            g.drawFittedText (loc ("Aucune section pour l'instant.\n« Nouvelle section » crée un espace vide pour essayer une idée à part, à placer ensuite dans "
+                                   "le morceau."),
                               getLocalBounds().reduced (12), juce::Justification::centredTop, 5, 1.0f);
             return;
         }
@@ -221,7 +221,7 @@ public:
             auto text = r.withTrimmedLeft (14).withTrimmedRight (kButtons + 14).reduced (0, 6);
             g.setColour (colours::text);
             g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
-            g.drawFittedText (c.name + (c.current ? utf8 ("  (ouverte)") : juce::String()), text.removeFromTop (20), juce::Justification::centredLeft, 1, 0.8f);
+            g.drawFittedText (c.name + (c.current ? loc ("  (ouverte)") : juce::String()), text.removeFromTop (20), juce::Justification::centredLeft, 1, 0.8f);
             g.setColour (colours::textDim);
             g.setFont (juce::FontOptions (12.5f));
             g.drawFittedText (c.details, text.removeFromTop (17), juce::Justification::centredLeft, 1, 0.8f);
@@ -436,7 +436,7 @@ public:
             {
                 const auto section = state.getSpaceContent (n.section);
                 if (! (section->timeSignature == piece->timeSignature))
-                    r.warning = utf8 ("écrite en ") + utf8 (section->timeSignature.text());
+                    r.warning = loc ("écrite en {0}", utf8 (section->timeSignature.text()));
             }
             rows.push_back (std::move (r));
         }
@@ -449,7 +449,7 @@ public:
         for (std::size_t i = 0; i < rows.size(); ++i)
             if (rows[i].id == node)
                 NameEditor::open (editor, *this, rowArea (i).withTrimmedLeft (rows[i].depth * kIndent + 34).withWidth (180).reduced (0, 4),
-                                  rows[i].name, [this, node] (const juce::String& name) { owner.state.renamePlanNode (node, name.toStdString()); });
+                                  rows[i].name, [this, node] (const juce::String& name) { owner.state.renamePlanNode (node, theory::canonicalSectionLabel (name.toStdString())); });
     }
 
     void paint (juce::Graphics& g) override
@@ -458,8 +458,8 @@ public:
         {
             g.setColour (colours::textDim);
             g.setFont (juce::FontOptions (14.0f));
-            g.drawFittedText (utf8 ("Le morceau est vide. Placez-y des sections (« Placer », ou en les glissant ici), réunissez-les en groupes, "
-                                    "ou écrivez directement dans le morceau avec « Ouvrir »."),
+            g.drawFittedText (loc ("Le morceau est vide. Placez-y des sections (« Placer », ou en les glissant ici), réunissez-les en groupes, ou écrivez "
+                                   "directement dans le morceau avec « Ouvrir »."),
                               getLocalBounds().reduced (12).withHeight (90), juce::Justification::centredTop, 5, 1.0f);
         }
         for (std::size_t i = 0; i < rows.size(); ++i)
@@ -685,23 +685,23 @@ ProjectWidget::ProjectWidget (AppState& s)
         addAndMakeVisible (l);
     }
 
-    newSectionButton.setTooltip (utf8 ("Ajouter une section vide, dans la tonalité et la mesure de l'espace ouvert"));
+    newSectionButton.setTooltip (loc ("Ajouter une section vide, dans la tonalité et la mesure de l'espace ouvert"));
     newSectionButton.onClick = [this] { createSection(); };
-    openPieceButton.setTooltip (utf8 ("Travailler sur le morceau complet : l'écouter, l'exporter, écrire entre les sections"));
+    openPieceButton.setTooltip (loc ("Travailler sur le morceau complet : l'écouter, l'exporter, écrire entre les sections"));
     openPieceButton.onClick = [this] { openSpace (Project::kPiece); };
-    groupButton.setTooltip (utf8 ("Ajouter un groupe (« Exposition », « Première partie »...) : glisser ensuite des lignes dessous, décalées à droite"));
+    groupButton.setTooltip (loc ("Ajouter un groupe (« Exposition », « Première partie »...) : glisser ensuite des lignes dessous, décalées à droite"));
     groupButton.onClick = [this]
     {
         // Next to a selected group, not inside it: groups are usually made one after the other.
         const auto [index, inside] = insertionPlace();
         const int selected = theory::findPlanNode (state.getProject().plan, selectedNode);
         const int depth = selected >= 0 ? state.getProject().plan[static_cast<std::size_t> (selected)].depth : inside;
-        const int id = state.addPlanGroup ("Groupe", index, depth);
+        const int id = state.addPlanGroup (tr ("Groupe"), index, depth);
         selectNode (id);
         planList->rename (id);
     };
-    passageButton.setTooltip (utf8 ("Ajouter un passage vide au morceau, pour une transition qui n'appartient à aucune section : "
-                                    "les accords insérés à cet endroit dans le morceau iront dedans"));
+    passageButton.setTooltip (loc ("Ajouter un passage vide au morceau, pour une transition qui n'appartient à aucune section : les accords insérés à cet "
+                                   "endroit dans le morceau iront dedans"));
     passageButton.onClick = [this]
     {
         const auto [index, depth] = insertionPlace();
@@ -746,9 +746,9 @@ void ProjectWidget::refresh()
         selectedNode = 0;
 
     const auto piece = state.getSpaceContent (Project::kPiece);
-    sectionsTitle.setText (project.sections.empty() ? juce::String ("Sections") : "Sections (" + juce::String (static_cast<int> (project.sections.size())) + ")",
+    sectionsTitle.setText (project.sections.empty() ? loc ("Sections") : loc ("Sections ({0})", juce::String (static_cast<int> (project.sections.size()))),
                            juce::dontSendNotification);
-    pieceTitle.setText ("Morceau complet" + (piece->progression.empty() ? juce::String() : utf8 (" · ") + barsText (piece->bars())),
+    pieceTitle.setText (loc ("Morceau complet{0}", piece->progression.empty() ? juce::String() : utf8 (" · ") + barsText (piece->bars())),
                         juce::dontSendNotification);
     planMap->refresh();
     resized();
@@ -765,7 +765,7 @@ void ProjectWidget::openSpace (int space, int chord)
 
 void ProjectWidget::createSection()
 {
-    const int id = state.addSection ("Section " + std::to_string (state.getProject().sections.size() + 1));
+    const int id = state.addSection (trf ("Section {0}", std::to_string (state.getProject().sections.size() + 1)));
     sectionList->rename (id);
 }
 
@@ -791,13 +791,13 @@ std::pair<int, int> ProjectWidget::insertionPlace() const
 void ProjectWidget::showSectionMenu (int section)
 {
     juce::PopupMenu menu;
-    menu.addItem (1, "Ouvrir");
-    menu.addItem (2, "Placer dans le morceau");
+    menu.addItem (1, loc ("Ouvrir"));
+    menu.addItem (2, loc ("Placer dans le morceau"));
     menu.addSeparator();
-    menu.addItem (3, utf8 ("Renommer…"));
-    menu.addItem (4, "Dupliquer");
+    menu.addItem (3, loc ("Renommer…"));
+    menu.addItem (4, loc ("Dupliquer"));
     const int placed = state.countPlacements (section);
-    menu.addItem (5, placed == 0 ? juce::String ("Supprimer") : juce::String ("Supprimer, et la retirer du morceau"));
+    menu.addItem (5, placed == 0 ? loc ("Supprimer") : loc ("Supprimer, et la retirer du morceau"));
     menu.showMenuAsync (juce::PopupMenu::Options(), [safe = juce::Component::SafePointer<ProjectWidget> (this), section] (int chosen)
     {
         if (safe == nullptr)
@@ -829,19 +829,19 @@ void ProjectWidget::showNodeMenu (int node)
 
     juce::PopupMenu menu;
     if (n.kind == Kind::section)
-        menu.addItem (1, "Ouvrir la section");
+        menu.addItem (1, loc ("Ouvrir la section"));
     if (! n.isGroup())
-        menu.addItem (2, "Voir dans le morceau", n.chords > 0);
+        menu.addItem (2, loc ("Voir dans le morceau"), n.chords > 0);
     if (n.kind == Kind::passage)
-        menu.addItem (3, utf8 ("Transformer en sections (selon sa forme)"), n.chords > 0);
+        menu.addItem (3, loc ("Transformer en sections (selon sa forme)"), n.chords > 0);
     if (n.kind == Kind::section)
-        menu.addItem (4, utf8 ("Rendre indépendante (variante)"), state.countPlacements (n.section) > 1);
+        menu.addItem (4, loc ("Rendre indépendante (variante)"), state.countPlacements (n.section) > 1);
     if (n.isGroup())
-        menu.addItem (5, utf8 ("Dégrouper"));
+        menu.addItem (5, loc ("Dégrouper"));
     menu.addSeparator();
-    menu.addItem (6, utf8 ("Renommer…"));
-    menu.addItem (7, "Dupliquer");
-    menu.addItem (8, "Retirer du morceau");
+    menu.addItem (6, loc ("Renommer…"));
+    menu.addItem (7, loc ("Dupliquer"));
+    menu.addItem (8, loc ("Retirer du morceau"));
     menu.showMenuAsync (juce::PopupMenu::Options(), [safe = juce::Component::SafePointer<ProjectWidget> (this), n, first = theory::planFirstChord (plan, i)] (int chosen)
     {
         if (safe == nullptr)

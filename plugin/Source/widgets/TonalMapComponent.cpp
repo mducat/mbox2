@@ -23,7 +23,7 @@ namespace
         {
             case theory::ChordOrigin::Diatonic:  return juce::String::fromUTF8 ("DIATONIQUES");
             case theory::ChordOrigin::Secondary: return juce::String::fromUTF8 ("DOMINANTES SECONDAIRES");
-            case theory::ChordOrigin::Borrowed:  return juce::String::fromUTF8 ("EMPRUNTS AU MODE PARALLÈLE");
+            case theory::ChordOrigin::Borrowed:  return loc ("EMPRUNTS AU MODE PARALLÈLE");
             case theory::ChordOrigin::Chromatic: return juce::String::fromUTF8 ("CHROMATIQUES");
             case theory::ChordOrigin::Cadential: return juce::String::fromUTF8 ("CADENCE");
         }
@@ -34,9 +34,9 @@ namespace
     {
         switch (f)
         {
-            case theory::HarmonicFunction::Tonic:       return juce::String::fromUTF8 ("Tonique");
-            case theory::HarmonicFunction::Subdominant: return juce::String::fromUTF8 ("Sous-dominante");
-            case theory::HarmonicFunction::Dominant:    return juce::String::fromUTF8 ("Dominante");
+            case theory::HarmonicFunction::Tonic:       return loc ("Tonique");
+            case theory::HarmonicFunction::Subdominant: return loc ("Sous-dominante");
+            case theory::HarmonicFunction::Dominant:    return loc ("Dominante");
         }
         return {};
     }
@@ -45,9 +45,9 @@ namespace
     {
         switch (f)
         {
-            case theory::HarmonicFunction::Tonic:       return juce::String::fromUTF8 ("repos, stabilité");
-            case theory::HarmonicFunction::Subdominant: return juce::String::fromUTF8 ("éloignement, préparation");
-            case theory::HarmonicFunction::Dominant:    return juce::String::fromUTF8 ("tension vers la tonique");
+            case theory::HarmonicFunction::Tonic:       return loc ("repos, stabilité");
+            case theory::HarmonicFunction::Subdominant: return loc ("éloignement, préparation");
+            case theory::HarmonicFunction::Dominant:    return loc ("tension vers la tonique");
         }
         return {};
     }
@@ -56,9 +56,9 @@ namespace
     {
         switch (s)
         {
-            case theory::MotionStrength::Strong:    return juce::String::fromUTF8 ("forte");
-            case theory::MotionStrength::Common:    return juce::String::fromUTF8 ("fréquente");
-            case theory::MotionStrength::Deceptive: return juce::String::fromUTF8 ("rompue");
+            case theory::MotionStrength::Strong:    return loc ("forte");
+            case theory::MotionStrength::Common:    return loc ("fréquente");
+            case theory::MotionStrength::Deceptive: return loc ("rompue");
         }
         return {};
     }
@@ -247,9 +247,9 @@ namespace
     {
         switch (ring)
         {
-            case 0:  return "diatoniques";
-            case 1:  return "emprunts, cadence";
-            default: return "secondaires, chromatiques";
+            case 0:  return tr ("diatoniques");
+            case 1:  return tr ("emprunts, cadence");
+            default: return tr ("secondaires, chromatiques");
         }
     }
 
@@ -274,7 +274,7 @@ juce::Colour functionColour (theory::HarmonicFunction f)
 
 juce::String keyDisplayName (const theory::Key& k)
 {
-    return juce::String (k.tonic.name (k.prefersFlats())) + (k.mode == theory::Mode::Major ? " majeur" : " mineur");
+    return loc (k.mode == theory::Mode::Major ? "{0} majeur" : "{0} mineur", juce::String (k.tonic.name (k.prefersFlats())));
 }
 
 // ---------------------------------------------------------------------------
@@ -486,7 +486,7 @@ private:
     void showInversionMenu()
     {
         juce::PopupMenu menu;
-        menu.addSectionHeader ("Renversement");
+        menu.addSectionHeader (loc ("Renversement"));
         for (int i = 0; i < chord.size(); ++i)
         {
             const auto candidate = chord.withInversion (i);
@@ -512,9 +512,9 @@ private:
         juce::String tip = numeral + " - " + symbol;
         tip << "\n" << functionLabel (chord.function);
         if (chord.alternateFunction)
-            tip << juce::String::fromUTF8 (" (aussi ") << functionLabel (*chord.alternateFunction).toLowerCase() << ")";
+            tip << loc (" (aussi {0})", functionLabel (*chord.alternateFunction).toLowerCase());
         tip << ", " << originLabel (chord.origin).toLowerCase();
-        tip << juce::String::fromUTF8 ("\nClic : ajouter  -  Clic droit ou Ctrl+molette : renversement");
+        tip << loc ("\nClic : ajouter  -  Clic droit ou Ctrl+molette : renversement");
         setTooltip (tip);
     }
 
@@ -556,8 +556,7 @@ class TonalMapComponent::KeyPill final : public juce::Component,
 public:
     KeyPill (TonalMapComponent& o, theory::RelatedKey r, juce::Colour c) : owner (o), related (std::move (r)), colour (c)
     {
-        setTooltip (juce::String::fromUTF8 ("Moduler vers ") + keyDisplayName (related.key)
-                    + juce::String::fromUTF8 ("\nAccords pivots et chemin de modulation sur la carte"));
+        setTooltip (loc ("Moduler vers {0}\nAccords pivots et chemin de modulation sur la carte", keyDisplayName (related.key)));
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
     }
 
@@ -654,13 +653,13 @@ TonalMapComponent::TonalMapComponent()
             rebuild();
         };
     };
-    setupFamily (seventhsToggle,  "Septièmes",    "Afficher les accords de septième", options.sevenths);
-    setupFamily (secondaryToggle, "Secondaires",  "Dominantes secondaires (V/x, V7/x, vii°7/x)", options.secondaryDominants);
-    setupFamily (borrowedToggle,  "Emprunts",     "Accords empruntés au mode parallèle", options.borrowedChords);
-    setupFamily (chromaticToggle, "Chromatiques", "Sixte napolitaine et sixtes augmentées", options.chromaticChords);
+    setupFamily (seventhsToggle,  tr ("Septièmes"),    tr ("Afficher les accords de septième"), options.sevenths);
+    setupFamily (secondaryToggle, tr ("Secondaires"),  tr ("Dominantes secondaires (V/x, V7/x, vii°7/x)"), options.secondaryDominants);
+    setupFamily (borrowedToggle,  tr ("Emprunts"),     tr ("Accords empruntés au mode parallèle"), options.borrowedChords);
+    setupFamily (chromaticToggle, tr ("Chromatiques"), tr ("Sixte napolitaine et sixtes augmentées"), options.chromaticChords);
 
-    styleToggle (motionsToggle, "Mouvements",
-                 "Flèches vers les accords qui suivent naturellement l'accord survolé (ou le dernier de la progression)");
+    styleToggle (motionsToggle, tr ("Mouvements"),
+                 tr ("Flèches vers les accords qui suivent naturellement l'accord survolé (ou le dernier de la progression)"));
     motionsToggle.setColour (juce::TextButton::buttonOnColourId, kStrong.withAlpha (0.30f));
     motionsToggle.setToggleState (true, juce::dontSendNotification);
     motionsToggle.onClick = [this] { updateFocus(); };
@@ -675,23 +674,22 @@ TonalMapComponent::TonalMapComponent()
         b->setColour (juce::TextButton::textColourOnId, colours::text);
         addAndMakeVisible (b);
     }
-    radialButton.setButtonText ("Cible");
-    columnsButton.setButtonText ("Colonnes");
+    radialButton.setButtonText (loc ("Cible"));
+    columnsButton.setButtonText (loc ("Colonnes"));
     radialButton.setConnectedEdges (juce::Button::ConnectedOnRight);
     columnsButton.setConnectedEdges (juce::Button::ConnectedOnLeft);
-    radialButton.setTooltip (juce::String::fromUTF8 ("Disposition en cible : la tonique au centre, trois secteurs T / SD / D"));
-    columnsButton.setTooltip (juce::String::fromUTF8 ("Disposition en trois colonnes T / SD / D"));
+    radialButton.setTooltip (loc ("Disposition en cible : la tonique au centre, trois secteurs T / SD / D"));
+    columnsButton.setTooltip (loc ("Disposition en trois colonnes T / SD / D"));
     radialButton.setToggleState (true, juce::dontSendNotification);
     radialButton.onClick  = [this] { if (radialButton.getToggleState())  setLayout (Layout::Radial); };
     columnsButton.onClick = [this] { if (columnsButton.getToggleState()) setLayout (Layout::Columns); };
 
-    extensionBox.addItem (juce::String::fromUTF8 ("Accords tels quels"), 1);
-    extensionBox.addItem (juce::String::fromUTF8 ("Avec 7e"), 2);
-    extensionBox.addItem (juce::String::fromUTF8 ("Avec 7e et 9e"), 3);
-    extensionBox.addItem (juce::String::fromUTF8 ("Avec 7e, 9e et 11e"), 4);
+    extensionBox.addItem (loc ("Accords tels quels"), 1);
+    extensionBox.addItem (loc ("Avec 7e"), 2);
+    extensionBox.addItem (loc ("Avec 7e et 9e"), 3);
+    extensionBox.addItem (loc ("Avec 7e, 9e et 11e"), 4);
     extensionBox.setSelectedId (1, juce::dontSendNotification);
-    extensionBox.setTooltip (juce::String::fromUTF8 ("Enrichir automatiquement les accords de la carte (notes de leur gamme) : "
-                                                     "étiquettes, son et accords ajoutés à la progression"));
+    extensionBox.setTooltip (loc ("Enrichir automatiquement les accords de la carte (notes de leur gamme) : étiquettes, son et accords ajoutés à la progression"));
     extensionBox.onChange = [this]
     {
         static constexpr theory::Extension values[] { theory::Extension::None, theory::Extension::Seventh,
@@ -701,20 +699,20 @@ TonalMapComponent::TonalMapComponent()
     };
     addAndMakeVisible (extensionBox);
 
-    patternBox.setTextWhenNothingSelected (juce::String::fromUTF8 ("Enchaînement..."));
-    patternBox.setTooltip (juce::String::fromUTF8 ("Afficher un enchaînement courant sur la carte (numéroté), à écouter ou ajouter à la progression"));
+    patternBox.setTextWhenNothingSelected (loc ("Enchaînement..."));
+    patternBox.setTooltip (loc ("Afficher un enchaînement courant sur la carte (numéroté), à écouter ou ajouter à la progression"));
     patternBox.onChange = [this] { patternChanged(); };
     addAndMakeVisible (patternBox);
 
-    modulationBox.setTextWhenNothingSelected (juce::String::fromUTF8 ("Moduler vers..."));
-    modulationBox.setTooltip (juce::String::fromUTF8 ("Montrer une modulation vers une tonalité voisine : accords pivots et chemin pivot - V7 - nouvelle tonique. "
-                                                      "« Plan détaillé » : toutes les façons de moduler, vers n'importe quelle tonalité"));
+    modulationBox.setTextWhenNothingSelected (loc ("Moduler vers..."));
+    modulationBox.setTooltip (loc ("Montrer une modulation vers une tonalité voisine : accords pivots et chemin pivot - V7 - nouvelle tonique. « Plan détaillé » "
+                                   ": toutes les façons de moduler, vers n'importe quelle tonalité"));
     modulationBox.onChange = [this] { modulationChanged(); };
     addAndMakeVisible (modulationBox);
 
     recentreButton.setColour (juce::TextButton::buttonColourId, functionColour (theory::HarmonicFunction::Tonic).withAlpha (0.25f));
     recentreButton.setColour (juce::TextButton::textColourOffId, colours::text);
-    recentreButton.setTooltip (juce::String::fromUTF8 ("Passer la carte (et la tonalité de l'application) dans la nouvelle tonalité"));
+    recentreButton.setTooltip (loc ("Passer la carte (et la tonalité de l'application) dans la nouvelle tonalité"));
     recentreButton.onClick = [this] { if (modulation && onKeyRequested) onKeyRequested (modulation->to); };
     addChildComponent (recentreButton);
 
@@ -724,10 +722,10 @@ TonalMapComponent::TonalMapComponent()
         b->setColour (juce::TextButton::textColourOffId, colours::text);
         addAndMakeVisible (b);
     }
-    playPatternButton.setButtonText (juce::String::fromUTF8 ("Écouter"));
-    addPatternButton.setButtonText (juce::String::fromUTF8 ("Ajouter"));
-    playPatternButton.setTooltip (juce::String::fromUTF8 ("Jouer l'enchaînement"));
-    addPatternButton.setTooltip (juce::String::fromUTF8 ("Ajouter l'enchaînement à la progression"));
+    playPatternButton.setButtonText (loc ("Écouter"));
+    addPatternButton.setButtonText (loc ("Ajouter"));
+    playPatternButton.setTooltip (loc ("Jouer l'enchaînement"));
+    addPatternButton.setTooltip (loc ("Ajouter l'enchaînement à la progression"));
     playPatternButton.onClick = [this] { if (onPatternPlay) if (auto p = currentPattern(); ! p.empty()) onPatternPlay (p); };
     addPatternButton.onClick  = [this] { if (onPatternAdd)  if (auto p = currentPattern(); ! p.empty()) onPatternAdd (p); };
 
@@ -843,7 +841,7 @@ void TonalMapComponent::rebuild()
     // Progressions of the mode (the selected one is kept when the mode stays the same).
     const auto previous = patternBox.getSelectedId();
     patternBox.clear (juce::dontSendNotification);
-    patternBox.addItem (juce::String::fromUTF8 ("Aucun enchaînement"), kNoPatternId);
+    patternBox.addItem (loc ("Aucun enchaînement"), kNoPatternId);
     patternBox.addSeparator();
     const auto& patterns = theory::commonProgressions (key.mode);
     for (int i = 0; i < static_cast<int> (patterns.size()); ++i)
@@ -854,7 +852,7 @@ void TonalMapComponent::rebuild()
     // Related keys: the modulation picker and the crown.
     related = theory::relatedKeys (key);
     modulationBox.clear (juce::dontSendNotification);
-    modulationBox.addItem (juce::String::fromUTF8 ("Pas de modulation"), kNoModulationId);
+    modulationBox.addItem (loc ("Pas de modulation"), kNoModulationId);
     modulationBox.addSeparator();
     keyPills.clear();
     for (std::size_t i = 0; i < related.size(); ++i)
@@ -869,7 +867,7 @@ void TonalMapComponent::rebuild()
             modulationBox.setSelectedId (static_cast<int> (i) + 2, juce::dontSendNotification);
     }
     modulationBox.addSeparator();
-    modulationBox.addItem (juce::String::fromUTF8 ("Plan détaillé, autre tonalité\xe2\x80\xa6"), kModulationPlanId);
+    modulationBox.addItem (loc ("Plan détaillé, autre tonalité…"), kModulationPlanId);
     if (modulation && modulationBox.getSelectedId() < 2)
         modulation.reset(); // the target is not related to the new key
     overlay->toFront (false);
@@ -910,13 +908,13 @@ void TonalMapComponent::patternChanged()
     const bool any = currentPatternIndex() >= 0 || modulation.has_value();
     playPatternButton.setEnabled (any);
     addPatternButton.setEnabled (any);
-    playPatternButton.setTooltip (juce::String::fromUTF8 (modulation ? "Jouer la modulation" : "Jouer l'enchaînement"));
-    addPatternButton.setTooltip (juce::String::fromUTF8 (modulation ? "Ajouter la modulation à la progression"
-                                                                    : "Ajouter l'enchaînement à la progression"));
+    playPatternButton.setTooltip (juce::String::fromUTF8 (modulation ? tr ("Jouer la modulation") : tr ("Jouer l'enchaînement")));
+    addPatternButton.setTooltip (juce::String::fromUTF8 (modulation ? tr ("Ajouter la modulation à la progression")
+                                                                    : tr ("Ajouter l'enchaînement à la progression")));
 
     recentreButton.setVisible (modulation.has_value());
     if (modulation)
-        recentreButton.setButtonText (juce::String::fromUTF8 ("Recentrer sur ") + keyDisplayName (modulation->to));
+        recentreButton.setButtonText (loc ("Recentrer sur {0}", keyDisplayName (modulation->to)));
 
     for (auto& pill : keyPills)
         pill->repaint();
@@ -1356,16 +1354,13 @@ void TonalMapComponent::paint (juce::Graphics& g)
     // Description of the modulation or the chosen progression, else the legend of the motion arrows.
     if (modulation)
     {
-        juce::String text = juce::String::fromUTF8 ("Vers ") + keyDisplayName (modulation->to) + " : ";
+        juce::String text = loc ("Vers {0} : ", keyDisplayName (modulation->to));
         if (modulation->pivot)
-            text << juce::String::fromUTF8 ("pivot ") << modulation->pivot->inSource.symbol()
-                 << " (" << modulation->pivot->inSource.numeral() << " = " << modulation->pivot->inTarget.numeral() << ")";
+            text << loc ("pivot {0} ({1} = {2})", modulation->pivot->inSource.symbol(), modulation->pivot->inSource.numeral(), modulation->pivot->inTarget.numeral());
         else if (modulation->path.size() > 1)
-            text << juce::String::fromUTF8 ("pas de pivot, passage par ") << modulation->path[1].symbol()
-                 << " (" << modulation->path[1].numeral() << ")";
+            text << loc ("pas de pivot, passage par {0} ({1})", modulation->path[1].symbol(), modulation->path[1].numeral());
         if (modulation->path.size() > 2)
-            text << juce::String::fromUTF8 (", puis ") << modulation->path[modulation->path.size() - 2].symbol()
-                 << juce::String::fromUTF8 (" (V7 de la nouvelle tonalité)");
+            text << loc (", puis {0} (V7 de la nouvelle tonalité)", modulation->path[modulation->path.size() - 2].symbol());
         g.setColour (kPath);
         g.setFont (juce::FontOptions (12.5f).withStyle ("Italic"));
         g.drawFittedText (text, legendArea, juce::Justification::centredLeft, 2);
@@ -1416,7 +1411,7 @@ void TonalMapComponent::paint (juce::Graphics& g)
     // Chords of the chosen mode, at the right end of the legend row.
     if (modeNotes && ! legendArea.isEmpty())
     {
-        const auto text = juce::String::fromUTF8 ("accords du mode ") + modeName;
+        const auto text = loc ("accords du mode {0}", modeName);
         const auto f = juce::FontOptions (12.0f);
         const int w = juce::roundToInt (juce::GlyphArrangement::getStringWidth (juce::Font (f), text)) + 22;
         auto r = legendArea.withTrimmedLeft (legendArea.getWidth() - w).withSizeKeepingCentre (w, 18);
@@ -1558,7 +1553,7 @@ void TonalMapComponent::paintRadial (juce::Graphics& g)
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (11.0f).withStyle ("Italic"));
         const auto p = polar (c, r + 10.0f, -30.0f);
-        g.drawText (juce::String::fromUTF8 ("résolution"), juce::Rectangle<float> (p.x + 4.0f, p.y - 16.0f, 90.0f, 14.0f),
+        g.drawText (loc ("résolution"), juce::Rectangle<float> (p.x + 4.0f, p.y - 16.0f, 90.0f, 14.0f),
                     juce::Justification::centredLeft);
     }
 
@@ -1579,7 +1574,7 @@ void TonalMapComponent::paintRadial (juce::Graphics& g)
         auto r = juce::Rectangle<float> (8.0f, 8.0f, 230.0f, 14.0f);
         g.setFont (juce::FontOptions (9.5f, juce::Font::bold).withKerningFactor (0.08f));
         g.setColour (colours::textDim);
-        g.drawText (juce::String::fromUTF8 ("ANNEAUX, DU CENTRE VERS L'EXTÉRIEUR"), r, juce::Justification::centredLeft);
+        g.drawText (loc ("ANNEAUX, DU CENTRE VERS L'EXTÉRIEUR"), r, juce::Justification::centredLeft);
         g.setFont (juce::FontOptions (11.5f));
         int n = 1;
         for (std::size_t ring = 0; ring < 3; ++ring)
@@ -1636,7 +1631,7 @@ void TonalMapComponent::paintColumns (juce::Graphics& g)
 
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (11.0f).withStyle ("Italic"));
-        g.drawText (juce::String::fromUTF8 ("résolution"),
+        g.drawText (loc ("résolution"),
                     juce::Rectangle<float> (mid (1) - 60.0f, yTop + 2.0f, 120.0f, 14.0f), juce::Justification::centred);
     }
 

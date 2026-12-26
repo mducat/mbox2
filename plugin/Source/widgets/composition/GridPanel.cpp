@@ -23,10 +23,10 @@ namespace
     juce::String modeName (const theory::ScaleType& mode)
     {
         if (&mode == &theory::scales::major)
-            return "majeur";
+            return loc ("majeur");
         if (&mode == &theory::scales::naturalMinor)
-            return "mineur";
-        return juce::String::fromUTF8 (mode.displayName().data(), static_cast<int> (mode.displayName().size())).toLowerCase();
+            return loc ("mineur");
+        return utf8 (mode.displayName()).toLowerCase();
     }
 } // namespace
 
@@ -40,38 +40,37 @@ GridPanel::GridPanel (AppState& s) : state (s)
         l.setFont (juce::FontOptions (12.0f));
         addAndMakeVisible (l);
     };
-    label (styleLabel, "Style");
-    label (modeLabel, "Mode");
-    label (lengthLabel, "Longueur");
-    label (colourLabel, "Couleur");
-    label (placeLabel, "Où");
+    label (styleLabel, tr ("Style"));
+    label (modeLabel, tr ("Mode"));
+    label (lengthLabel, tr ("Longueur"));
+    label (colourLabel, tr ("Couleur"));
+    label (placeLabel, tr ("Où"));
 
     for (std::size_t i = 0; i < std::size (theory::kProgressionStyles); ++i)
         styleBox.addItem (theory::progressionStyleName (theory::kProgressionStyles[i]), static_cast<int> (i) + 1);
     styleBox.setSelectedId (1, juce::dontSendNotification);
-    styleBox.setTooltip (utf8 ("Jazz : ii – V – I, anatole, blues, AABA. Pop : boucles de quatre accords, couplet et refrain. "
-                               "Modal : autour de la note caractéristique du mode, sans V – I. "
-                               "Baroque : marches, basses de lamento ou de folia, cadences chiffrées."));
-    modeBox.setTooltip (utf8 ("Mode de la grille, sur la tonique de la tonalité choisie en haut de la fenêtre"));
+    styleBox.setTooltip (loc ("Jazz : ii – V – I, anatole, blues, AABA. Pop : boucles de quatre accords, couplet et refrain. Modal : autour de la note "
+                              "caractéristique du mode, sans V – I. Baroque : marches, basses de lamento ou de folia, cadences chiffrées."));
+    modeBox.setTooltip (loc ("Mode de la grille, sur la tonique de la tonalité choisie en haut de la fenêtre"));
 
     for (const int bars : theory::kProgressionLengths)
-        lengthBox.addItem (juce::String (bars) + " mesures", bars);
+        lengthBox.addItem (loc ("{0} mesures", juce::String (bars)), bars);
     lengthBox.setSelectedId (8, juce::dontSendNotification);
-    lengthBox.setTooltip (utf8 ("À partir de 16 mesures (12 en pop et en modal), la grille a plusieurs sections. Jazz : 12 mesures = un blues, 32 = un AABA."));
+    lengthBox.setTooltip (loc ("À partir de 16 mesures (12 en pop et en modal), la grille a plusieurs sections. Jazz : 12 mesures = un blues, 32 = un AABA."));
 
-    colourBox.addItem ("Simple", 1);
-    colourBox.addItem ("Courante", 2);
-    colourBox.addItem ("Riche", 3);
+    colourBox.addItem (loc ("Simple"), 1);
+    colourBox.addItem (loc ("Courante"), 2);
+    colourBox.addItem (loc ("Riche"), 3);
     colourBox.setSelectedId (2, juce::dontSendNotification);
-    colourBox.setTooltip (utf8 ("Les mêmes grilles, plus ou moins habillées : accords nus, couleurs habituelles du style, "
-                                "ou substitutions, emprunts, accords de passage et extensions"));
+    colourBox.setTooltip (loc ("Les mêmes grilles, plus ou moins habillées : accords nus, couleurs habituelles du style, ou substitutions, emprunts, accords "
+                               "de passage et extensions"));
 
-    placeBox.addItem (utf8 ("À la fin"), static_cast<int> (Place::append));
-    placeBox.addItem (utf8 ("Après l'accord sélectionné"), static_cast<int> (Place::afterSelected));
-    placeBox.addItem (utf8 ("À la place de tout"), static_cast<int> (Place::replace));
+    placeBox.addItem (loc ("À la fin"), static_cast<int> (Place::append));
+    placeBox.addItem (loc ("Après l'accord sélectionné"), static_cast<int> (Place::afterSelected));
+    placeBox.addItem (loc ("À la place de tout"), static_cast<int> (Place::replace));
     placeBox.setSelectedId (static_cast<int> (Place::append), juce::dontSendNotification);
-    placeBox.setTooltip (utf8 ("Où écrire la grille. « À la place de tout » remplace la progression (Ctrl+Z pour la retrouver), "
-                               "et règle aussi le mode de la tonalité et les sections du morceau."));
+    placeBox.setTooltip (loc ("Où écrire la grille. « À la place de tout » remplace la progression (Ctrl+Z pour la retrouver), et règle aussi le mode de la "
+                              "tonalité et les sections du morceau."));
 
     styleBox.onChange = [this] { variantBase = 0; fillModes (state.getKey().type()); refresh(); };
     for (auto* box : { &modeBox, &lengthBox })
@@ -80,7 +79,7 @@ GridPanel::GridPanel (AppState& s) : state (s)
     for (auto* box : { &styleBox, &modeBox, &lengthBox, &colourBox, &placeBox })
         addAndMakeVisible (*box);
 
-    againButton.setTooltip (utf8 ("Trois autres grilles"));
+    againButton.setTooltip (loc ("Trois autres grilles"));
     againButton.onClick = [this]
     {
         variantBase += 100; // past the variants skipped because they came out the same
@@ -89,7 +88,7 @@ GridPanel::GridPanel (AppState& s) : state (s)
     };
     addAndMakeVisible (againButton);
 
-    writeButton.setTooltip (utf8 ("Écrit la grille choisie dans la composition. Double-clic sur une grille : pareil."));
+    writeButton.setTooltip (loc ("Écrit la grille choisie dans la composition. Double-clic sur une grille : pareil."));
     writeButton.onClick = [this] { write (chosen); };
     addAndMakeVisible (writeButton);
 
@@ -264,7 +263,7 @@ void GridPanel::write (int index)
         return;
     const int count = static_cast<int> (chords.size());
 
-    const AppState::NamedUndoStep step (state, "écrire une grille");
+    const AppState::NamedUndoStep step (state, tr ("écrire une grille"));
     if (static_cast<Place> (placeBox.getSelectedId()) == Place::replace)
         state.clearProgression();
     const bool whole = state.getProgression().empty();
@@ -281,8 +280,7 @@ void GridPanel::write (int index)
     state.setSelectedChordIndex (at); // "Play" starts there
 
     if (onWritten)
-        onWritten (utf8 ("Grille ") + utf8 (theory::progressionStyleName (p.grid.style)).toLowerCase() + utf8 (" écrite : ")
-                   + juce::String (p.grid.bars) + " mesures, " + juce::String (count) + " accords");
+        onWritten (loc ("Grille {0} écrite : {1} mesures, {2} accords", utf8 (theory::progressionStyleName (p.grid.style)).toLowerCase(), juce::String (p.grid.bars), juce::String (count)));
 }
 
 void GridPanel::updateButtons()
@@ -342,7 +340,7 @@ std::vector<GridPanel::Line> GridPanel::linesOf (const theory::StyleProgression&
         line.height = most * kChordHeight + 4;
         for (const auto& s : grid.sections)
             if (s.bar == b)
-                line.section = utf8 (s.label);
+                line.section = utf8 (theory::displaySectionLabel (s.label));
         lines.push_back (std::move (line));
     }
     return lines;
@@ -410,7 +408,7 @@ void GridPanel::paint (juce::Graphics& g)
 {
     g.setFont (juce::FontOptions (12.0f));
     g.setColour (colours::textDim);
-    drawSectionText (g, utf8 ("Clic : écouter, re-clic : arrêter\nDouble-clic ou « Écrire » : mettre sur la portée"), textArea);
+    drawSectionText (g, loc ("Clic : écouter, re-clic : arrêter\nDouble-clic ou « Écrire » : mettre sur la portée"), textArea);
 }
 
 void GridPanel::Cards::paint (juce::Graphics& g)
@@ -433,11 +431,11 @@ void GridPanel::Cards::paint (juce::Graphics& g)
         auto top = content.removeFromTop (kCardTitle);
         g.setColour (gridInk);
         g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-        g.drawText ("Grille " + juce::String (i + 1), top, juce::Justification::centredLeft);
+        g.drawText (loc ("Grille {0}", juce::String (i + 1)), top, juce::Justification::centredLeft);
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (11.0f));
-        g.drawText (isPlaying ? "mesure " + juce::String (panel.playingBar + 1) + " / " + juce::String (p.grid.bars)
-                              : juce::String (static_cast<int> (p.grid.chords.size())) + " accords",
+        g.drawText (isPlaying ? loc ("mesure {0} / {1}", juce::String (panel.playingBar + 1), juce::String (p.grid.bars))
+                              : loc ("{0} accords", juce::String (static_cast<int> (p.grid.chords.size()))),
                     top, juce::Justification::centredRight);
 
         std::size_t next = 0; // chord to draw

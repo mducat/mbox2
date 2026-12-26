@@ -100,7 +100,7 @@ int insertModulationPlan (AppState& state, const theory::ModulationPlan& plan, C
     }
 
     const int count = static_cast<int> (chords.size());
-    const AppState::NamedUndoStep step (state, "ins\xc3\xa9rer une modulation");
+    const AppState::NamedUndoStep step (state, tr ("insérer une modulation"));
     if (placement == ChordTextPlacement::replace)
     {
         state.clearProgression();
@@ -318,7 +318,7 @@ public:
             {
                 g.setColour (colours::secondary);
                 g.setFont (juce::FontOptions (10.5f));
-                g.drawText (utf8 ("2 accords"), inner.removeFromBottom (14), juce::Justification::centred, true);
+                g.drawText (loc ("2 accords"), inner.removeFromBottom (14), juce::Justification::centred, true);
             }
         }
     }
@@ -350,11 +350,11 @@ ModulationDialog::ModulationDialog (AppState& s, std::optional<theory::Key> targ
         addAndMakeVisible (l);
     };
     label (fromLabel, "De");
-    label (toLabel, "vers");
+    label (toLabel, tr ("vers"));
 
-    placementBox.addItem (utf8 ("À la fin de la progression"), 1);
-    placementBox.addItem (utf8 ("Après l'accord sélectionné"), 2);
-    placementBox.addItem (utf8 ("À la place de la progression"), 3);
+    placementBox.addItem (loc ("À la fin de la progression"), 1);
+    placementBox.addItem (loc ("Après l'accord sélectionné"), 2);
+    placementBox.addItem (loc ("À la place de la progression"), 3);
     placementBox.setItemEnabled (2, state.getSelectedChord() != nullptr);
     auto id = initialPlacement == ChordTextPlacement::replace ? 3 : initialPlacement == ChordTextPlacement::afterSelected ? 2 : 1;
     if (state.getSelectedChord() != nullptr && state.getSelectedChordIndex() + 1 < static_cast<int> (state.getProgression().size())
@@ -371,8 +371,8 @@ ModulationDialog::ModulationDialog (AppState& s, std::optional<theory::Key> targ
     };
     addAndMakeVisible (placementBox);
 
-    rhythmBox.addItem (utf8 ("Un accord par mesure"), 1);
-    rhythmBox.addItem (utf8 ("Deux accords par mesure"), 2);
+    rhythmBox.addItem (loc ("Un accord par mesure"), 1);
+    rhythmBox.addItem (loc ("Deux accords par mesure"), 2);
     rhythmBox.setSelectedId (initialRhythm == 2 ? 2 : 1, juce::dontSendNotification);
     addAndMakeVisible (rhythmBox);
 
@@ -403,18 +403,18 @@ ModulationDialog::ModulationDialog (AppState& s, std::optional<theory::Key> targ
     tuningNote.setMinimumHorizontalScale (1.0f);
     addAndMakeVisible (tuningNote);
 
-    playButton.setTooltip (utf8 ("Joue le plan de modulation (un clic sur un accord le joue seul)"));
+    playButton.setTooltip (loc ("Joue le plan de modulation (un clic sur un accord le joue seul)"));
     playButton.onClick = [this] { play(); };
     addAndMakeVisible (playButton);
     insertButton.setColour (juce::TextButton::buttonColourId, colours::accent.withAlpha (0.35f));
-    insertButton.setTooltip (utf8 ("Écrit les accords du plan dans la composition"));
+    insertButton.setTooltip (loc ("Écrit les accords du plan dans la composition"));
     insertButton.onClick = [this] { insert(); };
     addAndMakeVisible (insertButton);
     closeButton.onClick = [this] { close(); };
     addAndMakeVisible (closeButton);
 
-    placementBox.setTooltip (utf8 ("Où écrire la modulation ; la tonalité de départ est celle qu'on entend à cet endroit"));
-    rhythmBox.setTooltip (utf8 ("Durée de chaque accord du plan"));
+    placementBox.setTooltip (loc ("Où écrire la modulation ; la tonalité de départ est celle qu'on entend à cet endroit"));
+    rhythmBox.setTooltip (loc ("Durée de chaque accord du plan"));
 
     setSize (900, 560);
     updatePlans();
@@ -446,11 +446,11 @@ void ModulationDialog::fillTargetBox()
 {
     toBox.clear (juce::dontSendNotification);
     const auto from = chosenKey (fromBox).value_or (theory::Key { theory::PitchClass (0), theory::Mode::Major });
-    toBox.addSectionHeading (utf8 ("Tonalités voisines"));
+    toBox.addSectionHeading (loc ("Tonalités voisines"));
     for (const auto& r : theory::relatedKeys (from))
         toBox.addItem (keyDisplayName (r.key) + "  (" + utf8 (r.description) + ")", kRelatedBase + 1 + keyIndex (r.key));
     toBox.addSeparator();
-    toBox.addSectionHeading (utf8 ("Toutes les tonalités"));
+    toBox.addSectionHeading (loc ("Toutes les tonalités"));
     const auto keys = allKeys();
     for (std::size_t i = 0; i < keys.size(); ++i)
         toBox.addItem (keyDisplayName (keys[i]), static_cast<int> (i) + 1);
@@ -540,17 +540,12 @@ void ModulationDialog::selectPlan (int index)
                     ++moved;
                     by = b[k] - a[k];
                 }
-            note << "En " << n << "-TET, les deux orthographes ne sont plus les m" << utf8 ("ê") << "mes notes : "
-                 << utf8 (plan.steps[i].spelledBefore->symbol()) << " (" << utf8 (plan.steps[i].spelledBefore->numeral()) << ") et "
-                 << utf8 (plan.steps[i].roman.symbol()) << " (" << utf8 (plan.steps[i].roman.numeral()) << ") diff" << utf8 ("è") << "rent de "
-                 << moved << (moved > 1 ? " notes" : " note") << " (" << utf8 (voiced[i].slide) << ")" << utf8 (". L'accord pivot est donc écrit deux fois : ")
-                 << (moved > 1 ? "les voix glissent" : "la voix glisse") << " d'" << (std::abs (by) > 1 ? juce::String (std::abs (by)) + " pas" : juce::String ("un pas"))
-                 << (by > 0 ? " vers le haut" : " vers le bas") << utf8 (" (un diésis) : l'enharmonie, exacte en 12-TET, devient un mouvement audible.");
+            note << loc ("En {0}-TET, les deux orthographes ne sont plus les mêmes notes : {1} ({2}) et {3} ({4}) diffèrent de {5}{6} ({7}). L'accord "
+                 "pivot est donc écrit deux fois : {8} d'{9}{10} (un diésis) : l'enharmonie, exacte en 12-TET, devient un mouvement audible.", n, utf8 (plan.steps[i].spelledBefore->symbol()), utf8 (plan.steps[i].spelledBefore->numeral()), utf8 (plan.steps[i].roman.symbol()), utf8 (plan.steps[i].roman.numeral()), moved, moved > 1 ? loc (" notes") : loc (" note"), utf8 (voiced[i].slide), moved > 1 ? loc ("les voix glissent") : loc ("la voix glisse"), std::abs (by) > 1 ? loc ("{0} pas", juce::String (std::abs (by))) : loc ("un pas"), by > 0 ? loc (" vers le haut") : loc (" vers le bas"));
             break;
         }
     if (note.isEmpty() && n != theory::kDefaultDivisions)
-        note << utf8 ("Accords réalisés en ") << n << utf8 ("-TET, chaque note placée selon son nom (sol♯ et la♭ sur la chaîne de quintes)")
-             << (enharmonic ? utf8 (" : ici les deux lectures de l'accord pivot tombent sur les mêmes notes.") : juce::String ("."));
+        note << loc ("Accords réalisés en {0}-TET, chaque note placée selon son nom (sol♯ et la♭ sur la chaîne de quintes){1}", n, enharmonic ? loc (" : ici les deux lectures de l'accord pivot tombent sur les mêmes notes.") : juce::String ("."));
     tuningNote.setText (note, juce::dontSendNotification);
 
     insertButton.setEnabled (true);
@@ -605,8 +600,7 @@ void ModulationDialog::insert()
     const auto where = placement();
     const int count = insertModulationPlan (state, plan, where, ticksPerChord());
     juce::String summary;
-    summary << utf8 ("Modulation vers ") << keyDisplayName (plan.to) << " (" << utf8 (theory::techniqueName (plan.technique)) << ") : "
-            << count << (count > 1 ? utf8 (" accords insérés") : utf8 (" accord inséré"));
+    summary << loc ("Modulation vers {0} ({1}) : {2}{3}", keyDisplayName (plan.to), utf8 (theory::techniqueName (plan.technique)), count, count > 1 ? loc (" accords insérés") : loc (" accord inséré"));
     if (onInserted)
         onInserted (plan.to, where, rhythmBox.getSelectedId(), summary);
     close();
@@ -664,7 +658,7 @@ juce::Component::SafePointer<juce::DialogWindow> ModulationDialog::launch (juce:
     dialog->soundSource = &parent;
     juce::DialogWindow::LaunchOptions options;
     options.content.setOwned (dialog.release());
-    options.dialogTitle = utf8 ("Planifier une modulation");
+    options.dialogTitle = loc ("Planifier une modulation");
     options.dialogBackgroundColour = colours::panel;
     options.componentToCentreAround = &parent;
     options.escapeKeyTriggersCloseButton = true;

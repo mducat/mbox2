@@ -1,4 +1,5 @@
 #include "mbox/theory/Scala.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <array>
@@ -158,7 +159,7 @@ std::optional<ScaleFile> parseScl (std::string_view text, std::string* error)
     const auto lines = contentLines (text);
     if (lines.size() < 2)
     {
-        fail (error, "Fichier .scl incomplet : il manque la description ou le nombre de notes.");
+        fail (error, tr ("Fichier .scl incomplet : il manque la description ou le nombre de notes."));
         return std::nullopt;
     }
 
@@ -168,18 +169,17 @@ std::optional<ScaleFile> parseScl (std::string_view text, std::string* error)
     int count = 0;
     if (! parseInt (firstToken (lines[1]), count) || count < 0)
     {
-        fail (error, "Nombre de notes illisible : \"" + std::string (lines[1]) + "\".");
+        fail (error, trf ("Nombre de notes illisible : « {0} ».", lines[1]));
         return std::nullopt;
     }
     if (count == 0)
     {
-        fail (error, "La gamme ne contient aucune note.");
+        fail (error, tr ("La gamme ne contient aucune note."));
         return std::nullopt;
     }
     if (count > kMaxDivisions)
     {
-        fail (error, "La gamme a " + std::to_string (count) + " notes : Music Box 2 en g\xC3\xA8re au plus "
-                         + std::to_string (kMaxDivisions) + " par p\xC3\xA9riode.");
+        fail (error, trf ("La gamme a {0} notes : Music Box 2 en gère au plus {1} par période.", count, kMaxDivisions));
         return std::nullopt;
     }
 
@@ -191,7 +191,7 @@ std::optional<ScaleFile> parseScl (std::string_view text, std::string* error)
         double cents = 0.0;
         if (! parsePitch (token, cents))
         {
-            fail (error, "Hauteur illisible : \"" + std::string (lines[i]) + "\".");
+            fail (error, trf ("Hauteur illisible : « {0} ».", lines[i]));
             return std::nullopt;
         }
         scale.pitchText.emplace_back (token);
@@ -200,13 +200,12 @@ std::optional<ScaleFile> parseScl (std::string_view text, std::string* error)
 
     if (scale.size() < count)
     {
-        fail (error, "Le fichier annonce " + std::to_string (count) + " notes mais n'en contient que "
-                         + std::to_string (scale.size()) + ".");
+        fail (error, trf ("Le fichier annonce {0} notes mais n'en contient que {1}.", count, scale.size()));
         return std::nullopt;
     }
     if (scale.cents.back() <= 0.0)
     {
-        fail (error, "La derni\xC3\xA8re note (la p\xC3\xA9riode, en g\xC3\xA9n\xC3\xA9ral 2/1) doit \xC3\xAAtre au-dessus de 1/1.");
+        fail (error, tr ("La dernière note (la période, en général 2/1) doit être au-dessus de 1/1."));
         return std::nullopt;
     }
     return scale;
@@ -245,46 +244,46 @@ std::optional<KeyboardMapping> parseKbm (std::string_view text, std::string* err
 
     if (lines.size() < 7)
     {
-        fail (error, "Fichier .kbm incomplet : il faut 7 valeurs avant le mapping.");
+        fail (error, tr ("Fichier .kbm incomplet : il faut 7 valeurs avant le mapping."));
         return std::nullopt;
     }
 
     KeyboardMapping m;
     const std::array<std::pair<int*, const char*>, 5> ints { {
         { &m.mapSize, "taille du mapping" },
-        { &m.firstNote, "premi\xC3\xA8re note" },
-        { &m.lastNote, "derni\xC3\xA8re note" },
-        { &m.middleNote, "note du degr\xC3\xA9 0" },
-        { &m.referenceNote, "note de r\xC3\xA9" "f\xC3\xA9rence" },
+        { &m.firstNote, "première note" },
+        { &m.lastNote, "dernière note" },
+        { &m.middleNote, "note du degré 0" },
+        { &m.referenceNote, "note de référence" },
     } };
     for (std::size_t i = 0; i < ints.size(); ++i)
     {
         if (! parseInt (firstToken (lines[i]), *ints[i].first))
         {
-            fail (error, std::string ("Valeur illisible (") + ints[i].second + ") : \"" + std::string (lines[i]) + "\".");
+            fail (error, trf ("Valeur illisible ({0}) : « {1} ».", tr (ints[i].second), lines[i]));
             return std::nullopt;
         }
     }
     if (! parseDouble (firstToken (lines[5]), m.referenceHz) || m.referenceHz <= 0.0)
     {
-        fail (error, "Fr\xC3\xA9quence de r\xC3\xA9" "f\xC3\xA9rence illisible : \"" + std::string (lines[5]) + "\".");
+        fail (error, trf ("Fréquence de référence illisible : « {0} ».", lines[5]));
         return std::nullopt;
     }
     if (! parseInt (firstToken (lines[6]), m.octaveDegree) || m.octaveDegree < 0)
     {
-        fail (error, "Degr\xC3\xA9 d'octave illisible : \"" + std::string (lines[6]) + "\".");
+        fail (error, trf ("Degré d'octave illisible : « {0} ».", lines[6]));
         return std::nullopt;
     }
     if (m.mapSize < 0 || m.mapSize > 1024)
     {
-        fail (error, "Taille de mapping invalide : " + std::to_string (m.mapSize) + ".");
+        fail (error, trf ("Taille de mapping invalide : {0}.", m.mapSize));
         return std::nullopt;
     }
     for (const int note : { m.firstNote, m.lastNote, m.middleNote, m.referenceNote })
     {
         if (note < 0 || note > 127)
         {
-            fail (error, "Note MIDI hors de 0..127 : " + std::to_string (note) + ".");
+            fail (error, trf ("Note MIDI hors de 0..127 : {0}.", note));
             return std::nullopt;
         }
     }
@@ -299,7 +298,7 @@ std::optional<KeyboardMapping> parseKbm (std::string_view text, std::string* err
             continue;
         if (! parseInt (token, degree) || degree < 0)
         {
-            fail (error, "Entr\xC3\xA9" "e de mapping illisible : \"" + std::string (token) + "\".");
+            fail (error, trf ("Entrée de mapping illisible : « {0} ».", token));
             return std::nullopt;
         }
         m.mapping[static_cast<std::size_t> (i)] = degree;
@@ -318,7 +317,7 @@ Import toTuning (const ScaleFile& scale, const KeyboardMapping* mapping, std::st
     double period = scale.cents.empty() ? 1200.0 : scale.cents.back();
     if (period <= 0.0)
     {
-        result.warnings.push_back ("P\xC3\xA9riode invalide : remplac\xC3\xA9" "e par l'octave (2/1).");
+        result.warnings.push_back (tr ("Période invalide : remplacée par l'octave (2/1)."));
         period = 1200.0;
     }
 
@@ -345,9 +344,9 @@ Import toTuning (const ScaleFile& scale, const KeyboardMapping* mapping, std::st
         steps.push_back (c);
     }
     if (folded)
-        result.warnings.push_back ("Des degr\xC3\xA9s sortaient de la p\xC3\xA9riode : ils y ont \xC3\xA9t\xC3\xA9 ramen\xC3\xA9s.");
+        result.warnings.push_back (tr ("Des degrés sortaient de la période : ils y ont été ramenés."));
     if (reordered)
-        result.warnings.push_back ("Les degr\xC3\xA9s n'\xC3\xA9taient pas dans l'ordre croissant : ils ont \xC3\xA9t\xC3\xA9 tri\xC3\xA9s.");
+        result.warnings.push_back (tr ("Les degrés n'étaient pas dans l'ordre croissant : ils ont été triés."));
 
     if (name.empty())
         name = std::string (trim (scale.description));
@@ -369,15 +368,14 @@ Import toTuning (const ScaleFile& scale, const KeyboardMapping* mapping, std::st
         int referenceDegree = keyOffset;
         if (! mapping->isLinear() && static_cast<int> (mapping->mapping.size()) >= mapping->mapSize)
         {
-            result.warnings.push_back ("Mapping clavier non lin\xC3\xA9" "aire : seules la note et la fr\xC3\xA9quence de "
-                                       "r\xC3\xA9" "f\xC3\xA9rence sont reprises (chaque touche MIDI joue la note la plus proche).");
+            result.warnings.push_back (tr ("Mapping clavier non linéaire : seules la note et la fréquence de référence sont reprises (chaque touche MIDI joue la note la plus proche)."));
             const int size = mapping->mapSize;
             const int octave = mapping->octaveDegree > 0 ? mapping->octaveDegree : n;
             const int entry = mapping->mapping[static_cast<std::size_t> (keyOffset - floorDiv (keyOffset, size) * size)];
             if (entry >= 0)
                 referenceDegree = floorDiv (keyOffset, size) * octave + entry;
             else
-                result.warnings.push_back ("La note de r\xC3\xA9" "f\xC3\xA9rence n'a pas de degr\xC3\xA9 : elle est prise comme si le mapping \xC3\xA9tait lin\xC3\xA9" "aire.");
+                result.warnings.push_back (tr ("La note de référence n'a pas de degré : elle est prise comme si le mapping était linéaire."));
         }
         degreeZeroHz = mapping->referenceHz * std::exp2 (-degreeCents (referenceDegree) / 1200.0);
     }

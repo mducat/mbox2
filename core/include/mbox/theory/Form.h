@@ -55,6 +55,12 @@ int sectionOf (const std::vector<FormSection>& sections, int chord);
     Label for a section started at `chord`: the letter after the ones used
     so far ("A" for the first section, then "B"...).
 */
+/** A label in the current language: the French ones above ("Couplet") are the ids saved with projects and give the
+    colours, so they are translated only when shown. Handles the parts of a project section ("Couplet · A", "Couplet 2"). */
+std::string displaySectionLabel (const std::string& label);
+/** The other way round, for a label typed by the user: "Verse" -> "Couplet". Other names are unchanged. */
+std::string canonicalSectionLabel (const std::string& shown);
+
 std::string suggestSectionLabel (const std::vector<FormSection>& sections, int chord);
 
 /**

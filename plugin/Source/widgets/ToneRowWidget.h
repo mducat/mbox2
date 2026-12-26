@@ -85,18 +85,18 @@ private:
 
     juce::Rectangle<int> matrixArea, panelArea, panelTextArea;
 
-    juce::Label rowLabel { {}, juce::String::fromUTF8 ("Série :") };
+    juce::Label rowLabel { {}, loc ("Série :") };
     juce::TextEditor rowEditor;
     juce::ComboBox examples;
-    juce::TextButton randomButton { juce::String::fromUTF8 ("Aléatoire") };
-    juce::TextButton allIntervalButton { juce::String::fromUTF8 ("Tous-intervalles") };
-    juce::ToggleButton namesToggle { juce::String::fromUTF8 ("Noms des notes") };
-    juce::ToggleButton relativeToggle { juce::String::fromUTF8 ("P0 = la série") };
+    juce::TextButton randomButton { loc ("Aléatoire") };
+    juce::TextButton allIntervalButton { loc ("Tous-intervalles") };
+    juce::ToggleButton namesToggle { loc ("Noms des notes") };
+    juce::ToggleButton relativeToggle { loc ("P0 = la série") };
     SoundSelector sound;
 
-    juce::TextButton playButton { juce::String::fromUTF8 ("Jouer") };
-    juce::TextButton melodyButton { juce::String::fromUTF8 ("Ajouter à la mélodie") };
-    juce::TextButton showButton { juce::String::fromUTF8 ("Afficher sur les instruments") };
+    juce::TextButton playButton { loc ("Jouer") };
+    juce::TextButton melodyButton { loc ("Ajouter à la mélodie") };
+    juce::TextButton showButton { loc ("Afficher sur les instruments") };
 
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ToneRowWidget)

@@ -70,23 +70,23 @@ private:
 
     juce::Label title, keyLabel, durationLabel, rhythmLabel, tempoLabel, info;
     juce::ComboBox durationBox, rhythmBox;
-    ToolGroup keyGroup { juce::String::fromUTF8 ("Tonalité") }, inputGroup { juce::String::fromUTF8 ("Saisie de la mélodie") },
-              rhythmGroup { "Harmonisation" }, playGroup { juce::String::fromUTF8 ("Écoute") };
-    ToolButton detectKeyButton { Icon::detect, juce::String::fromUTF8 ("Détecter") };
-    ToolButton stepInputToggle { Icon::midiIn, juce::String::fromUTF8 ("Saisie MIDI"), true };
-    ToolButton undoButton { Icon::backspace, juce::String::fromUTF8 ("Retirer la dernière note") };
-    ToolButton clearButton { Icon::eraser, "Effacer" };
+    ToolGroup keyGroup { loc ("Tonalité") }, inputGroup { loc ("Saisie de la mélodie") },
+              rhythmGroup { loc ("Harmonisation") }, playGroup { loc ("Écoute") };
+    ToolButton detectKeyButton { Icon::detect, loc ("Détecter") };
+    ToolButton stepInputToggle { Icon::midiIn, loc ("Saisie MIDI"), true };
+    ToolButton undoButton { Icon::backspace, loc ("Retirer la dernière note") };
+    ToolButton clearButton { Icon::eraser, loc ("Effacer") };
     SoundSelector soundBox;
 
-    ToolButton playButton { Icon::play, "Play" };
+    ToolButton playButton { Icon::play, loc ("Play") };
     juce::Slider tempoSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
-    ToolButton melodyToggle { Icon::melody, juce::String::fromUTF8 ("Mélodie"), true };
-    ToolButton chordsToggle { Icon::chords, "Accords", true };
-    ToolButton loopToggle { Icon::loop, "Boucle", true };
-    ToolButton insertButton { Icon::insert, juce::String::fromUTF8 ("Insérer dans la progression…") };
+    ToolButton melodyToggle { Icon::melody, loc ("Mélodie"), true };
+    ToolButton chordsToggle { Icon::chords, loc ("Accords"), true };
+    ToolButton loopToggle { Icon::loop, loc ("Boucle"), true };
+    ToolButton insertButton { Icon::insert, loc ("Insérer dans la progression…") };
 
     harmonization::MelodyRoll roll;
-    juce::ListBox proposals { "Harmonisations" };
+    juce::ListBox proposals { loc ("Harmonisations") };
 
     std::vector<theory::Harmonization> results;
     std::vector<theory::Harmonization> edited; // results with the user's chord changes

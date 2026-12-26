@@ -12,7 +12,10 @@ namespace mbox::theory
 
       English:  C D E F G A B        ("F#m7", "Bb", "C7(b9)/E")
       Solfege:  Do Re Mi Fa Sol La Si ("Fa#m7", "Sib", "Do7(b9)/Mi"), with the
-                accent on Re (UTF-8 "Ré").
+                accent on Re (UTF-8 "Ré") in French; the other languages
+                have their own spelling (see mbox/i18n/Translation.h): "Re"
+                in Spanish and Italian, "Dó Ré Mi Fá Sol Lá Si" in Portuguese.
+                Every spelling is read.
 
     Accidentals, qualities and octave numbers are unchanged (C4 = Do4 = MIDI 60).
     Parsing (PitchClass::fromName) always takes English names.
@@ -40,6 +43,9 @@ int letterIndexOf (std::string_view name) noexcept;
     not start with a note name in those places is left as is.
 */
 std::string convertNoteNames (std::string_view text, NoteNaming from, NoteNaming to);
+
+/** The same text as projects save it: solfege in its French spelling, whatever the language. convertNoteNames() reads it back. */
+std::string storedNoteNames (std::string_view text, NoteNaming naming);
 
 /** RAII helper (mainly for tests): switches the naming for a scope. */
 class ScopedNoteNaming

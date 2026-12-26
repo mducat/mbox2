@@ -1,4 +1,11 @@
 add_library(mbox_theory STATIC
+    src/i18n/Translation.cpp
+    src/i18n/fr.cpp
+    src/i18n/en.cpp
+    src/i18n/de.cpp
+    src/i18n/es.cpp
+    src/i18n/it.cpp
+    src/i18n/pt.cpp
     src/NoteNaming.cpp
     src/PitchClass.cpp
     src/Scale.cpp

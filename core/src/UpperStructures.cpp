@@ -1,4 +1,5 @@
 #include "mbox/theory/UpperStructures.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <array>
@@ -326,26 +327,26 @@ namespace
         if (&quality == &chords::major)
             switch (semitone)
             {
-                case 2: return "couleur lydienne, claire et ouverte";
-                case 3: return "le son blues : #9 contre la tierce majeure";
-                case 6: return "la triade de la substitution tritonique";
-                case 8: return "dominante alt\xc3\xa9r\xc3\xa9""e, id\xc3\xa9""ale vers un accord mineur";
-                case 9: return "la 13 brillante sur la b9 sombre, couleur diminu\xc3\xa9""e";
+                case 2: return tr ("couleur lydienne, claire et ouverte");
+                case 3: return tr ("le son blues : #9 contre la tierce majeure");
+                case 6: return tr ("la triade de la substitution tritonique");
+                case 8: return tr ("dominante altérée, idéale vers un accord mineur");
+                case 9: return tr ("la 13 brillante sur la b9 sombre, couleur diminuée");
                 default: break;
             }
         if (&quality == &chords::minor)
             switch (semitone)
             {
-                case 0: return "blues sobre : la #9 seule";
-                case 1: return "b9 et b13 autour de la tierce, tr\xc3\xa8s tendu";
-                case 3: return "#9 et #11 : alt\xc3\xa9r\xc3\xa9 sans b9";
-                case 6: return "trois tensions d'un coup, couleur diminu\xc3\xa9""e";
-                case 7: return "la 9 toute simple";
-                case 9: return "la 13 toute simple";
+                case 0: return tr ("blues sobre : la #9 seule");
+                case 1: return tr ("b9 et b13 autour de la tierce, très tendu");
+                case 3: return tr ("#9 et #11 : altéré sans b9");
+                case 6: return tr ("trois tensions d'un coup, couleur diminuée");
+                case 7: return tr ("la 9 toute simple");
+                case 9: return tr ("la 13 toute simple");
                 default: break;
             }
         if (&quality == &chords::augmented)
-            return "couleur par tons, flottante";
+            return tr ("couleur par tons, flottante");
         return nullptr;
     }
 
@@ -362,11 +363,11 @@ namespace
             return std::nullopt;
         switch (semitone)
         {
-            case 2: return Hint { "couleur lydienne", "Deux accords majeurs \xc3\xa0 distance de ton : couleur lydienne, avec 9, #11 et 13" };
-            case 6: return Hint { "accord de P\xc3\xa9trouchka", "Deux accords majeurs \xc3\xa0 distance de triton : l'accord de P\xc3\xa9trouchka (Stravinsky)" };
+            case 2: return Hint { tr ("couleur lydienne"), tr ("Deux accords majeurs à distance de ton : couleur lydienne, avec 9, #11 et 13") };
+            case 6: return Hint { tr ("accord de Pétrouchka"), tr ("Deux accords majeurs à distance de triton : l'accord de Pétrouchka (Stravinsky)") };
             case 9:
                 if (! has[11])
-                    return Hint { "accord d'Elektra", "Un accord majeur une sixte majeure plus haut : l'accord d'Elektra (Strauss)" };
+                    return Hint { tr ("accord d'Elektra"), tr ("Un accord majeur une sixte majeure plus haut : l'accord d'Elektra (Strauss)") };
                 break;
             default: break;
         }
@@ -481,11 +482,11 @@ std::vector<StackedChord> upperStructures (const Chord& original, const ChordSca
 
             const char* hint = dominant ? dominantHint (semitone, *quality) : nullptr;
             s.summary = hint != nullptr ? hint : "";
-            s.reason = s.upperName + " apporte " + s.toneLabels() + (hint != nullptr ? std::string (" : ") + hint : std::string());
+            s.reason = trf ("{0} apporte {1}{2}", s.upperName, s.toneLabels(), hint != nullptr ? std::string (" : ") + hint : std::string());
             if (outside == 0)
-                s.reason += ". Reste dans la tonalit\xc3\xa9";
+                s.reason += tr (". Reste dans la tonalité");
             if (s.melodyClash)
-                s.reason += ". Frotte contre la m\xc3\xa9lodie";
+                s.reason += tr (". Frotte contre la mélodie");
             out.push_back (std::move (s));
         }
 
@@ -545,13 +546,13 @@ std::vector<StackedChord> polychords (const Chord& chord, const ChordScaleContex
             s.score = std::clamp (1.0 - 0.85 * s.tension - 0.03 * outside - (s.melodyClash ? 0.3 : 0.0), 0.05, 1.0);
 
             const auto hint = polychordHint (semitone, *quality, has).value_or (
-                shared == 0   ? Hint { "aucune note commune", "Aucune note commune : les deux accords s'entendent s\xc3\xa9par\xc3\xa9ment" }
-                : shared == 1 ? Hint { "une note commune", "Une note commune relie les deux accords" }
-                              : Hint { "deux notes communes", "Deux notes communes : les accords se fondent l'un dans l'autre" });
+                shared == 0   ? Hint { tr ("aucune note commune"), tr ("Aucune note commune : les deux accords s'entendent séparément") }
+                : shared == 1 ? Hint { tr ("une note commune"), tr ("Une note commune relie les deux accords") }
+                              : Hint { tr ("deux notes communes"), tr ("Deux notes communes : les accords se fondent l'un dans l'autre") });
             s.summary = hint.summary;
             s.reason = hint.reason;
             if (s.melodyClash)
-                s.reason += ". Frotte contre la m\xc3\xa9lodie";
+                s.reason += tr (". Frotte contre la mélodie");
             out.push_back (std::move (s));
         }
     sortByScore (out);

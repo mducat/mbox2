@@ -96,13 +96,13 @@ private:
     std::vector<juce::Rectangle<int>> choiceBoxes;
 
     juce::ComboBox exerciseBox, levelBox, directionBox, chordModeBox, keyBox, tempoBox;
-    juce::ToggleButton inversionsToggle { juce::String::fromUTF8 ("Renversements") };
-    juce::ToggleButton autoNextToggle { juce::String::fromUTF8 ("Suivante auto") };
-    juce::TextButton listenButton { juce::String::fromUTF8 ("Écouter") },
-                     contextButton { juce::String::fromUTF8 ("Tonalité") },
-                     revealButton { juce::String::fromUTF8 ("Réponse") },
-                     nextButton { juce::String::fromUTF8 ("Suivante") },
-                     resetButton { juce::String::fromUTF8 ("Remettre à zéro") };
+    juce::ToggleButton inversionsToggle { loc ("Renversements") };
+    juce::ToggleButton autoNextToggle { loc ("Suivante auto") };
+    juce::TextButton listenButton { loc ("Écouter") },
+                     contextButton { loc ("Tonalité") },
+                     revealButton { loc ("Réponse") },
+                     nextButton { loc ("Suivante") },
+                     resetButton { loc ("Remettre à zéro") };
     SoundSelector soundBox;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EarTrainingWidget)

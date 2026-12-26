@@ -196,8 +196,7 @@ TriadSpaceWidget::TriadSpaceWidget (AppState& s)
     addAndMakeVisible (edgesToggle);
 
     plrToggle.setToggleState (true, juce::dontSendNotification);
-    plrToggle.setTooltip (juce::String::fromUTF8 ("Relie chaque triade majeure / mineure à ses transformations néo-riemanniennes : "
-                                                  "P (parallèle), L (sensible), R (relatif)"));
+    plrToggle.setTooltip (loc ("Relie chaque triade majeure / mineure à ses transformations néo-riemanniennes : P (parallèle), L (sensible), R (relatif)"));
     plrToggle.onClick = [this] { setShowPlr (plrToggle.getToggleState()); };
     addAndMakeVisible (plrToggle);
 
@@ -677,7 +676,7 @@ void TriadSpaceWidget::paint (juce::Graphics& g)
         bool visible = false;
         const auto axisTop = toScreen (vp, { 0.0f, 0.5f, 0.0f }, visible);
         if (visible)
-            labels.push_back ({ axisTop, juce::String (juce::CharPointer_UTF8 ("transposition \xe2\x86\x91")), kWireframe.brighter (0.5f) });
+            labels.push_back ({ axisTop, loc ("transposition ↑"), kWireframe.brighter (0.5f) });
     }
 
     g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
@@ -695,10 +694,10 @@ void TriadSpaceWidget::paint (juce::Graphics& g)
     auto area = getLocalBounds().reduced (10);
     g.setColour (juce::Colours::white);
     g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
-    g.drawText ("Three-note chord space", area.removeFromTop (20), juce::Justification::centredLeft);
+    g.drawText (loc ("Three-note chord space"), area.removeFromTop (20), juce::Justification::centredLeft);
     g.setColour (juce::Colours::grey);
     g.setFont (juce::FontOptions (12.0f));
-    g.drawText (juce::String (numChords) + " chords in " + juce::String (divisions) + "-TET - Tymoczko orbifold", area.removeFromTop (16), juce::Justification::centredLeft);
+    g.drawText (loc ("{0} chords in {1}-TET - Tymoczko orbifold", juce::String (numChords), juce::String (divisions)), area.removeFromTop (16), juce::Justification::centredLeft);
 
     if (showPlrLegend)
     {
@@ -730,7 +729,7 @@ void TriadSpaceWidget::paint (juce::Graphics& g)
 
     g.setColour (juce::Colours::grey);
     g.setFont (juce::FontOptions (11.0f));
-    g.drawFittedText ("click: play chord\ndrag: orbit\nshift/right-drag: pan\nwheel: zoom\ndouble-click: reset",
+    g.drawFittedText (loc ("click: play chord\ndrag: orbit\nshift/right-drag: pan\nwheel: zoom\ndouble-click: reset"),
                       getLocalBounds().reduced (10).removeFromBottom (75).removeFromRight (130),
                       juce::Justification::bottomRight, 5);
 }

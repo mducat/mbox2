@@ -48,16 +48,16 @@ rhythm::VoiceSound VoiceLane::soundFromId (int id, const rhythm::VoiceSound& pre
 void VoiceLane::fillSoundBox (juce::ComboBox& box)
 {
     box.clear (juce::dontSendNotification);
-    box.addSectionHeading ("Percussions");
+    box.addSectionHeading (loc ("Percussions"));
     for (int d = 0; d < sound::kNumDrums; ++d)
-        box.addItem (u8 (std::string (sound::drumName (static_cast<sound::Drum> (d))).c_str()), d + 1);
-    box.addSectionHeading (u8 ("Notes (accordage courant)"));
-    box.addItem ("Piano : note fixe", kPitchedBase + 0);
-    box.addItem ("Guitare : note fixe", kPitchedBase + 1);
-    box.addItem ("Piano : basse (fondamentale)", kPitchedBase + 2);
-    box.addItem ("Guitare : basse (fondamentale)", kPitchedBase + 3);
-    box.addItem ("Piano : accords", kPitchedBase + 4);
-    box.addItem ("Guitare : accords", kPitchedBase + 5);
+        box.addItem (loc (sound::drumName (static_cast<sound::Drum> (d))), d + 1);
+    box.addSectionHeading (loc ("Notes (accordage courant)"));
+    box.addItem (loc ("Piano : note fixe"), kPitchedBase + 0);
+    box.addItem (loc ("Guitare : note fixe"), kPitchedBase + 1);
+    box.addItem (loc ("Piano : basse (fondamentale)"), kPitchedBase + 2);
+    box.addItem (loc ("Guitare : basse (fondamentale)"), kPitchedBase + 3);
+    box.addItem (loc ("Piano : accords"), kPitchedBase + 4);
+    box.addItem (loc ("Guitare : accords"), kPitchedBase + 5);
 }
 
 VoiceLane::VoiceLane()
@@ -65,7 +65,7 @@ VoiceLane::VoiceLane()
     nameLabel.setEditable (false, true, false);
     nameLabel.setColour (juce::Label::textColourId, colours::text);
     nameLabel.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    nameLabel.setTooltip (u8 ("Double-clic pour renommer la voix"));
+    nameLabel.setTooltip (loc ("Double-clic pour renommer la voix"));
     nameLabel.onTextChange = [this]
     {
         voice.name = nameLabel.getText().toStdString();
@@ -74,7 +74,7 @@ VoiceLane::VoiceLane()
     addAndMakeVisible (nameLabel);
 
     fillSoundBox (soundBox);
-    soundBox.setTooltip (u8 ("Son de la voix : percussion, ou note / basse / accords de la progression"));
+    soundBox.setTooltip (loc ("Son de la voix : percussion, ou note / basse / accords de la progression"));
     soundBox.onChange = [this]
     {
         voice.sound = soundFromId (soundBox.getSelectedId(), voice.sound);
@@ -83,23 +83,23 @@ VoiceLane::VoiceLane()
     addAndMakeVisible (soundBox);
 
     muteButton.setClickingTogglesState (true);
-    muteButton.setTooltip ("Couper la voix (mute)");
+    muteButton.setTooltip (loc ("Couper la voix (mute)"));
     muteButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffc0504d));
     muteButton.onClick = [this] { voice.muted = muteButton.getToggleState(); emit(); };
     addAndMakeVisible (muteButton);
 
     soloButton.setClickingTogglesState (true);
-    soloButton.setTooltip (u8 ("N'écouter que cette voix (solo)"));
+    soloButton.setTooltip (loc ("N'écouter que cette voix (solo)"));
     soloButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffd4a017));
     soloButton.onClick = [this] { voice.solo = soloButton.getToggleState(); emit(); };
     addAndMakeVisible (soloButton);
 
     volume.setRange (0.0, 1.0, 0.01);
-    volume.setTooltip ("Volume de la voix");
+    volume.setTooltip (loc ("Volume de la voix"));
     volume.onDragEnd = [this] { voice.volume = static_cast<float> (volume.getValue()); emit(); };
     addAndMakeVisible (volume);
 
-    removeButton.setTooltip ("Supprimer la voix");
+    removeButton.setTooltip (loc ("Supprimer la voix"));
     removeButton.onClick = [this] { if (onRemove) onRemove(); };
     addAndMakeVisible (removeButton);
 
@@ -117,14 +117,14 @@ void VoiceLane::setVoice (const rhythm::Section& s, int i, bool isSelected, cons
     voice = s.voices[static_cast<std::size_t> (i)];
     weights = rhythm::metricalWeights (s.meter, voice.steps());
 
-    nameLabel.setText (u8 (voice.name.c_str()), juce::dontSendNotification);
+    nameLabel.setText (loc (voice.name), juce::dontSendNotification);
     soundBox.setSelectedId (soundId (voice.sound), juce::dontSendNotification);
     muteButton.setToggleState (voice.muted, juce::dontSendNotification);
     soloButton.setToggleState (voice.solo, juce::dontSendNotification);
     if (! volume.isMouseButtonDown())
         volume.setValue (voice.volume, juce::dontSendNotification);
 
-    auto info = juce::String (voice.steps()) + " pas  " + juce::String (rhythm::countOnsets (voice.pattern)) + " coups";
+    auto info = loc ("{0} pas  {1} coups", juce::String (voice.steps()), juce::String (rhythm::countOnsets (voice.pattern)));
     if (noteLabel.isNotEmpty())
         info = noteLabel + "  " + info;
     infoLabel.setText (info, juce::dontSendNotification);

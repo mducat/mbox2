@@ -10,16 +10,16 @@ using namespace instrument_ui;
 
 InstrumentWidget::InstrumentWidget (AppState& s) : Widget (s)
 {
-    viewBox.addItem ("Piano + guitare", static_cast<int> (ViewMode::both));
-    viewBox.addItem ("Piano", static_cast<int> (ViewMode::piano));
-    viewBox.addItem ("Guitare", static_cast<int> (ViewMode::guitar));
+    viewBox.addItem (loc ("Piano + guitare"), static_cast<int> (ViewMode::both));
+    viewBox.addItem (loc ("Piano"), static_cast<int> (ViewMode::piano));
+    viewBox.addItem (loc ("Guitare"), static_cast<int> (ViewMode::guitar));
     viewBox.setSelectedId (static_cast<int> (ViewMode::both), juce::dontSendNotification);
     viewBox.onChange = [this] { resized(); };
     addAndMakeVisible (viewBox);
 
     const auto presets = inst::stringTunings::presets();
     for (std::size_t i = 0; i < presets.size(); ++i)
-        stringTuningBox.addItem (juce::String::fromUTF8 (std::string (presets[i]->name).c_str()), static_cast<int> (i) + 1);
+        stringTuningBox.addItem (loc (presets[i]->name), static_cast<int> (i) + 1);
     stringTuningBox.setSelectedId (1, juce::dontSendNotification);
     stringTuningBox.onChange = [this]
     {
@@ -34,8 +34,8 @@ InstrumentWidget::InstrumentWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (stringTuningBox);
 
-    prevVoicing.setTooltip (juce::String::fromUTF8 ("Doigté précédent de cet accord"));
-    nextVoicing.setTooltip (juce::String::fromUTF8 ("Doigté suivant de cet accord"));
+    prevVoicing.setTooltip (loc ("Doigté précédent de cet accord"));
+    nextVoicing.setTooltip (loc ("Doigté suivant de cet accord"));
     prevVoicing.onClick = [this] { stepVoicing (-1); };
     nextVoicing.onClick = [this] { stepVoicing (+1); };
     addAndMakeVisible (prevVoicing);
@@ -53,9 +53,9 @@ InstrumentWidget::InstrumentWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (clearButton);
 
-    midiOutButton.setButtonText ("Sortie MIDI");
+    midiOutButton.setButtonText (loc ("Sortie MIDI"));
     midiOutButton.setToggleState (true, juce::dontSendNotification);
-    midiOutButton.setTooltip (juce::String::fromUTF8 ("Joue les notes activées à la main sur la sortie MIDI du plugin (microtonal : bouton MIDI en haut)"));
+    midiOutButton.setTooltip (loc ("Joue les notes activées à la main sur la sortie MIDI du plugin (microtonal : bouton MIDI en haut)"));
     midiOutButton.setColour (juce::ToggleButton::textColourId, text);
     midiOutButton.onClick = [this]
     {
@@ -66,7 +66,7 @@ InstrumentWidget::InstrumentWidget (AppState& s) : Widget (s)
     addAndMakeVisible (soundBox);
 
     scaleButton.setToggleState (true, juce::dontSendNotification);
-    scaleButton.setTooltip (juce::String::fromUTF8 ("Montre les notes de la tonalité / du mode choisi (en vert, la tonique cerclée)"));
+    scaleButton.setTooltip (loc ("Montre les notes de la tonalité / du mode choisi (en vert, la tonique cerclée)"));
     scaleButton.setColour (juce::ToggleButton::textColourId, text);
     scaleButton.onClick = [this] { refresh(); };
     addAndMakeVisible (scaleButton);
@@ -322,7 +322,7 @@ void InstrumentWidget::refresh()
             for (std::size_t i = 1; i < readings.size(); ++i)
                 others.add (symbolOf (readings[i]));
             if (! others.isEmpty())
-                chordDetails << "   (ou " << others.joinIntoString (", ") << ")";
+                chordDetails << loc ("   (ou {0})", others.joinIntoString (", "));
         }
     }
     else if (const auto* selected = state.getSelectedChord())
@@ -332,18 +332,16 @@ void InstrumentWidget::refresh()
             snap.classes.insert (inst::wrap (n, divisions));
         snap.rootClass = selected->chord.root().value();
         chordName = juce::String::fromUTF8 (selected->symbol.c_str());
-        chordDetails = juce::String::fromUTF8 ("accord sélectionné")
-                     + (selected->degree.empty() ? juce::String() : juce::String (" (") + juce::String::fromUTF8 (selected->degree.c_str()) + ")")
-                     + juce::String::fromUTF8 (" - « > » pour un doigté");
+        chordDetails = loc ("accord sélectionné{0} - « > » pour un doigté", selected->degree.empty() ? juce::String() : juce::String (" (") + juce::String::fromUTF8 (selected->degree.c_str()) + ")");
     }
 
     if (voicingIndex >= 0 && ! voicings.empty())
-        voicingLabel.setText (juce::String::fromUTF8 ("Doigté ") + juce::String (voicingIndex + 1) + "/" + juce::String (static_cast<int> (voicings.size())),
+        voicingLabel.setText (loc ("Doigté {0}/{1}", juce::String (voicingIndex + 1), juce::String (static_cast<int> (voicings.size()))),
                               juce::dontSendNotification);
     else if (voicingKey.second >= 0 && voicings.empty())
-        voicingLabel.setText (juce::String::fromUTF8 ("Aucun doigté"), juce::dontSendNotification);
+        voicingLabel.setText (loc ("Aucun doigté"), juce::dontSendNotification);
     else
-        voicingLabel.setText (juce::String::fromUTF8 ("Doigté"), juce::dontSendNotification);
+        voicingLabel.setText (loc ("Doigté"), juce::dontSendNotification);
 
     piano.setSnapshot (snap);
     fretboard.setSnapshot (snap);
@@ -367,11 +365,11 @@ void InstrumentWidget::paint (juce::Graphics& g)
         g.setFont (juce::FontOptions (12.0f));
         g.drawText (label, row.withTrimmedLeft (3), juce::Justification::centredLeft);
     };
-    drawLegend (accent, "clic", 60);
-    drawLegend (instrument_ui::held, "MIDI in", 76);
-    drawLegend (root, "fondamentale", 110);
+    drawLegend (accent, loc ("clic"), 60);
+    drawLegend (instrument_ui::held, loc ("MIDI in"), 76);
+    drawLegend (root, loc ("fondamentale"), 110);
     if (scaleButton.getToggleState())
-        drawLegend (instrument_ui::scale, "gamme", 70);
+        drawLegend (instrument_ui::scale, loc ("gamme"), 70);
 
     g.setColour (juce::Colours::white);
     g.setFont (juce::FontOptions (30.0f, juce::Font::bold));

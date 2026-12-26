@@ -89,23 +89,23 @@ private:
     void playChord (int index);
 
     juce::Label title, fileLabel, statusLabel, notice;
-    juce::TextButton openButton { juce::String::fromUTF8 ("Ouvrir un fichier…") };
-    juce::TextButton analyseButton { "Analyser" };
-    juce::TextButton cancelButton { "Annuler" };
+    juce::TextButton openButton { loc ("Ouvrir un fichier…") };
+    juce::TextButton analyseButton { loc ("Analyser") };
+    juce::TextButton cancelButton { loc ("Annuler") };
     double progressValue = 0.0;
     juce::ProgressBar progressBar { progressValue };
 
-    juce::TextButton playButton { "Play" };
-    juce::ToggleButton originalToggle { "Original" }, chordsToggle { "Accords" },
-                       melodyToggle { juce::String::fromUTF8 ("Mélodie") }, bassToggle { "Basse" };
+    juce::TextButton playButton { loc ("Play") };
+    juce::ToggleButton originalToggle { loc ("Original") }, chordsToggle { loc ("Accords") },
+                       melodyToggle { loc ("Mélodie") }, bassToggle { loc ("Basse") };
     SoundSelector soundBox;
 
-    juce::TextButton importButton { juce::String::fromUTF8 ("Importer dans la composition…") };
+    juce::TextButton importButton { loc ("Importer dans la composition…") };
     juce::TextButton keyButton;
-    juce::TextButton exportButton { juce::String::fromUTF8 ("Exporter MIDI…") };
-    juce::ToggleButton seventhsToggle { juce::String::fromUTF8 ("Septièmes") };
-    juce::ToggleButton noteModelToggle { juce::String::fromUTF8 ("Réseau de notes") };
-    juce::ToggleButton chromaToggle { "Chroma" };
+    juce::TextButton exportButton { loc ("Exporter MIDI…") };
+    juce::ToggleButton seventhsToggle { loc ("Septièmes") };
+    juce::ToggleButton noteModelToggle { loc ("Réseau de notes") };
+    juce::ToggleButton chromaToggle { loc ("Chroma") };
 
     audio::AnalysisTimeline timeline;
 

@@ -1,4 +1,5 @@
 #include "mbox/theory/SetTheory.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <array>
@@ -320,19 +321,18 @@ namespace
         return list;
     }
 
-    const std::map<std::uint16_t, std::string>& commonNames()
+    /** French names of each class, by mask. */
+    const std::map<std::uint16_t, std::vector<const char*>>& commonNames()
     {
         static const auto names = []
         {
-            std::map<std::uint16_t, std::string> out;
+            std::map<std::uint16_t, std::vector<const char*>> out;
             for (const auto& named : namedSets())
             {
                 const auto mask = maskOf (primeFormOf (sortedSteps (named.steps, 12), 12, Packing::rahn));
-                auto& name = out[mask];
-                if (name.empty())
-                    name = named.name;
-                else if (name != named.name)
-                    name += std::string (" / ") + named.name;
+                auto& classNames = out[mask];
+                if (std::none_of (classNames.begin(), classNames.end(), [&named] (const char* n) { return std::string_view (n) == named.name; }))
+                    classNames.push_back (named.name);
             }
             return out;
         }();
@@ -472,7 +472,7 @@ std::string Relation::label() const
     auto add = [&out] (const std::string& s)
     {
         if (! out.empty())
-            out += " ou ";
+            out += tr (" ou ");
         out += s;
     };
     for (const int k : tn)
@@ -482,17 +482,17 @@ std::string Relation::label() const
     if (! out.empty())
         return out;
     if (zRelated)
-        return "relation Z";
+        return tr ("relation Z");
     if (complementary)
-        return "complément";
+        return tr ("complément");
     if (complementClass)
-        return "classe complémentaire";
+        return tr ("classe complémentaire");
     if (subset)
-        return "sous-ensemble";
+        return tr ("sous-ensemble");
     if (superset)
-        return "sur-ensemble";
+        return tr ("sur-ensemble");
     if (abstractSubset)
-        return "inclus à Tn/TnI près";
+        return tr ("inclus à Tn/TnI près");
     return {};
 }
 
@@ -656,7 +656,11 @@ std::string commonName (const PitchClassSet& set)
         return {};
     const auto& names = commonNames();
     const auto it = names.find (maskOf (primeForm (set)));
-    return it == names.end() ? std::string() : it->second;
+    std::string text;
+    if (it != names.end())
+        for (const char* name : it->second)
+            text += (text.empty() ? "" : " / ") + std::string (tr (name));
+    return text;
 }
 
 std::vector<PitchClassSet> setClasses (int divisions, int cardinality)
@@ -842,12 +846,12 @@ std::string fourierQuality (int divisions, int k)
         return {};
     switch (k)
     {
-        case 1: return "chromatique";
-        case 2: return "dyadique (tritons)";
-        case 3: return "hexatonique (augmentée)";
-        case 4: return "octatonique (diminuée)";
-        case 5: return "diatonique (quintes)";
-        case 6: return "par tons";
+        case 1: return tr ("chromatique");
+        case 2: return tr ("dyadique (tritons)");
+        case 3: return tr ("hexatonique (augmentée)");
+        case 4: return tr ("octatonique (diminuée)");
+        case 5: return tr ("diatonique (quintes)");
+        case 6: return tr ("par tons");
         default: return {};
     }
 }

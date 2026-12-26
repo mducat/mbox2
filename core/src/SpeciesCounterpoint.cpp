@@ -1,4 +1,5 @@
 #include "mbox/theory/SpeciesCounterpoint.h"
+#include "mbox/i18n/Translation.h"
 
 #include "mbox/theory/NoteNaming.h"
 #include "mbox/theory/PitchClass.h"
@@ -18,11 +19,11 @@ std::string speciesName (Species s)
 {
     switch (s)
     {
-        case Species::first:  return "1re esp\xC3\xA8" "ce";
-        case Species::second: return "2e esp\xC3\xA8" "ce";
-        case Species::third:  return "3e esp\xC3\xA8" "ce";
-        case Species::fourth: return "4e esp\xC3\xA8" "ce";
-        case Species::fifth:  return "5e esp\xC3\xA8" "ce";
+        case Species::first:  return tr ("1re espèce");
+        case Species::second: return tr ("2e espèce");
+        case Species::third:  return tr ("3e espèce");
+        case Species::fourth: return tr ("4e espèce");
+        case Species::fifth:  return tr ("5e espèce");
     }
     return {};
 }
@@ -32,20 +33,20 @@ std::string speciesSummary (Species s)
     switch (s)
     {
         case Species::first:
-            return "Note contre note : une ronde par mesure, uniquement des consonances "
-                   "(tierces, sixtes, quintes, octaves), mouvement contraire de pr\xC3\xA9" "f\xC3\xA9rence.";
+            return tr ("Note contre note : une ronde par mesure, uniquement des consonances (tierces, sixtes, quintes, octaves), mouvement contraire "
+                       "de préférence.");
         case Species::second:
-            return "Deux blanches par mesure : la premi\xC3\xA8re est consonante, la seconde peut \xC3\xAAtre "
-                   "une note de passage dissonante (entre deux notes conjointes, dans le m\xC3\xAAme sens).";
+            return tr ("Deux blanches par mesure : la première est consonante, la seconde peut être une note de passage dissonante (entre deux notes "
+                       "conjointes, dans le même sens).");
         case Species::third:
-            return "Quatre noires par mesure : la premi\xC3\xA8re est consonante, les autres peuvent \xC3\xAAtre des "
-                   "notes de passage, des broderies ou une cambiata.";
+            return tr ("Quatre noires par mesure : la première est consonante, les autres peuvent être des notes de passage, des broderies ou une "
+                       "cambiata.");
         case Species::fourth:
-            return "Syncopes : des blanches li\xC3\xA9" "es par-dessus la barre de mesure. La note li\xC3\xA9" "e peut \xC3\xAAtre "
-                   "une dissonance (retard) qui se r\xC3\xA9sout en descendant d'un degr\xC3\xA9 : 7-6, 4-3 (2-3 \xC3\xA0 la basse).";
+            return tr ("Syncopes : des blanches liées par-dessus la barre de mesure. La note liée peut être une dissonance (retard) qui se résout en "
+                       "descendant d'un degré : 7-6, 4-3 (2-3 à la basse).");
         case Species::fifth:
-            return "Contrepoint fleuri : un m\xC3\xA9lange libre des quatre esp\xC3\xA8" "ces (blanches, noires, syncopes), "
-                   "avec des paires de croches conjointes sur les temps faibles.";
+            return tr ("Contrepoint fleuri : un mélange libre des quatre espèces (blanches, noires, syncopes), avec des paires de croches conjointes "
+                       "sur les temps faibles.");
     }
     return {};
 }
@@ -54,12 +55,12 @@ std::string_view counterpointModeName (CounterpointMode m) noexcept
 {
     switch (m)
     {
-        case CounterpointMode::dorian:     return "Dorien";
-        case CounterpointMode::phrygian:   return "Phrygien";
-        case CounterpointMode::lydian:     return "Lydien";
-        case CounterpointMode::mixolydian: return "Mixolydien";
-        case CounterpointMode::aeolian:    return "\xC3\x89olien";
-        case CounterpointMode::ionian:     return "Ionien";
+        case CounterpointMode::dorian:     return tr ("Dorien");
+        case CounterpointMode::phrygian:   return tr ("Phrygien");
+        case CounterpointMode::lydian:     return tr ("Lydien");
+        case CounterpointMode::mixolydian: return tr ("Mixolydien");
+        case CounterpointMode::aeolian:    return tr ("Éolien");
+        case CounterpointMode::ionian:     return tr ("Ionien");
     }
     return {};
 }
@@ -147,8 +148,8 @@ std::string CpInterval::name() const
         "neuvi\xC3\xA8me", "dixi\xC3\xA8me", "onzi\xC3\xA8me", "douzi\xC3\xA8me", "treizi\xC3\xA8me",
         "quatorzi\xC3\xA8me", "double octave"
     };
-    std::string base = generic < static_cast<int> (numbers.size()) ? numbers[static_cast<std::size_t> (generic)]
-                                                                    : std::to_string (generic + 1) + "e";
+    std::string base = generic < static_cast<int> (numbers.size()) ? std::string (tr (numbers[static_cast<std::size_t> (generic)]))
+                                                                    : trf ("{0}e", generic + 1);
     const int s = simple();
     const bool perfectKind = s == 0 || s == 3 || s == 4;
     std::string quality;
@@ -156,25 +157,25 @@ std::string CpInterval::name() const
     {
         const int ref = s == 0 ? 0 : (s == 3 ? -1 : 1);
         const int d = fifths - ref;
-        if (d == 0)       quality = generic == 0 ? "" : "juste";
-        else if (d == 7)  quality = generic == 0 ? "augment\xC3\xA9" : "augment\xC3\xA9" "e";
-        else if (d == -7) quality = generic == 0 ? "diminu\xC3\xA9" : "diminu\xC3\xA9" "e";
-        else              quality = "alt\xC3\xA9r\xC3\xA9" "e";
+        if (d == 0)       quality = generic == 0 ? "" : tr ("juste");
+        else if (d == 7)  quality = generic == 0 ? tr ("augmenté") : tr ("augmentée");
+        else if (d == -7) quality = generic == 0 ? tr ("diminué") : tr ("diminuée");
+        else              quality = tr ("altérée");
     }
     else
     {
         static const std::array<int, 7> major { 0, 2, 4, 0, 0, 3, 5 };
         const int d = fifths - major[static_cast<std::size_t> (s)];
-        if (d == 0)        quality = "majeure";
-        else if (d == -7)  quality = "mineure";
-        else if (d == 7)   quality = "augment\xC3\xA9" "e";
-        else if (d == -14) quality = "diminu\xC3\xA9" "e";
-        else               quality = "alt\xC3\xA9r\xC3\xA9" "e";
+        if (d == 0)        quality = tr ("majeure");
+        else if (d == -7)  quality = tr ("mineure");
+        else if (d == 7)   quality = tr ("augmentée");
+        else if (d == -14) quality = tr ("diminuée");
+        else               quality = tr ("altérée");
     }
     if (! quality.empty())
-        base += " " + quality;
+        base = trf ("{0} {1}@@intervalle", base, quality);
     if (isTritone())
-        base += " (triton)";
+        base += tr (" (triton)");
     return base;
 }
 
@@ -904,39 +905,39 @@ namespace
     {
         switch (r)
         {
-            case CpRule::rhythm:               return "Valeurs incorrectes";
-            case CpRule::incomplete:           return "Contrepoint incomplet";
-            case CpRule::badStart:             return "D\xC3\xA9" "but incorrect";
-            case CpRule::badEnding:            return "Fin incorrecte";
-            case CpRule::cadence:              return "Cadence incorrecte";
-            case CpRule::harmonicDissonance:   return "Dissonance";
-            case CpRule::strongBeatDissonance: return "Dissonance sur le temps fort";
-            case CpRule::unresolvedDissonance: return "Dissonance mal trait\xC3\xA9" "e";
-            case CpRule::badSuspension:        return "Retard mal r\xC3\xA9solu";
-            case CpRule::forbiddenSuspension:  return extra == 21 ? "Retard 2-1" : "Retard 7-8 \xC3\xA0 la basse";
-            case CpRule::weakSuspension:       return "Retard 4-5 \xC3\xA0 la basse";
-            case CpRule::parallelFifths:       return "Quintes parall\xC3\xA8les";
-            case CpRule::parallelOctaves:      return "Octaves parall\xC3\xA8les";
-            case CpRule::contraryPerfect:      return extra == 5 ? "Quintes par mouvement contraire" : "Octaves par mouvement contraire";
-            case CpRule::strongBeatParallels:  return extra == 5 ? "Quintes sur des temps successifs" : "Octaves sur des temps successifs";
-            case CpRule::hiddenPerfect:        return extra == 5 ? "Quinte directe" : "Octave directe";
-            case CpRule::unison:               return "Unisson";
-            case CpRule::voiceCrossing:        return "Croisement des voix";
-            case CpRule::wideSpacing:          return "Voix trop \xC3\xA9" "cart\xC3\xA9" "es";
-            case CpRule::parallelImperfects:   return extra == 2 ? "Trop de tierces parall\xC3\xA8les" : "Trop de sixtes parall\xC3\xA8les";
-            case CpRule::repeatedNote:         return "Note r\xC3\xA9p\xC3\xA9t\xC3\xA9" "e";
-            case CpRule::forbiddenLeap:        return "Intervalle m\xC3\xA9lodique interdit";
-            case CpRule::sixthLeap:            return "Saut de sixte";
-            case CpRule::unrecoveredLeap:      return "Saut non compens\xC3\xA9";
-            case CpRule::consecutiveLeaps:     return "Sauts successifs";
-            case CpRule::outlinedTritone:      return "Triton contourn\xC3\xA9";
-            case CpRule::repeatedClimax:       return "Point culminant r\xC3\xA9p\xC3\xA9t\xC3\xA9";
-            case CpRule::wideRange:            return "Ambitus trop large";
-            case CpRule::foreignNote:          return "Note \xC3\xA9trang\xC3\xA8re au mode";
-            case CpRule::brokenSyncopation:    return "Syncope rompue";
-            case CpRule::badTie:               return "Liaison ou syncope maladroite";
-            case CpRule::badEighths:           return "Croches mal plac\xC3\xA9" "es";
-            case CpRule::monotonousRhythm:     return "Rythme monotone";
+            case CpRule::rhythm:               return tr ("Valeurs incorrectes");
+            case CpRule::incomplete:           return tr ("Contrepoint incomplet");
+            case CpRule::badStart:             return tr ("Début incorrect");
+            case CpRule::badEnding:            return tr ("Fin incorrecte");
+            case CpRule::cadence:              return tr ("Cadence incorrecte");
+            case CpRule::harmonicDissonance:   return tr ("Dissonance");
+            case CpRule::strongBeatDissonance: return tr ("Dissonance sur le temps fort");
+            case CpRule::unresolvedDissonance: return tr ("Dissonance mal traitée");
+            case CpRule::badSuspension:        return tr ("Retard mal résolu");
+            case CpRule::forbiddenSuspension:  return extra == 21 ? tr ("Retard 2-1") : tr ("Retard 7-8 à la basse");
+            case CpRule::weakSuspension:       return tr ("Retard 4-5 à la basse");
+            case CpRule::parallelFifths:       return tr ("Quintes parallèles");
+            case CpRule::parallelOctaves:      return tr ("Octaves parallèles");
+            case CpRule::contraryPerfect:      return extra == 5 ? tr ("Quintes par mouvement contraire") : tr ("Octaves par mouvement contraire");
+            case CpRule::strongBeatParallels:  return extra == 5 ? tr ("Quintes sur des temps successifs") : tr ("Octaves sur des temps successifs");
+            case CpRule::hiddenPerfect:        return extra == 5 ? tr ("Quinte directe") : tr ("Octave directe");
+            case CpRule::unison:               return tr ("Unisson");
+            case CpRule::voiceCrossing:        return tr ("Croisement des voix");
+            case CpRule::wideSpacing:          return tr ("Voix trop écartées");
+            case CpRule::parallelImperfects:   return extra == 2 ? tr ("Trop de tierces parallèles") : tr ("Trop de sixtes parallèles");
+            case CpRule::repeatedNote:         return tr ("Note répétée");
+            case CpRule::forbiddenLeap:        return tr ("Intervalle mélodique interdit");
+            case CpRule::sixthLeap:            return tr ("Saut de sixte");
+            case CpRule::unrecoveredLeap:      return tr ("Saut non compensé");
+            case CpRule::consecutiveLeaps:     return tr ("Sauts successifs");
+            case CpRule::outlinedTritone:      return tr ("Triton contourné");
+            case CpRule::repeatedClimax:       return tr ("Point culminant répété");
+            case CpRule::wideRange:            return tr ("Ambitus trop large");
+            case CpRule::foreignNote:          return tr ("Note étrangère au mode");
+            case CpRule::brokenSyncopation:    return tr ("Syncope rompue");
+            case CpRule::badTie:               return tr ("Liaison ou syncope maladroite");
+            case CpRule::badEighths:           return tr ("Croches mal placées");
+            case CpRule::monotonousRhythm:     return tr ("Rythme monotone");
         }
         return {};
     }
@@ -948,97 +949,110 @@ namespace
             case CpRule::rhythm:
                 switch (sp)
                 {
-                    case Species::first:  return "En 1re esp\xC3\xA8" "ce, une ronde par mesure, sans silence.";
-                    case Species::second: return "En 2e esp\xC3\xA8" "ce, deux blanches par mesure (un demi-soupir possible au d\xC3\xA9" "but), une ronde \xC3\xA0 la fin.";
-                    case Species::third:  return "En 3e esp\xC3\xA8" "ce, quatre noires par mesure, une ronde \xC3\xA0 la fin.";
-                    case Species::fourth: return "En 4e esp\xC3\xA8" "ce, un demi-soupir puis des blanches li\xC3\xA9" "es par-dessus la barre ; une ronde \xC3\xA0 la fin.";
-                    case Species::fifth:  return "En 5e esp\xC3\xA8" "ce : rondes, blanches, noires et croches, sans silence au milieu, une ronde \xC3\xA0 la fin.";
+                    case Species::first:  return tr ("En 1re espèce, une ronde par mesure, sans silence.");
+                    case Species::second: return tr ("En 2e espèce, deux blanches par mesure (un demi-soupir possible au début), une ronde à la fin.");
+                    case Species::third:  return tr ("En 3e espèce, quatre noires par mesure, une ronde à la fin.");
+                    case Species::fourth: return tr ("En 4e espèce, un demi-soupir puis des blanches liées par-dessus la barre ; une ronde à la fin.");
+                    case Species::fifth:  return tr ("En 5e espèce : rondes, blanches, noires et croches, sans silence au milieu, une ronde à la fin.");
                 }
                 return {};
             case CpRule::incomplete:
-                return "Chaque mesure du cantus doit recevoir des notes, jusqu'\xC3\xA0 la ronde finale.";
+                return tr ("Chaque mesure du cantus doit recevoir des notes, jusqu'à la ronde finale.");
             case CpRule::badStart:
-                return above ? "On commence sur une consonance parfaite : unisson, quinte ou octave."
-                             : "Sous le cantus, on commence \xC3\xA0 l'unisson ou \xC3\xA0 l'octave : une quinte en dessous ferait entendre une autre finale.";
+                return above ? tr ("On commence sur une consonance parfaite : unisson, quinte ou octave.")
+                             : tr ("Sous le cantus, on commence à l'unisson ou à l'octave : une quinte en dessous ferait entendre une autre finale.");
             case CpRule::badEnding:
-                return "On finit \xC3\xA0 l'unisson ou \xC3\xA0 l'octave, sur la finale du mode.";
+                return tr ("On finit à l'unisson ou à l'octave, sur la finale du mode.");
             case CpRule::cadence:
-                return std::string ("Avant la fin, les voix vont en mouvement contraire et conjoint vers la finale : ")
-                     + (extra == 6 ? "une sixte majeure qui s'ouvre sur l'octave" : "une tierce mineure qui se resserre sur l'unisson")
-                     + ". L'une des voix monte d'un demi-ton : en dorien, mixolydien et \xC3\xA9olien, il faut hausser la sensible (do#, fa#, sol#).";
+                return trf ("Avant la fin, les voix vont en mouvement contraire et conjoint vers la finale : {0}. L'une des voix monte d'un demi-ton : en "
+                            "dorien, mixolydien et éolien, il faut hausser la sensible (do#, fa#, sol#).", extra == 6 ? tr ("une sixte majeure qui s'ouvre sur l'octave") : tr ("une tierce mineure qui se resserre sur l'unisson"));
             case CpRule::harmonicDissonance:
                 return sp == Species::fourth
-                    ? "En 4e esp\xC3\xA8" "ce, la note attaqu\xC3\xA9" "e sur le temps faible (la pr\xC3\xA9paration ou la r\xC3\xA9solution) doit \xC3\xAAtre consonante."
-                    : "En 1re esp\xC3\xA8" "ce, seules les consonances sont permises : tierces, sixtes, quintes et octaves (la quarte est une dissonance \xC3\xA0 deux voix).";
+                    ? tr ("En 4e espèce, la note attaquée sur le temps faible (la préparation ou la résolution) doit être consonante.")
+                    : tr ("En 1re espèce, seules les consonances sont permises : tierces, sixtes, quintes et octaves (la quarte est une dissonance à "
+                          "deux voix).");
             case CpRule::strongBeatDissonance:
-                return "Le premier temps de la mesure doit \xC3\xAAtre consonant ; seule une note li\xC3\xA9" "e (un retard) peut y \xC3\xAAtre dissonante.";
+                return tr ("Le premier temps de la mesure doit être consonant ; seule une note liée (un retard) peut y être dissonante.");
             case CpRule::unresolvedDissonance:
                 return sp == Species::second
-                    ? "En 2e esp\xC3\xA8" "ce, une dissonance n'est possible que comme note de passage : atteinte et quitt\xC3\xA9" "e par degr\xC3\xA9 conjoint, dans le m\xC3\xAAme sens."
-                    : "Une dissonance doit \xC3\xAAtre une note de passage, une broderie (on revient \xC3\xA0 la note de d\xC3\xA9part), une double broderie ou une cambiata (on descend d'un degr\xC3\xA9, on saute une tierce plus bas, puis on remonte).";
+                    ? tr ("En 2e espèce, une dissonance n'est possible que comme note de passage : atteinte et quittée par degré conjoint, dans le même "
+                          "sens.")
+                    : tr ("Une dissonance doit être une note de passage, une broderie (on revient à la note de départ), une double broderie ou une "
+                          "cambiata (on descend d'un degré, on saute une tierce plus bas, puis on remonte).");
             case CpRule::badSuspension:
-                return "Une dissonance li\xC3\xA9" "e (retard) se r\xC3\xA9sout en descendant d'un degr\xC3\xA9 sur une consonance, sur le temps suivant.";
+                return tr ("Une dissonance liée (retard) se résout en descendant d'un degré sur une consonance, sur le temps suivant.");
             case CpRule::forbiddenSuspension:
                 return extra == 21
-                    ? "Le retard de la seconde qui se r\xC3\xA9sout sur l'unisson (2-1) est interdit : la r\xC3\xA9solution se perd dans l'unisson. Pr\xC3\xA9" "f\xC3\xA9rer 7-6 ou 4-3."
-                    : "\xC3\x80 la basse, la septi\xC3\xA8me qui se r\xC3\xA9sout sur l'octave (7-8) est interdite : la r\xC3\xA9solution fait entendre une octave. Pr\xC3\xA9" "f\xC3\xA9rer 2-3 ou 9-10.";
+                    ? tr ("Le retard de la seconde qui se résout sur l'unisson (2-1) est interdit : la résolution se perd dans l'unisson. Préférer 7-6 "
+                          "ou 4-3.")
+                    : tr ("À la basse, la septième qui se résout sur l'octave (7-8) est interdite : la résolution fait entendre une octave. Préférer "
+                          "2-3 ou 9-10.");
             case CpRule::weakSuspension:
-                return "\xC3\x80 la basse, la quarte r\xC3\xA9solue sur la quinte (4-5) est faible : la r\xC3\xA9solution est une consonance parfaite. Pr\xC3\xA9" "f\xC3\xA9rer 2-3.";
+                return tr ("À la basse, la quarte résolue sur la quinte (4-5) est faible : la résolution est une consonance parfaite. Préférer 2-3.");
             case CpRule::parallelFifths:
-                return "Deux quintes de suite par mouvement direct : les voix perdent leur ind\xC3\xA9pendance. Changer l'une des notes, ou prendre le mouvement contraire vers une consonance imparfaite.";
+                return tr ("Deux quintes de suite par mouvement direct : les voix perdent leur indépendance. Changer l'une des notes, ou prendre le "
+                           "mouvement contraire vers une consonance imparfaite.");
             case CpRule::parallelOctaves:
-                return "Deux octaves (ou unissons) de suite par mouvement direct : les deux voix n'en font plus qu'une.";
+                return tr ("Deux octaves (ou unissons) de suite par mouvement direct : les deux voix n'en font plus qu'une.");
             case CpRule::contraryPerfect:
-                return "Deux consonances parfaites de m\xC3\xAAme nature par mouvement contraire restent des quintes ou des octaves cons\xC3\xA9" "cutives : interdit en contrepoint strict.";
+                return tr ("Deux consonances parfaites de même nature par mouvement contraire restent des quintes ou des octaves consécutives : interdit "
+                           "en contrepoint strict.");
             case CpRule::strongBeatParallels:
                 return sp == Species::fourth
-                    ? "Les r\xC3\xA9solutions des syncopes forment des consonances parfaites successives (par ex. 9-8, 9-8) : ce sont des octaves ou des quintes parall\xC3\xA8les \xC3\xA0 peine d\xC3\xA9guis\xC3\xA9" "es."
-                    : "Des quintes ou octaves sur deux premiers temps successifs s'entendent comme des parall\xC3\xA8les ; la note interm\xC3\xA9" "diaire ne les cache que si elle saute d'une quarte ou plus.";
+                    ? tr ("Les résolutions des syncopes forment des consonances parfaites successives (par ex. 9-8, 9-8) : ce sont des octaves ou des "
+                          "quintes parallèles à peine déguisées.")
+                    : tr ("Des quintes ou octaves sur deux premiers temps successifs s'entendent comme des parallèles ; la note intermédiaire ne les "
+                          "cache que si elle saute d'une quarte ou plus.");
             case CpRule::hiddenPerfect:
-                return "Une quinte ou une octave atteinte par mouvement direct (les deux voix dans le m\xC3\xAAme sens) ; c'est une faute quand la voix sup\xC3\xA9rieure saute, une maladresse quand elle va par degr\xC3\xA9.";
+                return tr ("Une quinte ou une octave atteinte par mouvement direct (les deux voix dans le même sens) ; c'est une faute quand la voix "
+                           "supérieure saute, une maladresse quand elle va par degré.");
             case CpRule::unison:
-                return "L'unisson n'est permis qu'au d\xC3\xA9" "but et \xC3\xA0 la fin : au milieu, les deux voix se confondent.";
+                return tr ("L'unisson n'est permis qu'au début et à la fin : au milieu, les deux voix se confondent.");
             case CpRule::voiceCrossing:
-                return above ? "Le contrepoint passe sous le cantus." : "Le contrepoint passe au-dessus du cantus.";
+                return above ? tr ("Le contrepoint passe sous le cantus.") : tr ("Le contrepoint passe au-dessus du cantus.");
             case CpRule::wideSpacing:
-                return "Plus d'une douzi\xC3\xA8me entre les voix : elles ne s'entendent plus ensemble.";
+                return tr ("Plus d'une douzième entre les voix : elles ne s'entendent plus ensemble.");
             case CpRule::parallelImperfects:
-                return "Plus de trois tierces ou sixtes parall\xC3\xA8les de suite : les voix perdent leur ind\xC3\xA9pendance. Varier avec du mouvement contraire.";
+                return tr ("Plus de trois tierces ou sixtes parallèles de suite : les voix perdent leur indépendance. Varier avec du mouvement contraire.");
             case CpRule::repeatedNote:
                 return sp == Species::first || sp == Species::fourth
-                    ? "Une note r\xC3\xA9p\xC3\xA9t\xC3\xA9" "e casse l'\xC3\xA9lan de la ligne : \xC3\xA0 \xC3\xA9viter."
-                    : "Dans cette esp\xC3\xA8" "ce, on ne r\xC3\xA9p\xC3\xA8te pas une note : la ligne doit avancer.";
+                    ? tr ("Une note répétée casse l'élan de la ligne : à éviter.")
+                    : tr ("Dans cette espèce, on ne répète pas une note : la ligne doit avancer.");
             case CpRule::forbiddenLeap:
-                return "Intervalles m\xC3\xA9lodiques interdits : augment\xC3\xA9s et diminu\xC3\xA9s (triton, seconde augment\xC3\xA9" "e), septi\xC3\xA8mes, sauts de plus d'une octave, demi-ton chromatique.";
+                return tr ("Intervalles mélodiques interdits : augmentés et diminués (triton, seconde augmentée), septièmes, sauts de plus d'une octave, "
+                           "demi-ton chromatique.");
             case CpRule::sixthLeap:
-                return "Seule la sixte mineure ascendante est d'usage ; la sixte majeure et la sixte descendante sont \xC3\xA0 \xC3\xA9viter.";
+                return tr ("Seule la sixte mineure ascendante est d'usage ; la sixte majeure et la sixte descendante sont à éviter.");
             case CpRule::unrecoveredLeap:
-                return "Apr\xC3\xA8s un saut d'une quinte ou plus, la ligne repart dans l'autre sens, de pr\xC3\xA9" "f\xC3\xA9rence par degr\xC3\xA9 conjoint.";
+                return tr ("Après un saut d'une quinte ou plus, la ligne repart dans l'autre sens, de préférence par degré conjoint.");
             case CpRule::consecutiveLeaps:
-                return "Deux grands sauts dans le m\xC3\xAAme sens d\xC3\xA9s\xC3\xA9quilibrent la ligne ; au-del\xC3\xA0 de l'octave, c'est une faute. Deux tierces (un arp\xC3\xA8ge d'accord) passent.";
+                return tr ("Deux grands sauts dans le même sens déséquilibrent la ligne ; au-delà de l'octave, c'est une faute. Deux tierces (un arpège "
+                           "d'accord) passent.");
             case CpRule::outlinedTritone:
-                return "Entre deux sommets de la ligne, on entend un triton (fa-si) : \xC3\xA9viter ce contour, ou adoucir avec si b.";
+                return tr ("Entre deux sommets de la ligne, on entend un triton (fa-si) : éviter ce contour, ou adoucir avec si b.");
             case CpRule::repeatedClimax:
-                return "Une belle ligne a un seul point culminant ; le reprendre affaiblit la courbe.";
+                return tr ("Une belle ligne a un seul point culminant ; le reprendre affaiblit la courbe.");
             case CpRule::wideRange:
-                return "Le contrepoint d\xC3\xA9passe une dixi\xC3\xA8me : garder une tessiture chantable.";
+                return tr ("Le contrepoint dépasse une dixième : garder une tessiture chantable.");
             case CpRule::foreignNote:
-                return "Le contrepoint reste dans le mode : seules la sensible hauss\xC3\xA9" "e \xC3\xA0 la cadence et le si b (en dorien et lydien) sont admis.";
+                return tr ("Le contrepoint reste dans le mode : seules la sensible haussée à la cadence et le si b (en dorien et lydien) sont admis.");
             case CpRule::brokenSyncopation:
-                return "En 4e esp\xC3\xA8" "ce, chaque blanche est li\xC3\xA9" "e \xC3\xA0 la suivante par-dessus la barre ; une rupture est permise quand on ne peut pas faire autrement.";
+                return tr ("En 4e espèce, chaque blanche est liée à la suivante par-dessus la barre ; une rupture est permise quand on ne peut pas faire "
+                           "autrement.");
             case CpRule::badTie:
-                return "On lie une valeur longue \xC3\xA0 une valeur \xC3\xA9gale ou plus courte (blanche li\xC3\xA9" "e \xC3\xA0 une noire), pas l'inverse ; une blanche se place sur un temps fort.";
+                return tr ("On lie une valeur longue à une valeur égale ou plus courte (blanche liée à une noire), pas l'inverse ; une blanche se place "
+                           "sur un temps fort.");
             case CpRule::badEighths:
-                return "Les croches vont par deux, sur la seconde moiti\xC3\xA9 d'un temps faible, atteintes et quitt\xC3\xA9" "es par degr\xC3\xA9 conjoint.";
+                return tr ("Les croches vont par deux, sur la seconde moitié d'un temps faible, atteintes et quittées par degré conjoint.");
             case CpRule::monotonousRhythm:
-                return "Le contrepoint fleuri varie les valeurs : \xC3\xA9viter de r\xC3\xA9p\xC3\xA9ter le m\xC3\xAAme rythme (ou une ronde au milieu).";
+                return tr ("Le contrepoint fleuri varie les valeurs : éviter de répéter le même rythme (ou une ronde au milieu).");
         }
         return {};
     }
 
     std::string describe (const CounterpointExercise& ex, const std::vector<CpNote>& line, const RawIssue& raw)
     {
-        std::string s = "mesure " + std::to_string (raw.bar + 1);
+        std::string s = trf ("mesure {0}", std::to_string (raw.bar + 1));
         if (raw.notes.empty())
             return s;
         s += " : ";

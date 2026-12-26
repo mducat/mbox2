@@ -1,4 +1,5 @@
 #include "mbox/video/Effects.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <array>
@@ -349,9 +350,9 @@ const char* effectGroupName (EffectGroup g) noexcept
 {
     switch (g)
     {
-        case EffectGroup::lens:    return "Objectif";
-        case EffectGroup::colour:  return "Couleur";
-        case EffectGroup::texture: return "Texture";
+        case EffectGroup::lens:    return tr ("Objectif");
+        case EffectGroup::colour:  return tr ("Couleur");
+        case EffectGroup::texture: return tr ("Texture");
         case EffectGroup::count:   break;
     }
     return "";

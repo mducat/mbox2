@@ -44,7 +44,7 @@ class AudioAnalysisWidget::Job final : public juce::Thread
 public:
     Job (AudioAnalysisWidget& w, juce::File f, std::shared_ptr<const std::vector<float>> s, double rate,
          theory::Tuning t, analysis::TranscriptionOptions o, int gen)
-        : juce::Thread ("Analyse audio"), owner (&w), progress (w.jobProgress), file (std::move (f)),
+        : juce::Thread (loc ("Analyse audio")), owner (&w), progress (w.jobProgress), file (std::move (f)),
           samples (std::move (s)), sampleRate (rate), tuning (std::move (t)), options (o), generation (gen)
     {
     }
@@ -91,12 +91,12 @@ private:
         std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
         if (reader == nullptr)
         {
-            error = juce::String::fromUTF8 ("Format audio non reconnu");
+            error = loc ("Format audio non reconnu");
             return;
         }
         if (reader->sampleRate <= 0.0 || reader->lengthInSamples <= 0)
         {
-            error = juce::String::fromUTF8 ("Fichier vide");
+            error = loc ("Fichier vide");
             return;
         }
 
@@ -138,7 +138,7 @@ private:
 
 AudioAnalysisWidget::AudioAnalysisWidget (AppState& appState) : Widget (appState)
 {
-    title.setText ("Analyse audio", juce::dontSendNotification);
+    title.setText (loc ("Analyse audio"), juce::dontSendNotification);
     title.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     title.setColour (juce::Label::textColourId, colours::text);
     addAndMakeVisible (title);
@@ -156,7 +156,7 @@ AudioAnalysisWidget::AudioAnalysisWidget (AppState& appState) : Widget (appState
     openButton.onClick = [this] { chooseFile(); };
     addAndMakeVisible (openButton);
 
-    analyseButton.setTooltip (juce::String::fromUTF8 ("Relance l'analyse dans le tempérament courant"));
+    analyseButton.setTooltip (loc ("Relance l'analyse dans le tempérament courant"));
     analyseButton.onClick = [this] { startAnalysis(); };
     addAndMakeVisible (analyseButton);
 
@@ -171,10 +171,10 @@ AudioAnalysisWidget::AudioAnalysisWidget (AppState& appState) : Widget (appState
     addAndMakeVisible (playButton);
 
     originalToggle.setToggleState (true, juce::dontSendNotification);
-    originalToggle.setTooltip (juce::String::fromUTF8 ("Entendre l'enregistrement"));
-    chordsToggle.setTooltip (juce::String::fromUTF8 ("Rejouer les accords détectés avec le son choisi"));
-    melodyToggle.setTooltip (juce::String::fromUTF8 ("Rejouer la mélodie détectée"));
-    bassToggle.setTooltip (juce::String::fromUTF8 ("Rejouer la basse détectée"));
+    originalToggle.setTooltip (loc ("Entendre l'enregistrement"));
+    chordsToggle.setTooltip (loc ("Rejouer les accords détectés avec le son choisi"));
+    melodyToggle.setTooltip (loc ("Rejouer la mélodie détectée"));
+    bassToggle.setTooltip (loc ("Rejouer la basse détectée"));
     for (auto* t : { &originalToggle, &chordsToggle, &melodyToggle, &bassToggle, &seventhsToggle, &noteModelToggle, &chromaToggle })
     {
         t->setColour (juce::ToggleButton::textColourId, colours::text);
@@ -199,7 +199,7 @@ AudioAnalysisWidget::AudioAnalysisWidget (AppState& appState) : Widget (appState
     addAndMakeVisible (soundBox);
 
     seventhsToggle.setToggleState (true, juce::dontSendNotification);
-    seventhsToggle.setTooltip (juce::String::fromUTF8 ("Reconnaître aussi les accords de septième (7, maj7, m7, m7b5, dim7)"));
+    seventhsToggle.setTooltip (loc ("Reconnaître aussi les accords de septième (7, maj7, m7, m7b5, dim7)"));
     seventhsToggle.onClick = [this]
     {
         if (auto* s = session())
@@ -211,7 +211,8 @@ AudioAnalysisWidget::AudioAnalysisWidget (AppState& appState) : Widget (appState
     };
 
     noteModelToggle.setToggleState (true, juce::dontSendNotification);
-    noteModelToggle.setTooltip (juce::String::fromUTF8 ("Accords : notes trouvées aussi par un petit réseau de neurones (Basic Pitch), plus juste sur les mixages denses mais analyse plus lente. 12-TET seulement."));
+    noteModelToggle.setTooltip (loc ("Accords : notes trouvées aussi par un petit réseau de neurones (Basic Pitch), plus juste sur les mixages denses mais analyse "
+                                     "plus lente. 12-TET seulement."));
     noteModelToggle.onClick = [this]
     {
         if (auto* s = session())
@@ -223,18 +224,18 @@ AudioAnalysisWidget::AudioAnalysisWidget (AppState& appState) : Widget (appState
     };
 
     chromaToggle.setToggleState (true, juce::dontSendNotification);
-    chromaToggle.setTooltip (juce::String::fromUTF8 ("Énergie de chaque note du tempérament à chaque temps"));
+    chromaToggle.setTooltip (loc ("Énergie de chaque note du tempérament à chaque temps"));
     chromaToggle.onClick = [this] { timeline.setShowChroma (chromaToggle.getToggleState()); };
 
-    importButton.setTooltip (juce::String::fromUTF8 ("Écrit les accords détectés dans la progression (onglet Composition)"));
+    importButton.setTooltip (loc ("Écrit les accords détectés dans la progression (onglet Composition)"));
     importButton.onClick = [this] { showImportMenu(); };
     addAndMakeVisible (importButton);
 
-    keyButton.setTooltip (juce::String::fromUTF8 ("Choisit la tonalité détectée comme tonalité courante"));
+    keyButton.setTooltip (loc ("Choisit la tonalité détectée comme tonalité courante"));
     keyButton.onClick = [this] { applyDetectedKey(); };
     addAndMakeVisible (keyButton);
 
-    exportButton.setTooltip (juce::String::fromUTF8 ("Accords, mélodie et basse dans un fichier MIDI (3 pistes) calé sur les temps détectés"));
+    exportButton.setTooltip (loc ("Accords, mélodie et basse dans un fichier MIDI (3 pistes) calé sur les temps détectés"));
     exportButton.onClick = [this] { exportMidi(); };
     addAndMakeVisible (exportButton);
 
@@ -306,7 +307,7 @@ void AudioAnalysisWidget::chooseFile()
     const auto* s = session();
     const auto start = s != nullptr && s->file.existsAsFile() ? s->file.getParentDirectory()
                                                                : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
-    chooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Fichier audio à analyser"), start, kFilePatterns);
+    chooser = std::make_unique<juce::FileChooser> (loc ("Fichier audio à analyser"), start, kFilePatterns);
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                           [this] (const juce::FileChooser& fc)
                           {
@@ -327,7 +328,7 @@ void AudioAnalysisWidget::loadFile (const juce::File& file)
     analysing = true;
     jobProgress.store (0.0f);
     fileLabel.setText (file.getFileName(), juce::dontSendNotification);
-    statusLabel.setText (juce::String::fromUTF8 ("Lecture du fichier…"), juce::dontSendNotification);
+    statusLabel.setText (loc ("Lecture du fichier…"), juce::dontSendNotification);
 
     jobOptions = s->options;
     job = std::make_unique<Job> (*this, file, nullptr, 0.0, state.getTuning(), s->options, ++generation);
@@ -358,7 +359,7 @@ void AudioAnalysisWidget::recordingLoaded (juce::File file, std::shared_ptr<cons
     if (auto* p = player())
         p->setRecording (samples, sampleRate);
     refreshFromSession();
-    statusLabel.setText (juce::String::fromUTF8 ("Analyse…"), juce::dontSendNotification);
+    statusLabel.setText (loc ("Analyse…"), juce::dontSendNotification);
     updateControls();
 }
 
@@ -371,7 +372,7 @@ void AudioAnalysisWidget::startAnalysis()
     cancelJob();
     analysing = true;
     jobProgress.store (0.0f);
-    statusLabel.setText (juce::String::fromUTF8 ("Analyse…"), juce::dontSendNotification);
+    statusLabel.setText (loc ("Analyse…"), juce::dontSendNotification);
     jobOptions = s->options;
     job = std::make_unique<Job> (*this, juce::File(), s->samples, s->sampleRate, state.getTuning(), s->options, ++generation);
     job->startThread();
@@ -418,7 +419,7 @@ juce::String AudioAnalysisWidget::keyName() const
     if (s == nullptr || ! s->transcription || ! s->transcription->keyTonic)
         return {};
     const auto& tr = *s->transcription;
-    return juce::String (tr.keyTonic->name (prefersFlats (tr))) + (tr.keyMode == theory::Mode::Major ? " majeur" : " mineur");
+    return loc (tr.keyMode == theory::Mode::Major ? "{0} majeur" : "{0} mineur", juce::String (tr.keyTonic->name (prefersFlats (tr))));
 }
 
 void AudioAnalysisWidget::refreshFromSession()
@@ -472,9 +473,8 @@ void AudioAnalysisWidget::refreshFromSession()
     if (const auto key = keyName(); key.isNotEmpty())
         status << (status.isEmpty() ? "" : " · ") << key;
     const double a4 = tuning.concertA() * std::exp2 (tr.referenceOffsetCents / 1200.0);
-    status << " · A4 = " << juce::String (a4, 1) << " Hz";
-    status << " · " << static_cast<int> (std::count_if (tr.chords.begin(), tr.chords.end(), [] (const auto& c) { return c.chord.has_value(); }))
-           << " accords";
+    status << loc (" · A4 = {0} Hz", juce::String (a4, 1));
+    status << loc (" · {0} accords", static_cast<int> (std::count_if (tr.chords.begin(), tr.chords.end(), [] (const auto& c) { return c.chord.has_value(); })));
     statusLabel.setText (status, juce::dontSendNotification);
 
     updateControls();
@@ -497,23 +497,23 @@ void AudioAnalysisWidget::updateControls()
     exportButton.setEnabled (hasResult && ! analysing);
 
     const auto key = keyName();
-    keyButton.setButtonText (key.isEmpty() ? juce::String::fromUTF8 ("Tonalité : –") : juce::String::fromUTF8 ("Tonalité : ") + key);
+    keyButton.setButtonText (key.isEmpty() ? loc ("Tonalité : –") : loc ("Tonalité : {0}", key));
     keyButton.setEnabled (matchesTuning && key.isNotEmpty() && ! analysing);
 
     if (hasResult && ! matchesTuning)
-        notice.setText (juce::String::fromUTF8 ("Analyse faite en ") + juce::String (s->transcription->divisions) + "-TET",
+        notice.setText (loc ("Analyse faite en {0}-TET", juce::String (s->transcription->divisions)),
                         juce::dontSendNotification);
     else if (hasResult && state.getDivisions() != theory::kDefaultDivisions)
-        notice.setText (juce::String::fromUTF8 ("Notes et accords en ") + juce::String (state.getDivisions()) + "-TET", juce::dontSendNotification);
+        notice.setText (loc ("Notes et accords en {0}-TET", juce::String (state.getDivisions())), juce::dontSendNotification);
     else
         notice.setText ({}, juce::dontSendNotification);
 
-    playButton.setButtonText (playing ? "Stop" : "Play");
+    playButton.setButtonText (playing ? loc ("Stop") : loc ("Play"));
     timeline.setPlaceholder (juce::String::fromUTF8 (
-        analysing ? (loading ? "Lecture du fichier…" : "Analyse en cours…")
-                  : (hasAudio ? "Clique sur « Analyser »."
-                              : "Glisse un fichier audio ici ou clique sur « Ouvrir un fichier… » (WAV, AIFF, FLAC, OGG, MP3).\n\n"
-                                "L'analyse retrouve le tempo, les accords, la mélodie et la basse,\ndans le tempérament courant.")));
+        analysing ? (loading ? tr ("Lecture du fichier…") : tr ("Analyse en cours…"))
+                  : (hasAudio ? tr ("Clique sur « Analyser ».")
+                              : tr ("Glisse un fichier audio ici ou clique sur « Ouvrir un fichier… » (WAV, AIFF, FLAC, OGG, MP3).\n\nL'analyse retrouve le tempo, "
+                                    "les accords, la mélodie et la basse,\ndans le tempérament courant."))));
     resized();
 }
 
@@ -538,7 +538,7 @@ void AudioAnalysisWidget::startPlayback (double fromSeconds)
     stopAllNotes (*this);
     resetSchedule (fromSeconds);
     startTimerHz (30);
-    playButton.setButtonText ("Stop");
+    playButton.setButtonText (loc ("Stop"));
 }
 
 void AudioAnalysisWidget::stopPlayback()
@@ -552,7 +552,7 @@ void AudioAnalysisWidget::stopPlayback()
         p->stop();
     }
     stopAllNotes (*this);
-    playButton.setButtonText ("Play");
+    playButton.setButtonText (loc ("Play"));
 }
 
 void AudioAnalysisWidget::seek (double seconds)
@@ -617,7 +617,7 @@ void AudioAnalysisWidget::timerCallback()
     {
         const float p = jobProgress.load();
         progressValue = p < 0.0f ? -p : p;
-        progressBar.setTextToDisplay (p < 0.0f ? juce::String::fromUTF8 ("Lecture du fichier…") : juce::String::fromUTF8 ("Analyse…"));
+        progressBar.setTextToDisplay (p < 0.0f ? loc ("Lecture du fichier…") : loc ("Analyse…"));
     }
 
     if (playing)
@@ -700,13 +700,13 @@ void AudioAnalysisWidget::showImportMenu()
 {
     const auto key = keyName();
     juce::PopupMenu menu;
-    menu.addItem (juce::String::fromUTF8 ("Remplacer la progression"), [this] { importChords (true, applyKeyOnImport); });
-    menu.addItem (juce::String::fromUTF8 ("Ajouter à la fin de la progression"), [this] { importChords (false, applyKeyOnImport); });
-    menu.addItem (juce::String::fromUTF8 ("Envoyer la mélodie à l'onglet Harmonisation"), [this] { importMelody(); });
+    menu.addItem (loc ("Remplacer la progression"), [this] { importChords (true, applyKeyOnImport); });
+    menu.addItem (loc ("Ajouter à la fin de la progression"), [this] { importChords (false, applyKeyOnImport); });
+    menu.addItem (loc ("Envoyer la mélodie à l'onglet Harmonisation"), [this] { importMelody(); });
     if (key.isNotEmpty())
     {
         menu.addSeparator();
-        menu.addItem (juce::String::fromUTF8 ("Appliquer aussi la tonalité détectée (") + key + ")", true, applyKeyOnImport,
+        menu.addItem (loc ("Appliquer aussi la tonalité détectée ({0})", key), true, applyKeyOnImport,
                       [this] { applyKeyOnImport = ! applyKeyOnImport; showImportMenu(); });
     }
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&importButton));
@@ -800,7 +800,7 @@ void AudioAnalysisWidget::exportMidi()
 
     const auto suggested = (s->file != juce::File() ? s->file : juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("analyse"))
                                .withFileExtension ("mid");
-    chooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Exporter en MIDI"), suggested, "*.mid");
+    chooser = std::make_unique<juce::FileChooser> (loc ("Exporter en MIDI"), suggested, "*.mid");
     chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                               | juce::FileBrowserComponent::warnAboutOverwriting,
                           [this] (const juce::FileChooser& fc)
@@ -819,11 +819,11 @@ void AudioAnalysisWidget::exportMidi()
         auto beats = [&] (double seconds) { return tr.beatPosition (seconds) - origin; };
 
         midiexport::Song song;
-        song.title = "Music Box 2 - analyse audio";
+        song.title = loc ("Music Box 2 - analyse audio");
         song.tempoBpm = tr.tempoBpm > 0.0 ? tr.tempoBpm : 120.0;
         song.tuning = tr.divisions == state.getDivisions() ? state.getTuning() : theory::Tuning::equal (tr.divisions);
 
-        midiexport::Track chords { "Accords", 1, {} }, melody { "Melodie", 2, {} }, bass { "Basse", 3, {} };
+        midiexport::Track chords { loc ("Accords"), 1, {} }, melody { loc ("Melodie"), 2, {} }, bass { loc ("Basse"), 3, {} };
         for (std::size_t i = 0; i < tr.chords.size() && i < chordVoicings.size(); ++i)
             for (const int note : chordVoicings[i])
                 chords.notes.push_back ({ note, beats (tr.chords[i].start), beats (tr.chords[i].end), 0.6f });
@@ -836,11 +836,10 @@ void AudioAnalysisWidget::exportMidi()
         song.output = midiExportSettings (*this);
         bool approximated = false;
         if (midiexport::write (midiexport::build (song, &approximated), file))
-            statusLabel.setText (juce::String::fromUTF8 ("Exporté : ") + file.getFileName()
-                                     + midiexport::exportRemark (song.output, song.tuning, approximated),
+            statusLabel.setText (loc ("Exporté : {0}{1}", file.getFileName(), midiexport::exportRemark (song.output, song.tuning, approximated)),
                                  juce::dontSendNotification);
         else
-            statusLabel.setText (juce::String::fromUTF8 ("Impossible d'écrire ") + file.getFullPathName(), juce::dontSendNotification);
+            statusLabel.setText (loc ("Impossible d'écrire {0}", file.getFullPathName()), juce::dontSendNotification);
     });
 }
 

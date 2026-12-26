@@ -83,6 +83,7 @@ const char* noteRoleAbbreviation (NoteRole) noexcept;
 
 /** French name ("note de passage", "broderie"...). */
 const char* noteRoleName (NoteRole) noexcept;
+const char* noteRolePluralName (NoteRole) noexcept;
 
 struct ReducedNote
 {

@@ -17,8 +17,8 @@ namespace
     juce::String where (const theory::VoiceLeadingIssue& issue)
     {
         const int first = issue.chord + 1;
-        return issue.transition ? juce::String::fromUTF8 ("Accords ") + juce::String (first) + juce::String::fromUTF8 (" \xe2\x86\x92 ") + juce::String (first + 1)
-                                : juce::String::fromUTF8 ("Accord ") + juce::String (first);
+        return issue.transition ? loc ("Accords {0} → {1}", juce::String (first), juce::String (first + 1))
+                                : loc ("Accord {0}", juce::String (first));
     }
 } // namespace
 
@@ -137,7 +137,7 @@ VoiceLeadingPanel::VoiceLeadingPanel() : list (std::make_unique<List> (*this))
     expandButton.onClick = [this]
     {
         expanded = ! expanded;
-        expandButton.setButtonText (expanded ? juce::String::fromUTF8 ("Réduire") : juce::String ("Tout voir"));
+        expandButton.setButtonText (expanded ? loc ("Réduire") : loc ("Tout voir"));
         viewport.setVisible (expanded);
         repaint();
         if (onExpandedChanged)
@@ -185,28 +185,28 @@ void VoiceLeadingPanel::paint (juce::Graphics& g)
     if (chordCount < 2 && issues.empty())
     {
         g.setColour (textDim);
-        g.drawText (juce::String::fromUTF8 ("Conduite des voix : ajoute au moins deux accords pour la vérifier."), header, juce::Justification::centredLeft);
+        g.drawText (loc ("Conduite des voix : ajoute au moins deux accords pour la vérifier."), header, juce::Justification::centredLeft);
         return;
     }
     if (issues.empty())
     {
         g.setColour (good);
-        g.drawText (juce::String::fromUTF8 ("Conduite des voix : aucune faute détectée."), header, juce::Justification::centredLeft);
+        g.drawText (loc ("Conduite des voix : aucune faute détectée."), header, juce::Justification::centredLeft);
         return;
     }
 
     juce::AttributedString summary;
-    summary.append (juce::String::fromUTF8 ("Conduite des voix : "), juce::FontOptions (13.0f, juce::Font::bold), text);
-    auto plural = [] (int n, const char* word) { return juce::String (n) + " " + juce::String::fromUTF8 (word) + (n > 1 ? "s" : ""); };
+    summary.append (loc ("Conduite des voix : "), juce::FontOptions (13.0f, juce::Font::bold), text);
+    auto plural = [] (int n, const char* one, const char* many) { return juce::String (n) + " " + loc (n > 1 ? many : one); };
     if (errors > 0)
-        summary.append (plural (errors, "faute"), juce::FontOptions (13.0f, juce::Font::bold), voiceLeadingColours::error);
+        summary.append (plural (errors, "faute", "fautes"), juce::FontOptions (13.0f, juce::Font::bold), voiceLeadingColours::error);
     if (errors > 0 && warnings > 0)
         summary.append (juce::String::fromUTF8 (" \xc2\xb7 "), juce::FontOptions (13.0f), textDim);
     if (warnings > 0)
-        summary.append (plural (warnings, "avertissement"), juce::FontOptions (13.0f, juce::Font::bold), voiceLeadingColours::warning);
+        summary.append (plural (warnings, "avertissement", "avertissements"), juce::FontOptions (13.0f, juce::Font::bold), voiceLeadingColours::warning);
     if (expanded)
     {
-        summary.append (juce::String::fromUTF8 ("   (clic = sélectionner l'accord)"), juce::FontOptions (12.0f), textDim);
+        summary.append (loc ("   (clic = sélectionner l'accord)"), juce::FontOptions (12.0f), textDim);
     }
     else
     {

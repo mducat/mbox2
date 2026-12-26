@@ -1,4 +1,5 @@
 #include "mbox/notation/TabReader.h"
+#include "mbox/i18n/Translation.h"
 
 #include "mbox/theory/ChordSymbol.h"
 
@@ -371,7 +372,7 @@ namespace
                     return;
                 }
         if (out.errors.empty() || out.errors.back().token != written)
-            out.errors.push_back ({ written, "accordage inconnu, lu dans celui de l'instrument choisi" });
+            out.errors.push_back ({ written, tr ("accordage inconnu, lu dans celui de l'instrument choisi") });
     }
 
     void readSystems (std::vector<System> systems, const instrument::TuningPreset& tuning, const theory::TimeSignature& meter,
@@ -541,17 +542,17 @@ namespace
         const auto dropName = [&]
         {
             if (! name.empty())
-                out.errors.push_back ({ name, "pas de doigt\xc3\xa9 apr\xc3\xa8s ce nom" });
+                out.errors.push_back ({ name, tr ("pas de doigté après ce nom") });
             name.clear();
         };
         const auto add = [&] (std::vector<int> frets, const std::string& token)
         {
             if (static_cast<int> (frets.size()) != numStrings)
-                out.errors.push_back ({ token, std::to_string (frets.size()) + (frets.size() > 1 ? " cordes au lieu de " : " corde au lieu de ") + std::to_string (numStrings) });
+                out.errors.push_back ({ token, std::to_string (frets.size()) + (frets.size() > 1 ? tr (" cordes au lieu de ") : tr (" corde au lieu de ")) + std::to_string (numStrings) });
             else if (*std::max_element (frets.begin(), frets.end()) > maxFret)
-                out.errors.push_back ({ token, "case au-del\xc3\xa0 du manche" });
+                out.errors.push_back ({ token, tr ("case au-delà du manche") });
             else if (numSounding (frets) < 2)
-                out.errors.push_back ({ token, "il faut au moins deux notes" });
+                out.errors.push_back ({ token, tr ("il faut au moins deux notes") });
             else
                 bars.back().push_back ({ { std::move (frets), name, 0 }, 1 });
             name.clear();
@@ -588,7 +589,7 @@ namespace
                     bar.push_back (std::move (held));
                 }
                 else
-                    out.errors.push_back ({ token, "rien \xc3\xa0 prolonger ou \xc3\xa0 r\xc3\xa9p\xc3\xa9ter" });
+                    out.errors.push_back ({ token, tr ("rien à prolonger ou à répéter") });
                 continue;
             }
 
@@ -628,7 +629,7 @@ namespace
             if (theory::parseChordSymbol (symbol))
                 name = symbol;
             else
-                out.errors.push_back ({ token, "ni un doigt\xc3\xa9 ni un accord" });
+                out.errors.push_back ({ token, tr ("ni un doigté ni un accord") });
         }
         dropName();
 
@@ -700,8 +701,8 @@ ParsedTab parseTab (std::string_view text, const instrument::TuningPreset& tunin
                     height = block.size();
         if (block.size() % height != 0 || (height != tuning.openNotes.size() && std::any_of (block.begin(), block.end(), [] (const StringLine& s) { return s.label.empty(); })))
         {
-            out.errors.push_back ({ "tablature de " + std::to_string (block.size()) + " lignes",
-                                    "l'instrument choisi a " + std::to_string (tuning.openNotes.size()) + " cordes" });
+            out.errors.push_back ({ trf ("tablature de {0} lignes", std::to_string (block.size())),
+                                    trf ("l'instrument choisi a {0} cordes", std::to_string (tuning.openNotes.size())) });
             i += block.size();
             continue;
         }
@@ -719,7 +720,7 @@ ParsedTab parseTab (std::string_view text, const instrument::TuningPreset& tunin
     // Read for another instrument than asked: the shapes only make sense on that one.
     const auto expected = out.writtenFor != nullptr ? out.writtenFor->openNotes.size() : tuning.openNotes.size();
     if (std::erase_if (out.chords, [&] (const TabChord& c) { return c.frets.size() != expected; }) > 0)
-        out.errors.push_back ({ "tablature", "tous les syst\xc3\xa8mes n'ont pas le m\xc3\xaame nombre de cordes" });
+        out.errors.push_back ({ tr ("tablature"), tr ("tous les systèmes n'ont pas le même nombre de cordes") });
     return out;
 }
 

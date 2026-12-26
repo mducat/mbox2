@@ -1,5 +1,7 @@
 #include "VideoStudio.h"
 
+#include "../state/Localisation.h"
+
 #include <algorithm>
 
 namespace mbox::video
@@ -132,7 +134,7 @@ void RenderQueue::add (std::shared_ptr<const VideoSound> sound, const RenderRequ
     static int lastId = 0;
     {
         const juce::ScopedLock sl (lock);
-        jobs.push_back ({ { ++lastId, file, juce::String::fromUTF8 (request.motif->name), Status::waiting, 0.0f, {} }, std::move (sound), request });
+        jobs.push_back ({ { ++lastId, file, loc (request.motif->name), Status::waiting, 0.0f, {} }, std::move (sound), request });
     }
     startThread (juce::Thread::Priority::low); // does nothing when it already runs
     notify();

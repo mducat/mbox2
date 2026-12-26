@@ -1,4 +1,5 @@
 #include "../PluginProcessor.h"
+#include "WidgetRegistry.h"
 
 #include "CompositionWidget.h"
 
@@ -111,9 +112,9 @@ namespace
             return value.empty() ? label : label + " (" + juce::String::fromUTF8 (value.c_str()) + ")";
         };
         for (int k = 1; k < meter.beatsPerBar(); ++k)
-            add (k * beat, withValue (juce::String (k) + " temps", k * beat));
-        add (bar, withValue ("1 mesure", bar));
-        add (2 * bar, "2 mesures");
+            add (k * beat, withValue (loc ("{0} temps", juce::String (k)), k * beat));
+        add (bar, withValue (loc ("1 mesure"), bar));
+        add (2 * bar, loc ("2 mesures"));
         std::sort (choices.begin(), choices.end());
         return choices;
     }
@@ -131,7 +132,7 @@ namespace
     juce::String beatName (int tick, const theory::TimeSignature& meter)
     {
         const int beat = meter.beatTicks();
-        auto text = "temps " + juce::String (tick / beat + 1);
+        auto text = loc ("temps {0}", juce::String (tick / beat + 1));
         if (const int rest = tick % beat; rest != 0)
             text << "," << juce::String (static_cast<double> (rest) / beat, 2).fromFirstOccurrenceOf (".", false, false).trimCharactersAtEnd ("0");
         return text;
@@ -174,7 +175,7 @@ CompositionWidget::~CompositionWidget()
 
 CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
 {
-    title.setText ("Composition", juce::dontSendNotification);
+    title.setText (loc ("Composition"), juce::dontSendNotification);
     title.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     title.setColour (juce::Label::textColourId, colours::text);
     addChildComponent (title); // the tab bar names the tab
@@ -186,7 +187,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     notice.setColour (juce::Label::textColourId, colours::secondary);
     addAndMakeVisible (notice);
 
-    voiceLeadingToggle.setTooltip (juce::String::fromUTF8 ("Réécrit les accords avec une conduite des voix douce au lieu des voicings de la progression"));
+    voiceLeadingToggle.setTooltip (loc ("Réécrit les accords avec une conduite des voix douce au lieu des voicings de la progression"));
     voiceLeadingToggle.setColour (juce::ToggleButton::textColourId, colours::text);
     voiceLeadingToggle.onClick = [this]
     {
@@ -198,7 +199,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     viewPane.addAndMakeVisible (voiceLeadingToggle);
 
     checkToggle.setToggleState (true, juce::dontSendNotification);
-    checkToggle.setTooltip (juce::String::fromUTF8 ("Signale les fautes de conduite des voix (quintes et octaves parallèles, sensible non résolue...) et les explique"));
+    checkToggle.setTooltip (loc ("Signale les fautes de conduite des voix (quintes et octaves parallèles, sensible non résolue...) et les explique"));
     checkToggle.setColour (juce::ToggleButton::textColourId, colours::text);
     checkToggle.onClick = [this]
     {
@@ -207,8 +208,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     };
     viewPane.addAndMakeVisible (checkToggle);
 
-    tensionToggle.setTooltip (juce::String::fromUTF8 ("Courbe de tension : rugosité et fonction de chaque accord, courbe voulue à dessiner, "
-                                                      "suggestions qui la suivent"));
+    tensionToggle.setTooltip (loc ("Courbe de tension : rugosité et fonction de chaque accord, courbe voulue à dessiner, suggestions qui la suivent"));
     tensionToggle.setColour (juce::ToggleButton::textColourId, colours::text);
     tensionToggle.onClick = [this]
     {
@@ -220,8 +220,8 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     };
     viewPane.addAndMakeVisible (tensionToggle);
 
-    formToggle.setTooltip (juce::String::fromUTF8 ("Forme du morceau : sections (A, B, pont, couplet, refrain...), reprises, "
-                                                   "phrases de 4 ou 8 mesures et leurs cadences, analyse de chaque section"));
+    formToggle.setTooltip (loc ("Forme du morceau : sections (A, B, pont, couplet, refrain...), reprises, phrases de 4 ou 8 mesures et leurs cadences, "
+                                "analyse de chaque section"));
     formToggle.setColour (juce::ToggleButton::textColourId, colours::text);
     formToggle.onClick = [this]
     {
@@ -245,19 +245,18 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     voiceLeadingPanel.onExpandedChanged = [this] { resized(); };
     addChildComponent (voiceLeadingPanel);
 
-    reductionLabel.setText ("Schenker", juce::dontSendNotification);
+    reductionLabel.setText (loc ("Schenker"), juce::dontSendNotification);
     reductionLabel.setFont (juce::FontOptions (13.0f));
     reductionLabel.setColour (juce::Label::textColourId, colours::text);
     reductionLabel.setJustificationType (juce::Justification::centredLeft);
     viewPane.addAndMakeVisible (reductionLabel);
     reductionBox.addItem ("Non", 1);
-    reductionBox.addItem ("Premier plan", 2);
-    reductionBox.addItem ("Plan moyen", 3);
-    reductionBox.addItem (juce::String::fromUTF8 ("Arri\xc3\xa8re-plan"), 4);
+    reductionBox.addItem (loc ("Premier plan"), 2);
+    reductionBox.addItem (loc ("Plan moyen"), 3);
+    reductionBox.addItem (loc ("Arrière-plan"), 4);
     reductionBox.setSelectedId (1, juce::dontSendNotification);
-    reductionBox.setTooltip (juce::String::fromUTF8 ("Analyse schenk\xc3\xa9rienne simplifi\xc3\xa9" "e de la m\xc3\xa9lodie : ligne fondamentale (Urlinie), "
-                                                     "arp\xc3\xa8gement de la basse I-V-I, notes structurelles et ornements, "
-                                                     "lus au premier plan, au plan moyen ou \xc3\xa0 l'arri\xc3\xa8re-plan"));
+    reductionBox.setTooltip (loc ("Analyse schenkérienne simplifiée de la mélodie : ligne fondamentale (Urlinie), arpègement de la basse I-V-I, notes "
+                                  "structurelles et ornements, lus au premier plan, au plan moyen ou à l'arrière-plan"));
     reductionBox.onChange = [this]
     {
         updateReduction();
@@ -278,8 +277,8 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     viewPane.addAndMakeVisible (tabToggle);
 
     analysisToggle.setToggleState (true, juce::dontSendNotification);
-    analysisToggle.setTooltip (juce::String::fromUTF8 ("Analyse fonctionnelle : degrés dans la tonalité locale, couleurs de fonction "
-                                                       "de la carte tonale, modulations, cadences et ii-V-I"));
+    analysisToggle.setTooltip (loc ("Analyse fonctionnelle : degrés dans la tonalité locale, couleurs de fonction de la carte tonale, modulations, cadences et "
+                                    "ii-V-I"));
     analysisToggle.setColour (juce::ToggleButton::textColourId, colours::text);
     analysisToggle.onClick = [this] { refreshScore(); };
     viewPane.addAndMakeVisible (analysisToggle);
@@ -293,12 +292,12 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     shapesPanel.onNotice = [this] (const juce::String& text) { notice.setText (text, juce::dontSendNotification); };
     shapesPanel.tempoBpm = [this] { return tempoBpm(); };
 
-    playButton.setTooltip (juce::String::fromUTF8 ("Joue la progression (depuis l'accord sélectionné s'il y en a un)"));
+    playButton.setTooltip (loc ("Joue la progression (depuis l'accord sélectionné s'il y en a un)"));
     playButton.setClickingTogglesState (false);
     playButton.onClick = [this] { playing ? stopPlayback() : startPlayback(); };
     addAndMakeVisible (playButton);
 
-    tempoLabel.setText ("Tempo", juce::dontSendNotification);
+    tempoLabel.setText (loc ("Tempo"), juce::dontSendNotification);
     tempoLabel.setColour (juce::Label::textColourId, colours::textDim);
     tempoLabel.setJustificationType (juce::Justification::centredRight);
     addAndMakeVisible (tempoLabel);
@@ -307,12 +306,12 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     tempoSlider.setValue (90.0, juce::dontSendNotification);
     tempoSlider.setTextValueSuffix (" BPM");
     tempoSlider.setTextBoxStyle (juce::Slider::TextBoxLeft, false, 70, 22);
-    tempoSlider.setTooltip (juce::String::fromUTF8 ("Temps par minute : la noire en 4/4 ou 3/4, la noire pointée en 6/8, la blanche en 2/2"));
+    tempoSlider.setTooltip (loc ("Temps par minute : la noire en 4/4 ou 3/4, la noire pointée en 6/8, la blanche en 2/2"));
     addAndMakeVisible (tempoSlider);
 
     hostTempoLabel.setColour (juce::Label::textColourId, colours::accent);
     hostTempoLabel.setJustificationType (juce::Justification::centred);
-    hostTempoLabel.setTooltip (juce::String::fromUTF8 ("Tempo du DAW, en noires par minute"));
+    hostTempoLabel.setTooltip (loc ("Tempo du DAW, en noires par minute"));
     addChildComponent (hostTempoLabel);
     addAndMakeVisible (syncButton);
     syncButton.setVisible (! juce::JUCEApplicationBase::isStandaloneApp());
@@ -325,33 +324,30 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
         state.setHostSync (sync);
     };
     loopToggle.setColour (juce::ToggleButton::textColourId, colours::text);
-    loopToggle.setTooltip (juce::String::fromUTF8 ("Boucle : reprend au début à la fin de la progression"));
+    loopToggle.setTooltip (loc ("Boucle : reprend au début à la fin de la progression"));
     addAndMakeVisible (loopToggle);
     addAndMakeVisible (soundBox);
 
-    midiButton.setTooltip (juce::String::fromUTF8 ("Importer un fichier MIDI (accords, mélodie, basse et tonalité analysés pour "
-                                                   "étudier un morceau existant), ou exporter la composition en .mid, en "
-                                                   "audio (.wav, tempérament exact) ou en partition MusicXML (MuseScore, Dorico, Finale...). "
-                                                   "Glisser ce bouton vers le DAW y pose toute la composition"));
+    midiButton.setTooltip (loc ("Importer un fichier MIDI (accords, mélodie, basse et tonalité analysés pour étudier un morceau existant), ou exporter la "
+                                "composition en .mid, en audio (.wav, tempérament exact) ou en partition MusicXML (MuseScore, Dorico, Finale...). Glisser ce "
+                                "bouton vers le DAW y pose toute la composition"));
     midiButton.onClick = [this] { showMidiMenu(); };
     addAndMakeVisible (midiButton);
     setupMidiDrag();
 
-    typeChordsButton.setTooltip (juce::String::fromUTF8 ("Saisir une progression en texte (Ebm7 Em7 GbM7 Bb7sus4) ou en tablature de guitare, et l'insérer dans la composition"));
+    typeChordsButton.setTooltip (loc ("Saisir une progression en texte (Ebm7 Em7 GbM7 Bb7sus4) ou en tablature de guitare, et l'insérer dans la composition"));
     typeChordsButton.onClick = [this] { showChordEntry(); };
     addAndMakeVisible (typeChordsButton);
 
-    modulateButton.setTooltip (juce::String::fromUTF8 ("Planifier une modulation vers une autre tonalité (accord pivot, enharmonie, "
-                                                       "chromatisme...) et l'insérer dans la composition"));
+    modulateButton.setTooltip (loc ("Planifier une modulation vers une autre tonalité (accord pivot, enharmonie, chromatisme...) et l'insérer dans la composition"));
     modulateButton.onClick = [this] { showModulationDialog(); };
     addAndMakeVisible (modulateButton);
 
     for (std::size_t i = 0; i < std::size (theory::kAccompanimentStyles); ++i)
-        accompanimentBox.addItem (juce::String::fromUTF8 (std::string (theory::accompanimentName (theory::kAccompanimentStyles[i])).c_str()),
+        accompanimentBox.addItem (loc (theory::accompanimentName (theory::kAccompanimentStyles[i])),
                                   static_cast<int> (i) + 1);
-    accompanimentBox.setTooltip (juce::String::fromUTF8 ("Accompagnement : comment « Play » joue les accords (plaqués, arpèges, basse d'Alberti, "
-                                                         "pompe, comping jazz, strumming guitare). Le motif part de chaque accord "
-                                                         "et reprend le voicing écrit, dans le tempérament courant."));
+    accompanimentBox.setTooltip (loc ("Accompagnement : comment « Play » joue les accords (plaqués, arpèges, basse d'Alberti, pompe, comping jazz, strumming "
+                                      "guitare). Le motif part de chaque accord et reprend le voicing écrit, dans le tempérament courant."));
     accompanimentBox.onChange = [this]
     {
         const int i = accompanimentBox.getSelectedItemIndex();
@@ -364,29 +360,29 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     voicingLabel.setColour (juce::Label::textColourId, colours::textDim);
     voicingLabel.setJustificationType (juce::Justification::centred);
     chordPane.addAndMakeVisible (voicingLabel);
-    previousVoicing.setTooltip (juce::String::fromUTF8 ("Voicing précédent de l'accord sélectionné (même basse)"));
-    nextVoicing.setTooltip (juce::String::fromUTF8 ("Voicing suivant de l'accord sélectionné (même basse)"));
+    previousVoicing.setTooltip (loc ("Voicing précédent de l'accord sélectionné (même basse)"));
+    nextVoicing.setTooltip (loc ("Voicing suivant de l'accord sélectionné (même basse)"));
     previousVoicing.onClick = [this] { cycleVoicing (-1); };
     nextVoicing.onClick = [this] { cycleVoicing (1); };
     chordPane.addAndMakeVisible (previousVoicing);
     chordPane.addAndMakeVisible (nextVoicing);
-    rollDown.setTooltip (juce::String::fromUTF8 ("Roulement d'octave : la note la plus haute de l'accord sélectionné descend d'une octave"));
-    rollUp.setTooltip (juce::String::fromUTF8 ("Roulement d'octave : la note la plus basse de l'accord sélectionné monte d'une octave"));
+    rollDown.setTooltip (loc ("Roulement d'octave : la note la plus haute de l'accord sélectionné descend d'une octave"));
+    rollUp.setTooltip (loc ("Roulement d'octave : la note la plus basse de l'accord sélectionné monte d'une octave"));
     rollDown.onClick = [this] { rollSelectedVoicing (-1); };
     rollUp.onClick = [this] { rollSelectedVoicing (1); };
     chordPane.addAndMakeVisible (rollDown);
     chordPane.addAndMakeVisible (rollUp);
-    chordTonesButton.setTooltip (juce::String::fromUTF8 ("Notes de l'accord sélectionné : retirer ou remettre les notes optionnelles "
-                                                         "(quinte, fondamentale, 9e / 11e d'un accord de 13e…), avec la raison pour chacune"));
+    chordTonesButton.setTooltip (loc ("Notes de l'accord sélectionné : retirer ou remettre les notes optionnelles (quinte, fondamentale, 9e / 11e d'un accord de "
+                                      "13e…), avec la raison pour chacune"));
     chordTonesButton.onClick = [this] { showChordTones(); };
     chordPane.addAndMakeVisible (chordTonesButton);
 
-    durationLabel.setText (juce::String::fromUTF8 ("Durée"), juce::dontSendNotification);
+    durationLabel.setText (loc ("Durée"), juce::dontSendNotification);
     durationLabel.setColour (juce::Label::textColourId, colours::textDim);
     durationLabel.setJustificationType (juce::Justification::centredLeft);
     chordPane.addAndMakeVisible (durationLabel);
     fillDurationBox();
-    durationBox.setTooltip (juce::String::fromUTF8 ("Durée de l'accord sélectionné (touches 1 à 4 : nombre de temps, 8 : deux mesures)"));
+    durationBox.setTooltip (loc ("Durée de l'accord sélectionné (touches 1 à 4 : nombre de temps, 8 : deux mesures)"));
     durationBox.onChange = [this]
     {
         if (const int ticks = durationBox.getSelectedId(); ticks > 0)
@@ -397,8 +393,8 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     const auto& meters = theory::commonTimeSignatures();
     for (std::size_t i = 0; i < meters.size(); ++i)
         meterBox.addItem (juce::String (meters[i].text()), static_cast<int> (i) + 1);
-    meterBox.setTooltip (juce::String::fromUTF8 ("Mesure (chiffrage) : 3/4 pour une valse, 6/8 ou 12/8 en mesure composée (temps = noire pointée)... "
-                                                 "Les accords qui duraient une mesure gardent une mesure."));
+    meterBox.setTooltip (loc ("Mesure (chiffrage) : 3/4 pour une valse, 6/8 ou 12/8 en mesure composée (temps = noire pointée)... Les accords qui duraient "
+                              "une mesure gardent une mesure."));
     meterBox.onChange = [this]
     {
         const auto& all = theory::commonTimeSignatures();
@@ -408,7 +404,7 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     addAndMakeVisible (meterBox);
     updateMeterControls();
 
-    deleteButton.setTooltip (juce::String::fromUTF8 ("Supprime l'accord sélectionné (Suppr)"));
+    deleteButton.setTooltip (loc ("Supprime l'accord sélectionné (Suppr)"));
     deleteButton.onClick = [this] { deleteChord (state.getSelectedChordIndex()); };
     chordPane.addAndMakeVisible (deleteButton);
 
@@ -418,38 +414,37 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
         label->setJustificationType (juce::Justification::centredLeft);
         linesPane.addAndMakeVisible (*label);
     }
-    bassLabel.setText ("Basse", juce::dontSendNotification);
-    counterLabel.setText (juce::String::fromUTF8 ("Mélodie"), juce::dontSendNotification);
+    bassLabel.setText (loc ("Basse"), juce::dontSendNotification);
+    counterLabel.setText (loc ("Mélodie"), juce::dontSendNotification);
 
     for (auto* box : { &bassBox, &counterBox })
     {
         const bool bass = box == &bassBox;
-        box->addItem ("Aucune", kNoLine);
-        box->addItem (juce::String::fromUTF8 ("Écrite à la main"), kWrittenLine);
-        box->addSectionHeading (bass ? juce::String::fromUTF8 ("Basse générée") : juce::String::fromUTF8 ("Contrechant généré"));
-        box->addItem (juce::String::fromUTF8 (bass ? "Générée, 1 note/accord" : "Contrechant, 1 note/accord"), idForRhythm (theory::LineRhythm::perChord));
-        box->addItem (bass ? juce::String::fromUTF8 ("Générée, blanches") : juce::String::fromUTF8 ("Contrechant, blanches"), idForRhythm (theory::LineRhythm::halves));
-        box->addItem (bass ? juce::String::fromUTF8 ("Walking bass (noires)") : juce::String::fromUTF8 ("Contrechant, noires"), idForRhythm (theory::LineRhythm::quarters));
+        box->addItem (loc ("Aucune"), kNoLine);
+        box->addItem (loc ("Écrite à la main"), kWrittenLine);
+        box->addSectionHeading (bass ? loc ("Basse générée") : loc ("Contrechant généré"));
+        box->addItem (juce::String::fromUTF8 (bass ? tr ("Générée, 1 note/accord") : tr ("Contrechant, 1 note/accord")), idForRhythm (theory::LineRhythm::perChord));
+        box->addItem (bass ? loc ("Générée, blanches") : loc ("Contrechant, blanches"), idForRhythm (theory::LineRhythm::halves));
+        box->addItem (bass ? loc ("Walking bass (noires)") : loc ("Contrechant, noires"), idForRhythm (theory::LineRhythm::quarters));
         linesPane.addAndMakeVisible (*box);
     }
-    bassBox.setTooltip (juce::String::fromUTF8 ("Ligne de basse sous les accords : écrite à la main (clic sur la portée orange), ou générée "
-                                                "(garde le renversement des voicings, notes de passage, approches chromatiques en noires, "
-                                                "pas de quintes ni d'octaves parallèles). Modifier une ligne générée la fait passer en « Écrite à la main »."));
-    counterBox.setTooltip (juce::String::fromUTF8 ("Mélodie au-dessus des accords : écrite à la main (clic sur la portée verte), ou contrechant généré "
-                                                   "(tierces et septièmes, mouvement contraire à la basse, notes de passage et broderies, "
-                                                   "sensible vers la tonique, septième qui descend). Modifier une ligne générée la fait passer en « Écrite à la main »."));
+    bassBox.setTooltip (loc ("Ligne de basse sous les accords : écrite à la main (clic sur la portée orange), ou générée (garde le renversement des "
+                             "voicings, notes de passage, approches chromatiques en noires, pas de quintes ni d'octaves parallèles). Modifier une ligne "
+                             "générée la fait passer en « Écrite à la main »."));
+    counterBox.setTooltip (loc ("Mélodie au-dessus des accords : écrite à la main (clic sur la portée verte), ou contrechant généré (tierces et septièmes, "
+                                "mouvement contraire à la basse, notes de passage et broderies, sensible vers la tonique, septième qui descend). Modifier une "
+                                "ligne générée la fait passer en « Écrite à la main »."));
 
-    valueLabel.setText ("Valeur", juce::dontSendNotification);
+    valueLabel.setText (loc ("Valeur"), juce::dontSendNotification);
     valueLabel.setColour (juce::Label::textColourId, colours::textDim);
     valueLabel.setJustificationType (juce::Justification::centredLeft);
     linesPane.addAndMakeVisible (valueLabel);
     for (const auto& v : kNoteValues)
-        valueBox.addItem (juce::String::fromUTF8 (v.label), v.ticks);
+        valueBox.addItem (loc (v.label), v.ticks);
     valueBox.setSelectedId (WrittenNote::kTicksPerBeat, juce::dontSendNotification);
-    valueBox.setTooltip (juce::String::fromUTF8 ("Valeur des notes écrites en cliquant sur la portée de la mélodie ou de la basse, "
-                                                 "et de la note sélectionnée (touches 1 à 4 : noire à ronde, 8 : croche, 6 : double croche, "
-                                                 "« . » : pointée, T : triolet, L : liée à la note suivante). "
-                                                 "Une note plus longue que la fin de l'accord continue sur le suivant, liée."));
+    valueBox.setTooltip (loc ("Valeur des notes écrites en cliquant sur la portée de la mélodie ou de la basse, et de la note sélectionnée (touches 1 à 4 : "
+                              "noire à ronde, 8 : croche, 6 : double croche, « . » : pointée, T : triolet, L : liée à la note suivante). Une note plus "
+                              "longue que la fin de l'accord continue sur le suivant, liée."));
     valueBox.onChange = [this]
     {
         score.setGrid (gridForValue (valueBox.getSelectedId()));
@@ -459,15 +454,15 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     score.setGrid (gridForValue (valueBox.getSelectedId()));
     linesPane.addAndMakeVisible (valueBox);
 
-    harmonizeButton.setTooltip (juce::String::fromUTF8 ("Envoie la mélodie à l'onglet Harmonisation pour lui chercher des accords "
-                                                        "(insérer une harmonisation la ramène ici, avec la mélodie)"));
+    harmonizeButton.setTooltip (loc ("Envoie la mélodie à l'onglet Harmonisation pour lui chercher des accords (insérer une harmonisation la ramène ici, avec la "
+                                     "mélodie)"));
     harmonizeButton.onClick = [this] { harmonizeMelody(); };
     linesPane.addAndMakeVisible (harmonizeButton);
     bassBox.onChange = [this] { setLineFromBox (false); };
     counterBox.onChange = [this] { setLineFromBox (true); };
 
-    bassAgain.setTooltip (juce::String::fromUTF8 ("Une autre ligne de basse"));
-    counterAgain.setTooltip (juce::String::fromUTF8 ("Un autre contrechant"));
+    bassAgain.setTooltip (loc ("Une autre ligne de basse"));
+    counterAgain.setTooltip (loc ("Un autre contrechant"));
     bassAgain.onClick = [this] { nextLineVariant (false); };
     counterAgain.onClick = [this] { nextLineVariant (true); };
     linesPane.addAndMakeVisible (bassAgain);
@@ -590,8 +585,8 @@ void CompositionWidget::buildMenu()
         label->setColour (juce::Label::textColourId, colours::textDim);
         chordPane.addAndMakeVisible (*label);
     }
-    voicingCaption.setText ("Voicing", juce::dontSendNotification);
-    octaveCaption.setText ("Octave", juce::dontSendNotification);
+    voicingCaption.setText (loc ("Voicing"), juce::dontSendNotification);
+    octaveCaption.setText (loc ("Octave"), juce::dontSendNotification);
 
     constexpr int kRow = 28, kRowGap = 5, kLabel = 74;
     const auto rowsHeight = [] (int rows) { return rows * (kRow + kRowGap) - kRowGap; };
@@ -663,52 +658,50 @@ void CompositionWidget::buildMenu()
                                 [&panel] (int width) { return panel.heightForWidth (width); });
     };
 
-    chordSection = sideMenu.addSection (Icon::chordNotes, juce::String::fromUTF8 ("Accord sélectionné"),
-                                    juce::String::fromUTF8 ("Durée, voicing, octave et notes de l'accord sélectionné sur la portée"),
+    chordSection = sideMenu.addSection (Icon::chordNotes, loc ("Accord sélectionné"),
+                                    loc ("Durée, voicing, octave et notes de l'accord sélectionné sur la portée"),
                                     chordPane, [=] (int) { return rowsHeight (4); });
-    motifSection = addPanel (Icon::melody, "Variations du motif",
-                             "Renversement, rétrograde, augmentation, séquences... du motif sélectionné", motifPanel);
+    motifSection = addPanel (Icon::melody, tr ("Variations du motif"),
+                             tr ("Renversement, rétrograde, augmentation, séquences... du motif sélectionné"), motifPanel);
     sideMenu.setSectionVisible (motifSection, false);
-    gridSection = addPanel (Icon::chords, "Générer une grille",
-                            "Partir d'une grille d'accords complète dans un style : jazz, pop, modal ou baroque", gridPanel);
-    nextSection = addPanel (Icon::insert, "Prochain accord",
-                            "Suggestions pour l'accord à insérer après l'accord sélectionné", suggestions);
-    famousSection = addPanel (Icon::chords, "Progressions célèbres",
-                              "Anatole, Pachelbel, blues, rhythm changes, cadence andalouse… à écouter et à insérer "
-                              "dans toutes les tonalités, et celles reconnues dans le morceau", famousPanel);
-    reharmSection = addPanel (Icon::refresh, "Réharmoniser",
-                              "Réharmoniser l'accord sélectionné : substitution tritonique, ii – V, diminués de passage, "
-                              "emprunts, médiantes, pédales, Coltrane… avec écoute avant / après", reharmPanel);
-    negativeSection = addPanel (Icon::mirror, "Harmonie négative",
-                                "Refléter la progression autour de l'axe tonique – quinte : majeur et mineur s'échangent, "
-                                "G7 → C devient Fm6 → Cm, avec écoute avant / après", negativePanel);
-    scalesSection = addPanel (Icon::scales, "Gammes",
-                              "Quelle gamme jouer sur chaque accord : modes, tensions disponibles et notes à éviter, "
-                              "selon la tonalité locale et la mélodie écrite", scalesPanel);
-    polychordSection = addPanel (Icon::chords, "Polyaccords",
-                                 "Superposer une triade à l'accord sélectionné : structures supérieures "
-                                 "(mi sur G7 = G13(b9)) ou polyaccords (F#|C)", polychordPanel);
-    shapesSection = addPanel (Icon::tablature, "Doigtés et tablature",
-                              "Doigtés de l'accord sélectionné à la guitare, à la basse ou au ukulélé : les écouter, en choisir un pour "
-                              "la tablature, et exporter les diagrammes et la tablature (PDF, SVG, PNG, texte)", shapesPanel);
-    sideMenu.addSection (Icon::layers, juce::String::fromUTF8 ("Mélodie et basse"),
-                     juce::String::fromUTF8 ("Lignes au-dessus et au-dessous des accords : écrites à la main ou générées"),
+    gridSection = addPanel (Icon::chords, tr ("Générer une grille"),
+                            tr ("Partir d'une grille d'accords complète dans un style : jazz, pop, modal ou baroque"), gridPanel);
+    nextSection = addPanel (Icon::insert, tr ("Prochain accord"),
+                            tr ("Suggestions pour l'accord à insérer après l'accord sélectionné"), suggestions);
+    famousSection = addPanel (Icon::chords, tr ("Progressions célèbres"),
+                              tr ("Anatole, Pachelbel, blues, rhythm changes, cadence andalouse… à écouter et à insérer dans toutes les tonalités, et celles "
+                                   "reconnues dans le morceau"), famousPanel);
+    reharmSection = addPanel (Icon::refresh, tr ("Réharmoniser"),
+                              tr ("Réharmoniser l'accord sélectionné : substitution tritonique, ii – V, diminués de passage, emprunts, médiantes, pédales, "
+                                   "Coltrane… avec écoute avant / après"), reharmPanel);
+    negativeSection = addPanel (Icon::mirror, tr ("Harmonie négative"),
+                                tr ("Refléter la progression autour de l'axe tonique – quinte : majeur et mineur s'échangent, G7 → C devient Fm6 → Cm, avec "
+                                     "écoute avant / après"), negativePanel);
+    scalesSection = addPanel (Icon::scales, tr ("Gammes"),
+                              tr ("Quelle gamme jouer sur chaque accord : modes, tensions disponibles et notes à éviter, selon la tonalité locale et la mélodie "
+                                   "écrite"), scalesPanel);
+    polychordSection = addPanel (Icon::chords, tr ("Polyaccords"),
+                                 tr ("Superposer une triade à l'accord sélectionné : structures supérieures (mi sur G7 = G13(b9)) ou polyaccords (F#|C)"), polychordPanel);
+    shapesSection = addPanel (Icon::tablature, tr ("Doigtés et tablature"),
+                              tr ("Doigtés de l'accord sélectionné à la guitare, à la basse ou au ukulélé : les écouter, en choisir un pour la tablature, et "
+                                   "exporter les diagrammes et la tablature (PDF, SVG, PNG, texte)"), shapesPanel);
+    sideMenu.addSection (Icon::layers, loc ("Mélodie et basse"),
+                     loc ("Lignes au-dessus et au-dessous des accords : écrites à la main ou générées"),
                      linesPane, [=] (int) { return rowsHeight (4); });
-    melodySection = addPanel (Icon::melody, "Générer une mélodie",
-                              "Générer une mélodie sur la grille d'accords : contour, densité, sauts, registre, "
-                              "qui suit la courbe de tension, puis l'écrire sur la portée", melodyPanel);
-    choralSection = addPanel (Icon::voiceLeading, "Choral à 4 voix",
-                              "Écrire la progression à quatre voix (soprano, alto, ténor, basse) "
-                              "selon les règles de l'harmonie classique, sans quintes ni octaves parallèles, "
-                              "la mélodie au soprano ou non", choralPanel);
-    intonationSection = addPanel (Icon::sound, "Intonation",
-                                  "Intonation adaptative : chaque accord s'ajuste vers la justesse pure pendant la lecture, "
-                                  "à comparer à l'oreille avec le tempérament", intonationPanel);
-    sideMenu.addSection (Icon::analysis, juce::String::fromUTF8 ("Affichage et analyses"),
-                     juce::String::fromUTF8 ("Ce que montre la partition (degrés, tablature...) et les analyses sous la portée"),
+    melodySection = addPanel (Icon::melody, tr ("Générer une mélodie"),
+                              tr ("Générer une mélodie sur la grille d'accords : contour, densité, sauts, registre, qui suit la courbe de tension, puis "
+                                   "l'écrire sur la portée"), melodyPanel);
+    choralSection = addPanel (Icon::voiceLeading, tr ("Choral à 4 voix"),
+                              tr ("Écrire la progression à quatre voix (soprano, alto, ténor, basse) selon les règles de l'harmonie classique, sans quintes ni "
+                                   "octaves parallèles, la mélodie au soprano ou non"), choralPanel);
+    intonationSection = addPanel (Icon::sound, tr ("Intonation"),
+                                  tr ("Intonation adaptative : chaque accord s'ajuste vers la justesse pure pendant la lecture, à comparer à l'oreille avec le "
+                                       "tempérament"), intonationPanel);
+    sideMenu.addSection (Icon::analysis, loc ("Affichage et analyses"),
+                     loc ("Ce que montre la partition (degrés, tablature...) et les analyses sous la portée"),
                      viewPane, [=] (int) { return rowsHeight (4); });
-    sideMenu.addSection (Icon::dragOut, juce::String::fromUTF8 ("Glisser vers le DAW"),
-                     juce::String::fromUTF8 ("Boutons à attraper et à lâcher sur une piste du DAW : tout, ou une seule ligne en MIDI"),
+    sideMenu.addSection (Icon::dragOut, loc ("Glisser vers le DAW"),
+                     loc ("Boutons à attraper et à lâcher sur une piste du DAW : tout, ou une seule ligne en MIDI"),
                      dragPane, [=] (int) { return rowsHeight (2); });
 
     sideMenu.open (nextSection);
@@ -718,23 +711,23 @@ void CompositionWidget::buildMenu()
 
 void CompositionWidget::updateMenuTitles()
 {
-    sideMenu.setTitle (intonationSection, state.getIntonation().enabled ? "Intonation : juste" : "Intonation");
+    sideMenu.setTitle (intonationSection, state.getIntonation().enabled ? loc ("Intonation : juste") : loc ("Intonation"));
     const auto* chord = state.getSelectedChord();
     if (chord == nullptr)
     {
-        sideMenu.setTitle (chordSection, juce::String::fromUTF8 ("Accord sélectionné"));
-        sideMenu.setTitle (reharmSection, juce::String::fromUTF8 ("Réharmoniser"));
-        sideMenu.setTitle (scalesSection, "Gammes");
-        sideMenu.setTitle (polychordSection, "Polyaccords");
+        sideMenu.setTitle (chordSection, loc ("Accord sélectionné"));
+        sideMenu.setTitle (reharmSection, loc ("Réharmoniser"));
+        sideMenu.setTitle (scalesSection, loc ("Gammes"));
+        sideMenu.setTitle (polychordSection, loc ("Polyaccords"));
         return;
     }
     const auto symbol = juce::String::fromUTF8 ((chord->symbol.empty() ? chord->chord.symbol() : chord->symbol).c_str());
     const auto starts = state.chordStartTicks();
     const int bar = starts[static_cast<std::size_t> (state.getSelectedChordIndex())] / juce::jmax (1, state.getTimeSignature().barTicks()) + 1;
-    sideMenu.setTitle (chordSection, "Accord " + symbol + ", mesure " + juce::String (bar));
-    sideMenu.setTitle (reharmSection, juce::String::fromUTF8 ("Réharmoniser ") + symbol);
-    sideMenu.setTitle (scalesSection, "Gammes sur " + symbol);
-    sideMenu.setTitle (polychordSection, "Polyaccords sur " + symbol.fromLastOccurrenceOf ("|", false, false));
+    sideMenu.setTitle (chordSection, loc ("Accord {0}, mesure {1}", symbol, juce::String (bar)));
+    sideMenu.setTitle (reharmSection, loc ("Réharmoniser {0}", symbol));
+    sideMenu.setTitle (scalesSection, loc ("Gammes sur {0}", symbol));
+    sideMenu.setTitle (polychordSection, loc ("Polyaccords sur {0}", symbol.fromLastOccurrenceOf ("|", false, false)));
 }
 
 void CompositionWidget::appStateChanged (AppState&, int changes)
@@ -906,8 +899,8 @@ void CompositionWidget::updateLineControls()
     for (auto* button : { &bassAgain, &counterAgain })
     {
         const bool written = (button == &bassAgain ? b : c).written;
-        button->setTooltip (written ? juce::String::fromUTF8 ("Ligne écrite à la main : choisis une ligne générée dans la liste pour en demander une autre")
-                                    : juce::String::fromUTF8 (button == &bassAgain ? "Une autre ligne de basse" : "Un autre contrechant"));
+        button->setTooltip (written ? loc ("Ligne écrite à la main : choisis une ligne générée dans la liste pour en demander une autre")
+                                    : juce::String::fromUTF8 (button == &bassAgain ? tr ("Une autre ligne de basse") : tr ("Un autre contrechant")));
     }
 }
 
@@ -1116,8 +1109,8 @@ void CompositionWidget::toggleLineTie (bool bass, int index)
         auto* next = static_cast<std::size_t> (index) + 1 < notes.size() ? &notes[static_cast<std::size_t> (index) + 1] : nullptr;
         if (next == nullptr || starts[static_cast<std::size_t> (next->chordIndex)] + next->start != end)
         {
-            notice.setText (juce::String::fromUTF8 ("Pour lier une note, écris la note suivante juste après elle (ou allonge la note : "
-                                                    "au-delà de l'accord, elle continue liée sur le suivant)."),
+            notice.setText (loc ("Pour lier une note, écris la note suivante juste après elle (ou allonge la note : au-delà de l'accord, elle continue liée "
+                                 "sur le suivant)."),
                             juce::dontSendNotification);
             return;
         }
@@ -1229,9 +1222,8 @@ void CompositionWidget::updateMotifPanel()
         const int ticksPerBar = state.getTimeSignature().barTicks();
         const int fromBar = motif.front().start / ticksPerBar + 1;
         const int toBar = (motif.back().end() - 1) / ticksPerBar + 1;
-        auto where = juce::String (last - first + 1) + " notes de la " + (selectedLineBass ? "basse" : juce::String::fromUTF8 ("mélodie"))
-                   + (fromBar == toBar ? ", mesure " + juce::String (fromBar)
-                                       : juce::String::fromUTF8 (", mesures ") + juce::String (fromBar) + juce::String::fromUTF8 (" à ") + juce::String (toBar));
+        auto where = loc ("{0} notes de la {1}{2}", juce::String (last - first + 1), selectedLineBass ? loc ("basse") : loc ("mélodie"), fromBar == toBar ? loc (", mesure {0}", juce::String (fromBar))
+                                       : loc (", mesures {0} à {1}", juce::String (fromBar), juce::String (toBar)));
         motifPanel.setMotif (motif, selectedLineBass, where);
     }
     if (show == motifShown)
@@ -1350,7 +1342,7 @@ void CompositionWidget::writeVariation (const theory::Motif& variation, composit
     }
     if (added.empty())
     {
-        notice.setText (juce::String::fromUTF8 ("La variation tombe après la fin de la progression : ajoute des accords."), juce::dontSendNotification);
+        notice.setText (loc ("La variation tombe après la fin de la progression : ajoute des accords."), juce::dontSendNotification);
         return;
     }
     notes.insert (notes.end(), added.begin(), added.end());
@@ -1376,8 +1368,7 @@ void CompositionWidget::writeVariation (const theory::Motif& variation, composit
         updateMotifPanel();
     }
     if (dropped > 0)
-        notice.setText (juce::String (dropped) + juce::String::fromUTF8 (dropped > 1 ? " notes de la variation dépassent" : " note de la variation dépasse")
-                            + juce::String::fromUTF8 (" la fin de la progression : ajoute des accords pour les écrire."),
+        notice.setText (loc ("{0}{1} la fin de la progression : ajoute des accords pour les écrire.", juce::String (dropped), juce::String::fromUTF8 (dropped > 1 ? tr (" notes de la variation dépassent") : tr (" note de la variation dépasse"))),
                         juce::dontSendNotification);
 }
 
@@ -1535,22 +1526,22 @@ void CompositionWidget::showLineMenu (bool bass, int index, int chord, int tick)
     {
         selectLineNote (bass, index, false);
         const int current = line[static_cast<std::size_t> (index)].note.length;
-        menu.addSectionHeader (juce::String::fromUTF8 ("Note"));
+        menu.addSectionHeader (loc ("Note"));
         for (const auto& v : kNoteValues)
-            menu.addItem (juce::String::fromUTF8 (v.label), true, v.ticks == current,
+            menu.addItem (loc (v.label), true, v.ticks == current,
                           [this, bass, index, ticks = v.ticks] { setLineNoteLength (bass, index, ticks); });
         menu.addSeparator();
-        menu.addItem (juce::String::fromUTF8 ("Liée à la note suivante (L)"), true, line[static_cast<std::size_t> (index)].note.tie,
+        menu.addItem (loc ("Liée à la note suivante (L)"), true, line[static_cast<std::size_t> (index)].note.tie,
                       [this, bass, index] { toggleLineTie (bass, index); });
-        menu.addItem (juce::String::fromUTF8 ("Supprimer la note"), [this, bass, index] { removeLineNote (bass, index); });
+        menu.addItem (loc ("Supprimer la note"), [this, bass, index] { removeLineNote (bass, index); });
         menu.addSeparator();
     }
 
-    menu.addSectionHeader (bass ? juce::String::fromUTF8 ("Ligne de basse") : juce::String::fromUTF8 ("Mélodie"));
+    menu.addSectionHeader (bass ? loc ("Ligne de basse") : loc ("Mélodie"));
     juce::PopupMenu generatedMenu;
     for (const auto rhythm : { theory::LineRhythm::perChord, theory::LineRhythm::halves, theory::LineRhythm::quarters })
-        generatedMenu.addItem (juce::String::fromUTF8 (rhythm == theory::LineRhythm::perChord ? "Une note par accord"
-                                                       : rhythm == theory::LineRhythm::halves ? "Blanches" : "Noires"),
+        generatedMenu.addItem (juce::String::fromUTF8 (rhythm == theory::LineRhythm::perChord ? tr ("Une note par accord")
+                                                       : rhythm == theory::LineRhythm::halves ? tr ("Blanches") : tr ("Noires")),
                                [this, bass, rhythm]
                                {
                                    // Replaces the written notes by a generated line (which can be edited again).
@@ -1562,8 +1553,8 @@ void CompositionWidget::showLineMenu (bool bass, int index, int chord, int tick)
                                    clearLineSelection();
                                    bass ? state.setBassLine (settings) : state.setCounterLine (settings);
                                });
-    menu.addSubMenu (juce::String::fromUTF8 ("Remplacer par une ligne générée"), generatedMenu);
-    menu.addItem (juce::String::fromUTF8 ("Effacer toutes les notes"), ! line.empty(), false, [this, bass]
+    menu.addSubMenu (loc ("Remplacer par une ligne générée"), generatedMenu);
+    menu.addItem (loc ("Effacer toutes les notes"), ! line.empty(), false, [this, bass]
     {
         clearLineSelection();
         commitLine (bass, {});
@@ -1588,9 +1579,7 @@ void CompositionWidget::harmonizeMelody()
     state.setMelody (std::move (melody));
 
     if (auto* tabs = findParentComponentOfClass<juce::TabbedComponent>())
-        for (int i = 0; i < tabs->getNumTabs(); ++i)
-            if (tabs->getTabNames()[i] == "Harmonisation")
-                tabs->setCurrentTabIndex (i);
+        tabs->setCurrentTabIndex (findWidget ("harmonization"));
 }
 
 void CompositionWidget::refreshOpenSection()
@@ -1663,7 +1652,7 @@ void CompositionWidget::updateEditControls()
     {
         const auto& meter = state.getTimeSignature();
         const double beats = static_cast<double> (chord->ticks) / meter.beatTicks();
-        durationBox.setText (juce::String (beats, chord->ticks % meter.beatTicks() == 0 ? 0 : 1).replace (".", ",") + " temps", juce::dontSendNotification);
+        durationBox.setText (loc ("{0} temps", juce::String (beats, chord->ticks % meter.beatTicks() == 0 ? 0 : 1).replaceCharacter ('.', i18n::decimalSeparator())), juce::dontSendNotification);
     }
 }
 
@@ -1701,7 +1690,7 @@ void CompositionWidget::showChordMenu (int index)
     state.setSelectedChordIndex (index);
     const int current = progression[static_cast<std::size_t> (index)].ticks;
     juce::PopupMenu menu;
-    menu.addSectionHeader (juce::String::fromUTF8 ("Durée"));
+    menu.addSectionHeader (loc ("Durée"));
     for (const auto& [ticks, label] : durationChoices (state.getTimeSignature()))
         menu.addItem (label, true, ticks == current, [this, index, t = ticks] { setChordTicks (index, t); });
     menu.addSeparator();
@@ -1712,16 +1701,16 @@ void CompositionWidget::showChordMenu (int index)
         const bool startsHere = section >= 0 && sections[static_cast<std::size_t> (section)].first == index;
         juce::PopupMenu labels;
         const auto suggested = theory::suggestSectionLabel (sections, index);
-        labels.addItem (juce::String::fromUTF8 (suggested.c_str()) + juce::String::fromUTF8 (" (suivante)"),
+        labels.addItem (loc ("{0} (suivante)", suggested),
                         [this, index, suggested] { startSectionAt (index, suggested); });
         labels.addSeparator();
         for (const auto& label : theory::sectionLabels())
-            labels.addItem (juce::String::fromUTF8 (label.c_str()), true,
+            labels.addItem (juce::String::fromUTF8 (theory::displaySectionLabel (label).c_str()), true,
                             startsHere && sections[static_cast<std::size_t> (section)].label == label,
                             [this, index, label] { startSectionAt (index, label); });
-        menu.addSubMenu (startsHere ? juce::String::fromUTF8 ("Renommer la section") : juce::String::fromUTF8 ("Commencer une section ici"), labels);
+        menu.addSubMenu (startsHere ? loc ("Renommer la section") : loc ("Commencer une section ici"), labels);
         if (startsHere)
-            menu.addItem (juce::String::fromUTF8 ("Retirer la section"), [this, index]
+            menu.addItem (loc ("Retirer la section"), [this, index]
             {
                 auto s = state.getSections();
                 std::erase_if (s, [index] (const theory::FormSection& f) { return f.first == index; });
@@ -1729,7 +1718,7 @@ void CompositionWidget::showChordMenu (int index)
             });
     }
     menu.addSeparator();
-    menu.addItem (juce::String::fromUTF8 ("Supprimer l'accord"), [this, index] { deleteChord (index); });
+    menu.addItem (loc ("Supprimer l'accord"), [this, index] { deleteChord (index); });
 
     menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
 }
@@ -1772,8 +1761,8 @@ void CompositionWidget::updateVoicingControls()
 
     voicingLabel.setText (text.isEmpty() ? juce::String::fromUTF8 ("–") : text, juce::dontSendNotification);
     voicingLabel.setTooltip (voiceLeadingToggle.getToggleState()
-                                 ? juce::String::fromUTF8 ("Désactive « Conduite des voix » pour choisir le voicing de chaque accord")
-                                 : (hasChord ? juce::String() : juce::String::fromUTF8 ("Sélectionne un accord sur la portée")));
+                                 ? loc ("Désactive « Conduite des voix » pour choisir le voicing de chaque accord")
+                                 : (hasChord ? juce::String() : loc ("Sélectionne un accord sur la portée")));
     previousVoicing.setEnabled (enabled);
     nextVoicing.setEnabled (enabled);
 
@@ -1957,7 +1946,7 @@ void CompositionWidget::startPlayback()
     playedIntonation = state.getIntonation();
     playingIndex = -1;
     playStartMs = juce::Time::getMillisecondCounterHiRes();
-    playButton.setButtonText ("Stop");
+    playButton.setButtonText (loc ("Stop"));
     playButton.setIcon (Icon::stop);
     tempoSlider.setEnabled (false);
     startTimerHz (30);
@@ -1972,24 +1961,24 @@ juce::File CompositionWidget::suggestedExport (const juce::File& last, const juc
     if (const auto name = utf8 (state.getProject().name); name.isNotEmpty())
         names.add (name);
     if (! state.isInPiece())
-        names.add (utf8 (state.getSpaceName (state.getCurrentSpace())));
+        names.add (utf8 (theory::displaySectionLabel (state.getSpaceName (state.getCurrentSpace()))));
     const auto fileName = juce::File::createLegalFileName (names.joinIntoString (" - ")).trim();
     if (last != juce::File() && fileName.isEmpty())
         return last;
     const auto folder = last != juce::File() ? last.getParentDirectory() : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
-    return folder.getChildFile ((fileName.isEmpty() ? juce::String ("composition") : fileName) + "." + extension);
+    return folder.getChildFile ((fileName.isEmpty() ? loc ("composition") : fileName) + "." + extension);
 }
 
 void CompositionWidget::exportMidi()
 {
     if (state.getProgression().empty())
     {
-        notice.setText (juce::String::fromUTF8 ("Rien à exporter : la progression est vide."), juce::dontSendNotification);
+        notice.setText (loc ("Rien à exporter : la progression est vide."), juce::dontSendNotification);
         return;
     }
 
     const auto suggested = suggestedExport (lastExport, "mid");
-    exportChooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Exporter la composition en MIDI"), suggested, "*.mid");
+    exportChooser = std::make_unique<juce::FileChooser> (loc ("Exporter la composition en MIDI"), suggested, "*.mid");
     exportChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                                     | juce::FileBrowserComponent::warnAboutOverwriting,
                                 [this] (const juce::FileChooser& fc)
@@ -2004,13 +1993,12 @@ void CompositionWidget::exportMidi()
         if (midiexport::write (midiexport::build (song, &approximated), file))
         {
             lastExport = file;
-            notice.setText (juce::String::fromUTF8 ("Exporté : ") + file.getFileName()
-                                + midiexport::exportRemark (song.output, song.tuning, approximated),
+            notice.setText (loc ("Exporté : {0}{1}", file.getFileName(), midiexport::exportRemark (song.output, song.tuning, approximated)),
                             juce::dontSendNotification);
         }
         else
         {
-            notice.setText (juce::String::fromUTF8 ("Impossible d'écrire ") + file.getFullPathName(), juce::dontSendNotification);
+            notice.setText (loc ("Impossible d'écrire {0}", file.getFullPathName()), juce::dontSendNotification);
         }
     });
 }
@@ -2019,11 +2007,11 @@ void CompositionWidget::setupMidiDrag()
 {
     const std::tuple<MidiDragButton*, CompositionPart, const char*> buttons[] {
         { &midiButton, CompositionPart::all, nullptr },
-        { &dragAll, CompositionPart::all, "Glisser vers le DAW toute la composition : une piste MIDI pour les accords, la mélodie, la basse "
-                                          "et chaque voix de l'onglet Rythmes envoyée à la composition" },
-        { &dragChords, CompositionPart::chords, "Glisser les accords sur une piste, un canal ou le piano roll du DAW" },
-        { &dragMelody, CompositionPart::melody, "Glisser la mélodie (écrite ou générée) sur une piste, un canal ou le piano roll du DAW" },
-        { &dragBass, CompositionPart::bass, "Glisser la basse (écrite ou générée) sur une piste, un canal ou le piano roll du DAW" },
+        { &dragAll, CompositionPart::all, tr ("Glisser vers le DAW toute la composition : une piste MIDI pour les accords, la mélodie, la basse et chaque voix de l'onglet "
+                                               "Rythmes envoyée à la composition") },
+        { &dragChords, CompositionPart::chords, tr ("Glisser les accords sur une piste, un canal ou le piano roll du DAW") },
+        { &dragMelody, CompositionPart::melody, tr ("Glisser la mélodie (écrite ou générée) sur une piste, un canal ou le piano roll du DAW") },
+        { &dragBass, CompositionPart::bass, tr ("Glisser la basse (écrite ou générée) sur une piste, un canal ou le piano roll du DAW") },
     };
     for (const auto& [button, part, tip] : buttons)
     {
@@ -2056,12 +2044,12 @@ void CompositionWidget::exportMusicXml()
 {
     if (state.getProgression().empty())
     {
-        notice.setText (juce::String::fromUTF8 ("Rien à exporter : la progression est vide."), juce::dontSendNotification);
+        notice.setText (loc ("Rien à exporter : la progression est vide."), juce::dontSendNotification);
         return;
     }
 
     const auto suggested = suggestedExport (lastMusicXmlExport, "musicxml");
-    exportChooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Exporter la partition en MusicXML"), suggested,
+    exportChooser = std::make_unique<juce::FileChooser> (loc ("Exporter la partition en MusicXML"), suggested,
                                                          "*.musicxml;*.xml");
     exportChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                                     | juce::FileBrowserComponent::warnAboutOverwriting,
@@ -2104,16 +2092,15 @@ void CompositionWidget::exportMusicXml()
         if (file.replaceWithText (juce::String::fromUTF8 (xml.c_str()), false, false, "\n"))
         {
             lastMusicXmlExport = file;
-            auto text = juce::String::fromUTF8 ("Exporté : ") + file.getFileName() + " (" + juce::String (info.measures)
-                      + juce::String::fromUTF8 (" mesures)");
+            auto text = loc ("Exporté : {0} ({1} mesures)", file.getFileName(), juce::String (info.measures));
             if (info.microtonal)
-                text << (musicXmlExactPitches ? juce::String::fromUTF8 (" · hauteurs exactes en altérations décimales")
-                                              : juce::String::fromUTF8 (" · notes approchées en 12-TET, écarts en cents sous la mélodie et la basse"));
+                text << (musicXmlExactPitches ? loc (" · hauteurs exactes en altérations décimales")
+                                              : loc (" · notes approchées en 12-TET, écarts en cents sous la mélodie et la basse"));
             notice.setText (text, juce::dontSendNotification);
         }
         else
         {
-            notice.setText (juce::String::fromUTF8 ("Impossible d'écrire ") + file.getFullPathName(), juce::dontSendNotification);
+            notice.setText (loc ("Impossible d'écrire {0}", file.getFullPathName()), juce::dontSendNotification);
         }
     });
 }
@@ -2122,12 +2109,12 @@ void CompositionWidget::exportAudio()
 {
     if (state.getProgression().empty())
     {
-        notice.setText (juce::String::fromUTF8 ("Rien à exporter : la progression est vide."), juce::dontSendNotification);
+        notice.setText (loc ("Rien à exporter : la progression est vide."), juce::dontSendNotification);
         return;
     }
 
     const auto suggested = suggestedExport (lastAudioExport, "wav");
-    exportChooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Exporter l'audio de la composition"), suggested, "*.wav");
+    exportChooser = std::make_unique<juce::FileChooser> (loc ("Exporter l'audio de la composition"), suggested, "*.wav");
     exportChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                                     | juce::FileBrowserComponent::warnAboutOverwriting,
                                 [this] (const juce::FileChooser& fc)
@@ -2153,7 +2140,7 @@ void CompositionWidget::exportAudio()
         if (audioExporter->start (std::move (events), rate, file))
             lastAudioExport = file;
         else
-            notice.setText (juce::String::fromUTF8 ("Un export audio est déjà en cours."), juce::dontSendNotification);
+            notice.setText (loc ("Un export audio est déjà en cours."), juce::dontSendNotification);
     });
 }
 
@@ -2167,22 +2154,20 @@ void CompositionWidget::changeListenerCallback (juce::ChangeBroadcaster*)
         case Status::idle:
             return;
         case Status::running:
-            text = juce::String::fromUTF8 ("Export audio : ") + juce::String (juce::roundToInt (outcome.progress * 100.0f)) + " %";
+            text = loc ("Export audio : {0} %", juce::String (juce::roundToInt (outcome.progress * 100.0f)));
             break;
         case Status::cancelled:
-            text = juce::String::fromUTF8 ("Export audio annulé.");
+            text = loc ("Export audio annulé.");
             break;
         case Status::failed:
-            text = juce::String::fromUTF8 ("Impossible d'écrire ") + outcome.file.getFullPathName();
+            text = loc ("Impossible d'écrire {0}", outcome.file.getFullPathName());
             break;
         case Status::done:
         {
             const int seconds = juce::roundToInt (outcome.seconds);
-            text = juce::String::fromUTF8 ("Exporté : ") + outcome.file.getFileName() + " (" + juce::String (seconds / 60) + ":"
-                 + juce::String (seconds % 60).paddedLeft ('0', 2) + ")";
+            text = loc ("Exporté : {0} ({1}:{2})", outcome.file.getFileName(), juce::String (seconds / 60), juce::String (seconds % 60).paddedLeft ('0', 2));
             if (outcome.gain < 0.999f)
-                text << juce::String::fromUTF8 (" · niveau baissé de ") << juce::String (-juce::Decibels::gainToDecibels (outcome.gain), 1).replaceCharacter ('.', ',')
-                     << juce::String::fromUTF8 (" dB pour éviter la saturation");
+                text << loc (" · niveau baissé de {0} dB pour éviter la saturation", juce::String (-juce::Decibels::gainToDecibels (outcome.gain), 1).replaceCharacter ('.', i18n::decimalSeparator()));
             break;
         }
     }
@@ -2194,35 +2179,35 @@ void CompositionWidget::showMidiMenu()
     using analysis::ChordRhythm;
     juce::PopupMenu rhythm;
     const std::pair<ChordRhythm, const char*> rhythms[] {
-        { ChordRhythm::automatic, "Automatique (selon la musique)" },
-        { ChordRhythm::bar, "Un accord par mesure" },
-        { ChordRhythm::halfBar, "Jusqu'à deux accords par mesure" },
-        { ChordRhythm::beat, "Jusqu'à un accord par temps" },
+        { ChordRhythm::automatic, tr ("Automatique (selon la musique)") },
+        { ChordRhythm::bar, tr ("Un accord par mesure") },
+        { ChordRhythm::halfBar, tr ("Jusqu'à deux accords par mesure") },
+        { ChordRhythm::beat, tr ("Jusqu'à un accord par temps") },
     };
     for (const auto& [r, label] : rhythms)
         rhythm.addItem (juce::String::fromUTF8 (label), true, importRhythm == r, [this, r = r] { importRhythm = r; showMidiMenu(); });
 
     juce::PopupMenu menu;
-    menu.addSectionHeader ("Importer");
-    menu.addItem (juce::String::fromUTF8 ("Importer un fichier MIDI\xe2\x80\xa6"), [this] { importMidi (true); });
-    menu.addItem (juce::String::fromUTF8 ("Importer à la suite de la progression\xe2\x80\xa6"), ! state.getProgression().empty(),
+    menu.addSectionHeader (loc ("Importer"));
+    menu.addItem (loc ("Importer un fichier MIDI…"), [this] { importMidi (true); });
+    menu.addItem (loc ("Importer à la suite de la progression…"), ! state.getProgression().empty(),
                   false, [this] { importMidi (false); });
-    menu.addSubMenu (juce::String::fromUTF8 ("Rythme harmonique de l'import"), rhythm);
-    menu.addItem (juce::String::fromUTF8 ("Appliquer la tonalité détectée"), true, importApplyKey,
+    menu.addSubMenu (loc ("Rythme harmonique de l'import"), rhythm);
+    menu.addItem (loc ("Appliquer la tonalité détectée"), true, importApplyKey,
                   [this] { importApplyKey = ! importApplyKey; showMidiMenu(); });
-    menu.addSectionHeader ("Exporter");
-    menu.addItem (juce::String::fromUTF8 ("Exporter la composition en MIDI\xe2\x80\xa6"), ! state.getProgression().empty(), false,
+    menu.addSectionHeader (loc ("Exporter"));
+    menu.addItem (loc ("Exporter la composition en MIDI…"), ! state.getProgression().empty(), false,
                   [this] { exportMidi(); });
-    menu.addItem (juce::String::fromUTF8 ("Exporter la partition en MusicXML\xe2\x80\xa6"), ! state.getProgression().empty(), false,
+    menu.addItem (loc ("Exporter la partition en MusicXML…"), ! state.getProgression().empty(), false,
                   [this] { exportMusicXml(); });
-    menu.addSubMenu (juce::String::fromUTF8 ("Exporter les diagrammes et la tablature"), shapesPanel.exportMenu(), ! state.getProgression().empty());
+    menu.addSubMenu (loc ("Exporter les diagrammes et la tablature"), shapesPanel.exportMenu(), ! state.getProgression().empty());
     if (audioExporter != nullptr && audioExporter->isRunning())
-        menu.addItem (juce::String::fromUTF8 ("Annuler l'export audio en cours"), [this] { audioExporter->cancel(); });
+        menu.addItem (loc ("Annuler l'export audio en cours"), [this] { audioExporter->cancel(); });
     else
-        menu.addItem (juce::String::fromUTF8 ("Exporter l'audio en WAV\xe2\x80\xa6"), ! state.getProgression().empty(), false,
+        menu.addItem (loc ("Exporter l'audio en WAV…"), ! state.getProgression().empty(), false,
                       [this] { exportAudio(); });
     if (! state.getTuning().isTwelveTet())
-        menu.addItem (juce::String::fromUTF8 ("MusicXML : hauteurs exactes (altérations décimales, pas pour MuseScore)"), true,
+        menu.addItem (loc ("MusicXML : hauteurs exactes (altérations décimales, pas pour MuseScore)"), true,
                       musicXmlExactPitches, [this] { musicXmlExactPitches = ! musicXmlExactPitches; showMidiMenu(); });
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&midiButton));
 }
@@ -2288,7 +2273,7 @@ void CompositionWidget::showModulationDialog()
 void CompositionWidget::importMidi (bool replace)
 {
     const auto start = lastImport != juce::File() ? lastImport : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
-    importChooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Importer un fichier MIDI"), start, "*.mid;*.midi;*.kar");
+    importChooser = std::make_unique<juce::FileChooser> (loc ("Importer un fichier MIDI"), start, loc ("*.mid;*.midi;*.kar"));
     importChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                                 [this, replace] (const juce::FileChooser& fc)
     {
@@ -2302,7 +2287,7 @@ void CompositionWidget::importMidi (bool replace)
         if (content.error.isNotEmpty() || content.notes.empty())
         {
             notice.setText (content.error.isNotEmpty() ? content.error
-                                                       : juce::String::fromUTF8 ("Aucune note dans ") + file.getFileName(),
+                                                       : loc ("Aucune note dans {0}", file.getFileName()),
                             juce::dontSendNotification);
             return;
         }
@@ -2329,18 +2314,17 @@ void CompositionWidget::importMidi (bool replace)
             // The file counts quarter notes, the tempo box beats of the time signature (dotted quarters in 6/8).
             tempoSlider.setValue (juce::roundToInt (content.tempoBpm / quartersPerMinute (state, 1.0)), juce::dontSendNotification);
 
-        juce::String text = file.getFileNameWithoutExtension() + " : " + juce::String (summary.bars) + " mesures, "
-                          + juce::String (summary.chords) + " accords";
+        juce::String text = loc ("{0} : {1} mesures, {2} accords", file.getFileNameWithoutExtension(), juce::String (summary.bars), juce::String (summary.chords));
         if (summary.melodyNotes > 0)
-            text << juce::String::fromUTF8 (", mélodie");
+            text << loc (", mélodie");
         if (summary.bassNotes > 0)
-            text << ", basse";
+            text << loc (", basse");
         if (options.beatsPerBar != 4)
             text << " (" << content.numerator << "/" << content.denominator << ")";
         if (content.approximated)
-            text << juce::String::fromUTF8 (" · notes arrondies au tempérament");
+            text << loc (" · notes arrondies au tempérament");
         if (const auto famous = composition::famousSummary (composition::famousIn (state)); famous.isNotEmpty())
-            text << juce::String::fromUTF8 (" · reconnu : ") << famous;
+            text << loc (" · reconnu : {0}", famous);
         notice.setText (text, juce::dontSendNotification);
     });
 }
@@ -2358,7 +2342,7 @@ void CompositionWidget::playbackEnded()
     playing = false;
     if (! syncButton.isFollowing())
         stopTimer();
-    playButton.setButtonText ("Play");
+    playButton.setButtonText (loc ("Play"));
     playButton.setIcon (Icon::play);
     tempoSlider.setEnabled (true);
 }
@@ -2486,7 +2470,7 @@ void CompositionWidget::refreshScore()
     in.counterStaff = state.getCounterLine().enabled && state.getCounterLine().written;
     harmonizeButton.setEnabled (! counterLine.empty());
 
-    notice.setText (in.approximated ? juce::String::fromUTF8 ("Portée approchée en 12-TET · tablature en ") + juce::String (n) + "-TET"
+    notice.setText (in.approximated ? loc ("Portée approchée en 12-TET · tablature en {0}-TET", juce::String (n))
                                     : juce::String(),
                     juce::dontSendNotification);
 
@@ -2529,7 +2513,7 @@ void CompositionWidget::applyForm (composition::ScoreInput& in, const theory::Fu
 
     // Section marks and repeat signs: always (they are part of the score).
     for (std::size_t i = 0; i < sections.size(); ++i)
-        in.sections.push_back ({ sections[i].first, theory::sectionLast (sections, i, numChords), sections[i].label, sections[i].repeats,
+        in.sections.push_back ({ sections[i].first, theory::sectionLast (sections, i, numChords), theory::displaySectionLabel (sections[i].label), sections[i].repeats,
                                  composition::sectionColour (sections[i].label).getARGB() });
 
     if (! formToggle.getToggleState() || numChords == 0 || functions.chords.size() != progression.size())
@@ -2550,9 +2534,7 @@ void CompositionWidget::applyForm (composition::ScoreInput& in, const theory::Fu
         for (const auto& p : section.phrases)
         {
             const auto halves = static_cast<int> (std::lround (p.bars * 2.0));
-            auto label = juce::String (halves / 2) + (halves % 2 != 0 ? ",5" : "")
-                       + juce::String::fromUTF8 (" mes. \xc2\xb7 ")
-                       + (p.cadence ? juce::String (theory::cadenceName (*p.cadence)) : juce::String ("ouverte"));
+            auto label = loc ("{0}{1} mes. · {2}", juce::String (halves / 2), halves % 2 != 0 ? std::string (1, i18n::decimalSeparator()) + "5" : std::string(), p.cadence ? juce::String (theory::cadenceName (*p.cadence)) : loc ("ouverte"));
             if (! p.role.empty())
                 label = juce::String::fromUTF8 (p.role.c_str()) + juce::String::fromUTF8 (" \xc2\xb7 ") + label;
             in.phrases.push_back ({ p.first, p.last, label.toStdString(), p.regular });
@@ -2586,7 +2568,7 @@ void CompositionWidget::applyAnalysis (composition::ScoreInput& in, const theory
         if (f.pivot)
         {
             c.roman = f.pivot->inSource.numeral() + " \xE2\x86\x92 " + f.pivot->inTarget.numeral();
-            notes.push_back ("pivot");
+            notes.push_back (tr ("pivot"));
         }
 
         for (const auto& cadence : analysis.cadences)
@@ -2741,12 +2723,11 @@ void CompositionWidget::updateVoiceLeadingCheck()
             const bool onChords = a.tick == 0 && (b == nullptr || (b->tick == 0 && b->chord == a.chord + 1));
             if (! onChords)
             {
-                location = juce::String::fromUTF8 ("Accord ") + juce::String (a.chord + 1) + ", " + beatName (a.tick, state.getTimeSignature());
+                location = loc ("Accord {0}, {1}", juce::String (a.chord + 1), beatName (a.tick, state.getTimeSignature()));
                 if (b != nullptr)
                     location << juce::String::fromUTF8 (" \xe2\x86\x92 ")
                              << (b->chord == a.chord ? beatName (b->tick, state.getTimeSignature())
-                                                     : juce::String::fromUTF8 ("accord ") + juce::String (b->chord + 1)
-                                                           + (b->tick > 0 ? ", " + beatName (b->tick, state.getTimeSignature()) : juce::String()));
+                                                     : loc ("accord {0}{1}", juce::String (b->chord + 1), b->tick > 0 ? ", " + beatName (b->tick, state.getTimeSignature()) : juce::String()));
             }
 
             issue.chord = a.chord; // clicking the issue selects its chord
@@ -2905,7 +2886,7 @@ void CompositionWidget::updateReduction()
             r.arcs.push_back ({ refs[static_cast<std::size_t> (p.notes.front())], refs[static_cast<std::size_t> (p.notes.back())],
                                 juce::String (theory::linearProgressionName (p.span)) });
     if (! analysis.ascent.empty() && analysis.urlinie && r.shownLevel >= 1)
-        r.arcs.push_back ({ refs[static_cast<std::size_t> (analysis.ascent.front())], refs[static_cast<std::size_t> (analysis.urlinie->notes.front())], "Anstieg" });
+        r.arcs.push_back ({ refs[static_cast<std::size_t> (analysis.ascent.front())], refs[static_cast<std::size_t> (analysis.urlinie->notes.front())], loc ("Anstieg") });
     score.setReduction (std::move (r));
 
     // -- In the panel ---------------------------------------------------------
@@ -2920,7 +2901,7 @@ void CompositionWidget::updateReduction()
     {
         const auto& note = notes[static_cast<std::size_t> (i)];
         const double inChord = note.start - chordStart[static_cast<std::size_t> (note.chord)];
-        auto s = juce::String::fromUTF8 ("accord ") + juce::String (note.chord + 1);
+        auto s = loc ("accord {0}", juce::String (note.chord + 1));
         if (inChord > 0.0)
             s << ", " << beatName (juce::roundToInt (inChord * tpb), state.getTimeSignature());
         return s;
@@ -2934,16 +2915,16 @@ void CompositionWidget::updateReduction()
     juce::Colour summaryColour = colours::secondary;
     if (analysis.ursatzComplete)
     {
-        summary = juce::String::fromUTF8 ("structure fondamentale compl\xc3\xa8te");
+        summary = loc ("structure fondamentale complète");
         summaryColour = good;
     }
     else if (analysis.urlinie && analysis.urlinie->interrupted)
-        summary = juce::String::fromUTF8 ("ligne interrompue sur ^2 (Unterbrechung)");
+        summary = loc ("ligne interrompue sur ^2 (Unterbrechung)");
     else if (analysis.urlinie)
-        summary = juce::String::fromUTF8 ("ligne fondamentale trouv\xc3\xa9" "e, basse incompl\xc3\xa8te");
+        summary = loc ("ligne fondamentale trouvée, basse incomplète");
     else
-        summary = juce::String::fromUTF8 ("pas de ligne fondamentale");
-    summary << juce::String::fromUTF8 (melody ? "  \xc2\xb7  m\xc3\xa9lodie" : "  \xc2\xb7  voix sup\xc3\xa9rieure des accords");
+        summary = loc ("pas de ligne fondamentale");
+    summary << juce::String::fromUTF8 (melody ? tr ("  ·  mélodie") : tr ("  ·  voix supérieure des accords"));
 
     if (analysis.urlinie)
     {
@@ -2952,9 +2933,9 @@ void CompositionWidget::updateReduction()
             line << (line.isEmpty() ? juce::String() : arrow) << degreeName (analysis.notes[static_cast<std::size_t> (i)].urlinieDegree)
                  << " " << nameOf (i) << " (" << whereIs (i) << ")";
         const int head = analysis.urlinie->notes.front();
-        entries.push_back ({ "Ligne fondamentale (Urlinie)", line,
-                             juce::String::fromUTF8 ("Descente par degr\xc3\xa9s conjoints de la note de t\xc3\xaate (Kopfton ") + degreeName (analysis.urlinie->head)
-                                 + juce::String::fromUTF8 (") vers la tonique : l'arri\xc3\xa8re-plan de la m\xc3\xa9lodie. Toutes les autres notes la prolongent."),
+        entries.push_back ({ loc ("Ligne fondamentale (Urlinie)"), line,
+                             loc ("Descente par degrés conjoints de la note de tête (Kopfton {0}) vers la tonique : l'arrière-plan de la mélodie. Toutes les "
+                                  "autres notes la prolongent.", degreeName (analysis.urlinie->head)),
                              ursatzColour, analysis.notes[static_cast<std::size_t> (head)].chord });
     }
 
@@ -2965,17 +2946,17 @@ void CompositionWidget::updateReduction()
         {
             if (c < 0)
                 return;
-            line << (line.isEmpty() ? juce::String() : arrow) << name << " (accord " << juce::String (c + 1) << juce::String::fromUTF8 (role) << ")";
+            line << loc ("{0}{1} (accord {2}{3})", line.isEmpty() ? juce::String() : arrow, name, juce::String (c + 1), juce::String::fromUTF8 (role));
         };
         add (b.openingTonic, "I", "");
-        add (b.predominant, progression[static_cast<std::size_t> (juce::jmax (0, b.predominant))].degree.empty() ? "pr\xc3\xa9" "dominante"
+        add (b.predominant, progression[static_cast<std::size_t> (juce::jmax (0, b.predominant))].degree.empty() ? tr ("prédominante")
                                                                                                                   : progression[static_cast<std::size_t> (juce::jmax (0, b.predominant))].degree.c_str(),
-             ", plan moyen");
+             tr (", plan moyen"));
         add (b.dominant, "V", "");
         add (b.closingTonic, "I", "");
-        entries.push_back ({ juce::String::fromUTF8 ("Arp\xc3\xa8gement de la basse (Bassbrechung)"), line,
-                             juce::String::fromUTF8 ("La basse va de la tonique \xc3\xa0 la dominante et revient : la quinte de l'accord de tonique "
-                                                     "d\xc3\xa9ploy\xc3\xa9" "e dans le temps, sous la ligne fondamentale."),
+        entries.push_back ({ loc ("Arpègement de la basse (Bassbrechung)"), line,
+                             loc ("La basse va de la tonique à la dominante et revient : la quinte de l'accord de tonique déployée dans le temps, sous la ligne "
+                                  "fondamentale."),
                              ursatzColour, b.dominant >= 0 ? b.dominant : juce::jmax (b.openingTonic, b.closingTonic) });
     }
 
@@ -2985,8 +2966,8 @@ void CompositionWidget::updateReduction()
         for (const int i : analysis.ascent)
             line << nameOf (i) << arrow;
         line << nameOf (analysis.urlinie->notes.front());
-        entries.push_back ({ juce::String::fromUTF8 ("Mont\xc3\xa9" "e initiale (Anstieg)"), line,
-                             juce::String::fromUTF8 ("La m\xc3\xa9lodie monte par degr\xc3\xa9s jusqu'\xc3\xa0 la note de t\xc3\xaate avant de commencer sa descente."),
+        entries.push_back ({ loc ("Montée initiale (Anstieg)"), line,
+                             loc ("La mélodie monte par degrés jusqu'à la note de tête avant de commencer sa descente."),
                              zugColour, notes[static_cast<std::size_t> (analysis.ascent.front())].chord });
     }
 
@@ -2996,11 +2977,10 @@ void CompositionWidget::updateReduction()
         for (const int i : p.notes)
             line << (line.isEmpty() ? juce::String() : juce::String ("-")) << nameOf (i);
         static const char* const intervals[] { "", "", "", "tierce", "quarte", "quinte", "sixte", "septi\xc3\xa8me", "octave" };
-        const auto interval = juce::String::fromUTF8 (p.span >= 3 && p.span <= 8 ? intervals[p.span] : "intervalle");
+        const auto interval = loc (p.span >= 3 && p.span <= 8 ? intervals[p.span] : "intervalle");
         entries.push_back ({ juce::String (theory::linearProgressionName (p.span)) + (p.descending ? juce::String::fromUTF8 (" \xe2\x86\x98") : juce::String::fromUTF8 (" \xe2\x86\x97")),
                              line + " (" + whereIs (p.notes.front()) + ")",
-                             juce::String::fromUTF8 ("Progression lin\xc3\xa9" "aire : une ") + interval
-                                 + juce::String::fromUTF8 (" remplie par degr\xc3\xa9s conjoints entre deux notes structurelles."),
+                             loc ("Progression linéaire : une {0} remplie par degrés conjoints entre deux notes structurelles.", interval),
                              zugColour, notes[static_cast<std::size_t> (p.notes.front())].chord });
     }
 
@@ -3014,22 +2994,18 @@ void CompositionWidget::updateReduction()
         for (const auto& [role, count] : counts)
         {
             // "2 notes de passage", "3 broderies".
-            auto name = juce::String::fromUTF8 (theory::noteRoleName (role));
-            if (count > 1)
-                name = name.startsWith ("note ") ? "notes " + name.substring (5) : name + "s";
+            const auto name = juce::String::fromUTF8 (count > 1 ? theory::noteRolePluralName (role) : theory::noteRoleName (role));
             line << (line.isEmpty() ? juce::String() : juce::String (", ")) << juce::String (count) << " "
                  << name << " (" << juce::String::fromUTF8 (theory::noteRoleAbbreviation (role)) << ")";
         }
-        entries.push_back ({ "Premier plan", juce::String (structural) + juce::String::fromUTF8 (" notes structurelles sur ") + juce::String (static_cast<int> (analysis.notes.size()))
-                                                 + (line.isEmpty() ? juce::String() : " ; " + line),
-                             juce::String::fromUTF8 ("Les ornements (fondus au plan moyen) prolongent la note structurelle la plus proche : "
-                                                     "np note de passage, br broderie, app appoggiature, ret retard, ant anticipation, "
-                                                     "\xc3\xa9" "ch \xc3\xa9" "chapp\xc3\xa9" "e, arp arp\xc3\xa8gement, r\xc3\xa9p r\xc3\xa9p\xc3\xa9tition."),
+        entries.push_back ({ loc ("Premier plan"), loc ("{0} notes structurelles sur {1}{2}", juce::String (structural), juce::String (static_cast<int> (analysis.notes.size())), line.isEmpty() ? juce::String() : " ; " + line),
+                             loc ("Les ornements (fondus au plan moyen) prolongent la note structurelle la plus proche : np note de passage, br broderie, app "
+                                  "appoggiature, ret retard, ant anticipation, éch échappée, arp arpègement, rép répétition."),
                              colours::textDim, -1 });
     }
 
     for (std::size_t k = analysis.ursatzComplete ? 1 : 0; k < analysis.remarks.size(); ++k)
-        entries.push_back ({ "Remarque", juce::String::fromUTF8 (analysis.remarks[k].c_str()), {}, colours::secondary, -1 });
+        entries.push_back ({ loc ("Remarque"), juce::String::fromUTF8 (analysis.remarks[k].c_str()), {}, colours::secondary, -1 });
 
     schenkerPanel.setContent (summary, summaryColour, std::move (entries));
 }
@@ -3042,7 +3018,7 @@ void CompositionWidget::paint (juce::Graphics& g)
     {
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (14.0f));
-        g.drawText (juce::String::fromUTF8 ("Ajoute des accords depuis la carte tonale, ou tape-les avec « Saisir… », pour les voir sur la portée."),
+        g.drawText (loc ("Ajoute des accords depuis la carte tonale, ou tape-les avec « Saisir… », pour les voir sur la portée."),
                     viewport.getBounds().removeFromTop (40), juce::Justification::centred);
     }
 }

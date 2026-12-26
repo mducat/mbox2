@@ -1,23 +1,24 @@
 #pragma once
 
 #include "PluginProcessor.h"
+#include "state/Localisation.h"
 #include "widgets/TabNavigator.h"
 #include "widgets/WidgetRegistry.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
 /**
-    Main window: a header with the shared settings (tuning, key) and the
+    What the main window shows: a header with the shared settings (tuning, key) and the
     recognised chord, then the widgets of mbox::allWidgets(), reached through a
     two-level navigation (mbox::TabNavigator: groups, then their tabs).
 */
-class MusicBox2Editor final : public juce::AudioProcessorEditor,
-                              private mbox::AppState::Listener,
-                              private juce::Timer
+class MusicBox2View final : public juce::Component,
+                            private mbox::AppState::Listener,
+                            private juce::Timer
 {
 public:
-    explicit MusicBox2Editor (MusicBox2Processor&);
-    ~MusicBox2Editor() override;
+    explicit MusicBox2View (MusicBox2Processor&);
+    ~MusicBox2View() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -28,9 +29,9 @@ private:
     /** In the standalone app: F11 toggles full screen, Escape leaves it. */
     struct FullScreenKeys final : public juce::KeyListener
     {
-        explicit FullScreenKeys (MusicBox2Editor& e) : editor (e) {}
+        explicit FullScreenKeys (MusicBox2View& e) : editor (e) {}
         bool keyPressed (const juce::KeyPress&, juce::Component*) override;
-        MusicBox2Editor& editor;
+        MusicBox2View& editor;
     };
 
     /** Undo / redo arrow of the header; a right click lists the steps. */
@@ -51,6 +52,7 @@ private:
     void attachToStandaloneWindow();
     void setFullScreen (bool shouldBeFullScreen);
     bool isFullScreen() const;
+    static juce::PopupMenu languageMenu();
 
     void timerCallback() override;
     void appStateChanged (mbox::AppState&, int changes) override;
@@ -98,7 +100,7 @@ private:
     /** Shows the space every tab works on (the piece or a section) and opens another one. */
     struct SpaceButton final : public juce::Button
     {
-        explicit SpaceButton (mbox::AppState& s) : juce::Button ("Espace de travail"), state (s) {}
+        explicit SpaceButton (mbox::AppState& s) : juce::Button (mbox::loc ("Espace de travail")), state (s) {}
         void paintButton (juce::Graphics&, bool highlighted, bool down) override;
         mbox::AppState& state;
     };
@@ -107,7 +109,7 @@ private:
     void refreshProject();
 
     // Project files (ProjectFiles does the work, the editor asks the questions).
-    juce::TextButton fileButton { "Fichier" };
+    juce::TextButton fileButton { mbox::loc ("Fichier") };
     std::unique_ptr<juce::FileChooser> projectChooser;
     bool projectModified = false, checkModified = true;
     int ticksToCheck = 0;
@@ -129,6 +131,30 @@ private:
 
     FullScreenKeys fullScreenKeys { *this };
     juce::Component::SafePointer<juce::DocumentWindow> hostWindow;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MusicBox2View)
+};
+
+/**
+    The window itself: its size, and the view inside. Every text is set when the
+    view is built, so choosing another language builds a new view.
+*/
+class MusicBox2Editor final : public juce::AudioProcessorEditor,
+                              private juce::Timer
+{
+public:
+    explicit MusicBox2Editor (MusicBox2Processor&);
+    ~MusicBox2Editor() override;
+
+    void resized() override;
+
+private:
+    void timerCallback() override; // the language may have been changed by another instance
+    void buildView();
+
+    MusicBox2Processor& processor;
+    mbox::i18n::Language language {};
+    std::unique_ptr<MusicBox2View> view;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MusicBox2Editor)
 };

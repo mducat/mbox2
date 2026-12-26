@@ -1,4 +1,5 @@
 #include "mbox/theory/MelodyPattern.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <climits>
@@ -215,7 +216,7 @@ std::string nextPatternName (const std::vector<MelodyPattern>& patterns)
 {
     for (int i = 1;; ++i)
     {
-        auto name = "Bloc " + std::to_string (i);
+        auto name = trf ("Bloc {0}", std::to_string (i));
         if (std::none_of (patterns.begin(), patterns.end(), [&name] (const MelodyPattern& p) { return p.name == name; }))
             return name;
     }
@@ -224,7 +225,7 @@ std::string nextPatternName (const std::vector<MelodyPattern>& patterns)
 std::string describePattern (const MelodyPattern& pattern, const Scale& key, int beatTicks)
 {
     const int count = static_cast<int> (pattern.notes.size());
-    std::string text = std::to_string (count) + (count > 1 ? " notes" : " note");
+    std::string text = std::to_string (count) + (count > 1 ? tr (" notes") : tr (" note"));
 
     // Length in beats: "2 temps", "1,5 temps".
     const int beat = std::max (1, beatTicks);
@@ -233,19 +234,19 @@ std::string describePattern (const MelodyPattern& pattern, const Scale& key, int
     if (rest != 0)
     {
         const int tenths = (rest * 10 + beat / 2) / beat;
-        beats += tenths == 10 ? "" : "," + std::to_string (tenths);
+        beats += tenths == 10 ? "" : i18n::decimalSeparator() + std::to_string (tenths);
         if (tenths == 10)
             beats = std::to_string (whole + 1);
     }
-    text += " \xc2\xb7 " + beats + " temps";
+    text += trf (" · {0} temps", beats);
 
     if (count >= 2)
     {
         const auto [lo, hi] = std::minmax_element (pattern.notes.begin(), pattern.notes.end(),
                                                    [] (const MotifNote& a, const MotifNote& b) { return a.note < b.note; });
         const int degrees = diatonicPosition (hi->note, key).degree - diatonicPosition (lo->note, key).degree;
-        text += " \xc2\xb7 ambitus ";
-        text += degrees == 0 ? (hi->note == lo->note ? std::string ("unisson") : std::to_string (hi->note - lo->note) + " pas")
+        text += tr (" · ambitus ");
+        text += degrees == 0 ? (hi->note == lo->note ? std::string (tr ("unisson")) : trf ("{0} pas", std::to_string (hi->note - lo->note)))
                              : degreeIntervalName (degrees, key.numDegrees());
     }
     return text;

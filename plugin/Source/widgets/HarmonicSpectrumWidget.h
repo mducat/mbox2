@@ -61,10 +61,10 @@ private:
     spectrum::SpectrumEngine* engine = nullptr; // owned by the processor, found through the editor
 
     juce::ComboBox sourceBox;
-    juce::ToggleButton audibleButton { "Audible" };
+    juce::ToggleButton audibleButton { loc ("Audible") };
     juce::ToggleButton waveformButton;
     juce::ToggleButton interferenceButton;
-    juce::Label partialsLabel { {}, "Partiels" };
+    juce::Label partialsLabel { {}, loc ("Partiels") };
     juce::Slider partialsSlider { juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight };
 
     // Layout

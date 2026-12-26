@@ -48,9 +48,9 @@ private:
     juce::Label title, modeLabel, channelLabel, rangeLabel, help, precision, mtsStatus;
     juce::ComboBox modeBox, channelBox, lastChannelBox, rangeBox;
     juce::Label toLabel;
-    juce::ToggleButton mtsEspButton { juce::String::fromUTF8 ("Ma\xc3\xae" "tre MTS-ESP (accorde les synth\xc3\xa9s compatibles)") };
-    juce::ToggleButton enabledButton { juce::String::fromUTF8 ("Jouer les notes cliqu\xc3\xa9" "es dans les onglets") };
-    juce::TextButton resendButton { juce::String::fromUTF8 ("Renvoyer la configuration") };
+    juce::ToggleButton mtsEspButton { loc ("Maître MTS-ESP (accorde les synthés compatibles)") };
+    juce::ToggleButton enabledButton { loc ("Jouer les notes cliquées dans les onglets") };
+    juce::TextButton resendButton { loc ("Renvoyer la configuration") };
     bool updating = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MidiOutputPanel)

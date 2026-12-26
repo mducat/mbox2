@@ -42,7 +42,7 @@ namespace
 
     juce::String keyName (const theory::Key& k)
     {
-        return juce::String (k.tonic.name (k.prefersFlats())) + (k.mode == theory::Mode::Major ? " majeur" : " mineur");
+        return loc (k.mode == theory::Mode::Major ? "{0} majeur" : "{0} mineur", juce::String (k.tonic.name (k.prefersFlats())));
     }
 
     // Chord tone sitting in the bass of `notes` (0 = root), or 0 if the bass is not a chord tone.
@@ -114,23 +114,23 @@ void NextChordPanel::refresh()
 
     if (after < 0)
     {
-        contextText = juce::String::fromUTF8 ("Premier accord en ") + keyName (result.context.localKey);
+        contextText = loc ("Premier accord en {0}", keyName (result.context.localKey));
     }
     else
     {
         const auto& current = progression[static_cast<std::size_t> (after)];
-        contextText = juce::String::fromUTF8 ("Après ") + utf8 (current.symbol);
+        contextText = loc ("Après {0}", utf8 (current.symbol));
         if (result.context.current)
             contextText << " (" << utf8 (result.context.current->numeral()) << ")";
         else
-            contextText << juce::String::fromUTF8 (" (accord étranger)");
-        contextText << " en " << keyName (result.context.localKey);
+            contextText << loc (" (accord étranger)");
+        contextText << loc (" en {0}", keyName (result.context.localKey));
         if (after + 1 < static_cast<int> (progression.size()))
-            contextText << ", avant " << utf8 (progression[static_cast<std::size_t> (after + 1)].symbol);
+            contextText << loc (", avant {0}", utf8 (progression[static_cast<std::size_t> (after + 1)].symbol));
     }
 
     if (target)
-        contextText << juce::String::fromUTF8 ("  ·  suit la courbe (tension voulue ") << juce::String (*target, 2).replaceCharacter ('.', ',') << ")";
+        contextText << loc ("  ·  suit la courbe (tension voulue {0})", juce::String (*target, 2).replaceCharacter ('.', i18n::decimalSeparator()));
 
     hovered = heard = -1;
     layoutCards();
@@ -173,20 +173,18 @@ juce::String NextChordPanel::explanation (int index) const
         return {};
     const auto& s = cards[static_cast<std::size_t> (index)].suggestion;
     const auto& t = cards[static_cast<std::size_t> (index)].tension;
-    const auto number = [] (double v) { return juce::String (v, 2).replaceCharacter ('.', ','); };
-    return utf8 (s.symbol) + juce::String::fromUTF8 (" · ") + utf8 (s.label) + " : " + utf8 (s.reason)
-         + juce::String::fromUTF8 ("\nTension ") + number (t.total) + juce::String::fromUTF8 (" (rugosité ") + number (t.sensory)
-         + ", tonale " + number (t.tonal) + ")";
+    const auto number = [] (double v) { return juce::String (v, 2).replaceCharacter ('.', i18n::decimalSeparator()); };
+    return loc ("{0} · {1} : {2}\nTension {3} (rugosité {4}, tonale {5})", utf8 (s.symbol), utf8 (s.label), utf8 (s.reason), number (t.total), number (t.sensory), number (t.tonal));
 }
 
 void NextChordPanel::paint (juce::Graphics& g)
 {
     g.setFont (juce::FontOptions (12.0f));
     g.setColour (colours::textDim);
-    drawSectionText (g, contextText + juce::String::fromUTF8 ("\nClic : écouter  ·  + : insérer"),
+    drawSectionText (g, loc ("{0}\nClic : écouter  ·  + : insérer", contextText),
                      getLocalBounds().removeFromTop (kHeaderHeight));
     if (cards.empty())
-        g.drawFittedText (juce::String::fromUTF8 ("Aucune suggestion pour cet accord."), cardsView.getBounds(), juce::Justification::topLeft, 2);
+        g.drawFittedText (loc ("Aucune suggestion pour cet accord."), cardsView.getBounds(), juce::Justification::topLeft, 2);
 }
 
 void NextChordPanel::Cards::paint (juce::Graphics& g)

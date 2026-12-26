@@ -25,12 +25,12 @@ namespace
     {
         switch (index)
         {
-            case 0: return "P (parallèle) : garde la fondamentale et la quinte, la tierce bouge (do ↔ do mineur)";
-            case 1: return "L (sensible) : garde la tierce et la quinte, la fondamentale descend sur la sensible (do ↔ mi mineur)";
-            case 2: return "R (relatif) : garde la fondamentale et la tierce, la quinte monte d'un ton (do ↔ la mineur)";
-            case 3: return "N = R puis L puis P (do ↔ fa mineur)";
-            case 4: return "S (slide) = L puis P puis R : la tierce reste, les deux autres notes glissent (do ↔ do# mineur)";
-            case 5: return "H (pôle hexatonique) = L puis P puis L (do ↔ lab mineur)";
+            case 0: return tr ("P (parallèle) : garde la fondamentale et la quinte, la tierce bouge (do ↔ do mineur)");
+            case 1: return tr ("L (sensible) : garde la tierce et la quinte, la fondamentale descend sur la sensible (do ↔ mi mineur)");
+            case 2: return tr ("R (relatif) : garde la fondamentale et la tierce, la quinte monte d'un ton (do ↔ la mineur)");
+            case 3: return tr ("N = R puis L puis P (do ↔ fa mineur)");
+            case 4: return tr ("S (slide) = L puis P puis R : la tierce reste, les deux autres notes glissent (do ↔ do# mineur)");
+            case 5: return tr ("H (pôle hexatonique) = L puis P puis L (do ↔ lab mineur)");
             default: return "";
         }
     }
@@ -97,12 +97,11 @@ TonnetzWidget::TonnetzWidget (AppState& s) : Widget (s)
         addAndMakeVisible (b);
     }
 
-    addButton.setTooltip (juce::String::fromUTF8 ("Insère la triade jouée après l'accord sélectionné de la progression"));
+    addButton.setTooltip (loc ("Insère la triade jouée après l'accord sélectionné de la progression"));
     addButton.onClick = [this] { addCurrentToProgression(); };
     addAndMakeVisible (addButton);
 
-    chainToggle.setTooltip (juce::String::fromUTF8 ("Chaque transformation insère directement son résultat dans la progression, "
-                                                    "après l'accord sélectionné"));
+    chainToggle.setTooltip (loc ("Chaque transformation insère directement son résultat dans la progression, après l'accord sélectionné"));
     addAndMakeVisible (chainToggle);
 }
 
@@ -282,14 +281,13 @@ void TonnetzWidget::paint (juce::Graphics& g)
         auto header = getLocalBounds().reduced (10).removeFromTop (40);
         g.setColour (juce::Colours::white);
         g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
-        g.drawText ("Tonnetz", header.removeFromTop (20), juce::Justification::centredLeft);
+        g.drawText (loc ("Tonnetz"), header.removeFromTop (20), juce::Justification::centredLeft);
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (12.0f));
         juce::String sub;
         sub << n << "-TET";
         if (steps)
-            sub << juce::String::fromUTF8 (" - quintes (") << steps->fifth << juce::String::fromUTF8 (" pas) →, tierces majeures (")
-                << steps->majorThird << juce::String::fromUTF8 (" pas) ↗ - transformations néo-riemanniennes");
+            sub << loc (" - quintes ({0} pas) →, tierces majeures ({1} pas) ↗ - transformations néo-riemanniennes", steps->fifth, steps->majorThird);
         g.drawText (sub, header.removeFromTop (16), juce::Justification::centredLeft);
     }
 
@@ -297,9 +295,8 @@ void TonnetzWidget::paint (juce::Graphics& g)
     {
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (14.0f));
-        g.drawFittedText (juce::String::fromUTF8 ("Pas de Tonnetz en ") + juce::String (n)
-                              + juce::String::fromUTF8 ("-TET : ses triades majeures et mineures ne partagent pas deux notes "
-                                                       "(tierce majeure + tierce mineure ≠ quinte), donc P, L et R n'y existent pas."),
+        g.drawFittedText (loc ("Pas de Tonnetz en {0}-TET : ses triades majeures et mineures ne partagent pas deux notes (tierce majeure + tierce mineure ≠ "
+                               "quinte), donc P, L et R n'y existent pas.", juce::String (n)),
                           latticeArea.reduced (40), juce::Justification::centred, 4);
         return;
     }
@@ -531,7 +528,7 @@ void TonnetzWidget::paint (juce::Graphics& g)
     // Help line
     g.setColour (colours::textDim);
     g.setFont (juce::FontOptions (11.0f));
-    g.drawText (juce::String::fromUTF8 ("clic : jouer la triade   maj+clic : l'insérer dans la progression"),
+    g.drawText (loc ("clic : jouer la triade   maj+clic : l'insérer dans la progression"),
                 helpArea.toFloat(), juce::Justification::centredLeft);
 
     // Side panel
@@ -548,8 +545,8 @@ void TonnetzWidget::paint (juce::Graphics& g)
 
     if (ct)
     {
-        line (juce::String::fromUTF8 ("Accord courant : ") + plr::symbolOf (ct->triad), juce::Colours::white, 15.0f, true, 22);
-        line (ct->fromProgression ? juce::String::fromUTF8 ("accord sélectionné de la progression") : juce::String ("accord joué"),
+        line (loc ("Accord courant : {0}", plr::symbolOf (ct->triad)), juce::Colours::white, 15.0f, true, 22);
+        line (ct->fromProgression ? loc ("accord sélectionné de la progression") : loc ("accord joué"),
               colours::textDim, 12.0f);
         panel.removeFromTop (6);
         for (const auto op : plr::kOps)
@@ -562,20 +559,19 @@ void TonnetzWidget::paint (juce::Graphics& g)
     }
     else
     {
-        line (juce::String::fromUTF8 ("Aucune triade"), juce::Colours::white, 15.0f, true, 22);
+        line (loc ("Aucune triade"), juce::Colours::white, 15.0f, true, 22);
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (12.0f));
-        g.drawFittedText (juce::String::fromUTF8 ("Jouez une triade majeure ou mineure, cliquez un triangle "
-                                                 "ou sélectionnez un accord de la progression."),
+        g.drawFittedText (loc ("Jouez une triade majeure ou mineure, cliquez un triangle ou sélectionnez un accord de la progression."),
                           panel.removeFromTop (48), juce::Justification::topLeft, 3);
     }
 
     panel.removeFromTop (14);
-    line ("Progression en P / L / R", juce::Colours::white, 14.0f, true, 22);
+    line (loc ("Progression en P / L / R"), juce::Colours::white, 14.0f, true, 22);
 
     const auto& prog = state.getProgression();
     if (prog.size() < 2)
-        line (juce::String::fromUTF8 ("Ajoutez des accords pour voir les transformations qui les relient."), colours::textDim, 12.0f);
+        line (loc ("Ajoutez des accords pour voir les transformations qui les relient."), colours::textDim, 12.0f);
 
     for (std::size_t i = 1; i < prog.size() && panel.getHeight() >= 18; ++i)
     {
@@ -592,20 +588,20 @@ void TonnetzWidget::paint (juce::Graphics& g)
         juce::Colour colour = colours::text;
         if (! a || ! b)
         {
-            text << juce::String::fromUTF8 ("(pas une triade)");
+            text << loc ("(pas une triade)");
             colour = colours::textDim;
         }
         else if (const auto word = neo::shortestPath (*a, *b))
         {
             const auto shortWord = neo::abbreviate (*word);
-            text << (word->empty() ? juce::String::fromUTF8 ("identique") : juce::String (shortWord));
+            text << (word->empty() ? loc ("identique") : juce::String (shortWord));
             if (shortWord != *word)
                 text << "  (" << juce::String (*word) << ")";
             colour = word->size() <= 1 ? colours::secondary : colours::text;
         }
         else
         {
-            text << juce::String::fromUTF8 ("non relié");
+            text << loc ("non relié");
             colour = colours::textDim;
         }
 

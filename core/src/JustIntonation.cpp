@@ -1,4 +1,5 @@
 #include "mbox/theory/JustIntonation.h"
+#include "mbox/i18n/Translation.h"
 
 #include "mbox/theory/NoteNaming.h"
 
@@ -259,7 +260,7 @@ namespace
 Ratio Ratio::make (std::int64_t n, std::int64_t d)
 {
     if (n <= 0 || d <= 0)
-        throw std::invalid_argument ("Ratio::make: positive terms expected");
+        throw std::invalid_argument (tr ("Ratio::make: positive terms expected"));
     const auto g = std::gcd (n, d);
     return { n / g, d / g };
 }
@@ -427,7 +428,7 @@ std::string spell (const LatticePoint& p, int tonicFifths)
 std::vector<JustInterval> justIntervals (int primeLimit)
 {
     std::vector<JustInterval> out;
-    out.push_back ({ Ratio { 1, 1 }, "Unisson" });
+    out.push_back ({ Ratio { 1, 1 }, tr ("Unisson") });
     for (const auto& c : catalogue())
     {
         const Ratio r = Ratio::make (c.num, c.den);
@@ -441,7 +442,7 @@ std::vector<JustInterval> justIntervals (int primeLimit)
         if (keep)
             out.push_back ({ r, c.name });
     }
-    out.push_back ({ Ratio { 2, 1 }, "Octave" });
+    out.push_back ({ Ratio { 2, 1 }, tr ("Octave") });
     std::stable_sort (out.begin(), out.end(), [] (const auto& a, const auto& b) { return a.ratio.cents() < b.ratio.cents(); });
     return out;
 }
@@ -449,9 +450,9 @@ std::vector<JustInterval> justIntervals (int primeLimit)
 std::string intervalName (Ratio r)
 {
     if (r == Ratio { 1, 1 })
-        return "Unisson";
+        return tr ("Unisson");
     if (r == Ratio { 2, 1 })
-        return "Octave";
+        return tr ("Octave");
     for (const auto& c : catalogue())
         if (Ratio::make (c.num, c.den) == r)
             return c.name;

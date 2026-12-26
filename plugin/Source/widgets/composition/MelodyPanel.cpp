@@ -49,18 +49,18 @@ namespace
         static const char* names[] = { "unisson", "2de", "2de", "3ce", "3ce", "4te", "4te aug.", "5te", "6te", "6te", "7e", "7e", "octave" };
         const int s = juce::roundToInt (semitones);
         if (s <= 12)
-            return utf8 (names[juce::jmax (0, s)]);
+            return loc (names[juce::jmax (0, s)]);
         static const int degreeOf[] = { 1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 7 };
-        return juce::String (7 * (s / 12) + degreeOf[s % 12]) + "e";
+        return loc ("{0}e", juce::String (7 * (s / 12) + degreeOf[s % 12]));
     }
 } // namespace
 
 MelodyPanel::MelodyPanel (AppState& s) : state (s)
 {
-    styleLabel (contourLabel, "Contour");
-    styleLabel (registerLabel, "Registre");
-    styleLabel (densityLabel, "Densit\xc3\xa9");
-    styleLabel (leapsLabel, "Sauts");
+    styleLabel (contourLabel, tr ("Contour"));
+    styleLabel (registerLabel, tr ("Registre"));
+    styleLabel (densityLabel, tr ("Densité"));
+    styleLabel (leapsLabel, tr ("Sauts"));
     styleLabel (scopeLabel, "Sur");
     for (auto* l : { &contourLabel, &registerLabel, &densityLabel, &leapsLabel, &scopeLabel })
         addAndMakeVisible (*l);
@@ -68,21 +68,20 @@ MelodyPanel::MelodyPanel (AppState& s) : state (s)
     for (std::size_t i = 0; i < std::size (theory::kMelodyContours); ++i)
         contourBox.addItem (utf8 (theory::melodyContourName (theory::kMelodyContours[i])), static_cast<int> (i) + 1);
     contourBox.setSelectedId (1, juce::dontSendNotification);
-    contourBox.setTooltip (utf8 ("Forme de la m\xc3\xa9lodie du d\xc3\xa9" "but \xc3\xa0 la fin : arc (climax aux 2/3), mont\xc3\xa9" "e, descente, "
-                                 "vall\xc3\xa9" "e, une vague par phrase, ou libre (autour du milieu du registre)"));
+    contourBox.setTooltip (loc ("Forme de la mélodie du début à la fin : arc (climax aux 2/3), montée, descente, vallée, une vague par phrase, ou libre "
+                                "(autour du milieu du registre)"));
 
     for (std::size_t i = 0; i < std::size (kRegisters); ++i)
-        registerBox.addItem (utf8 (kRegisters[i].label), static_cast<int> (i) + 1);
+        registerBox.addItem (loc (kRegisters[i].label), static_cast<int> (i) + 1);
     registerBox.setSelectedId (2, juce::dontSendNotification);
-    registerBox.setTooltip (utf8 ("Tessiture de la m\xc3\xa9lodie (elle reste de pr\xc3\xa9" "f\xc3\xa9rence au-dessus des voicings des accords)"));
+    registerBox.setTooltip (loc ("Tessiture de la mélodie (elle reste de préférence au-dessus des voicings des accords)"));
 
-    scopeBox.addItem (utf8 ("Toute la grille"), static_cast<int> (Scope::all));
-    scopeBox.addItem (utf8 ("Depuis l'accord s\xc3\xa9lectionn\xc3\xa9"), static_cast<int> (Scope::fromSelected));
-    scopeBox.addItem (utf8 ("Accords sans m\xc3\xa9lodie"), static_cast<int> (Scope::empty));
+    scopeBox.addItem (loc ("Toute la grille"), static_cast<int> (Scope::all));
+    scopeBox.addItem (loc ("Depuis l'accord sélectionné"), static_cast<int> (Scope::fromSelected));
+    scopeBox.addItem (loc ("Accords sans mélodie"), static_cast<int> (Scope::empty));
     scopeBox.setSelectedId (static_cast<int> (Scope::all), juce::dontSendNotification);
-    scopeBox.setTooltip (utf8 ("O\xc3\xb9 \xc3\xa9" "crire la m\xc3\xa9lodie : sur toute la grille (elle remplace la m\xc3\xa9lodie \xc3\xa9" "crite), "
-                               "de l'accord s\xc3\xa9lectionn\xc3\xa9 \xc3\xa0 la fin, ou seulement sur les accords qui n'ont pas encore de notes "
-                               "(ce qui est d\xc3\xa9j\xc3\xa0 \xc3\xa9" "crit reste)"));
+    scopeBox.setTooltip (loc ("Où écrire la mélodie : sur toute la grille (elle remplace la mélodie écrite), de l'accord sélectionné à la fin, ou seulement "
+                              "sur les accords qui n'ont pas encore de notes (ce qui est déjà écrit reste)"));
 
     for (auto* box : { &contourBox, &registerBox, &scopeBox })
     {
@@ -92,11 +91,11 @@ MelodyPanel::MelodyPanel (AppState& s) : state (s)
 
     densitySlider.setRange (0.0, 1.0, 0.05);
     densitySlider.setValue (0.45, juce::dontSendNotification);
-    densitySlider.setTooltip (utf8 ("Densit\xc3\xa9 rythmique : \xc3\xa0 gauche des blanches et des rondes, \xc3\xa0 droite des croches et des doubles croches"));
+    densitySlider.setTooltip (loc ("Densité rythmique : à gauche des blanches et des rondes, à droite des croches et des doubles croches"));
     leapsSlider.setRange (0.0, 1.0, 0.05);
     leapsSlider.setValue (0.3, juce::dontSendNotification);
-    leapsSlider.setTooltip (utf8 ("\xc3\x80 gauche une m\xc3\xa9lodie conjointe (par degr\xc3\xa9s), \xc3\xa0 droite des arp\xc3\xa8ges et de grands sauts "
-                                  "(toujours rattrap\xc3\xa9s par un degr\xc3\xa9 en sens inverse)"));
+    leapsSlider.setTooltip (loc ("À gauche une mélodie conjointe (par degrés), à droite des arpèges et de grands sauts (toujours rattrapés par un degré en "
+                                 "sens inverse)"));
     for (auto* slider : { &densitySlider, &leapsSlider })
     {
         slider->setScrollWheelEnabled (false); // the wheel scrolls the menu
@@ -109,12 +108,10 @@ MelodyPanel::MelodyPanel (AppState& s) : state (s)
         addAndMakeVisible (*slider);
     }
 
-    tensionToggle.setTooltip (utf8 ("La m\xc3\xa9lodie suit la courbe de tension (bande \xc2\xab Tension \xc2\xbb) : elle monte, se resserre et "
-                                    "ose des appoggiatures o\xc3\xb9 la courbe est haute, se calme o\xc3\xb9 elle retombe. "
-                                    "Sans courbe dessin\xc3\xa9" "e, elle suit la tension mesur\xc3\xa9" "e des accords."));
+    tensionToggle.setTooltip (loc ("La mélodie suit la courbe de tension (bande « Tension ») : elle monte, se resserre et ose des appoggiatures où la courbe est "
+                                   "haute, se calme où elle retombe. Sans courbe dessinée, elle suit la tension mesurée des accords."));
     motifToggle.setToggleState (true, juce::dontSendNotification);
-    motifToggle.setTooltip (utf8 ("Le rythme et la forme des premi\xc3\xa8res mesures reviennent dans chaque phrase "
-                                  "(mesures 1-2-1'-cadence, s\xc3\xa9quences tonales)"));
+    motifToggle.setTooltip (loc ("Le rythme et la forme des premières mesures reviennent dans chaque phrase (mesures 1-2-1'-cadence, séquences tonales)"));
     for (auto* t : { &tensionToggle, &motifToggle })
     {
         t->setColour (juce::ToggleButton::textColourId, colours::text);
@@ -122,7 +119,7 @@ MelodyPanel::MelodyPanel (AppState& s) : state (s)
         addAndMakeVisible (*t);
     }
 
-    againButton.setTooltip (utf8 ("Quatre autres m\xc3\xa9lodies"));
+    againButton.setTooltip (loc ("Quatre autres mélodies"));
     againButton.onClick = [this]
     {
         variantBase += kProposals;
@@ -131,8 +128,8 @@ MelodyPanel::MelodyPanel (AppState& s) : state (s)
     };
     addAndMakeVisible (againButton);
 
-    writeButton.setTooltip (utf8 ("\xc3\x89" "crit la m\xc3\xa9lodie choisie sur la port\xc3\xa9" "e de la m\xc3\xa9lodie, comme \xc3\xa9" "crite \xc3\xa0 la main "
-                                  "(on peut ensuite la retoucher note par note). Double-clic sur une carte : pareil."));
+    writeButton.setTooltip (loc ("Écrit la mélodie choisie sur la portée de la mélodie, comme écrite à la main (on peut ensuite la retoucher note par note). "
+                                 "Double-clic sur une carte : pareil."));
     writeButton.onClick = [this] { write (chosen); };
     addAndMakeVisible (writeButton);
 
@@ -285,7 +282,7 @@ void MelodyPanel::write (int index)
     std::sort (notes.begin(), notes.end(), [] (const WrittenNote& a, const WrittenNote& b)
                { return a.chordIndex != b.chordIndex ? a.chordIndex < b.chordIndex : a.start < b.start; });
 
-    const AppState::NamedUndoStep step (state, "\xc3\xa9" "crire la m\xc3\xa9lodie g\xc3\xa9n\xc3\xa9r\xc3\xa9" "e");
+    const AppState::NamedUndoStep step (state, tr ("écrire la mélodie générée"));
     state.setWrittenLine (WrittenVoice::melody, std::move (notes));
     auto settings = state.getCounterLine();
     settings.enabled = settings.written = true;
@@ -354,9 +351,7 @@ juce::String MelodyPanel::explanation (int index) const
     const auto& st = proposals[static_cast<std::size_t> (index)].stats;
     const double semis = 12.0 / state.getDivisions();
     juce::String text;
-    text << "Proposition " << (index + 1) << " : " << st.notes << " notes, ambitus " << ambitusName (st.ambitusSteps * semis)
-         << ", " << juce::roundToInt (100.0 * st.chordToneShare) << utf8 (" % de notes des accords, ")
-         << juce::roundToInt (100.0 * st.stepShare) << utf8 (" % de mouvements conjoints");
+    text << loc ("Proposition {0} : {1} notes, ambitus {2}, {3} % de notes des accords, {4} % de mouvements conjoints", index + 1, st.notes, ambitusName (st.ambitusSteps * semis), juce::roundToInt (100.0 * st.chordToneShare), juce::roundToInt (100.0 * st.stepShare));
     return text;
 }
 
@@ -364,9 +359,9 @@ void MelodyPanel::paint (juce::Graphics& g)
 {
     g.setFont (juce::FontOptions (12.0f));
     g.setColour (colours::textDim);
-    drawSectionText (g, utf8 (state.getProgression().empty() ? "Ajoute des accords pour g\xc3\xa9n\xc3\xa9rer une m\xc3\xa9lodie dessus."
-                            : proposals.empty()            ? "Tous les accords ont d\xc3\xa9j\xc3\xa0 une m\xc3\xa9lodie."
-                                                           : "Clic : \xc3\xa9" "couter avec les accords\nDouble-clic ou \xc2\xab \xc3\x89" "crire \xc2\xbb : mettre sur la port\xc3\xa9" "e"),
+    drawSectionText (g, utf8 (state.getProgression().empty() ? tr ("Ajoute des accords pour générer une mélodie dessus.")
+                            : proposals.empty()            ? tr ("Tous les accords ont déjà une mélodie.")
+                                                           : tr ("Clic : écouter avec les accords\nDouble-clic ou « Écrire » : mettre sur la portée")),
                      textArea);
 }
 
@@ -400,10 +395,10 @@ void MelodyPanel::Cards::paint (juce::Graphics& g)
         auto top = content.removeFromTop (16);
         g.setColour (melodyInk);
         g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-        g.drawText ("Proposition " + juce::String (i + 1), top, juce::Justification::centredLeft);
+        g.drawText (loc ("Proposition {0}", juce::String (i + 1)), top, juce::Justification::centredLeft);
         g.setColour (colours::textDim);
         g.setFont (juce::FontOptions (11.0f));
-        g.drawText (juce::String (p.stats.notes) + " notes", top, juce::Justification::centredRight);
+        g.drawText (loc ("{0} notes", juce::String (p.stats.notes)), top, juce::Justification::centredRight);
         content.removeFromTop (3);
 
         const auto roll = content.toFloat();

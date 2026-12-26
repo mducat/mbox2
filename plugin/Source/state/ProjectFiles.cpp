@@ -1,5 +1,6 @@
 #include "ProjectFiles.h"
 
+#include "Localisation.h"
 #include "StateFormat.h"
 
 namespace mbox
@@ -39,7 +40,7 @@ juce::Result ProjectFiles::save (const juce::File& target)
     const auto xml = access.write().createXml();
     // Written beside it, then swapped: a failure never damages the file already there.
     if (xml == nullptr || ! xml->writeTo (target))
-        return juce::Result::fail (juce::String::fromUTF8 ("Impossible d'\xc3\xa9" "crire le fichier :\n") + target.getFullPathName());
+        return juce::Result::fail (loc ("Impossible d'écrire le fichier :\n{0}", target.getFullPathName()));
     file = target;
     savedFingerprint = fingerprint();
     addRecentFile (target);
@@ -49,14 +50,13 @@ juce::Result ProjectFiles::save (const juce::File& target)
 juce::Result ProjectFiles::open (const juce::File& source)
 {
     if (! source.existsAsFile())
-        return juce::Result::fail (juce::String::fromUTF8 ("Ce fichier n'existe plus :\n") + source.getFullPathName());
+        return juce::Result::fail (loc ("Ce fichier n'existe plus :\n{0}", source.getFullPathName()));
     const auto xml = juce::parseXML (source);
     const auto state = xml != nullptr ? juce::ValueTree::fromXml (*xml) : juce::ValueTree();
     if (! isProject (state))
-        return juce::Result::fail (juce::String::fromUTF8 ("Ce fichier n'est pas un projet Music Box 2, ou il est ab\xc3\xaem\xc3\xa9 :\n") + source.getFullPathName());
+        return juce::Result::fail (loc ("Ce fichier n'est pas un projet Music Box 2, ou il est abîmé :\n{0}", source.getFullPathName()));
     if (stateformat::isTooRecent (state)) // saving it again would lose what this version does not know
-        return juce::Result::fail (juce::String::fromUTF8 ("Ce projet vient d'une version plus r\xc3\xa9" "cente de Music Box 2.\n"
-                                                           "Mets l'application \xc3\xa0 jour pour l'ouvrir :\n") + source.getFullPathName());
+        return juce::Result::fail (loc ("Ce projet vient d'une version plus récente de Music Box 2.\nMets l'application à jour pour l'ouvrir :\n{0}", source.getFullPathName()));
     access.read (state);
     file = source;
     savedFingerprint = fingerprint();

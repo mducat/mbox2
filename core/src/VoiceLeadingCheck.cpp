@@ -1,4 +1,5 @@
 #include "mbox/theory/VoiceLeadingCheck.h"
+#include "mbox/i18n/Translation.h"
 
 #include "mbox/theory/Tuning.h"
 
@@ -13,12 +14,15 @@ namespace
     // Voice name with its article: "la basse", "le ténor", "l'alto".
     std::string theVoice (int index, int count)
     {
-        const auto n = voiceName (index, count);
-        if (n == "alto")
-            return "l'alto";
-        if (n == "basse" || n.rfind ("voix", 0) == 0)
-            return "la " + n;
-        return "le " + n;
+        if (index == 0)
+            return tr ("la basse");
+        if (index == count - 1)
+            return tr ("le soprano");
+        if (count == 3 || (count == 4 && index == 2))
+            return tr ("l'alto");
+        if (count == 4)
+            return tr ("le ténor");
+        return trf ("la voix {0}", index + 1);
     }
 
     int modN (int x, int n) noexcept { return ((x % n) + n) % n; }
@@ -188,10 +192,9 @@ namespace
                         add (VoiceLeadingRule::wideSpacing, VoiceLeadingSeverity::warning, k, false, { i, i + 1 },
                              voiceName (i, count) + " / " + voiceName (i + 1, count) + " : " + name (v[static_cast<std::size_t> (i)])
                                  + " - " + name (v[static_cast<std::size_t> (i + 1)]),
-                             capitalised (theVoice (i, count)) + " et " + theVoice (i + 1, count) + " sont à plus d'une octave l'un de l'autre. "
-                             "Entre voix supérieures voisines, on garde au plus une octave pour que l'accord sonne lié ; seul l'écart "
-                             "basse - ténor peut être plus grand. Correction : rapprocher les deux voix (monter la plus grave "
-                             "ou descendre la plus aiguë d'une octave), ou changer de position.");
+                             trf ("{0} et {1} sont à plus d'une octave l'un de l'autre. Entre voix supérieures voisines, on garde au plus une octave pour que "
+                                  "l'accord sonne lié ; seul l'écart basse - ténor peut être plus grand. Correction : rapprocher les deux voix (monter la plus "
+                                  "grave ou descendre la plus aiguë d'une octave), ou changer de position.", capitalised (theVoice (i, count)), theVoice (i + 1, count)));
                 }
 
             // Doubled leading tone in a dominant chord.
@@ -212,12 +215,12 @@ namespace
             {
                 std::string who;
                 for (std::size_t h = 0; h < holders.size(); ++h)
-                    who += (h == 0 ? "" : (h + 1 == holders.size() ? " et " : ", ")) + voiceName (holders[h], count);
+                    who += (h == 0 ? "" : (h + 1 == holders.size() ? tr (" et ") : ", ")) + voiceName (holders[h], count);
                 add (VoiceLeadingRule::doubledLeadingTone, VoiceLeadingSeverity::error, k, false, holders,
-                     "sensible " + pcName (res->leadingTone) + " : " + who,
-                     "La sensible (" + pcName (res->leadingTone) + ") est doublée (" + who + "). Elle doit monter vers la tonique ("
-                         + pcName (res->target) + ") : si les deux voix la résolvent, elles font des octaves parallèles ; si l'une "
-                         "ne la résout pas, la tension reste en l'air. Correction : redoubler plutôt la fondamentale de l'accord.");
+                     trf ("sensible {0} : {1}", pcName (res->leadingTone), who),
+                     trf ("La sensible ({0}) est doublée ({1}). Elle doit monter vers la tonique ({2}) : si les deux voix la résolvent, elles font des "
+                          "octaves parallèles ; si l'une ne la résout pas, la tension reste en l'air. Correction : redoubler plutôt la fondamentale de "
+                          "l'accord.", pcName (res->leadingTone), who, pcName (res->target)));
             }
         }
 
@@ -288,14 +291,13 @@ namespace
                 const auto detail = voiceName (i, count) + " : " + name (from) + " → " + name (to);
                 if (leap > divisions)
                     add (VoiceLeadingRule::largeLeap, VoiceLeadingSeverity::warning, k, true, { i }, detail,
-                         capitalised (theVoice (i, count)) + " saute de plus d'une octave. Un si grand saut casse la ligne mélodique "
-                         "et est difficile à chanter. Correction : choisir la même note une octave plus près, ou changer "
-                         "le voicing pour que cette voix bouge par degrés conjoints.");
+                         trf ("{0} saute de plus d'une octave. Un si grand saut casse la ligne mélodique et est difficile à chanter. Correction : choisir "
+                              "la même note une octave plus près, ou changer le voicing pour que cette voix bouge par degrés conjoints.", capitalised (theVoice (i, count))));
                 else if (leap == tritone && tritone * 2 == divisions)
                     add (VoiceLeadingRule::melodicTritone, VoiceLeadingSeverity::warning, k, true, { i }, detail,
-                         capitalised (theVoice (i, count)) + " fait un saut de triton (quarte augmentée ou quinte diminuée). "
-                         "Cet intervalle mélodique est dur à chanter et sonne instable. Correction : passer par un autre "
-                         "chemin (degré conjoint, tierce, quarte juste) ou confier cette note à une autre voix.");
+                         trf ("{0} fait un saut de triton (quarte augmentée ou quinte diminuée). Cet intervalle mélodique est dur à chanter et sonne "
+                              "instable. Correction : passer par un autre chemin (degré conjoint, tierce, quarte juste) ou confier cette note à une autre "
+                              "voix.", capitalised (theVoice (i, count))));
             }
 
             if (first.chord)
@@ -308,7 +310,7 @@ namespace
             const int before = b1 - a1, after = b2 - a2;
             const auto pairName = voiceName (i, count) + " / " + voiceName (j, count);
             const auto detail = pairName + " : " + name (a1) + "-" + name (b1) + " → " + name (a2) + "-" + name (b2);
-            const auto who = capitalised (theVoice (i, count)) + " et " + theVoice (j, count);
+            const auto who = trf ("{0} et {1}", capitalised (theVoice (i, count)), theVoice (j, count));
 
             const bool bothMove = moveLow != 0 && moveHigh != 0;
             // The same two pitch classes again (an octave jump) is not a new fifth/octave.
@@ -321,15 +323,14 @@ namespace
                 {
                     if (similar)
                         add (VoiceLeadingRule::parallelFifths, VoiceLeadingSeverity::error, k, true, { i, j }, detail,
-                             who + " vont d'une quinte juste à une autre quinte juste dans le même sens. La quinte "
-                             "fusionne si bien que les deux voix s'entendent comme une seule ligne doublée : elles perdent "
-                             "leur indépendance et le son s'appauvrit. Correction : faire bouger une des deux voix par "
-                             "mouvement contraire ou oblique (note tenue), ou changer la note redoublée.");
+                             trf ("{0} vont d'une quinte juste à une autre quinte juste dans le même sens. La quinte fusionne si bien que les deux voix "
+                                  "s'entendent comme une seule ligne doublée : elles perdent leur indépendance et le son s'appauvrit. Correction : faire bouger "
+                                  "une des deux voix par mouvement contraire ou oblique (note tenue), ou changer la note redoublée.", who));
                     else
                         add (VoiceLeadingRule::contraryFifths, VoiceLeadingSeverity::warning, k, true, { i, j }, detail,
-                             who + " enchaînent deux quintes justes par mouvement contraire. C'est une quinte "
-                             "parallèle déguisée par un changement d'octave : toléré (surtout en fin de phrase), mais "
-                             "à éviter en écriture stricte. Correction : garder une note commune ou changer de redoublement.");
+                             trf ("{0} enchaînent deux quintes justes par mouvement contraire. C'est une quinte parallèle déguisée par un changement d'octave : "
+                                  "toléré (surtout en fin de phrase), mais à éviter en écriture stricte. Correction : garder une note commune ou changer de "
+                                  "redoublement.", who));
                     return;
                 }
                 if (isOctave (before) && isOctave (after))
@@ -337,15 +338,14 @@ namespace
                     const bool unison = before == 0 && after == 0;
                     if (similar)
                         add (VoiceLeadingRule::parallelOctaves, VoiceLeadingSeverity::error, k, true, { i, j }, detail,
-                             who + (unison ? " chantent deux unissons de suite en bougeant ensemble." : " vont d'une octave à une autre octave dans le même sens.")
-                                 + " Les deux voix jouent alors la même mélodie : on n'entend plus qu'une voix de moins, "
-                                 "et la note doublée ressort. Correction : faire bouger une des deux voix autrement (mouvement "
-                                 "contraire ou oblique) ou redoubler une autre note de l'accord.");
+                             trf ("{0}{1} Les deux voix jouent alors la même mélodie : on n'entend plus qu'une voix de moins, et la note doublée ressort. "
+                                  "Correction : faire bouger une des deux voix autrement (mouvement contraire ou oblique) ou redoubler une autre note de "
+                                  "l'accord.", who, unison ? tr (" chantent deux unissons de suite en bougeant ensemble.") : tr (" vont d'une octave à une autre octave dans le même sens.")));
                     else
                         add (VoiceLeadingRule::contraryOctaves, VoiceLeadingSeverity::warning, k, true, { i, j }, detail,
-                             who + " enchaînent deux octaves par mouvement contraire : la même ligne doublée, "
-                                   "simplement déplacée d'octave. Fréquent à la basse et au soprano dans une cadence finale, "
-                                   "à éviter ailleurs. Correction : changer le redoublement de l'un des deux accords.");
+                             trf ("{0} enchaînent deux octaves par mouvement contraire : la même ligne doublée, simplement déplacée d'octave. Fréquent à la "
+                                  "basse et au soprano dans une cadence finale, à éviter ailleurs. Correction : changer le redoublement de l'un des deux "
+                                  "accords.", who));
                     return;
                 }
             }
@@ -355,14 +355,14 @@ namespace
             {
                 if (isFifth (after) && ! isFifth (before))
                     add (VoiceLeadingRule::hiddenFifths, VoiceLeadingSeverity::warning, k, true, { i, j }, detail,
-                         "La basse et le soprano arrivent sur une quinte juste en allant dans le même sens, le soprano "
-                         "par saut. On entend une quinte « directe » (ou cachée) : les voix extrêmes semblent se fondre. "
-                         "Correction : faire arriver le soprano par degré conjoint, ou par mouvement contraire.");
+                         tr ("La basse et le soprano arrivent sur une quinte juste en allant dans le même sens, le soprano par saut. On entend une quinte "
+                             "« directe » (ou cachée) : les voix extrêmes semblent se fondre. Correction : faire arriver le soprano par degré conjoint, ou "
+                             "par mouvement contraire."));
                 else if (isOctave (after) && ! isOctave (before))
                     add (VoiceLeadingRule::hiddenOctaves, VoiceLeadingSeverity::warning, k, true, { i, j }, detail,
-                         "La basse et le soprano arrivent sur une octave en allant dans le même sens, le soprano par saut. "
-                         "C'est une octave « directe » (ou cachée) : la mélodie se confond un instant avec la basse. "
-                         "Correction : faire arriver le soprano par degré conjoint, ou par mouvement contraire.");
+                         tr ("La basse et le soprano arrivent sur une octave en allant dans le même sens, le soprano par saut. C'est une octave « directe "
+                             "» (ou cachée) : la mélodie se confond un instant avec la basse. Correction : faire arriver le soprano par degré conjoint, ou "
+                             "par mouvement contraire."));
             }
         }
 
@@ -380,12 +380,10 @@ namespace
                 const int mover = upPast ? i : i + 1, other = upPast ? i + 1 : i;
                 add (VoiceLeadingRule::voiceOverlap, VoiceLeadingSeverity::warning, k, true, { i, i + 1 },
                      voiceName (mover, count) + " : " + name (a[static_cast<std::size_t> (mover)]) + " → " + name (b[static_cast<std::size_t> (mover)])
-                         + (upPast ? " au-dessus de " : " sous ") + name (a[static_cast<std::size_t> (other)]) + " (" + voiceName (other, count) + ")",
-                     capitalised (theVoice (mover, count)) + std::string (upPast ? " monte plus haut" : " descend plus bas")
-                         + " que la note que " + theVoice (other, count) + " vient de jouer. Les deux lignes se "
-                           "chevauchent (et peuvent se croiser) : l'oreille risque de suivre la mauvaise voix. "
-                           "Correction : garder chaque voix entre les notes précédentes de ses voisines, par exemple en "
-                           "changeant le renversement ou la disposition de l'accord.");
+                         + (upPast ? tr (" au-dessus de ") : tr (" sous ")) + name (a[static_cast<std::size_t> (other)]) + " (" + voiceName (other, count) + ")",
+                     trf ("{0}{1} que la note que {2} vient de jouer. Les deux lignes se chevauchent (et peuvent se croiser) : l'oreille risque de "
+                          "suivre la mauvaise voix. Correction : garder chaque voix entre les notes précédentes de ses voisines, par exemple en "
+                          "changeant le renversement ou la disposition de l'accord.", capitalised (theVoice (mover, count)), std::string (upPast ? tr (" monte plus haut") : tr (" descend plus bas")), theVoice (other, count)));
             }
         }
 
@@ -416,13 +414,10 @@ namespace
 
                     add (VoiceLeadingRule::unresolvedLeadingTone, inner ? VoiceLeadingSeverity::warning : VoiceLeadingSeverity::error,
                          k, true, { i },
-                         voiceName (i, count) + " : " + name (from) + " → " + name (to) + " (attendu : " + pcName (res->target) + ")",
-                         "Dans cet accord de dominante, " + pcName (res->leadingTone) + " est la sensible : elle est "
-                         "attirée un demi-ton plus haut, vers la tonique " + pcName (res->target) + ". " + capitalised (theVoice (i, count))
-                         + " ne la résout pas, ce qui laisse la tension en suspens"
-                         + (inner ? " (toléré dans une voix intérieure seulement si elle descend sur la quinte de l'accord de tonique)."
-                                  : " ; dans une voix extrême, cela s'entend nettement.")
-                         + " Correction : faire monter cette voix d'un demi-ton sur " + pcName (res->target) + ".");
+                         trf ("{0} : {1} → {2} (attendu : {3})", voiceName (i, count), name (from), name (to), pcName (res->target)),
+                         trf ("Dans cet accord de dominante, {0} est la sensible : elle est attirée un demi-ton plus haut, vers la tonique {1}. {2} ne la "
+                              "résout pas, ce qui laisse la tension en suspens{3} Correction : faire monter cette voix d'un demi-ton sur {4}.", pcName (res->leadingTone), pcName (res->target), capitalised (theVoice (i, count)), inner ? tr (" (toléré dans une voix intérieure seulement si elle descend sur la quinte de l'accord de tonique).")
+                                  : tr (" ; dans une voix extrême, cela s'entend nettement."), pcName (res->target)));
                 }
             }
 
@@ -445,12 +440,10 @@ namespace
                     continue;
 
                 add (VoiceLeadingRule::unresolvedSeventh, VoiceLeadingSeverity::error, k, true, { i },
-                     voiceName (i, count) + " : " + name (from) + " → " + name (to) + " (septième de " + chord.symbol() + ")",
-                     pcName (seventh) + " est la septième de l'accord " + chord.symbol() + " : c'est une dissonance qui doit se "
-                     "résoudre en descendant d'un degré conjoint. " + capitalised (theVoice (i, count))
-                     + (fall < 0 ? " monte" : (fall == 0 ? " la répète" : " saute"))
-                     + " au lieu de descendre, et la dissonance n'est pas résolue. Correction : faire descendre cette voix "
-                       "d'un demi-ton ou d'un ton vers une note de l'accord suivant.");
+                     trf ("{0} : {1} → {2} (septième de {3})", voiceName (i, count), name (from), name (to), chord.symbol()),
+                     trf ("{0} est la septième de l'accord {1} : c'est une dissonance qui doit se résoudre en descendant d'un degré conjoint. {2}{3} au "
+                          "lieu de descendre, et la dissonance n'est pas résolue. Correction : faire descendre cette voix d'un demi-ton ou d'un ton "
+                          "vers une note de l'accord suivant.", pcName (seventh), chord.symbol(), capitalised (theVoice (i, count)), fall < 0 ? tr (" monte") : (fall == 0 ? tr (" la répète") : tr (" saute"))));
             }
         }
     };
@@ -460,19 +453,19 @@ std::string_view voiceLeadingRuleName (VoiceLeadingRule rule) noexcept
 {
     switch (rule)
     {
-        case VoiceLeadingRule::parallelFifths:        return "Quintes parallèles";
-        case VoiceLeadingRule::parallelOctaves:       return "Octaves parallèles";
-        case VoiceLeadingRule::contraryFifths:        return "Quintes par mouvement contraire";
-        case VoiceLeadingRule::contraryOctaves:       return "Octaves par mouvement contraire";
-        case VoiceLeadingRule::hiddenFifths:          return "Quinte directe";
-        case VoiceLeadingRule::hiddenOctaves:         return "Octave directe";
-        case VoiceLeadingRule::voiceOverlap:          return "Chevauchement des voix";
-        case VoiceLeadingRule::unresolvedLeadingTone: return "Sensible non résolue";
-        case VoiceLeadingRule::doubledLeadingTone:    return "Sensible doublée";
-        case VoiceLeadingRule::unresolvedSeventh:     return "Septième non résolue";
-        case VoiceLeadingRule::wideSpacing:           return "Écart trop grand";
-        case VoiceLeadingRule::largeLeap:             return "Saut de plus d'une octave";
-        case VoiceLeadingRule::melodicTritone:        return "Triton mélodique";
+        case VoiceLeadingRule::parallelFifths:        return tr ("Quintes parallèles");
+        case VoiceLeadingRule::parallelOctaves:       return tr ("Octaves parallèles");
+        case VoiceLeadingRule::contraryFifths:        return tr ("Quintes par mouvement contraire");
+        case VoiceLeadingRule::contraryOctaves:       return tr ("Octaves par mouvement contraire");
+        case VoiceLeadingRule::hiddenFifths:          return tr ("Quinte directe");
+        case VoiceLeadingRule::hiddenOctaves:         return tr ("Octave directe");
+        case VoiceLeadingRule::voiceOverlap:          return tr ("Chevauchement des voix");
+        case VoiceLeadingRule::unresolvedLeadingTone: return tr ("Sensible non résolue");
+        case VoiceLeadingRule::doubledLeadingTone:    return tr ("Sensible doublée");
+        case VoiceLeadingRule::unresolvedSeventh:     return tr ("Septième non résolue");
+        case VoiceLeadingRule::wideSpacing:           return tr ("Écart trop grand");
+        case VoiceLeadingRule::largeLeap:             return tr ("Saut de plus d'une octave");
+        case VoiceLeadingRule::melodicTritone:        return tr ("Triton mélodique");
     }
     return {};
 }
@@ -480,14 +473,14 @@ std::string_view voiceLeadingRuleName (VoiceLeadingRule rule) noexcept
 std::string voiceName (int index, int count)
 {
     if (index == 0)
-        return "basse";
+        return tr ("basse");
     if (index == count - 1)
-        return "soprano";
+        return tr ("soprano");
     if (count == 3)
-        return "alto";
+        return tr ("alto");
     if (count == 4)
-        return index == 1 ? "ténor" : "alto";
-    return "voix " + std::to_string (index + 1);
+        return index == 1 ? tr ("ténor") : tr ("alto");
+    return trf ("voix {0}", std::to_string (index + 1));
 }
 
 std::vector<VoiceLeadingIssue> checkVoiceLeading (const std::vector<VoicedChord>& chords, int divisions,

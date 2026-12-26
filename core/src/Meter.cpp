@@ -1,4 +1,5 @@
 #include "mbox/theory/Meter.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <array>
@@ -98,17 +99,17 @@ std::string noteValueName (int ticks)
     std::string name;
     switch (v.base)
     {
-        case 96: name = "carrée"; break;
-        case 48: name = "ronde"; break;
-        case 24: name = "blanche"; break;
-        case 12: name = "noire"; break;
-        case 6:  name = "croche"; break;
-        default: name = "double croche"; break;
+        case 96: name = tr ("carrée"); break;
+        case 48: name = tr ("ronde"); break;
+        case 24: name = tr ("blanche"); break;
+        case 12: name = tr ("noire"); break;
+        case 6:  name = tr ("croche"); break;
+        default: name = tr ("double croche"); break;
     }
     if (v.dots > 0)
-        name += " pointée";
+        name += tr (" pointée");
     if (v.triplet)
-        name += " de triolet";
+        name += tr (" de triolet");
     return name;
 }
 

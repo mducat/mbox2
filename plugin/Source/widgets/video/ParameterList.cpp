@@ -18,8 +18,8 @@ void ParameterList::setParameters (const std::vector<video::Parameter>& list, st
     for (const auto& p : parameters)
     {
         auto row = std::make_unique<Row>();
-        const auto tip = juce::String::fromUTF8 (p.tip);
-        row->label.setText (juce::String::fromUTF8 (p.name), juce::dontSendNotification);
+        const auto tip = loc (p.tip);
+        row->label.setText (loc (p.name), juce::dontSendNotification);
         row->label.setFont (juce::FontOptions (12.0f));
         row->label.setColour (juce::Label::textColourId, colours::textDim);
         row->label.setMinimumHorizontalScale (0.7f);
@@ -30,7 +30,7 @@ void ParameterList::setParameters (const std::vector<video::Parameter>& list, st
         {
             row->box = std::make_unique<juce::ComboBox>();
             for (int i = 0; i < static_cast<int> (p.choices.size()); ++i)
-                row->box->addItem (juce::String::fromUTF8 (p.choices[static_cast<std::size_t> (i)]), i + 1);
+                row->box->addItem (loc (p.choices[static_cast<std::size_t> (i)]), i + 1);
             row->box->setTooltip (tip);
             row->box->onChange = changed;
             addAndMakeVisible (*row->box);

@@ -1,4 +1,5 @@
 #include "mbox/theory/PieceStatistics.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -63,14 +64,14 @@ const char* rootMotionName (RootMotion m) noexcept
 {
     switch (m)
     {
-        case RootMotion::fifthDown: return "quinte descendante";
-        case RootMotion::thirdDown: return "tierce descendante";
-        case RootMotion::stepUp:    return "seconde montante";
-        case RootMotion::stepDown:  return "seconde descendante";
-        case RootMotion::fifthUp:   return "quinte montante";
-        case RootMotion::thirdUp:   return "tierce montante";
-        case RootMotion::tritone:   return "triton";
-        case RootMotion::same:      return "même fondamentale";
+        case RootMotion::fifthDown: return tr ("quinte descendante");
+        case RootMotion::thirdDown: return tr ("tierce descendante");
+        case RootMotion::stepUp:    return tr ("seconde montante");
+        case RootMotion::stepDown:  return tr ("seconde descendante");
+        case RootMotion::fifthUp:   return tr ("quinte montante");
+        case RootMotion::thirdUp:   return tr ("tierce montante");
+        case RootMotion::tritone:   return tr ("triton");
+        case RootMotion::same:      return tr ("même fondamentale");
         case RootMotion::count:     break;
     }
     return "";

@@ -52,10 +52,10 @@ HarmonicSpectrumWidget::HarmonicSpectrumWidget (AppState& s) : Widget (s)
     for (std::size_t i = 0; i < colourMap.size(); ++i)
         colourMap[i] = gradient.getColourAtPosition (static_cast<double> (i) / (colourMap.size() - 1)).getPixelARGB();
 
-    sourceBox.addItem (utf8 ("Synth\xc3\xa9 interne"), 1 + static_cast<int> (Source::internalSynth));
-    sourceBox.addItem (utf8 ("Entr\xc3\xa9" "e sidechain"), 1 + static_cast<int> (Source::sidechain));
-    sourceBox.setTooltip (utf8 ("Signal analys\xc3\xa9 : le synth\xc3\xa9 additif interne (joue les notes actives) "
-                                "ou l'audio envoy\xc3\xa9 par la DAW sur l'entr\xc3\xa9" "e sidechain du plugin."));
+    sourceBox.addItem (loc ("Synthé interne"), 1 + static_cast<int> (Source::internalSynth));
+    sourceBox.addItem (loc ("Entrée sidechain"), 1 + static_cast<int> (Source::sidechain));
+    sourceBox.setTooltip (loc ("Signal analysé : le synthé additif interne (joue les notes actives) ou l'audio envoyé par la DAW sur l'entrée sidechain du "
+                               "plugin."));
     sourceBox.onChange = [this]
     {
         if (engine != nullptr)
@@ -63,7 +63,7 @@ HarmonicSpectrumWidget::HarmonicSpectrumWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (sourceBox);
 
-    audibleButton.setTooltip (utf8 ("Envoie le synth\xc3\xa9 interne sur la sortie audio du plugin."));
+    audibleButton.setTooltip (loc ("Envoie le synthé interne sur la sortie audio du plugin."));
     audibleButton.onClick = [this]
     {
         if (engine != nullptr)
@@ -71,16 +71,16 @@ HarmonicSpectrumWidget::HarmonicSpectrumWidget (AppState& s) : Widget (s)
     };
     addAndMakeVisible (audibleButton);
 
-    waveformButton.setButtonText ("Onde");
+    waveformButton.setButtonText (loc ("Onde"));
     waveformButton.setToggleState (true, juce::dontSendNotification);
-    waveformButton.setTooltip (utf8 ("Affiche la forme d'onde du signal analys\xc3\xa9 (oscilloscope cal\xc3\xa9 sur la p\xc3\xa9riode de la note la plus grave)."));
+    waveformButton.setTooltip (loc ("Affiche la forme d'onde du signal analysé (oscilloscope calé sur la période de la note la plus grave)."));
     waveformButton.onClick = [this] { resized(); repaint(); };
     addAndMakeVisible (waveformButton);
 
-    interferenceButton.setButtonText (utf8 ("Interf\xc3\xa9rences"));
+    interferenceButton.setButtonText (loc ("Interférences"));
     interferenceButton.setToggleState (true, juce::dontSendNotification);
-    interferenceButton.setTooltip (utf8 ("Montre quand les partiels des notes s'additionnent (constructif, vert) "
-                                         "ou s'annulent (destructif, rouge), et les battements qui en r\xc3\xa9sultent."));
+    interferenceButton.setTooltip (loc ("Montre quand les partiels des notes s'additionnent (constructif, vert) ou s'annulent (destructif, rouge), et les battements "
+                                        "qui en résultent."));
     interferenceButton.onClick = [this] { resized(); repaint(); };
     addAndMakeVisible (interferenceButton);
 
@@ -90,7 +90,7 @@ HarmonicSpectrumWidget::HarmonicSpectrumWidget (AppState& s) : Widget (s)
     partialsSlider.setRange (1.0, spectrum::AdditiveSynth::kMaxPartials, 1.0);
     partialsSlider.setValue (12.0, juce::dontSendNotification);
     partialsSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 32, 20);
-    partialsSlider.setTooltip (utf8 ("Nombre de partiels harmoniques du synth\xc3\xa9 interne et de la superposition th\xc3\xa9orique."));
+    partialsSlider.setTooltip (loc ("Nombre de partiels harmoniques du synthé interne et de la superposition théorique."));
     partialsSlider.onValueChange = [this]
     {
         if (engine != nullptr)
@@ -346,7 +346,7 @@ void HarmonicSpectrumWidget::paint (juce::Graphics& g)
     if (engine == nullptr)
     {
         g.setColour (colours::textDim);
-        g.drawText ("Spectrum engine unavailable", getLocalBounds(), juce::Justification::centred);
+        g.drawText (loc ("Spectrum engine unavailable"), getLocalBounds(), juce::Justification::centred);
         return;
     }
 
@@ -491,8 +491,8 @@ void HarmonicSpectrumWidget::paintInfo (juce::Graphics& g, juce::Rectangle<int> 
     if (fundamentals.empty())
     {
         g.drawText (engine != nullptr && engine->source.load() == Source::sidechain
-                        ? (utf8 ("Analyse de l'entr\xc3\xa9" "e sidechain. Jouez ou cliquez des notes pour superposer leurs partiels th\xc3\xa9oriques."))
-                        : (utf8 ("Jouez des notes : le synth\xc3\xa9 interne les fait sonner avec leurs partiels harmoniques.")),
+                        ? (loc ("Analyse de l'entrée sidechain. Jouez ou cliquez des notes pour superposer leurs partiels théoriques."))
+                        : (loc ("Jouez des notes : le synthé interne les fait sonner avec leurs partiels harmoniques.")),
                     area, juce::Justification::centredLeft);
         return;
     }
@@ -502,9 +502,8 @@ void HarmonicSpectrumWidget::paintInfo (juce::Graphics& g, juce::Rectangle<int> 
         root = noteLabel (*virtualRoot, true) + " (" + juce::String (*virtualRoot, 1) + " Hz)";
 
     auto top = area.removeFromTop (area.getHeight() / 2);
-    g.drawText ("Fondamentale virtuelle : " + root, top, juce::Justification::centredLeft);
-    g.drawText (utf8 ("Rugosit\xc3\xa9 : ") + juce::String (chordRoughness, 2)
-                    + "   |   Partiels communs : " + juce::String (static_cast<int> (coincidences.size())),
+    g.drawText (loc ("Fondamentale virtuelle : {0}", root), top, juce::Justification::centredLeft);
+    g.drawText (loc ("Rugosité : {0}   |   Partiels communs : {1}", juce::String (chordRoughness, 2), juce::String (static_cast<int> (coincidences.size()))),
                 area, juce::Justification::centredLeft);
 }
 
@@ -559,8 +558,8 @@ void HarmonicSpectrumWidget::paintWaveform (juce::Graphics& g, juce::Rectangle<f
     // Caption: time span and level.
     juce::String caption = juce::String (window * 1000.0 / sr, 1) + " ms";
     if (period)
-        caption << utf8 (" \xc2\xb7 ") << kPeriods << utf8 (" p\xc3\xa9riodes de ") << noteLabel (1.0 / *period, false);
-    caption << utf8 (" \xc2\xb7 cr\xc3\xaate ") << juce::roundToInt (juce::Decibels::gainToDecibels (peak, -100.0f)) << " dBFS";
+        caption << loc (" · {0} périodes de {1}", kPeriods, noteLabel (1.0 / *period, false));
+    caption << loc (" · crête {0} dBFS", juce::roundToInt (juce::Decibels::gainToDecibels (peak, -100.0f)));
     g.setColour (colours::textDim);
     g.setFont (juce::FontOptions (11.0f));
     g.drawText (caption, area.reduced (6.0f, 3.0f), juce::Justification::topRight);
@@ -588,18 +587,18 @@ void HarmonicSpectrumWidget::paintInterference (juce::Graphics& g, juce::Rectang
     {
         auto legend = header.removeFromRight (200.0f);
         g.setColour (kConstructive);
-        g.drawText ("vert = constructif", legend.removeFromLeft (100.0f), juce::Justification::centredRight);
+        g.drawText (loc ("vert = constructif"), legend.removeFromLeft (100.0f), juce::Justification::centredRight);
         g.setColour (kDestructive);
-        g.drawText ("rouge = destructif", legend, juce::Justification::centredRight);
+        g.drawText (loc ("rouge = destructif"), legend, juce::Justification::centredRight);
     }
     g.setColour (colours::textDim);
-    g.drawText (utf8 ("Interf\xc3\xa9rences (ondes en phase au d\xc3\xa9part) : amplitude de la somme au fil du temps"),
+    g.drawText (loc ("Interférences (ondes en phase au départ) : amplitude de la somme au fil du temps"),
                 header, juce::Justification::centredLeft);
 
     if (fundamentals.empty() || sumEnvelope.size() < 2)
     {
         g.setColour (colours::textDim);
-        g.drawText (utf8 ("Jouez des notes pour voir leurs ondes interf\xc3\xa9rer."), content, juce::Justification::centred);
+        g.drawText (loc ("Jouez des notes pour voir leurs ondes interférer."), content, juce::Justification::centred);
         return;
     }
 
@@ -664,10 +663,10 @@ void HarmonicSpectrumWidget::paintInterference (juce::Graphics& g, juce::Rectang
 
         g.setColour (colours::text);
         g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-        g.drawText (utf8 ("Somme de toutes les ondes"), label.removeFromTop (label.getHeight() * 0.5f), juce::Justification::bottomLeft);
+        g.drawText (loc ("Somme de toutes les ondes"), label.removeFromTop (label.getHeight() * 0.5f), juce::Justification::bottomLeft);
         g.setFont (juce::FontOptions (11.0f));
         g.setColour (colours::textDim);
-        g.drawText (utf8 ("max possible ") + juce::String (sumAmplitudeMax, 2), label, juce::Justification::topLeft);
+        g.drawText (loc ("max possible {0}", juce::String (sumAmplitudeMax, 2)), label, juce::Justification::topLeft);
 
         // Scaled to what the envelope actually reaches (the theoretical max,
         // everything in phase, is printed in the label).
@@ -693,8 +692,8 @@ void HarmonicSpectrumWidget::paintInterference (juce::Graphics& g, juce::Rectang
     if (beatingPairs.empty())
     {
         g.setColour (colours::textDim);
-        g.drawText (fundamentals.size() < 2 ? utf8 ("Jouez au moins deux notes pour voir des battements.")
-                                            : utf8 ("Aucun battement audible : les partiels proches co\xc3\xaf" "ncident exactement ou sont trop \xc3\xa9" "cart\xc3\xa9s."),
+        g.drawText (fundamentals.size() < 2 ? loc ("Jouez au moins deux notes pour voir des battements.")
+                                            : loc ("Aucun battement audible : les partiels proches coïncident exactement ou sont trop écartés."),
                     juce::Rectangle<float> (content.getX(), pairsTop, content.getWidth(), unit), juce::Justification::centredLeft);
     }
 

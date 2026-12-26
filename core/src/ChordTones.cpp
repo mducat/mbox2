@@ -1,4 +1,5 @@
 #include "mbox/theory/ChordTones.h"
+#include "mbox/i18n/Translation.h"
 
 #include <algorithm>
 #include <cmath>
@@ -30,19 +31,19 @@ namespace
     {
         switch (semis)
         {
-            case 0:  return { ToneRole::Root, "1", "fondamentale" };
-            case 2:  return { ToneRole::Suspension, "2", "seconde (sus2)" };
-            case 3:  return { ToneRole::Third, "b3", "tierce mineure" };
-            case 4:  return { ToneRole::Third, "3", "tierce majeure" };
-            case 5:  return { ToneRole::Suspension, "4", "quarte (sus4)" };
-            case 6:  return { ToneRole::AlteredFifth, "b5", "quinte diminuée" };
-            case 7:  return { ToneRole::Fifth, "5", "quinte juste" };
-            case 8:  return { ToneRole::AlteredFifth, "#5", "quinte augmentée" };
-            case 9:  return diminished7 ? Label { ToneRole::Seventh, "bb7", "septième diminuée" }
-                                        : Label { ToneRole::Sixth, "6", "sixte" };
-            case 10: return { ToneRole::Seventh, "b7", "septième mineure" };
-            case 11: return { ToneRole::Seventh, "7", "septième majeure" };
-            default: return { ToneRole::Added, "?", "note ajoutée" };
+            case 0:  return { ToneRole::Root, "1", tr ("fondamentale") };
+            case 2:  return { ToneRole::Suspension, "2", tr ("seconde (sus2)") };
+            case 3:  return { ToneRole::Third, "b3", tr ("tierce mineure") };
+            case 4:  return { ToneRole::Third, "3", tr ("tierce majeure") };
+            case 5:  return { ToneRole::Suspension, "4", tr ("quarte (sus4)") };
+            case 6:  return { ToneRole::AlteredFifth, "b5", tr ("quinte diminuée") };
+            case 7:  return { ToneRole::Fifth, "5", tr ("quinte juste") };
+            case 8:  return { ToneRole::AlteredFifth, "#5", tr ("quinte augmentée") };
+            case 9:  return diminished7 ? Label { ToneRole::Seventh, "bb7", tr ("septième diminuée") }
+                                        : Label { ToneRole::Sixth, "6", tr ("sixte") };
+            case 10: return { ToneRole::Seventh, "b7", tr ("septième mineure") };
+            case 11: return { ToneRole::Seventh, "7", tr ("septième majeure") };
+            default: return { ToneRole::Added, "?", tr ("note ajoutée") };
         }
     }
 
@@ -51,18 +52,18 @@ namespace
     {
         switch (semis)
         {
-            case 1:  return { ToneRole::Ninth, "b9", "neuvième mineure" };
-            case 2:  return { ToneRole::Ninth, "9", "neuvième" };
-            case 3:  return { ToneRole::Ninth, "#9", "neuvième augmentée" }; // a minor third would be a quality tone
-            case 4:  return { ToneRole::Added, "3", "tierce majeure ajoutée" };
-            case 5:  return { ToneRole::Eleventh, "11", "onzième" };
-            case 6:  return { ToneRole::Eleventh, "#11", "onzième augmentée" };
-            case 7:  return { ToneRole::Added, "5", "quinte ajoutée" };
-            case 8:  return { ToneRole::Thirteenth, "b13", "treizième mineure" };
-            case 9:  return { ToneRole::Thirteenth, "13", "treizième" };
-            case 10: return { ToneRole::Added, "b7", "septième ajoutée" };
-            case 11: return { ToneRole::Added, "7", "septième majeure ajoutée" };
-            default: return { ToneRole::Added, "1", "note ajoutée" };
+            case 1:  return { ToneRole::Ninth, "b9", tr ("neuvième mineure") };
+            case 2:  return { ToneRole::Ninth, "9", tr ("neuvième") };
+            case 3:  return { ToneRole::Ninth, "#9", tr ("neuvième augmentée") }; // a minor third would be a quality tone
+            case 4:  return { ToneRole::Added, "3", tr ("tierce majeure ajoutée") };
+            case 5:  return { ToneRole::Eleventh, "11", tr ("onzième") };
+            case 6:  return { ToneRole::Eleventh, "#11", tr ("onzième augmentée") };
+            case 7:  return { ToneRole::Added, "5", tr ("quinte ajoutée") };
+            case 8:  return { ToneRole::Thirteenth, "b13", tr ("treizième mineure") };
+            case 9:  return { ToneRole::Thirteenth, "13", tr ("treizième") };
+            case 10: return { ToneRole::Added, "b7", tr ("septième ajoutée") };
+            case 11: return { ToneRole::Added, "7", tr ("septième majeure ajoutée") };
+            default: return { ToneRole::Added, "1", tr ("note ajoutée") };
         }
     }
 } // namespace
@@ -127,56 +128,57 @@ std::vector<ChordTone> chordTones (const Chord& chord, const std::vector<int>& n
             case ToneRole::Root:
                 t.optional = fourOrMore;
                 t.reason = fourOrMore
-                    ? "Souvent laissée à la basse (ou au bassiste) : avec la tierce et la septième, l'oreille reconnaît l'accord sans elle. "
-                      "C'est le « voicing sans fondamentale » du jazz ; le nom de l'accord ne change pas."
-                    : "Dans une triade, sans fondamentale il ne resterait que deux notes : l'accord deviendrait ambigu (ou un autre accord).";
+                    ? tr ("Souvent laissée à la basse (ou au bassiste) : avec la tierce et la septième, l'oreille reconnaît l'accord sans elle. C'est "
+                          "le « voicing sans fondamentale » du jazz ; le nom de l'accord ne change pas.")
+                    : tr ("Dans une triade, sans fondamentale il ne resterait que deux notes : l'accord deviendrait ambigu (ou un autre accord).");
                 break;
             case ToneRole::Third:
-                t.reason = "La tierce dit si l'accord est majeur ou mineur : on la garde toujours.";
+                t.reason = tr ("La tierce dit si l'accord est majeur ou mineur : on la garde toujours.");
                 break;
             case ToneRole::Suspension:
-                t.reason = "Elle remplace la tierce : c'est elle qui fait l'accord suspendu (sus), on la garde.";
+                t.reason = tr ("Elle remplace la tierce : c'est elle qui fait l'accord suspendu (sus), on la garde.");
                 break;
             case ToneRole::Fifth:
                 t.optional = ! power;
                 t.reason = power
-                    ? "Dans un accord de puissance (« 5 »), la quinte est la seule note avec la fondamentale."
-                    : (triad ? "La quinte juste est déjà présente dans le son de la fondamentale (3e harmonique) : elle n'apporte pas de couleur. "
-                               "Sans elle, une triade s'écrit « (no5) » car elle devient plus ambiguë."
-                             : "La quinte juste est déjà présente dans le son de la fondamentale (3e harmonique) : elle n'apporte pas de couleur. "
-                               "C'est la première note qu'on retire ; le nom de l'accord ne change pas.");
+                    ? tr ("Dans un accord de puissance (« 5 »), la quinte est la seule note avec la fondamentale.")
+                    : (triad ? tr ("La quinte juste est déjà présente dans le son de la fondamentale (3e harmonique) : elle n'apporte pas de couleur. Sans elle, "
+                                   "une triade s'écrit « (no5) » car elle devient plus ambiguë.")
+                             : tr ("La quinte juste est déjà présente dans le son de la fondamentale (3e harmonique) : elle n'apporte pas de couleur. C'est la "
+                                   "première note qu'on retire ; le nom de l'accord ne change pas."));
                 break;
             case ToneRole::AlteredFifth:
-                t.reason = "Quinte altérée : elle fait la couleur de l'accord (dim, m7b5, aug). Sans elle, ce serait un autre accord.";
+                t.reason = tr ("Quinte altérée : elle fait la couleur de l'accord (dim, m7b5, aug). Sans elle, ce serait un autre accord.");
                 break;
             case ToneRole::Sixth:
-                t.reason = "La sixte donne son nom à l'accord (« 6 ») : sans elle il ne reste qu'une triade.";
+                t.reason = tr ("La sixte donne son nom à l'accord (« 6 ») : sans elle il ne reste qu'une triade.");
                 break;
             case ToneRole::Seventh:
-                t.reason = "Avec la tierce, la septième définit l'accord : c'est elle qui distingue 7, maj7, m7… On la garde.";
+                t.reason = tr ("Avec la tierce, la septième définit l'accord : c'est elle qui distingue 7, maj7, m7… On la garde.");
                 break;
             case ToneRole::Ninth:
                 t.optional = natural && (hasEleventh || hasThirteenth);
                 t.reason = t.optional
-                    ? "Dans un accord de 11e ou de 13e, la 9e est sous-entendue : on peut la retirer pour alléger, le nom ne change pas."
-                    : (natural ? "C'est la note qui donne son nom à l'accord de 9e : sans elle ce serait un simple accord de septième."
-                               : "Tension altérée : elle est écrite dans le symbole et fait la couleur de l'accord.");
+                    ? tr ("Dans un accord de 11e ou de 13e, la 9e est sous-entendue : on peut la retirer pour alléger, le nom ne change pas.")
+                    : (natural ? tr ("C'est la note qui donne son nom à l'accord de 9e : sans elle ce serait un simple accord de septième.")
+                               : tr ("Tension altérée : elle est écrite dans le symbole et fait la couleur de l'accord."));
                 break;
             case ToneRole::Eleventh:
                 t.optional = natural && hasThirteenth;
                 t.reason = t.optional
-                    ? (majorThird ? "Dans un accord de 13e, la 11e juste est la première tension qu'on retire : elle frotte un demi-ton au-dessus de la tierce majeure."
-                                  : "Dans un accord de 13e, la 11e est sous-entendue : on peut la retirer pour alléger, le nom ne change pas.")
-                    : (natural ? "C'est la note qui donne son nom à l'accord de 11e."
-                               : "Tension altérée (#11) : elle est écrite dans le symbole et fait la couleur de l'accord.");
+                    ? (majorThird ? tr ("Dans un accord de 13e, la 11e juste est la première tension qu'on retire : elle frotte un demi-ton au-dessus de la tierce "
+                                        "majeure.")
+                                  : tr ("Dans un accord de 13e, la 11e est sous-entendue : on peut la retirer pour alléger, le nom ne change pas."))
+                    : (natural ? tr ("C'est la note qui donne son nom à l'accord de 11e.")
+                               : tr ("Tension altérée (#11) : elle est écrite dans le symbole et fait la couleur de l'accord."));
                 break;
             case ToneRole::Thirteenth:
-                t.reason = natural ? "La 13e donne son nom à l'accord : on la garde (on retire plutôt la 11e, puis la 9e)."
-                                   : "Tension altérée (b13) : elle est écrite dans le symbole et fait la couleur de l'accord.";
+                t.reason = natural ? tr ("La 13e donne son nom à l'accord : on la garde (on retire plutôt la 11e, puis la 9e).")
+                                   : tr ("Tension altérée (b13) : elle est écrite dans le symbole et fait la couleur de l'accord.");
                 break;
             case ToneRole::Added:
                 t.optional = true;
-                t.reason = "Note ajoutée en plus de l'accord : elle colore mais n'est pas nécessaire.";
+                t.reason = tr ("Note ajoutée en plus de l'accord : elle colore mais n'est pas nécessaire.");
                 break;
         }
     }

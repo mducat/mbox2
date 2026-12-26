@@ -75,11 +75,11 @@ private:
     juce::String chordDetails;
 
     juce::ComboBox viewBox, stringTuningBox;
-    juce::TextButton prevVoicing { "<" }, nextVoicing { ">" }, clearButton { juce::String::fromUTF8 ("Effacer") };
+    juce::TextButton prevVoicing { "<" }, nextVoicing { ">" }, clearButton { loc ("Effacer") };
     juce::Label voicingLabel;
-    juce::ToggleButton midiOutButton { "MIDI out" };
+    juce::ToggleButton midiOutButton { loc ("MIDI out") };
     ManualNoteOutput* listenedOutput = nullptr;
-    juce::ToggleButton scaleButton { "Gamme" };
+    juce::ToggleButton scaleButton { loc ("Gamme") };
     SoundSelector soundBox;
     PianoView piano;
     FretboardView fretboard;
