@@ -125,7 +125,7 @@ void FamousPanel::fillTonicBox()
     {
         const theory::PitchClass tonic (pc);
         const auto sharp = utf8 (tonic.name (false)), flat = utf8 (tonic.name (true));
-        tonicBox.addItem ("En " + (sharp == flat ? sharp : sharp + " / " + flat), pc + 2);
+        tonicBox.addItem (loc ("En {0}", sharp == flat ? sharp : sharp + " / " + flat), pc + 2);
     }
     tonicBox.setSelectedId (id, juce::dontSendNotification);
 }

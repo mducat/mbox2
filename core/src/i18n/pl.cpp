@@ -3395,6 +3395,7 @@ std::span<const Entry> polish() noexcept
         { "Style des progressions affichées", "Styl pokazywanych progresji" },
         { "Tonique sur laquelle écrire les progressions. « Tonalité du morceau » : une progression mineure dans un morceau majeur s'écrit dans le ton relatif, et inversement.",
           "Tonika, na której zapisać progresje. „Tonacja utworu”: progresja molowa w utworze durowym jest zapisywana w tonacji równoległej i odwrotnie." },
+        { "En {0}", "W {0}" },
         { "Tonalité du morceau", "Tonacja utworu" },
         { "mesures {0} à {1}", "takty od {0} do {1}" },
         { " · variante", " · wariant" },
