@@ -20,7 +20,7 @@ namespace mbox::theory
         the dim / m7b5 / aug colour);
       - the root in a chord of four notes or more: the bass (or the bass
         player) plays it, the "rootless voicing" of jazz;
-      - the 9th in an 11th or 13th chord, and the perfect 11th in a 13th chord
+      - with a seventh, the 9th in an 11th or 13th chord, and the perfect 11th in a 13th chord
         (on a major third it clashes a half-step above it).
     Leaving a tone out does not change the chord's name, except for a triad
     without its fifth, which is ambiguous and is written "(no5)".
@@ -78,5 +78,44 @@ std::optional<std::vector<int>> withoutChordTone (const Chord& chord, const std:
     kept), as close as possible to the middle of the chord.
 */
 std::optional<std::vector<int>> withChordTone (const Chord& chord, const std::vector<int>& notes, int step);
+
+/** A chord of a progression, as far as its tones are concerned. */
+struct EditableChord
+{
+    Chord chord;
+    std::vector<int> notes;   // ascending, note numbers of the chord's tuning
+    std::vector<int> omitted; // implied tones left out, steps above the root
+    std::string symbol;       // without its slash bass
+
+    friend bool operator== (const EditableChord&, const EditableChord&) = default;
+};
+
+/**
+    The chord with the interval `step` (any step above the root, in any N-TET)
+    added to its voicing, or nothing when it is already heard or does not fit.
+
+    A tone that the chord implies (left out before) comes back and the name
+    stays. Any other interval changes the chord: the name is rewritten on the
+    same root (C + b7 = C7, + 9 = C9, + 6 = C6), and the quality follows its
+    triad / seventh core.
+*/
+std::optional<EditableChord> chordWithInterval (const EditableChord& chord, int step);
+
+/**
+    The chord without the interval `step`, or nothing when it is not heard, when
+    fewer than two different notes would remain, or for the root of a triad.
+
+    An optional tone is left out: it goes to `omitted` and the name stays (a
+    triad without its fifth is written "(no5)"). Any other one leaves the chord,
+    which changes its name: C9 without its 9th is C7.
+*/
+std::optional<EditableChord> chordWithoutInterval (const EditableChord& chord, int step);
+
+/**
+    keyboardVoicings() with the intervals heard in `notes` on top of the
+    chord's own tones (9ths, 13ths, added notes) in each voicing. The bass is
+    the lowest note of `notes`.
+*/
+std::vector<std::vector<int>> voicingsWithTensions (const Chord& chord, const std::vector<int>& notes);
 
 } // namespace mbox::theory

@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "mbox/theory/ChordTones.h"
+#include "mbox/theory/Voicing.h"
 
 #include <algorithm>
 
@@ -135,4 +136,142 @@ TEST_CASE ("Optional tones in 19 and 31-TET")
         CHECK (toneOf (t13, "9").optional);
         CHECK_FALSE (toneOf (t13, "13").optional);
     }
+}
+
+namespace
+{
+    EditableChord added (EditableChord c, std::initializer_list<int> steps)
+    {
+        for (const int s : steps)
+        {
+            const auto next = chordWithInterval (c, s);
+            REQUIRE (next.has_value());
+            c = *next;
+        }
+        return c;
+    }
+
+    EditableChord removed (EditableChord c, std::initializer_list<int> steps)
+    {
+        for (const int s : steps)
+        {
+            const auto next = chordWithoutInterval (c, s);
+            REQUIRE (next.has_value());
+            c = *next;
+        }
+        return c;
+    }
+} // namespace
+
+TEST_CASE ("Adding an interval names the chord again, on the same root")
+{
+    const EditableChord c { Chord (PitchClass (0), chords::major), { 48, 64, 67, 72 }, {}, "C" };
+    CHECK (added (c, { 10 }).symbol == "C7");
+    CHECK (added (c, { 10 }).chord.quality().symbol == chords::dominant7.symbol);
+    CHECK (added (c, { 10 }).notes.size() == 5);
+    CHECK (added (c, { 11 }).symbol == "Cmaj7");
+    CHECK (added (c, { 9 }).symbol == "C6"); // not Am7/C
+    CHECK (added (c, { 2 }).symbol == "C(add9)");
+    CHECK (added (c, { 9, 2 }).symbol == "C6/9");
+    CHECK (added (c, { 10, 2 }).symbol == "C9");
+    CHECK (added (c, { 10, 2, 9 }).symbol == "C13");
+    CHECK (added (c, { 10, 1, 8 }).symbol == "C7(b9,b13)");
+    CHECK_FALSE (chordWithInterval (c, 7).has_value()); // already heard
+
+    const EditableChord eb { Chord (PitchClass (3), chords::minor7), { 51, 66, 70, 73 }, {}, "Ebm7" };
+    CHECK (added (eb, { 2 }).symbol == "Ebm9");
+    CHECK (added (eb, { 2 }).chord == eb.chord);
+
+    const EditableChord dim { Chord (PitchClass (11), chords::diminished), { 47, 62, 65 }, {}, "Bdim" };
+    CHECK (added (dim, { 9 }).symbol == "Bdim7");
+    CHECK (added (dim, { 10 }).symbol == "Bm7b5");
+
+    const EditableChord power { Chord (PitchClass (0), chords::power5), { 48, 55 }, {}, "C5" };
+    CHECK (added (power, { 3 }).symbol == "Cm");
+}
+
+TEST_CASE ("What was added can be taken away again")
+{
+    const EditableChord c { Chord (PitchClass (0), chords::major), { 48, 64, 67, 72 }, {}, "C" };
+    for (int step = 1; step < 12; ++step)
+        if (const auto more = chordWithInterval (c, step))
+        {
+            INFO (more->symbol);
+            const auto back = chordWithoutInterval (*more, step);
+            REQUIRE (back.has_value());
+            CHECK (*back == c);
+        }
+
+    // C9 + 13 = C13, whose 9th is implied: it can go without a trace in the name...
+    const auto c13 = added (c, { 10, 2, 9 });
+    const auto without9 = removed (c13, { 2 });
+    CHECK (without9.symbol == "C13");
+    CHECK (without9.omitted == std::vector<int> { 2 });
+    CHECK (added (without9, { 2 }).symbol == "C13");
+    // ... but not once the 13th has gone too.
+    CHECK (removed (without9, { 9 }).symbol == "C7");
+    CHECK (removed (without9, { 9 }).omitted.empty());
+}
+
+TEST_CASE ("Optional tones leave without changing the name")
+{
+    const EditableChord g7 { Chord (PitchClass (7), chords::dominant7), { 43, 59, 62, 65 }, {}, "G7" };
+    const auto shell = removed (g7, { 7 });
+    CHECK (shell.symbol == "G7");
+    CHECK (added (shell, { 2 }).symbol == "G9");
+    CHECK (added (shell, { 7 }).omitted.empty());
+    CHECK (removed (g7, { 10 }).symbol == "G");
+    CHECK (removed (shell, { 10 }).symbol == "G(no5)");
+    CHECK (removed (g7, { 4 }).symbol == "G7(no3)");
+
+    const EditableChord c { Chord (PitchClass (0), chords::major), { 48, 64, 67 }, {}, "C" };
+    CHECK (removed (c, { 7 }).symbol == "C(no5)");
+    CHECK (added (removed (c, { 7 }), { 7 }).symbol == "C");
+    CHECK (removed (c, { 4 }).symbol == "C5");
+    CHECK_FALSE (chordWithoutInterval (c, 0).has_value()); // the root of a triad
+    CHECK_FALSE (chordWithoutInterval (removed (c, { 7 }), 4).has_value()); // one note would remain
+}
+
+TEST_CASE ("The bass of a slash chord is not taken for a tension")
+{
+    const EditableChord dm7 { Chord (PitchClass (2), chords::minor7), { 43, 62, 65, 69, 72 }, {}, "Dm7" }; // Dm7/G
+    CHECK (added (dm7, { 2 }).symbol == "Dm9");
+    // An altered fifth written in the symbol: no perfect fifth is implied.
+    const EditableChord flat5 { Chord (PitchClass (0), chords::dominant7), { 48, 64, 66, 70 }, {}, "C7(b5)" };
+    CHECK (added (flat5, { 2 }).symbol == "C9b5");
+}
+
+TEST_CASE ("Any step can be added in 19, 31 and 53-TET, and taken away")
+{
+    for (const int n : { 5, 7, 19, 24, 31, 53 })
+    {
+        const Chord chord (PitchClass (0, n), chords::major);
+        const EditableChord c { chord, chord.voicing (4 * n), {}, chord.symbol() };
+        for (int step = 1; step < n; ++step)
+        {
+            const auto more = chordWithInterval (c, step);
+            if (! more)
+                continue;
+            INFO (n << "-TET, step " << step << ": " << more->symbol);
+            CHECK (more->notes.size() == c.notes.size() + 1);
+            const auto back = chordWithoutInterval (*more, step);
+            REQUIRE (back.has_value());
+            CHECK (back->notes == c.notes);
+            CHECK (back->symbol == c.symbol);
+        }
+    }
+    const Chord c31 (PitchClass (0, 31), chords::major);
+    const EditableChord c { c31, c31.voicing (124), {}, "C" };
+    CHECK (added (c, { edo::fromSemitones (10, 31) }).symbol == "C7");
+    CHECK (added (c, { 25 }).symbol == "C(m7-32)"); // the harmonic seventh
+}
+
+TEST_CASE ("The voicings to cycle through keep the added intervals")
+{
+    const Chord c7 (PitchClass (0), chords::dominant7);
+    CHECK (voicingsWithTensions (c7, { 48, 64, 67, 70 }) == keyboardVoicings (c7, 48));
+    const auto voicings = voicingsWithTensions (c7, { 48, 64, 67, 70, 74 });
+    REQUIRE_FALSE (voicings.empty());
+    for (const auto& v : voicings)
+        CHECK (std::any_of (v.begin(), v.end(), [] (int note) { return note % 12 == 2; }));
 }

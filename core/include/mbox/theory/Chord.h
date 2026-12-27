@@ -107,4 +107,11 @@ std::vector<Chord> identifyChords (PitchClassSet notes, std::optional<PitchClass
 */
 std::string describeChord (PitchClassSet notes, std::optional<PitchClass> bass = std::nullopt, bool preferFlats = false);
 
+/**
+    The same kind of name, read from a root that is known: { C E G A } on C is
+    always "C6", never "Am7/C". The root counts as heard even if `notes` does
+    not hold it. No slash bass.
+*/
+std::string describeChordOn (PitchClass root, PitchClassSet notes, bool preferFlats = false);
+
 } // namespace mbox::theory

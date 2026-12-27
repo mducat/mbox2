@@ -39,6 +39,12 @@ struct ChordSymbol
 };
 
 /**
+    The built-in quality closest to the triad / seventh core of a chord given in
+    semitones above its root (any octave): { 0, 4, 7, 10, 14 } -> dominant7.
+*/
+const ChordQuality& coreQuality (const std::vector<int>& intervals);
+
+/**
     Reads one chord symbol. Root names are English (C, F#, Bb) or solfege
     (Do, Re/Ré, Mi, Fa, Sol, La, Si), with b/# or ♭/♯; "Do" is read as solfege
     unless `naming` is English, where it is D diminished ("Do7" = "D°7").

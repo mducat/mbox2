@@ -29,6 +29,12 @@ ChordTextPlacement placementOf (const juce::ComboBox&);
 /** Roman numeral of a chord in the key of the piece (`slash`: its bass when it is not the root); empty when it has none. */
 std::string degreeInKey (const AppState&, const theory::Chord&, std::optional<theory::PitchClass> slash);
 
+/** The numeral once the chord has its seventh: "V" -> "V7", "I" -> "IM7"; figures already there stay. */
+std::string numeralWithSeventh (std::string numeral, const theory::Chord& before, const theory::Chord& after);
+
+/** The numeral of a chord whose quality has been changed on the same root: an applied chord (V/ii) stays one when it receives a seventh. */
+std::string degreeAfterChange (const AppState&, const ProgressionChord& before, const ProgressionChord& after);
+
 /** Writes chords into the progression and selects the last one. Returns their number. */
 int insertChords (AppState&, std::vector<ProgressionChord>, ChordTextPlacement);
 
