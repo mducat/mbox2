@@ -399,51 +399,50 @@ namespace
 
         return { notes.begin(), notes.end() };
     }
-
-    /** The built-in quality closest to the triad / seventh core of the chord. */
-    const ChordQuality& baseQuality (const std::vector<int>& intervals)
-    {
-        std::set<int> pcs;
-        for (const int i : intervals)
-            pcs.insert (i % 12);
-
-        const auto has = [&] (int i) { return pcs.count (i) > 0; };
-        const int third = has (4) ? 4 : has (3) ? 3 : has (5) ? 5 : has (2) ? 2 : -1;
-        const int fifth = has (7) ? 7 : has (6) && third == 3 ? 6 : has (8) && third == 4 ? 8 : 7;
-        int seventh = has (10) ? 10 : has (11) ? 11 : -1;
-        if (seventh < 0 && third == 3 && fifth == 6 && has (9))
-            seventh = 9;
-        const int sixth = seventh < 0 && has (9) ? 9 : -1;
-
-        const auto match = [] (std::vector<int> core) -> const ChordQuality*
-        {
-            std::sort (core.begin(), core.end());
-            for (const auto* q : chords::all())
-                if (std::equal (q->intervals.begin(), q->intervals.end(), core.begin(), core.end()))
-                    return q;
-            return nullptr;
-        };
-
-        if (third < 0)
-            return chords::power5;
-
-        std::vector<int> core { 0, third, fifth };
-        if (seventh >= 0 || sixth >= 0)
-        {
-            auto full = core;
-            full.push_back (seventh >= 0 ? seventh : sixth);
-            if (const auto* q = match (full))
-                return *q;
-        }
-        if (const auto* q = match (core))
-            return *q;
-        if (const auto* q = match ({ 0, third, 7 }))
-            return *q;
-        return third == 3 ? chords::minor : chords::major;
-    }
 } // namespace
 
 // ---------------------------------------------------------------------------
+const ChordQuality& coreQuality (const std::vector<int>& intervals)
+{
+    std::set<int> pcs;
+    for (const int i : intervals)
+        pcs.insert (i % 12);
+
+    const auto has = [&] (int i) { return pcs.count (i) > 0; };
+    const int third = has (4) ? 4 : has (3) ? 3 : has (5) ? 5 : has (2) ? 2 : -1;
+    const int fifth = has (7) ? 7 : has (6) && third == 3 ? 6 : has (8) && third == 4 ? 8 : 7;
+    int seventh = has (10) ? 10 : has (11) ? 11 : -1;
+    if (seventh < 0 && third == 3 && fifth == 6 && has (9))
+        seventh = 9;
+    const int sixth = seventh < 0 && has (9) ? 9 : -1;
+
+    const auto match = [] (std::vector<int> core) -> const ChordQuality*
+    {
+        std::sort (core.begin(), core.end());
+        for (const auto* q : chords::all())
+            if (std::equal (q->intervals.begin(), q->intervals.end(), core.begin(), core.end()))
+                return q;
+        return nullptr;
+    };
+
+    if (third < 0)
+        return chords::power5;
+
+    std::vector<int> core { 0, third, fifth };
+    if (seventh >= 0 || sixth >= 0)
+    {
+        auto full = core;
+        full.push_back (seventh >= 0 ? seventh : sixth);
+        if (const auto* q = match (full))
+            return *q;
+    }
+    if (const auto* q = match (core))
+        return *q;
+    if (const auto* q = match ({ 0, third, 7 }))
+        return *q;
+    return third == 3 ? chords::minor : chords::major;
+}
+
 std::vector<int> ChordSymbol::stepsIn (int divisions) const
 {
     std::vector<int> out;
@@ -520,7 +519,7 @@ std::optional<ChordSymbol> parseChordSymbol (std::string_view text, std::string*
         if (bassName && bassName->semitone != rootName->semitone)
             out.bass = PitchClass (bassName->semitone);
         out.intervals = intervalsOf (q);
-        out.quality = &baseQuality (out.intervals);
+        out.quality = &coreQuality (out.intervals);
 
         out.text = letterName (rootName->letter, naming) + rootName->accidentals + std::string (rest);
         if (bassName)

@@ -66,6 +66,33 @@ std::string degreeInKey (const AppState& state, const theory::Chord& chord, std:
     return mode ? analysis::romanNumeral (chord, slash, state.getKey().tonic(), *mode) : std::string();
 }
 
+std::string numeralWithSeventh (std::string numeral, const theory::Chord& before, const theory::Chord& after)
+{
+    if (before == after || numeral.empty())
+        return numeral;
+    const auto end = std::min (numeral.find ('/'), numeral.size());
+    if (numeral.find_first_not_of ("bB#IViv") < end)
+        return numeral;
+    return numeral.insert (end, &after.quality() == &theory::chords::major7 ? "M7" : "7");
+}
+
+std::string degreeAfterChange (const AppState& state, const ProgressionChord& before, const ProgressionChord& after)
+{
+    if (before.chord == after.chord || before.degree.empty() || after.notes.empty())
+        return before.degree;
+
+    using namespace theory;
+    const auto* from = &before.chord.quality();
+    const auto* to = &after.chord.quality();
+    const bool gainsSeventh = (from == &chords::major && (to == &chords::dominant7 || to == &chords::major7)) || (from == &chords::minor && to == &chords::minor7);
+    if (gainsSeventh)
+        if (auto numeral = numeralWithSeventh (before.degree, before.chord, after.chord); numeral != before.degree)
+            return numeral;
+
+    const auto bass = PitchClass::fromNote (after.notes.front(), after.chord.divisions());
+    return degreeInKey (state, after.chord, bass == after.chord.root() ? std::nullopt : std::optional (bass));
+}
+
 std::vector<ProgressionChord> voiceTypedChords (const AppState& state, const theory::ParsedProgression& parsed, std::vector<int> previous)
 {
     const auto& tuning = state.getTuning();

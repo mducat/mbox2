@@ -62,6 +62,15 @@ namespace
         return symbol;
     }
 
+    // A triad stacked on a chord, written as such ("F#|C").
+    bool isPolychord (const ProgressionChord& c) { return c.symbol.find ('|') != std::string::npos; }
+
+    // The voicings to choose from: every interval of the chord stays (the 9th of a C9), but a polychord goes back to its lower chord.
+    std::vector<std::vector<int>> voicingsToCycle (const ProgressionChord& c)
+    {
+        return isPolychord (c) ? theory::keyboardVoicings (c.chord, c.notes.front()) : theory::voicingsWithTensions (c.chord, c.notes);
+    }
+
     // Chord tone sitting in the bass of `notes` (0 = root), or 0 if the bass is not a chord tone.
     int inversionOf (const theory::Chord& chord, const std::vector<int>& notes, int divisions)
     {
@@ -372,8 +381,8 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     rollUp.onClick = [this] { rollSelectedVoicing (1); };
     chordPane.addAndMakeVisible (rollDown);
     chordPane.addAndMakeVisible (rollUp);
-    chordTonesButton.setTooltip (loc ("Notes de l'accord sélectionné : retirer ou remettre les notes optionnelles (quinte, fondamentale, 9e / 11e d'un accord de "
-                                      "13e…), avec la raison pour chacune"));
+    chordTonesButton.setTooltip (loc ("Notes de l'accord sélectionné : ajouter n'importe quel intervalle (7e, 9e, 11e, 13e, altérations…) ou en retirer, avec le "
+                                      "rôle de chaque note"));
     chordTonesButton.onClick = [this] { showChordTones(); };
     chordPane.addAndMakeVisible (chordTonesButton);
 
@@ -1749,7 +1758,7 @@ void CompositionWidget::updateVoicingControls()
     if (hasChord && ! voiceLeadingToggle.getToggleState())
     {
         const auto& chord = progression[static_cast<std::size_t> (index)];
-        const auto voicings = theory::keyboardVoicings (chord.chord, chord.notes.front());
+        const auto voicings = voicingsToCycle (chord);
         if (! voicings.empty())
         {
             const int current = theory::closestVoicingIndex (voicings, chord.notes);
@@ -1785,7 +1794,7 @@ void CompositionWidget::cycleVoicing (int delta)
     if (chord.notes.empty())
         return;
 
-    const auto voicings = theory::keyboardVoicings (chord.chord, chord.notes.front());
+    const auto voicings = voicingsToCycle (chord);
     if (voicings.empty())
         return;
 
@@ -1795,10 +1804,10 @@ void CompositionWidget::cycleVoicing (int delta)
     // From a voicing that is not in the list (set elsewhere), the first step lands on the closest one.
     const int next = voicings[static_cast<std::size_t> (current)] == chord.notes ? (current + delta + count) % count : current;
 
-    if (theory::upperTriadOf (chord.chord, chord.notes))
+    if (isPolychord (chord))
     {
-        // The voicings hold the chord alone: the stacked triad goes, and its name with it (E|G7, G13(b9) -> G7).
-        const auto name = chord.symbol.substr (chord.symbol.rfind ('|') + 1); // npos + 1 = 0
+        // The voicings hold the chord alone: the stacked triad goes, and its name with it (F#|C -> C).
+        const auto name = chord.symbol.substr (chord.symbol.rfind ('|') + 1);
         const bool flats = name.starts_with (chord.chord.root().name (true));
         chord.symbol = withSlashBass (chord.chord.symbol (flats), chord, state.getDivisions());
     }
@@ -1835,13 +1844,14 @@ void CompositionWidget::rollSelectedVoicing (int direction)
 void CompositionWidget::showChordTones()
 {
     auto panel = std::make_unique<composition::ChordTonesPanel> (state);
-    panel->onToneToggled = [this] (int step, bool putBack) { setSelectedChordTone (step, putBack); };
+    panel->onToneToggled = [this] (int step, bool add) { setSelectedChordTone (step, add); };
     // Inside the editor (a plugin window may not host desktop pop-ups well).
     auto* top = getTopLevelComponent();
+    panel->setMaximumHeight (top->getHeight() - 40);
     juce::CallOutBox::launchAsynchronously (std::move (panel), top->getLocalArea (&chordTonesButton, chordTonesButton.getLocalBounds()), top);
 }
 
-void CompositionWidget::setSelectedChordTone (int step, bool putBack)
+void CompositionWidget::setSelectedChordTone (int step, bool add)
 {
     const auto& progression = state.getProgression();
     const int index = state.getSelectedChordIndex();
@@ -1850,43 +1860,19 @@ void CompositionWidget::setSelectedChordTone (int step, bool putBack)
 
     auto chord = progression[static_cast<std::size_t> (index)];
     const int n = state.getDivisions();
-    const auto tones = theory::chordTones (chord.chord, chord.notes, chord.omitted);
-    const auto tone = std::find_if (tones.begin(), tones.end(), [step] (const theory::ChordTone& t) { return t.step == step; });
-    if (tone == tones.end())
+    const auto before = chord;
+    const auto symbol = chord.symbol.empty() ? chord.chord.symbol() : chord.symbol;
+    const theory::EditableChord edited { chord.chord, chord.notes, chord.omitted, symbol.substr (0, slashBassPosition (symbol)) };
+    const auto changed = add ? theory::chordWithInterval (edited, step) : theory::chordWithoutInterval (edited, step);
+    if (! changed)
         return;
 
-    auto symbol = chord.symbol.empty() ? chord.chord.symbol() : chord.symbol;
-    if (putBack)
-    {
-        const auto notes = theory::withChordTone (chord.chord, chord.notes, step);
-        if (! notes)
-            return;
-        chord.notes = *notes;
-        std::erase (chord.omitted, step);
-        if (tone->role == theory::ToneRole::Fifth)
-            symbol = withoutNoFifth (symbol);
-    }
-    else
-    {
-        if (! tone->optional)
-            return;
-        const auto notes = theory::withoutChordTone (chord.chord, chord.notes, step);
-        if (! notes)
-            return;
-        chord.notes = *notes;
-        if (std::find (chord.omitted.begin(), chord.omitted.end(), step) == chord.omitted.end())
-            chord.omitted.push_back (step);
-
-        // A triad without its fifth is ambiguous: "C(no5)". A larger chord keeps its name.
-        if (tone->role == theory::ToneRole::Fifth && tones.size() == 3 && symbol.find (noFifth) == std::string::npos)
-        {
-            const auto slash = slashBassPosition (symbol);
-            symbol.insert (slash == std::string::npos ? symbol.size() : slash, noFifth);
-        }
-    }
-
-    // Leaving out (or putting back) the bass note changes the bass: a slash bass follows it.
-    chord.symbol = withSlashBass (symbol, chord, n);
+    chord.chord = changed->chord;
+    chord.notes = changed->notes;
+    chord.omitted = changed->omitted;
+    // Taking away (or adding) the lowest note changes the bass: a slash bass follows it.
+    chord.symbol = withSlashBass (changed->symbol, chord, n);
+    chord.degree = composition::degreeAfterChange (state, before, chord);
     state.replaceChord (index, chord);
     playNotes (*this, state, chord.notes, std::nullopt, 0.75f, 0.0, 2.0);
 }

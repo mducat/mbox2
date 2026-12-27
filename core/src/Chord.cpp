@@ -397,4 +397,36 @@ std::string describeChord (PitchClassSet notes, std::optional<PitchClass> bass, 
     return s;
 }
 
+std::string describeChordOn (PitchClass root, PitchClassSet notes, bool preferFlats)
+{
+    const int d = notes.divisions();
+    root = root.convertedTo (d);
+    notes.insert (root);
+
+    for (const auto* quality : chords::all())
+        if (const Chord c (root, *quality); c.pitchClasses() == notes)
+            return c.symbol (preferFlats);
+
+    const auto pcs = notes.toVector();
+    if (pcs.size() == 1)
+        return root.name (preferFlats);
+    if (pcs.size() == 2)
+    {
+        // A third alone is a triad without its fifth.
+        const int step = root.intervalTo (pcs.front() == root ? pcs.back() : pcs.front());
+        if (step == edo::fromSemitones (4, d))
+            return root.name (preferFlats) + "(no5)";
+        if (step == edo::fromSemitones (3, d))
+            return root.name (preferFlats) + "m(no5)";
+    }
+
+    auto text = readFrom (root, pcs, preferFlats).text;
+    // "C6(9)" is written "C6/9".
+    if (const auto at = text.find ("6(9)"); at != std::string::npos)
+        text.replace (at, 4, "6/9");
+    else if (const auto more = text.find ("6(9,"); more != std::string::npos)
+        text.replace (more, 4, "6/9(");
+    return text;
+}
+
 } // namespace mbox::theory

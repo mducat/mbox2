@@ -1,5 +1,7 @@
 #include "PolychordPanel.h"
 
+#include "ChordTextDialog.h"
+
 #include "ChordScalePanel.h"
 #include "../SectionMenu.h"
 #include "../SoundSupport.h"
@@ -25,17 +27,6 @@ namespace
     juce::Colour colourForTension (double tension)
     {
         return juce::Colour (0xff81c784).interpolatedWith (juce::Colour (0xffef5350), static_cast<float> (juce::jlimit (0.0, 1.0, tension)));
-    }
-
-    /** The numeral once the chord has its seventh: "V" -> "V7", "I" -> "IM7"; figures already there stay. */
-    std::string numeralWithSeventh (std::string numeral, const theory::Chord& before, const theory::Chord& after)
-    {
-        if (before == after || numeral.empty())
-            return numeral;
-        const auto end = std::min (numeral.find ('/'), numeral.size());
-        if (numeral.find_first_not_of ("bB#IViv") < end)
-            return numeral;
-        return numeral.insert (end, &after.quality() == &theory::chords::major7 ? "M7" : "7");
     }
 } // namespace
 

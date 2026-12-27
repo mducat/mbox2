@@ -1,9 +1,13 @@
 #include "mbox/theory/ChordTones.h"
 #include "mbox/i18n/Translation.h"
+#include "mbox/theory/ChordSymbol.h"
+#include "mbox/theory/Voicing.h"
 
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <numeric>
+#include <set>
 
 namespace mbox::theory
 {
@@ -116,6 +120,7 @@ std::vector<ChordTone> chordTones (const Chord& chord, const std::vector<int>& n
                             { return kv.second.role == r && (! naturalOnly || kv.second.degree.find_first_of ("b#") == std::string::npos); });
     };
     const bool hasEleventh = hasRole (ToneRole::Eleventh), hasThirteenth = hasRole (ToneRole::Thirteenth);
+    const bool hasSeventh = hasRole (ToneRole::Seventh); // without one, a 9th or an 11th is added ("add9"), not implied
     const bool power = qualitySemis.size() == 2;
     const bool fourOrMore = tones.size() >= 4;
     const bool triad = ! power && tones.size() == 3;
@@ -157,18 +162,20 @@ std::vector<ChordTone> chordTones (const Chord& chord, const std::vector<int>& n
                 t.reason = tr ("Avec la tierce, la septième définit l'accord : c'est elle qui distingue 7, maj7, m7… On la garde.");
                 break;
             case ToneRole::Ninth:
-                t.optional = natural && (hasEleventh || hasThirteenth);
+                t.optional = natural && hasSeventh && (hasEleventh || hasThirteenth);
                 t.reason = t.optional
                     ? tr ("Dans un accord de 11e ou de 13e, la 9e est sous-entendue : on peut la retirer pour alléger, le nom ne change pas.")
+                    : natural && ! hasSeventh ? tr ("Ajoutée à un accord sans septième (« add9 », « add11 », « 6/9 ») : elle est écrite dans le symbole. Sans elle, il reste l'accord de base.")
                     : (natural ? tr ("C'est la note qui donne son nom à l'accord de 9e : sans elle ce serait un simple accord de septième.")
                                : tr ("Tension altérée : elle est écrite dans le symbole et fait la couleur de l'accord."));
                 break;
             case ToneRole::Eleventh:
-                t.optional = natural && hasThirteenth;
+                t.optional = natural && hasSeventh && hasThirteenth;
                 t.reason = t.optional
                     ? (majorThird ? tr ("Dans un accord de 13e, la 11e juste est la première tension qu'on retire : elle frotte un demi-ton au-dessus de la tierce "
                                         "majeure.")
                                   : tr ("Dans un accord de 13e, la 11e est sous-entendue : on peut la retirer pour alléger, le nom ne change pas."))
+                    : natural && ! hasSeventh ? tr ("Ajoutée à un accord sans septième (« add9 », « add11 », « 6/9 ») : elle est écrite dans le symbole. Sans elle, il reste l'accord de base.")
                     : (natural ? tr ("C'est la note qui donne son nom à l'accord de 11e.")
                                : tr ("Tension altérée (#11) : elle est écrite dans le symbole et fait la couleur de l'accord."));
                 break;
@@ -254,6 +261,189 @@ std::optional<std::vector<int>> withChordTone (const Chord& chord, const std::ve
         return std::nullopt;
     v.insert (std::upper_bound (v.begin(), v.end(), placed), placed);
     return v;
+}
+
+namespace
+{
+    constexpr const char* kNoFifth = "(no5)";
+
+    std::set<int> heardSteps (const EditableChord& c)
+    {
+        std::set<int> steps;
+        for (const int note : c.notes)
+            steps.insert (wrap (note - c.chord.root().value(), c.chord.divisions()));
+        return steps;
+    }
+
+    /**
+        The steps the name of the chord stands for, heard or implied, with the root.
+        A slash bass foreign to the chord (the G of Dm7/G) is not one of them.
+    */
+    std::set<int> namedSteps (const EditableChord& c)
+    {
+        const int n = c.chord.divisions();
+        std::set<int> quality;
+        for (const int s : c.chord.steps())
+            quality.insert (wrap (s, n));
+
+        auto heard = heardSteps (c);
+
+        // What the symbol says of the tones that are not heard: "C7" has a fifth, "C7(b5)" and "C(no5)" do not.
+        std::optional<std::set<int>> written;
+        if (const auto parsed = parseChordSymbol (c.symbol); parsed && parsed->root.convertedTo (n) == c.chord.root())
+        {
+            written.emplace();
+            for (const int s : parsed->stepsIn (n))
+                written->insert (wrap (s, n));
+            if (! c.notes.empty())
+                if (const int bass = wrap (c.notes.front() - c.chord.root().value(), n); ! written->contains (bass) && ! quality.contains (bass))
+                    heard.erase (bass);
+        }
+
+        std::set<int> named { 0 };
+        for (const int s : quality)
+            if (! written || written->contains (s))
+                named.insert (s);
+        for (const int s : c.omitted)
+            named.insert (wrap (s, n));
+        for (const int s : heard)
+        {
+            // A voicing converted from 12-TET can miss a tone of the chord by a step: it is that tone.
+            const bool rounded = n > kDefaultDivisions && ! named.contains (s)
+                && std::any_of (quality.begin(), quality.end(), [&] (int q)
+                                { return std::abs (q - s) == 1 && ! heard.contains (q) && named.contains (q) && semitoneClass (q, n) == semitoneClass (s, n); });
+            if (! rounded)
+                named.insert (s);
+        }
+        return named;
+    }
+
+    /** Quality, omitted tones and symbol after a change of the notes: `named` is what the chord now stands for. */
+    EditableChord renamed (EditableChord c, const std::set<int>& before, std::set<int> named)
+    {
+        const int n = c.chord.divisions();
+        const auto root = c.chord.root();
+
+        // A 9th left out of a C13 is no longer implied once the 13th has gone.
+        for (bool again = true; again;)
+        {
+            again = false;
+            if (named != before)
+            {
+                std::vector<int> semitones;
+                for (int s = 0; s < kDefaultDivisions; ++s)
+                    if (named.contains (wrap (edo::fromSemitones (s, n), n)))
+                        semitones.push_back (s);
+                if (const Chord core (root, coreQuality (semitones)); core.pitchClasses() != c.chord.pitchClasses())
+                    c.chord = core;
+            }
+            const auto own = c.chord.steps();
+            for (const auto& t : chordTones (c.chord, c.notes, c.omitted))
+            {
+                const bool ofQuality = std::any_of (own.begin(), own.end(), [&] (int s) { return wrap (s, n) == t.step; });
+                if (! t.present && ! t.optional && ! ofQuality
+                    && std::erase_if (c.omitted, [&] (int s) { return wrap (s, n) == t.step; }) > 0)
+                {
+                    named.erase (t.step);
+                    again = true;
+                    break;
+                }
+            }
+        }
+
+        if (const auto at = c.symbol.find (kNoFifth); at != std::string::npos && named.contains (wrap (edo::fifth (n), n)))
+            c.symbol.erase (at, std::string_view (kNoFifth).size());
+        if (named != before)
+        {
+            auto classes = PitchClassSet::withDivisions (n);
+            for (const int s : named)
+                classes.insert (root.transposed (s));
+            const bool flats = c.symbol.starts_with (root.name (true)) && ! c.symbol.starts_with (root.name (false));
+            c.symbol = describeChordOn (root, classes, flats);
+        }
+
+        // A triad without its fifth is ambiguous: "C(no5)". A larger chord keeps its name.
+        const bool fifthLeftOut = std::any_of (c.omitted.begin(), c.omitted.end(), [&] (int s) { return wrap (s, n) == wrap (edo::fifth (n), n); });
+        if (fifthLeftOut && named.size() == 3 && c.symbol.find (kNoFifth) == std::string::npos)
+            c.symbol += kNoFifth;
+        return c;
+    }
+} // namespace
+
+std::optional<EditableChord> chordWithInterval (const EditableChord& chord, int step)
+{
+    step = wrap (step, chord.chord.divisions());
+    auto notes = withChordTone (chord.chord, chord.notes, step);
+    if (! notes)
+        return std::nullopt;
+
+    const auto before = namedSteps (chord);
+    auto after = before;
+    after.insert (step);
+
+    auto result = chord;
+    result.notes = std::move (*notes);
+    std::erase_if (result.omitted, [&] (int s) { return wrap (s, chord.chord.divisions()) == step; });
+    return renamed (std::move (result), before, std::move (after));
+}
+
+std::optional<EditableChord> chordWithoutInterval (const EditableChord& chord, int step)
+{
+    const int n = chord.chord.divisions();
+    step = wrap (step, n);
+    const auto tones = chordTones (chord.chord, chord.notes, chord.omitted);
+    const auto tone = std::find_if (tones.begin(), tones.end(), [&] (const ChordTone& t) { return t.step == step; });
+    if (tone == tones.end() || ! tone->present || (tone->role == ToneRole::Root && ! tone->optional))
+        return std::nullopt;
+
+    auto notes = withoutChordTone (chord.chord, chord.notes, step);
+    if (! notes)
+        return std::nullopt;
+
+    const auto before = namedSteps (chord);
+    auto after = before;
+    auto result = chord;
+    result.notes = std::move (*notes);
+    if (heardSteps (result).size() < 2)
+        return std::nullopt;
+
+    if (tone->optional && tone->role != ToneRole::Added)
+        result.omitted.push_back (step);
+    else
+        after.erase (step);
+    return renamed (std::move (result), before, std::move (after));
+}
+
+std::vector<std::vector<int>> voicingsWithTensions (const Chord& chord, const std::vector<int>& notes)
+{
+    if (notes.empty())
+        return {};
+    auto voicings = keyboardVoicings (chord, notes.front());
+
+    const auto own = chord.pitchClasses();
+    std::vector<int> tensions;
+    for (const auto& t : chordTones (chord, notes))
+        if (t.present && ! own.contains (chord.root().transposed (t.step)))
+            tensions.push_back (t.step);
+
+    if (tensions.empty())
+        return voicings;
+
+    std::vector<std::vector<int>> result;
+    for (auto& voicing : voicings)
+    {
+        for (const int step : tensions)
+            if (auto with = withChordTone (chord, voicing, step))
+                voicing = std::move (*with);
+        if (std::find (result.begin(), result.end(), voicing) == result.end())
+            result.push_back (std::move (voicing));
+    }
+    std::stable_sort (result.begin(), result.end(), [] (const auto& a, const auto& b)
+                      {
+                          const auto mean = [] (const std::vector<int>& v) { return std::accumulate (v.begin(), v.end(), 0.0) / static_cast<double> (v.size()); };
+                          return mean (a) < mean (b);
+                      });
+    return result;
 }
 
 } // namespace mbox::theory

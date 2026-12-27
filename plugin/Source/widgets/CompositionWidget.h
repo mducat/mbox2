@@ -236,10 +236,10 @@ private:
     void cycleVoicing (int delta);
     /** Octave roll of the selected chord: > 0 lowest note up an octave, < 0 highest note down (N steps in N-TET). */
     void rollSelectedVoicing (int direction);
-    /** Opens "Notes de l'accord" (optional chord tones of the selected chord) under the "Notes…" button. */
+    /** Opens "Notes de l'accord" (the intervals of the selected chord) under the "Notes…" button. */
     void showChordTones();
-    /** Leaves out (putBack false) or puts back the tone `step` above the root of the selected chord. */
-    void setSelectedChordTone (int step, bool putBack);
+    /** Adds (or takes away) the interval `step` above the root of the selected chord, and names the chord again when it changes. */
+    void setSelectedChordTone (int step, bool add);
 
     void writeLines();
     void updateLineControls();

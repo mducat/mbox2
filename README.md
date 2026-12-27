@@ -23,7 +23,7 @@ mbox2/
 │   │   ├── Chord.h       # qualités d'accords, reconnaissance d'accords
 │   │   ├── ChordScale.h  # gammes d'accord : quelle gamme jouer sur chaque accord, notes à éviter
 │   │   ├── UpperStructures.h # triades superposées : structures supérieures (E sur G7 = G13(b9)), polyaccords (F#|C)
-│   │   ├── ChordTones.h  # notes optionnelles d'un accord (quinte, fondamentale, 9e/11e d'un 13e) : les retirer, les remettre, pourquoi
+│   │   ├── ChordTones.h  # intervalles d'un accord : en ajouter, en retirer, renommer l'accord ; notes optionnelles (quinte, fondamentale, 9e/11e d'un 13e) et pourquoi
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
 │   │   ├── NegativeHarmony.h # harmonie négative : reflet des accords et des lignes autour de l'axe tonique-quinte
 │   │   ├── StyleProgression.h # grilles d'accords complètes par style (jazz, pop, modal, baroque)
@@ -211,6 +211,13 @@ Un projet enregistré avant les sections s'ouvre comme un seul passage libre
   4 voix*, *Intonation*, *Affichage et analyses*, *Glisser vers le DAW*.
   Les titres suivent la sélection (« Accord G7, mesure 4 », « Gammes sur G7 »).
   *Variations du motif* s'ajoute tant qu'un motif est sélectionné.
+- **« Notes… »** (dans *Accord sélectionné*) : une grille de tous les intervalles
+  au-dessus de la fondamentale (tous les pas du tempérament), ceux de l'accord
+  allumés. Un clic en ajoute ou en retire un, et l'accord change de nom : C,
+  + b7 = C7, + 9 = C9, + 13 = C13. Dessous, le rôle de chaque note ; les notes
+  optionnelles (quinte, fondamentale d'un accord de septième, 9e et 11e d'un
+  13e) partent sans changer le nom. Changer de « Voicing » garde les
+  intervalles ajoutés.
 - **Sous la portée** : seulement les affichages activés. Les fautes de conduite
   des voix tiennent sur une ligne, « Tout voir » ouvre la liste.
 
@@ -777,7 +784,9 @@ dans la tonalité ; orange, hors de la tonalité. La barre du bas va du doux au
 dur. Un clic fait entendre l'accord, puis la triade par-dessus, puis l'accord
 suivant ; « ↻ » renverse la triade ; « + » ou un double-clic l'écrit. La carte
 déjà écrite est marquée « en place ». La basse de l'accord est gardée. Changer
-de « Voicing » dans *Accord sélectionné* revient à l'accord simple.
+de « Voicing » dans *Accord sélectionné* garde une structure supérieure
+(l'accord reste G13(b9), autrement disposé) ; un polyaccord revient à l'accord
+simple.
 
 En N-TET, la triade est posée de façon à partager exactement les pas de
 l'accord (en 31-TET, le mi majeur sur G7 prend le si de l'accord, donc un sol♯
