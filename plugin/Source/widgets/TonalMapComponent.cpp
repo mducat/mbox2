@@ -343,6 +343,16 @@ void drawJourneyMove (juce::Graphics& g, juce::Rectangle<float> area, theory::Jo
     drawLegendArrow (g, area, style.colour.withMultipliedAlpha (alpha), style.thickness, style.dashed);
 }
 
+void drawJourneyArrow (juce::Graphics& g, juce::Line<float> line, theory::JourneyMove move, float alpha)
+{
+    const auto style = moveStyle (move);
+    const float length = line.getLength();
+    const juce::Graphics::ScopedSaveState saved (g);
+    g.addTransform (juce::AffineTransform::rotation (std::atan2 (line.getEndY() - line.getStartY(), line.getEndX() - line.getStartX()))
+                        .translated (line.getStart()));
+    drawLegendArrow (g, { 0.0f, -4.0f, length, 8.0f }, style.colour.withMultipliedAlpha (alpha), style.thickness + 0.4f, style.dashed);
+}
+
 // ---------------------------------------------------------------------------
 // One clickable chord
 // ---------------------------------------------------------------------------
@@ -752,7 +762,7 @@ TonalMapComponent::TonalMapComponent()
                  tr ("Retracer sur la carte une progression déjà écrite, ou une progression célèbre : son trajet, ses tonalités, ses cadences"));
     analysisToggle.onClick = [this] { if (onAnalysisToggled) onAnalysisToggled (analysisToggle.getToggleState()); };
 
-    for (auto* b : { &radialButton, &columnsButton })
+    for (auto* b : { &radialButton, &columnsButton, &timelineButton })
     {
         b->setClickingTogglesState (true);
         b->setRadioGroupId (0x7a11);
@@ -769,8 +779,11 @@ TonalMapComponent::TonalMapComponent()
     radialButton.setTooltip (loc ("Disposition en cible : la tonique au centre, trois secteurs T / SD / D"));
     columnsButton.setTooltip (loc ("Disposition en trois colonnes T / SD / D"));
     radialButton.setToggleState (true, juce::dontSendNotification);
-    radialButton.onClick  = [this] { if (radialButton.getToggleState())  setLayout (Layout::Radial); };
-    columnsButton.onClick = [this] { if (columnsButton.getToggleState()) setLayout (Layout::Columns); };
+    radialButton.onClick   = [this] { if (radialButton.getToggleState())   { chooseTimeline (false); setLayout (Layout::Radial); } };
+    columnsButton.onClick  = [this] { if (columnsButton.getToggleState())  { chooseTimeline (false); setLayout (Layout::Columns); } };
+    timelineButton.onClick = [this] { if (timelineButton.getToggleState()) chooseTimeline (true); };
+    timelineButton.setTooltip (loc ("Disposition en frise : les accords de gauche à droite, chacun sur la ligne de sa fonction, sans flèches qui se croisent"));
+    timelineButton.setVisible (false); // "Analyse" mode only
 
     extensionBox.addItem (loc ("Accords tels quels"), 1);
     extensionBox.addItem (loc ("Avec 7e"), 2);
@@ -870,6 +883,9 @@ void TonalMapComponent::setTrace (std::optional<Trace> newTrace)
     {
         analysisToggle.setToggleState (trace.has_value(), juce::dontSendNotification);
         motionsToggle.setEnabled (! trace);
+        timelineButton.setVisible (trace.has_value());
+        auto& chosen = showsTimeline() ? timelineButton : (layout == Layout::Radial ? radialButton : columnsButton);
+        chosen.setToggleState (true, juce::dontSendNotification);
         for (juce::Component* c : std::initializer_list<juce::Component*> { &patternBox, &modulationBox, &playPatternButton, &addPatternButton })
             c->setVisible (! trace);
         for (auto& cell : cells)
@@ -890,6 +906,17 @@ void TonalMapComponent::setTrace (std::optional<Trace> newTrace)
     updateFocus();
     showCurrentStop();
     repaint();
+}
+
+void TonalMapComponent::chooseTimeline (bool chosen)
+{
+    if (! trace || chosen == timelineChosen)
+        return;
+    timelineChosen = chosen;
+    resized();
+    showCurrentStop();
+    if (onTimelineToggled)
+        onTimelineToggled();
 }
 
 void TonalMapComponent::showCurrentStop()
@@ -1202,11 +1229,17 @@ void TonalMapComponent::resized()
 {
     auto area = getLocalBounds().reduced (10, 8);
 
+    // What the frieze shows does not depend on the families of chords.
+    viewport.setVisible (! showsTimeline());
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &seventhsToggle, &secondaryToggle, &borrowedToggle, &chromaticToggle, &extensionBox })
+        c->setVisible (! showsTimeline());
+
     {
         auto row = area.removeFromTop (kToolbarRowHeight);
         row.removeFromRight (kToolbarReserve);
         keyLabel.setBounds (toolbarControlsArea (row.removeFromLeft (row.getWidth() >= 860 ? 130 : 104)));
-        layoutGroup.layout (row, { { &radialButton }, { &columnsButton, 0, -ToolGroup::kGap } });
+        layoutGroup.layout (row, { { &radialButton }, { &columnsButton, 0, -ToolGroup::kGap },
+                                    { &timelineButton, 0, -ToolGroup::kGap } }, ! trace || showsTimeline() || row.getWidth() >= 700);
         row.removeFromLeft (8);
         // The enrichment list takes what the family toggles leave.
         const int toggles = ToolGroup::widthFor ({ { &seventhsToggle }, { &secondaryToggle }, { &borrowedToggle }, { &chromaticToggle } }, true);

@@ -55,6 +55,9 @@ juce::String chordOriginName (theory::ChordOrigin);
 /** A small horizontal arrow in the style the map draws this kind of move with. */
 void drawJourneyMove (juce::Graphics&, juce::Rectangle<float> area, theory::JourneyMove, float alpha = 1.0f);
 
+/** The same style of arrow along any line, a little thicker. */
+void drawJourneyArrow (juce::Graphics&, juce::Line<float>, theory::JourneyMove, float alpha = 1.0f);
+
 class TonalMapComponent final : public juce::Component
 {
 public:
@@ -98,6 +101,14 @@ public:
 
     /** Room for the host's side panel in the "Analyse" mode, right of the map under the toolbars (empty otherwise). */
     juce::Rectangle<int> getSideArea() const noexcept { return sideArea; }
+
+    /**
+        "Frise" layout of the "Analyse" mode: the map gives its place, getMapArea(),
+        to the host's TonalJourneyTimeline. onTimelineToggled: that has changed.
+    */
+    bool showsTimeline() const noexcept { return trace.has_value() && timelineChosen; }
+    std::function<void()> onTimelineToggled;
+    juce::Rectangle<int> getMapArea() const noexcept { return viewport.getBounds(); }
 
     void setKey (const theory::Key& key);
     const theory::Key& getKey() const noexcept { return key; }
@@ -191,7 +202,8 @@ private:
     juce::Label keyLabel;
     ToolGroup layoutGroup { loc ("Disposition") }, chordsGroup { loc ("Accords affichés") },
               motionsGroup { loc ("Guide") }, patternGroup { loc ("Enchaînements et modulations") };
-    ToolButton radialButton { Icon::radial, loc ("Cible"), true }, columnsButton { Icon::columns, loc ("Colonnes"), true };
+    ToolButton radialButton { Icon::radial, loc ("Cible"), true }, columnsButton { Icon::columns, loc ("Colonnes"), true },
+               timelineButton { Icon::voiceLeading, loc ("Frise"), true };
     ToolButton seventhsToggle { Icon::none, {}, true }, secondaryToggle { Icon::none, {}, true }, borrowedToggle { Icon::none, {}, true },
                chromaticToggle { Icon::none, {}, true }, motionsToggle { Icon::motions, {}, true },
                analysisToggle { Icon::analysis, {}, true };
@@ -201,6 +213,8 @@ private:
     std::optional<theory::Modulation> modulation;     // set while a modulation is shown
     std::vector<std::unique_ptr<KeyPill>> keyPills;   // crown around the target (radial layout)
     std::optional<Trace> trace;                       // set in the "Analyse" mode
+    bool timelineChosen = true;                       // layout of the "Analyse" mode: "Frise", else that of the map
+    void chooseTimeline (bool);
     std::vector<ChordCell*> traceCells;               // cell of each stop, nullptr when it is not on the map
     juce::Rectangle<int> legendArea, sideArea;
 

@@ -446,12 +446,18 @@ Le bouton « Analyse » retrace sur la carte une suite d'accords déjà écrite 
 celle du morceau (ou de la section ouverte), ou une progression célèbre choisie
 dans la liste, sans l'ajouter au morceau. Rien n'est modifié dans ce mode.
 
-- **Tout le trajet** : chaque accord porte ses numéros dans la progression, une
-  flèche joint les accords qui se suivent, plus épaisse quand l'enchaînement
+- **Frise** (disposition par défaut du mode) : les accords se lisent de gauche à
+  droite, chacun sur la ligne de sa fonction (T, SD, D) et dans sa tonalité. Un
+  accord qui revient est redessiné, donc aucune flèche n'en croise une autre.
+  Les tonalités sont notées au-dessus, les progressions célèbres et les ii – V
+  au-dessous (clic : n'étudier que ce passage). Une longue progression passe à la
+  ligne, de préférence après une cadence ou à un changement de tonalité.
+- **Cible** et **Colonnes** : le même trajet sur la carte. Chaque accord porte ses
+  numéros dans la progression, une flèche joint les accords qui se suivent, plus épaisse quand l'enchaînement
   revient. Sa couleur dit la force du mouvement : forte, fréquente, rompue, retour
   de la dominante vers la sous-dominante, autre.
 - **Accord par accord** : ‹ et ›, un clic dans la liste ou sur un accord de la
-  carte (son passage suivant), ou « Écouter », qui avance avec le son. La carte
+  carte (son passage suivant), ou « Écouter », qui avance avec le son. La cible
   montre les quatre derniers mouvements et, en pâle, le prochain ; elle passe
   d'elle-même dans la tonalité de l'accord quand la progression module.
 - **Accords** : la liste donne le degré dans la tonalité locale, le mouvement qui

@@ -81,7 +81,7 @@ TonalJourneyPanel::TonalJourneyPanel()
     previousButton.setTooltip (loc ("Accord précédent"));
     nextButton.setTooltip (loc ("Accord suivant"));
     playButton.setTooltip (loc ("Écouter les accords en suivant leur trajet sur la carte"));
-    wholeButton.setTooltip (loc ("Montrer tout le trajet : plus une flèche est épaisse, plus l'enchaînement revient souvent"));
+    wholeButton.setTooltip (loc ("Montrer tout le trajet (sur la cible et les colonnes, plus une flèche est épaisse, plus l'enchaînement revient souvent)"));
     wholeButton.setClickingTogglesState (false);
     previousButton.onClick = [this] { if (onStep) onStep (-1); };
     nextButton.onClick     = [this] { if (onStep) onStep (1); };

@@ -99,7 +99,11 @@ TonalMapWidget::TonalMapWidget (AppState& s) : Widget (s), strip (s)
     };
 
     addAndMakeVisible (map);
+    map.onTimelineToggled   = [this] { resized(); };
+    timeline.onChordClicked = [this] (int chord) { goToChord (chord); };
+    timeline.onRangeChosen  = journeyPanel.onRangeChosen;
     addChildComponent (journeyPanel);
+    addChildComponent (timeline);
     addAndMakeVisible (strip);
     addAndMakeVisible (soundBox); // over the right end of the map's toolbar
 
@@ -167,6 +171,7 @@ void TonalMapWidget::refreshJourney (bool keepPosition)
         symbols.push_back (juce::String::fromUTF8 ((c.symbol.empty() ? c.chord.symbol() : c.symbol).c_str()));
     }
     journey = theory::traceJourney (chords, home, state.getTimeSignature());
+    timeline.setJourney (journey, symbols);
     journeyPanel.setJourney (journey, std::move (symbols));
 
     if (keepPosition && journey.steps.size() == previousCount)
@@ -196,6 +201,7 @@ void TonalMapWidget::showJourney (int first, int last, int current)
     for (const auto& region : journey.regions)
         trace.keys.push_back (region.key);
     map.setTrace (std::move (trace));
+    timeline.setPosition (first, last, current);
     journeyPanel.setPosition (first, last, current, playing);
 }
 
@@ -448,6 +454,8 @@ void TonalMapWidget::resized()
         strip.setBounds (area.removeFromBottom (84));
     map.setBounds (area);
     journeyPanel.setBounds (map.getSideArea());
+    timeline.setVisible (map.showsTimeline());
+    timeline.setBounds (map.getMapArea());
     soundBox.setBounds (toolbarControlsArea (area.reduced (10, 8).removeFromTop (TonalMapComponent::kToolbarRowHeight))
                             .removeFromRight (TonalMapComponent::kToolbarReserve - 10).reduced (0, 1));
 }

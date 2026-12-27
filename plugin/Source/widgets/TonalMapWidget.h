@@ -3,6 +3,7 @@
 #include "ProgressionStrip.h"
 #include "SoundSupport.h"
 #include "TonalJourneyPanel.h"
+#include "TonalJourneyTimeline.h"
 #include "TonalMapComponent.h"
 #include "Widget.h"
 
@@ -29,7 +30,8 @@ namespace mbox
       chord's numeral in its own key; clicking a region recentres on its key.
     - "Analyse": the progression, or a famous one, is retraced on the map
       (theory::Journey), whole, passage by passage or chord by chord, with the
-      TonalJourneyPanel beside it in place of the strip. The map shows the key
+      TonalJourneyPanel beside it in place of the strip. It is first shown as a
+      frieze (TonalJourneyTimeline), or on the target or the columns. The map shows the key
       each chord is in; nothing is written, and the key of the piece stays.
 */
 class TonalMapWidget final : public Widget,
@@ -74,6 +76,7 @@ private:
     theory::Journey journey;
     int journeyFirst = 0, journeyLast = -1, journeyCurrent = -1;
     TonalJourneyPanel journeyPanel;
+    TonalJourneyTimeline timeline; // over the map, in its "Frise" layout
 
     juce::Component::SafePointer<juce::DialogWindow> modulationWindow; // "Plan détaillé…" (composition::ModulationDialog)
 
