@@ -16,6 +16,8 @@ namespace
     const juce::Colour kPath      { 0xffffd54f };
     const juce::Colour kModeDot   { 0xff81c784 }; // chords of the chosen mode (same green as the instruments)
     const juce::Colour kParallel  { 0xffb39ddb };
+    const juce::Colour kRetrograde { 0xffba68c8 };
+    const juce::Colour kFree      { 0xff78828f };
 
     /** Of one chord, for its tooltip. */
     juce::String originName (theory::ChordOrigin o)
@@ -87,6 +89,47 @@ namespace
             case theory::MotionStrength::Deceptive: return kDeceptive;
         }
         return kCommon;
+    }
+
+    /** How the move to a chord of a retraced progression is drawn. */
+    struct MoveStyle { juce::Colour colour; float thickness; bool dashed; };
+
+    MoveStyle moveStyle (theory::JourneyMove m)
+    {
+        switch (m)
+        {
+            case theory::JourneyMove::Strong:     return { kStrong, 2.6f, false };
+            case theory::JourneyMove::Common:     return { kCommon, 2.0f, false };
+            case theory::JourneyMove::Deceptive:  return { kDeceptive, 2.0f, true };
+            case theory::JourneyMove::Retrograde: return { kRetrograde, 2.0f, false };
+            case theory::JourneyMove::Start:
+            case theory::JourneyMove::Same:
+            case theory::JourneyMove::Free:       break;
+        }
+        return { kFree, 1.6f, true };
+    }
+
+    /** Straight arrow of the legends. */
+    void drawLegendArrow (juce::Graphics& g, juce::Rectangle<float> area, juce::Colour colour, float thickness, bool dashed)
+    {
+        juce::Path line, stroke, head;
+        line.startNewSubPath (area.getX(), area.getCentreY());
+        line.lineTo (area.getRight() - 6.0f, area.getCentreY());
+        const juce::PathStrokeType type (thickness);
+        if (dashed)
+        {
+            const float dashes[] { 5.0f, 3.0f };
+            type.createDashedStroke (stroke, line, dashes, 2);
+        }
+        else
+        {
+            type.createStrokedPath (stroke, line);
+        }
+        g.setColour (colour);
+        g.fillPath (stroke);
+        const float x = area.getRight(), y = area.getCentreY();
+        head.addTriangle (x, y, x - 7.0f, y - 4.0f, x - 7.0f, y + 4.0f);
+        g.fillPath (head);
     }
 
     /** Same chord on the map: inversion ignored. */
@@ -292,6 +335,14 @@ juce::String keyDisplayName (const theory::Key& k)
     return loc (k.mode == theory::Mode::Major ? "{0} majeur" : "{0} mineur", juce::String (k.tonic.name (k.prefersFlats())));
 }
 
+juce::String chordOriginName (theory::ChordOrigin origin) { return originName (origin); }
+
+void drawJourneyMove (juce::Graphics& g, juce::Rectangle<float> area, theory::JourneyMove move, float alpha)
+{
+    const auto style = moveStyle (move);
+    drawLegendArrow (g, area, style.colour.withMultipliedAlpha (alpha), style.thickness, style.dashed);
+}
+
 // ---------------------------------------------------------------------------
 // One clickable chord
 // ---------------------------------------------------------------------------
@@ -408,7 +459,12 @@ public:
         if (! getLocalBounds().contains (e.getPosition()))
             return;
 
-        if (e.mods.isPopupMenu())
+        if (owner.trace)
+        {
+            if (owner.onTraceChordClicked)
+                owner.onTraceChordClicked (chord);
+        }
+        else if (e.mods.isPopupMenu())
             showInversionMenu();
         else
             owner.chooseChord (chord);
@@ -417,7 +473,7 @@ public:
     void mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override
     {
         // Plain wheel scrolls the map; Ctrl/Cmd + wheel changes the inversion.
-        if (! e.mods.isCommandDown())
+        if (! e.mods.isCommandDown() || owner.trace)
         {
             juce::Component::mouseWheelMove (e, wheel);
             return;
@@ -425,6 +481,19 @@ public:
         const int n = chord.size();
         const int step = (wheel.deltaY < 0.0f) ? 1 : -1;
         setInversion ((chord.inversion + step + n) % n);
+    }
+
+    void updateTooltip()
+    {
+        const auto [numeral, symbol] = owner.labelsFor (chord);
+        juce::String tip = numeral + " - " + symbol;
+        tip << "\n" << functionLabel (chord.function);
+        if (chord.alternateFunction)
+            tip << loc (" (aussi {0})", i18n::insideSentence (functionLabel (*chord.alternateFunction).toStdString()));
+        tip << ", " << originName (chord.origin);
+        tip << (owner.trace ? loc ("\nClic : aller à cet accord dans la progression analysée")
+                            : loc ("\nClic : ajouter  -  Clic droit ou Ctrl+molette : renversement"));
+        setTooltip (tip);
     }
 
 private:
@@ -521,18 +590,6 @@ private:
                             });
     }
 
-    void updateTooltip()
-    {
-        const auto [numeral, symbol] = owner.labelsFor (chord);
-        juce::String tip = numeral + " - " + symbol;
-        tip << "\n" << functionLabel (chord.function);
-        if (chord.alternateFunction)
-            tip << loc (" (aussi {0})", i18n::insideSentence (functionLabel (*chord.alternateFunction).toStdString()));
-        tip << ", " << originName (chord.origin);
-        tip << loc ("\nClic : ajouter  -  Clic droit ou Ctrl+molette : renversement");
-        setTooltip (tip);
-    }
-
     TonalMapComponent& owner;
     theory::RomanChord chord;
     bool highlighted = false;
@@ -571,11 +628,17 @@ class TonalMapComponent::KeyPill final : public juce::Component,
 public:
     KeyPill (TonalMapComponent& o, theory::RelatedKey r, juce::Colour c) : owner (o), related (std::move (r)), colour (c)
     {
-        setTooltip (loc ("Moduler vers {0}\nAccords pivots et chemin de modulation sur la carte", keyDisplayName (related.key)));
+        updateTooltip();
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
     }
 
     const theory::Key& getKey() const noexcept { return related.key; }
+
+    void updateTooltip()
+    {
+        setTooltip (owner.trace ? loc ("La progression passe en {0}\nClic : n'étudier que ce passage", keyDisplayName (related.key))
+                                : loc ("Moduler vers {0}\nAccords pivots et chemin de modulation sur la carte", keyDisplayName (related.key)));
+    }
 
     void paint (juce::Graphics& g) override
     {
@@ -606,6 +669,12 @@ public:
     {
         if (! getLocalBounds().contains (e.getPosition()))
             return;
+        if (owner.trace)
+        {
+            if (owner.onTraceKeyClicked)
+                owner.onTraceKeyClicked (theory::Key (related.key)); // the pill may be rebuilt meanwhile
+            return;
+        }
         const bool on = owner.modulation && owner.modulation->to == related.key;
         owner.setModulationTarget (on ? std::nullopt : std::optional<theory::Key> (related.key));
     }
@@ -678,6 +747,10 @@ TonalMapComponent::TonalMapComponent()
     motionsToggle.setColour (juce::TextButton::buttonOnColourId, kStrong.withAlpha (0.30f));
     motionsToggle.setToggleState (true, juce::dontSendNotification);
     motionsToggle.onClick = [this] { updateFocus(); };
+
+    styleToggle (analysisToggle, tr ("Analyse"),
+                 tr ("Retracer sur la carte une progression déjà écrite, ou une progression célèbre : son trajet, ses tonalités, ses cadences"));
+    analysisToggle.onClick = [this] { if (onAnalysisToggled) onAnalysisToggled (analysisToggle.getToggleState()); };
 
     for (auto* b : { &radialButton, &columnsButton })
     {
@@ -786,6 +859,48 @@ void TonalMapComponent::setSelection (const std::vector<theory::RomanChord>& cho
     selection = chords;
     updateHighlights();
     updateFocus();
+}
+
+void TonalMapComponent::setTrace (std::optional<Trace> newTrace)
+{
+    const bool modeChanged = trace.has_value() != newTrace.has_value();
+    trace = std::move (newTrace);
+
+    if (modeChanged)
+    {
+        analysisToggle.setToggleState (trace.has_value(), juce::dontSendNotification);
+        motionsToggle.setEnabled (! trace);
+        for (juce::Component* c : std::initializer_list<juce::Component*> { &patternBox, &modulationBox, &playPatternButton, &addPatternButton })
+            c->setVisible (! trace);
+        for (auto& cell : cells)
+            cell->updateTooltip();
+        for (auto& pill : keyPills)
+            pill->updateTooltip();
+        patternBox.setSelectedId (kNoPatternId, juce::dontSendNotification);
+        setModulationTarget (std::nullopt); // lays everything out again
+        if (layout == Layout::Radial)
+            viewport.setViewPosition (juce::roundToInt (radial.centre.x) - viewport.getViewWidth() / 2,
+                                      juce::roundToInt (radial.centre.y) - viewport.getViewHeight() / 2);
+    }
+    else
+    {
+        layoutKeyPills();
+    }
+    updateHighlights();
+    updateFocus();
+    showCurrentStop();
+    repaint();
+}
+
+void TonalMapComponent::showCurrentStop()
+{
+    if (! trace || ! juce::isPositiveAndBelow (trace->current, static_cast<int> (traceCells.size())))
+        return;
+    const auto* cell = traceCells[static_cast<std::size_t> (trace->current)];
+    if (cell == nullptr || viewport.getViewArea().contains (cell->getBounds()))
+        return;
+    const auto centre = cell->getBounds().getCentre();
+    viewport.setViewPosition (juce::jmax (0, centre.x - viewport.getViewWidth() / 2), juce::jmax (0, centre.y - viewport.getViewHeight() / 2));
 }
 
 void TonalMapComponent::chooseChord (const theory::RomanChord& chord)
@@ -988,6 +1103,22 @@ std::vector<TonalMapComponent::ChordCell*> TonalMapComponent::pathCells() const
 
 void TonalMapComponent::updateHighlights()
 {
+    traceCells.clear();
+    if (trace)
+    {
+        for (const auto& stop : trace->stops)
+            traceCells.push_back (stop.chord ? findCell (*stop.chord) : nullptr);
+        for (auto& cell : cells)
+        {
+            const auto at = std::find (traceCells.begin(), traceCells.end(), cell.get());
+            cell->setHighlighted (trace->current < 0 ? at != traceCells.end()
+                                                     : juce::isPositiveAndBelow (trace->current, static_cast<int> (traceCells.size()))
+                                                           && traceCells[static_cast<std::size_t> (trace->current)] == cell.get());
+        }
+        canvas->repaint();
+        return;
+    }
+
     for (auto& cell : cells)
     {
         const auto& c = cell->getChord();
@@ -1033,7 +1164,13 @@ void TonalMapComponent::updateFocus()
     // Dim every cell that is not part of what the arrows show.
     std::vector<ChordCell*> focused;
 
-    if (const auto path = pathCells(); ! path.empty())
+    if (trace)
+    {
+        for (auto* cell : traceCells)
+            if (cell != nullptr)
+                focused.push_back (cell);
+    }
+    else if (const auto path = pathCells(); ! path.empty())
     {
         for (auto* cell : path)
             if (cell != nullptr)
@@ -1079,7 +1216,7 @@ void TonalMapComponent::resized()
     area.removeFromTop (2);
     {
         auto row = area.removeFromTop (kToolbarRowHeight);
-        motionsGroup.layout (row, { { &motionsToggle } });
+        motionsGroup.layout (row, { { &motionsToggle }, { &analysisToggle } }, row.getWidth() >= 860);
         row.removeFromLeft (8);
         patternGroup.layout (row, { { &patternBox, 190 }, { &modulationBox, 210 }, { &playPatternButton, 0, 4 }, { &addPatternButton },
                                     { &recentreButton, 0, 4 } });
@@ -1087,6 +1224,9 @@ void TonalMapComponent::resized()
         legendArea = row;
     }
     area.removeFromTop (4);
+    sideArea = trace ? area.removeFromRight (juce::jlimit (240, 340, area.getWidth() * 3 / 10)) : juce::Rectangle<int>();
+    if (trace)
+        area.removeFromRight (8);
 
     viewport.setBounds (area);
 
@@ -1108,7 +1248,8 @@ void TonalMapComponent::layoutKeyPills()
     for (std::size_t i = 0; i < keyPills.size(); ++i)
     {
         auto& pill = *keyPills[i];
-        pill.setVisible (layout == Layout::Radial);
+        const bool visited = ! trace || std::find (trace->keys.begin(), trace->keys.end(), pill.getKey()) != trace->keys.end();
+        pill.setVisible (layout == Layout::Radial && visited);
         const float angle = crownAngle (key.mode, i);
         const auto centre = polar (radial.centre, crownRadius (radial.outerRadius, angle), angle);
         pill.setBounds (juce::Rectangle<float> (kPillWidth, kPillHeight).withCentre (centre).toNearestInt());
@@ -1387,40 +1528,9 @@ void TonalMapComponent::paint (juce::Graphics& g)
         g.setFont (juce::FontOptions (12.5f).withStyle ("Italic"));
         g.drawFittedText (loc (p.description), legendArea, juce::Justification::centredLeft, 1);
     }
-    else if (! legendArea.isEmpty() && motionsToggle.getToggleState())
+    else if (trace || motionsToggle.getToggleState())
     {
-        auto r = legendArea.reduced (0, 6);
-        g.setFont (juce::FontOptions (11.5f));
-        for (const auto s : { theory::MotionStrength::Strong, theory::MotionStrength::Common, theory::MotionStrength::Deceptive })
-        {
-            if (r.getWidth() < 80)
-                break;
-            auto item = r.removeFromLeft (90);
-            const auto lineArea = item.removeFromLeft (26).toFloat();
-            juce::Path line;
-            line.startNewSubPath (lineArea.getX(), lineArea.getCentreY());
-            line.lineTo (lineArea.getRight() - 6.0f, lineArea.getCentreY());
-            juce::Path stroke;
-            juce::PathStrokeType type (s == theory::MotionStrength::Strong ? 2.6f : 1.8f);
-            if (s == theory::MotionStrength::Deceptive)
-            {
-                const float dashes[] { 5.0f, 3.0f };
-                type.createDashedStroke (stroke, line, dashes, 2);
-            }
-            else
-            {
-                type.createStrokedPath (stroke, line);
-            }
-            g.setColour (strengthColour (s));
-            g.fillPath (stroke);
-            juce::Path head;
-            const float hx = lineArea.getRight(), hy = lineArea.getCentreY();
-            head.addTriangle (hx, hy, hx - 7.0f, hy - 4.0f, hx - 7.0f, hy + 4.0f);
-            g.fillPath (head);
-
-            g.setColour (colours::textDim);
-            g.drawText (strengthLabel (s), item.withTrimmedLeft (4), juce::Justification::centredLeft);
-        }
+        paintMoveLegend (g);
     }
 
     // Chords of the chosen mode, at the right end of the legend row.
@@ -1435,6 +1545,35 @@ void TonalMapComponent::paint (juce::Graphics& g)
         g.setColour (colours::textDim);
         g.setFont (f);
         g.drawText (text, r, juce::Justification::centredLeft);
+    }
+}
+
+void TonalMapComponent::paintMoveLegend (juce::Graphics& g)
+{
+    struct Item { juce::Colour colour; float thickness; bool dashed; juce::String text; };
+    std::vector<Item> items;
+    for (const auto s : { theory::MotionStrength::Strong, theory::MotionStrength::Common, theory::MotionStrength::Deceptive })
+        items.push_back ({ strengthColour (s), s == theory::MotionStrength::Strong ? 2.6f : 1.8f, s == theory::MotionStrength::Deceptive, strengthLabel (s) });
+    if (trace)
+        for (const auto m : { theory::JourneyMove::Retrograde, theory::JourneyMove::Free })
+        {
+            const auto style = moveStyle (m);
+            items.push_back ({ style.colour, style.thickness, style.dashed,
+                               m == theory::JourneyMove::Retrograde ? loc ("retour D vers SD") : loc ("autre enchaînement") });
+        }
+
+    auto r = legendArea.reduced (0, 6);
+    const auto font = juce::FontOptions (11.5f);
+    g.setFont (font);
+    for (const auto& item : items)
+    {
+        const int width = juce::jmax (90, 26 + 4 + juce::GlyphArrangement::getStringWidthInt (juce::Font (font), item.text) + 14);
+        if (r.getWidth() < width - 10)
+            break;
+        auto place = r.removeFromLeft (width);
+        drawLegendArrow (g, place.removeFromLeft (26).toFloat(), item.colour, item.thickness, item.dashed);
+        g.setColour (colours::textDim);
+        g.drawText (item.text, place.withTrimmedLeft (4), juce::Justification::centredLeft);
     }
 }
 
@@ -1703,8 +1842,115 @@ void TonalMapComponent::paintColumns (juce::Graphics& g)
     }
 }
 
+void TonalMapComponent::paintTrace (juce::Graphics& g)
+{
+    const bool round = layout == Layout::Radial;
+    const int count = static_cast<int> (traceCells.size());
+    const auto cellAt = [this] (int i) { return traceCells[static_cast<std::size_t> (i)]; };
+    const auto moveAt = [this] (int i) { return trace->stops[static_cast<std::size_t> (i)].move; };
+    const bool stepping = juce::isPositiveAndBelow (trace->current, count);
+    constexpr int kTail = 4; // moves drawn behind the current chord
+
+    const auto draw = [&] (int i, float thickness, float alpha)
+    {
+        const auto style = moveStyle (moveAt (i));
+        drawCurvedArrow (g, cellAt (i - 1)->getBounds().toFloat(), cellAt (i)->getBounds().toFloat(),
+                         style.colour.withMultipliedAlpha (alpha), style.thickness + thickness, style.dashed, 0.2f, round);
+    };
+    const auto joins = [&] (int i) { return cellAt (i - 1) != nullptr && cellAt (i) != nullptr && cellAt (i - 1) != cellAt (i); };
+
+    int from = 0, to = count - 1;
+    if (stepping)
+    {
+        // The last moves fading out, and faintly the next one.
+        from = juce::jmax (0, trace->current - kTail);
+        to = juce::jmin (count - 1, trace->current + 1);
+        if (to > trace->current && joins (to))
+            draw (to, 0.0f, 0.35f);
+        for (int i = from + 1; i <= trace->current; ++i)
+            if (joins (i))
+                draw (i, i == trace->current ? 1.2f : 0.0f, 1.0f - 0.2f * static_cast<float> (trace->current - i));
+    }
+    else
+    {
+        // One arrow per pair of chords, thicker when the move comes back; the weakest first.
+        std::map<std::pair<ChordCell*, ChordCell*>, std::pair<int, int>> times; // -> { index of the first one, count }
+        for (int i = 1; i < count; ++i)
+            if (joins (i))
+                ++times.try_emplace ({ cellAt (i - 1), cellAt (i) }, i, 0).first->second.second;
+        std::vector<std::pair<int, int>> moves;
+        for (const auto& [cellsJoined, seen] : times)
+            moves.push_back (seen);
+        std::sort (moves.begin(), moves.end(), [&] (const auto& a, const auto& b)
+        {
+            const int x = static_cast<int> (moveAt (a.first)), y = static_cast<int> (moveAt (b.first));
+            return x != y ? x > y : a.first < b.first;
+        });
+        for (const auto& [i, seen] : moves)
+            draw (i, 1.1f * static_cast<float> (juce::jmin (seen, 5) - 1), 1.0f);
+    }
+
+    if (stepping)
+        if (const auto* cell = cellAt (trace->current))
+        {
+            g.setColour (juce::Colours::white);
+            if (round)
+                g.drawEllipse (cell->getBounds().toFloat().expanded (2.0f), 2.0f);
+            else
+                g.drawRoundedRectangle (cell->getBounds().toFloat().expanded (2.0f), 9.0f, 2.0f);
+        }
+
+    // The places in the progression, on each chord: "1 · 5 · 9 +2".
+    std::vector<std::pair<ChordCell*, std::vector<int>>> places;
+    for (int i = from; i <= to; ++i)
+        if (auto* cell = cellAt (i))
+        {
+            auto at = std::find_if (places.begin(), places.end(), [cell] (const auto& p) { return p.first == cell; });
+            if (at == places.end())
+                at = places.insert (places.end(), { cell, {} });
+            at->second.push_back (i);
+        }
+
+    const auto font = juce::FontOptions (11.0f, juce::Font::bold);
+    g.setFont (font);
+    for (const auto& [cell, indices] : places)
+    {
+        const bool isCurrent = stepping && cell == cellAt (trace->current);
+        juce::String text;
+        if (isCurrent)
+        {
+            text = juce::String (trace->stops[static_cast<std::size_t> (trace->current)].number);
+        }
+        else
+        {
+            constexpr std::size_t kMax = 3;
+            for (std::size_t k = 0; k < juce::jmin (kMax, indices.size()); ++k)
+                text << (k > 0 ? juce::String::fromUTF8 (" · ") : juce::String()) << trace->stops[static_cast<std::size_t> (indices[k])].number;
+            if (indices.size() > kMax)
+                text << " +" << static_cast<int> (indices.size() - kMax);
+        }
+
+        const auto r = cell->getBounds().toFloat();
+        const auto anchor = round ? polar (r.getCentre(), r.getWidth() * 0.5f, -90.0f) : juce::Point<float> (r.getCentreX(), r.getY() + 1.0f);
+        const float width = juce::jmax (18.0f, static_cast<float> (juce::GlyphArrangement::getStringWidthInt (juce::Font (font), text)) + 10.0f);
+        const auto pill = juce::Rectangle<float> (width, 17.0f).withCentre (anchor);
+        g.setColour (colours::background);
+        g.fillRoundedRectangle (pill.expanded (1.5f), 10.0f);
+        g.setColour (isCurrent || ! stepping ? colours::text : colours::textDim);
+        g.fillRoundedRectangle (pill, 8.5f);
+        g.setColour (colours::background);
+        g.drawText (text, pill, juce::Justification::centred);
+    }
+}
+
 void TonalMapComponent::paintOverlay (juce::Graphics& g)
 {
+    if (trace)
+    {
+        paintTrace (g);
+        return;
+    }
+
     auto boundsOf = [] (const ChordCell* c) { return c->getBounds().toFloat(); };
     const bool round = layout == Layout::Radial;
 

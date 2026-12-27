@@ -31,6 +31,7 @@ add_executable(mbox_theory_tests
     FamousProgressionTests.cpp
     ModulationTests.cpp
     FunctionalAnalysisTests.cpp
+    JourneyTests.cpp
     FormTests.cpp
     ProjectPlanTests.cpp
     SavedNamesTests.cpp

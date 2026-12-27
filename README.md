@@ -440,6 +440,31 @@ se reconnaissent mesure par mesure, à 75 % du temps au moins. Les boucles de
 trois accords ne comptent que répétées. L'analyse lit les accords au plus près
 en 12-TET.
 
+### Analyser une progression sur la carte tonale (onglet « Carte tonale », bouton « Analyse »)
+
+Le bouton « Analyse » retrace sur la carte une suite d'accords déjà écrite :
+celle du morceau (ou de la section ouverte), ou une progression célèbre choisie
+dans la liste, sans l'ajouter au morceau. Rien n'est modifié dans ce mode.
+
+- **Tout le trajet** : chaque accord porte ses numéros dans la progression, une
+  flèche joint les accords qui se suivent, plus épaisse quand l'enchaînement
+  revient. Sa couleur dit la force du mouvement : forte, fréquente, rompue, retour
+  de la dominante vers la sous-dominante, autre.
+- **Accord par accord** : ‹ et ›, un clic dans la liste ou sur un accord de la
+  carte (son passage suivant), ou « Écouter », qui avance avec le son. La carte
+  montre les quatre derniers mouvements et, en pâle, le prochain ; elle passe
+  d'elle-même dans la tonalité de l'accord quand la progression module.
+- **Accords** : la liste donne le degré dans la tonalité locale, le mouvement qui
+  mène à l'accord, les pivots, cadences, emprunts et dominantes secondaires.
+  Glisser sur plusieurs accords n'étudie que ce passage.
+- **Passages** : tonalités, progressions célèbres reconnues, ii – V – I et
+  cadences ; un clic en montre un seul. La barre T / SD / D donne la part du temps
+  passée dans chaque fonction, pour le passage montré.
+
+Le calcul est dans `core/` (`mbox::theory::traceJourney`, `Journey.h`, testé dans
+`JourneyTests.cpp`) ; il réunit l'analyse fonctionnelle, la force des mouvements
+et la reconnaissance des progressions célèbres, au plus près en 12-TET.
+
 ### Planifier une modulation (onglet « Composition », bouton « Moduler… »)
 
 La fenêtre « Planifier une modulation » trace le chemin d'une tonalité à une

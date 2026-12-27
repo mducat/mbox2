@@ -31,6 +31,7 @@ add_library(mbox_theory STATIC
     src/FamousProgressions.cpp
     src/Modulation.cpp
     src/FunctionalAnalysis.cpp
+    src/Journey.cpp
     src/Form.cpp
     src/ProjectPlan.cpp
     src/NextChord.cpp

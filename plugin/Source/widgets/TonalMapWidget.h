@@ -2,6 +2,7 @@
 
 #include "ProgressionStrip.h"
 #include "SoundSupport.h"
+#include "TonalJourneyPanel.h"
 #include "TonalMapComponent.h"
 #include "Widget.h"
 
@@ -26,8 +27,13 @@ namespace mbox
     - The progression is analysed into keys (theory::analyseKeys): when it
       modulates, the strip shows the key regions, the pivot chords, and each
       chord's numeral in its own key; clicking a region recentres on its key.
+    - "Analyse": the progression, or a famous one, is retraced on the map
+      (theory::Journey), whole, passage by passage or chord by chord, with the
+      TonalJourneyPanel beside it in place of the strip. The map shows the key
+      each chord is in; nothing is written, and the key of the piece stays.
 */
-class TonalMapWidget final : public Widget
+class TonalMapWidget final : public Widget,
+                             private juce::Timer
 {
 public:
     explicit TonalMapWidget (AppState&);
@@ -35,6 +41,7 @@ public:
 
     void resized() override;
     void paint (juce::Graphics&) override;
+    void visibilityChanged() override;
 
     /** Major / minor key closest to an AppState key (any scale type, any tuning). */
     static theory::Key keyFromScale (const theory::Scale&);
@@ -50,6 +57,23 @@ private:
 
     /** Map chord matching a progression chord (same chord and numeral in the current key), if any. */
     std::optional<theory::RomanChord> findInKey (const ProgressionChord&) const;
+
+    // -- "Analyse" mode --------------------------------------------------------
+    void setAnalysing (bool);
+    /** Reads the progression (or the famous one chosen) again. */
+    void refreshJourney (bool keepPosition);
+    /** Shows chords first..last, or one of them (current >= 0), on the map and in the panel. */
+    void showJourney (int first, int last, int current);
+    void goToChord (int chord);
+    void playFromHere();
+    void stopPlaying();
+    void timerCallback() override; // the next chord
+
+    bool analysing = false, playing = false;
+    std::vector<ProgressionChord> journeyChords;
+    theory::Journey journey;
+    int journeyFirst = 0, journeyLast = -1, journeyCurrent = -1;
+    TonalJourneyPanel journeyPanel;
 
     juce::Component::SafePointer<juce::DialogWindow> modulationWindow; // "Plan détaillé…" (composition::ModulationDialog)
 

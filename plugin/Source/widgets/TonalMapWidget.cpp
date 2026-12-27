@@ -1,4 +1,5 @@
 #include "TonalMapWidget.h"
+#include "composition/ChordTextDialog.h"
 #include "composition/ModulationDialog.h"
 
 namespace mbox
@@ -55,7 +56,50 @@ TonalMapWidget::TonalMapWidget (AppState& s) : Widget (s), strip (s)
         return rc ? functionColour (rc->function) : colours::textDim;
     };
 
+    map.onAnalysisToggled = [this] (bool on) { setAnalysing (on); };
+    map.onTraceChordClicked = [this] (const theory::RomanChord& rc)
+    {
+        // The next place of this chord in the progression, from the current one on.
+        const int count = journeyLast - journeyFirst + 1;
+        const int from = journeyCurrent >= 0 ? journeyCurrent + 1 : journeyFirst;
+        for (int k = 0; k < count; ++k)
+        {
+            const int i = journeyFirst + (from - journeyFirst + k) % count;
+            const auto placed = theory::placeOnMap (journey.steps[static_cast<std::size_t> (i)], map.getKey());
+            if (placed && placed->chord.root() == rc.chord.root() && placed->degree == rc.degree && placed->origin == rc.origin
+                && placed->targetDegree == rc.targetDegree && placed->special == rc.special)
+            {
+                goToChord (i);
+                return;
+            }
+        }
+    };
+    map.onTraceKeyClicked = [this] (const theory::Key& k)
+    {
+        for (const auto& region : journey.regions)
+            if (region.key == k)
+            {
+                stopPlaying();
+                showJourney (region.first, region.last, -1);
+                return;
+            }
+    };
+
+    journeyPanel.onSourceChosen = [this] (const theory::FamousProgression*) { stopPlaying(); refreshJourney (false); };
+    journeyPanel.onChordClicked = [this] (int chord) { goToChord (chord); };
+    journeyPanel.onRangeChosen  = [this] (int first, int last) { stopPlaying(); showJourney (first, last, -1); };
+    journeyPanel.onWholePath    = [this] { stopPlaying(); showJourney (0, static_cast<int> (journey.steps.size()) - 1, -1); };
+    journeyPanel.onPlayStop     = [this] { if (playing) stopPlaying(); else playFromHere(); };
+    journeyPanel.onStep = [this] (int delta)
+    {
+        if (journeyLast < journeyFirst)
+            return;
+        const int next = journeyCurrent >= 0 ? journeyCurrent + delta : (delta > 0 ? journeyFirst : journeyLast);
+        goToChord (juce::jlimit (journeyFirst, journeyLast, next));
+    };
+
     addAndMakeVisible (map);
+    addChildComponent (journeyPanel);
     addAndMakeVisible (strip);
     addAndMakeVisible (soundBox); // over the right end of the map's toolbar
 
@@ -66,6 +110,148 @@ TonalMapWidget::~TonalMapWidget()
 {
     if (modulationWindow != nullptr)
         delete modulationWindow.getComponent();
+}
+
+// ---------------------------------------------------------------------------
+// "Analyse" mode
+// ---------------------------------------------------------------------------
+
+void TonalMapWidget::setAnalysing (bool on)
+{
+    if (on == analysing)
+        return;
+    stopPlaying();
+    analysing = on;
+    strip.setVisible (! on);
+    journeyPanel.setVisible (on);
+
+    if (on)
+    {
+        map.setModeNotes (std::nullopt, {});
+        refreshJourney (false);
+    }
+    else
+    {
+        map.setTrace (std::nullopt);
+        keepHome = true; // the key itself has not changed
+        syncKey();
+        keepHome = false;
+    }
+    resized();
+}
+
+void TonalMapWidget::refreshJourney (bool keepPosition)
+{
+    const auto* famous = journeyPanel.getSource();
+    const auto previousCount = journey.steps.size();
+    auto home = analysisHome;
+
+    if (famous != nullptr)
+    {
+        home = theory::keyForProgression (*famous, keyFromScale (state.getKey()));
+        journeyChords = composition::voiceTypedChords (state, theory::realiseFamous (*famous, home.tonic, state.getTimeSignature()), {});
+    }
+    else
+    {
+        journeyChords = state.getProgression();
+    }
+
+    std::vector<theory::JourneyChord> chords;
+    std::vector<juce::String> symbols;
+    for (const auto& c : journeyChords)
+    {
+        std::optional<theory::PitchClass> bass;
+        if (! c.notes.empty())
+            bass = theory::PitchClass::fromNote (c.notes.front(), state.getDivisions());
+        chords.push_back ({ c.chord, bass, c.ticks });
+        symbols.push_back (juce::String::fromUTF8 ((c.symbol.empty() ? c.chord.symbol() : c.symbol).c_str()));
+    }
+    journey = theory::traceJourney (chords, home, state.getTimeSignature());
+    journeyPanel.setJourney (journey, std::move (symbols));
+
+    if (keepPosition && journey.steps.size() == previousCount)
+        showJourney (journeyFirst, journeyLast, journeyCurrent);
+    else
+        showJourney (0, static_cast<int> (journey.steps.size()) - 1, -1);
+}
+
+void TonalMapWidget::showJourney (int first, int last, int current)
+{
+    journeyFirst = first;
+    journeyLast = last;
+    journeyCurrent = current;
+
+    // The map of the key the chord is in. The whole path: the key it starts in; a passage: the
+    // one it arrives in (a ii-V-I that begins on a pivot is read in its new key).
+    const bool whole = first == 0 && last == static_cast<int> (journey.steps.size()) - 1;
+    const int keyChord = current >= 0 ? current : (whole ? first : last);
+    TonalMapComponent::Trace trace;
+    const auto stepAt = [this] (int i) -> const theory::JourneyStep& { return journey.steps[static_cast<std::size_t> (i)]; };
+    const auto key = journey.steps.empty() ? keyFromScale (state.getKey()) : stepAt (keyChord).reading.key;
+    map.setKey (key);
+
+    for (int i = first; i <= last; ++i)
+        trace.stops.push_back ({ theory::placeOnMap (stepAt (i), key), stepAt (i).move, i + 1 });
+    trace.current = current >= 0 ? current - first : -1;
+    for (const auto& region : journey.regions)
+        trace.keys.push_back (region.key);
+    map.setTrace (std::move (trace));
+    journeyPanel.setPosition (first, last, current, playing);
+}
+
+void TonalMapWidget::goToChord (int chord)
+{
+    if (! juce::isPositiveAndBelow (chord, static_cast<int> (journey.steps.size())))
+        return;
+    stopPlaying();
+    const bool inside = chord >= journeyFirst && chord <= journeyLast;
+    showJourney (inside ? journeyFirst : 0, inside ? journeyLast : static_cast<int> (journey.steps.size()) - 1, chord);
+    playNotes (*this, state, journeyChords[static_cast<std::size_t> (chord)].notes, std::nullopt, 0.75f, 0.0, 1.6);
+    if (journeyPanel.getSource() == nullptr)
+        state.setSelectedChordIndex (chord);
+}
+
+void TonalMapWidget::playFromHere()
+{
+    if (journeyLast < journeyFirst)
+        return;
+    stopAllNotes (*this);
+    playing = true;
+    const bool atEnd = journeyCurrent == journeyLast;
+    journeyCurrent = (journeyCurrent >= 0 && ! atEnd ? journeyCurrent : journeyFirst) - 1;
+    timerCallback();
+}
+
+void TonalMapWidget::timerCallback()
+{
+    if (journeyCurrent >= journeyLast)
+    {
+        stopPlaying();
+        return;
+    }
+
+    // The durations written, at 120 quarter notes a minute; long chords are cut short: it is the path that matters.
+    const auto next = static_cast<std::size_t> (journeyCurrent + 1);
+    const double seconds = juce::jlimit (0.35, 1.5, 0.5 * journey.steps[next].ticks / theory::kTicksPerQuarter);
+    playNotes (*this, state, journeyChords[next].notes, std::nullopt, 0.75f, 0.0, seconds * 0.95);
+    showJourney (journeyFirst, journeyLast, static_cast<int> (next));
+    startTimer (juce::roundToInt (seconds * 1000.0));
+}
+
+void TonalMapWidget::stopPlaying()
+{
+    stopTimer();
+    if (! playing)
+        return;
+    playing = false;
+    stopAllNotes (*this);
+    journeyPanel.setPosition (journeyFirst, journeyLast, journeyCurrent, false);
+}
+
+void TonalMapWidget::visibilityChanged()
+{
+    if (! isVisible())
+        stopPlaying();
 }
 
 void TonalMapWidget::requestKey (const theory::Key& k)
@@ -106,6 +292,25 @@ theory::Key TonalMapWidget::keyFromScale (const theory::Scale& scale)
 
 void TonalMapWidget::appStateChanged (AppState&, int changes)
 {
+    if (analysing)
+    {
+        if (changes & (AppState::keyChanged | AppState::tuningChanged | AppState::progressionChanged | AppState::meterChanged
+                       | AppState::notationChanged))
+        {
+            stopPlaying();
+            if (changes & AppState::keyChanged)
+                analysisHome = keyFromScale (state.getKey());
+            refreshJourney (true);
+        }
+        else if ((changes & AppState::selectionChanged) && ! playing && journeyPanel.getSource() == nullptr)
+        {
+            const int selected = state.getSelectedChordIndex();
+            if (selected != journeyCurrent && selected >= journeyFirst && selected <= journeyLast)
+                showJourney (journeyFirst, journeyLast, selected);
+        }
+        return;
+    }
+
     if (changes & (AppState::keyChanged | AppState::tuningChanged))
         syncKey();
     else if (changes & (AppState::progressionChanged | AppState::selectionChanged))
@@ -239,8 +444,10 @@ void TonalMapWidget::syncSelection()
 void TonalMapWidget::resized()
 {
     auto area = getLocalBounds();
-    strip.setBounds (area.removeFromBottom (84));
+    if (! analysing)
+        strip.setBounds (area.removeFromBottom (84));
     map.setBounds (area);
+    journeyPanel.setBounds (map.getSideArea());
     soundBox.setBounds (toolbarControlsArea (area.reduced (10, 8).removeFromTop (TonalMapComponent::kToolbarRowHeight))
                             .removeFromRight (TonalMapComponent::kToolbarReserve - 10).reduced (0, 1));
 }

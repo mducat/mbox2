@@ -6,6 +6,7 @@
 #include "../state/Localisation.h"
 
 #include <mbox/theory/Harmony.h>
+#include <mbox/theory/Journey.h>
 #include <mbox/theory/Progressions.h>
 #include <mbox/theory/Modulation.h>
 #include <mbox/theory/Extensions.h>
@@ -36,6 +37,8 @@
     - "Moduler vers": one of the closely related keys (also a crown of pills
       around the target): pivot chords are circled with their degree in the new
       key, and the modulation (pivot -> V7 -> new tonic) is drawn as a path.
+    - "Analyse" (setTrace()): the path of a progression already written, whole
+      or up to one of its chords. The host leads it (TonalJourneyPanel).
 */
 namespace mbox
 {
@@ -45,6 +48,12 @@ juce::Colour functionColour (theory::HarmonicFunction);
 
 /** "Do majeur"-style display of a key, with chord-name spelling: "C majeur", "F# mineur". */
 juce::String keyDisplayName (const theory::Key&);
+
+/** "dominante secondaire", "emprunt au mode parallèle"... */
+juce::String chordOriginName (theory::ChordOrigin);
+
+/** A small horizontal arrow in the style the map draws this kind of move with. */
+void drawJourneyMove (juce::Graphics&, juce::Rectangle<float> area, theory::JourneyMove, float alpha = 1.0f);
 
 class TonalMapComponent final : public juce::Component
 {
@@ -63,6 +72,32 @@ public:
 
     /** "Plan détaillé…" of the modulation picker: the host opens the modulation planner (toward the target shown, if any). */
     std::function<void (std::optional<theory::Key> target)> onModulationPlanRequested;
+
+    /** A progression retraced on the map of the current key. */
+    struct Trace
+    {
+        struct Stop
+        {
+            std::optional<theory::RomanChord> chord; // read in the map's key; nullopt: not on this map
+            theory::JourneyMove move = theory::JourneyMove::Start; // how it is reached
+            int number = 1;
+        };
+        std::vector<Stop> stops;
+        int current = -1;              // index into stops: only the last moves are drawn; -1: the whole path
+        std::vector<theory::Key> keys; // keys the progression goes through
+    };
+
+    /** Enters, updates or leaves (nullopt) the "Analyse" mode: nothing is added to the progression there. */
+    void setTrace (std::optional<Trace>);
+
+    /** "Analyse" pressed: the host answers with setTrace(). */
+    std::function<void (bool shouldAnalyse)> onAnalysisToggled;
+    /** In the "Analyse" mode: a chord of the map, or one of the keys gone through, was clicked. */
+    std::function<void (const theory::RomanChord&)> onTraceChordClicked;
+    std::function<void (const theory::Key&)> onTraceKeyClicked;
+
+    /** Room for the host's side panel in the "Analyse" mode, right of the map under the toolbars (empty otherwise). */
+    juce::Rectangle<int> getSideArea() const noexcept { return sideArea; }
 
     void setKey (const theory::Key& key);
     const theory::Key& getKey() const noexcept { return key; }
@@ -117,6 +152,9 @@ private:
     void paintColumns (juce::Graphics&);
     void paintRadial (juce::Graphics&);
     void paintOverlay (juce::Graphics&);
+    void paintTrace (juce::Graphics&);
+    void paintMoveLegend (juce::Graphics&);
+    void showCurrentStop();
     void updateHighlights();
     void updateFocus();
     void chooseChord (const theory::RomanChord&);
@@ -155,13 +193,16 @@ private:
               motionsGroup { loc ("Guide") }, patternGroup { loc ("Enchaînements et modulations") };
     ToolButton radialButton { Icon::radial, loc ("Cible"), true }, columnsButton { Icon::columns, loc ("Colonnes"), true };
     ToolButton seventhsToggle { Icon::none, {}, true }, secondaryToggle { Icon::none, {}, true }, borrowedToggle { Icon::none, {}, true },
-               chromaticToggle { Icon::none, {}, true }, motionsToggle { Icon::motions, {}, true };
+               chromaticToggle { Icon::none, {}, true }, motionsToggle { Icon::motions, {}, true },
+               analysisToggle { Icon::analysis, {}, true };
     juce::ComboBox patternBox, modulationBox;
     ToolButton playPatternButton { Icon::play, {} }, addPatternButton { Icon::plus, {} }, recentreButton { Icon::recentre, {} };
     std::vector<theory::RelatedKey> related;          // modulationBox ids 2.. and the pills, same order
     std::optional<theory::Modulation> modulation;     // set while a modulation is shown
     std::vector<std::unique_ptr<KeyPill>> keyPills;   // crown around the target (radial layout)
-    juce::Rectangle<int> legendArea;
+    std::optional<Trace> trace;                       // set in the "Analyse" mode
+    std::vector<ChordCell*> traceCells;               // cell of each stop, nullptr when it is not on the map
+    juce::Rectangle<int> legendArea, sideArea;
 
     // Columns live on a canvas inside a viewport, so long keys (many borrowed /
     // applied chords) scroll instead of being squashed. The overlay draws the

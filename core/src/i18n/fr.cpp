@@ -11,6 +11,8 @@ std::span<const Entry> french() noexcept
         { "{0} {1}@@intervalle", "{0} {1}" },
         // MusicXml.cpp
         { "B.@@partition", "B." },
+        // TonalJourneyPanel.cpp
+        { "Passages@@analyse", "Passages" },
         // StatisticsWidget.cpp
         { "forte@@progression", "forte" },
         { "faible@@progression", "faible" },
