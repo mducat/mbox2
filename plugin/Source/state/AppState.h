@@ -289,6 +289,8 @@ public:
 
     /** Adds an empty section, in the key and time signature of the current space; returns its id. */
     int addSection (const std::string& name);
+    /** Adds a section already written, in the current tuning; returns its id. */
+    int addSection (const std::string& name, SpaceContent content);
     void renameSection (int section, const std::string& name);
     /** Copies a section under another name; returns the id of the copy. */
     int duplicateSection (int section);

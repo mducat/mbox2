@@ -1,0 +1,102 @@
+#pragma once
+
+#include "mbox/theory/Accompaniment.h"
+#include "mbox/theory/ChordSymbol.h"
+#include "mbox/theory/Harmony.h"
+#include "mbox/theory/Meter.h"
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace mbox::theory
+{
+
+/**
+    A library of short pieces to hear, study and rework: the themes of
+    well-known works, each with its melody, chords, bass and tempo, and small
+    original pieces showing the habits of a style.
+
+    Rights: the app is public, so a work belongs here only when it is in the
+    public domain (every author dead for more than 70 years, or a traditional
+    tune without a known author), written out here rather than copied from
+    a modern edition. A genre whose famous pieces are still protected (bossa
+    nova, funk, pop...) is covered by original pieces, PieceGenre::Style, which
+    are not presented as known works.
+*/
+
+enum class PieceGenre
+{
+    Baroque,
+    Classical,
+    Romantic,    // and the turn of the 20th century
+    Ragtime,
+    Traditional, // folk songs, dances and hymns
+    Style        // original pieces "in the style of"
+};
+
+inline constexpr PieceGenre kPieceGenres[] { PieceGenre::Baroque, PieceGenre::Classical, PieceGenre::Romantic,
+                                             PieceGenre::Ragtime, PieceGenre::Traditional, PieceGenre::Style };
+
+/** In the current language: "Baroque", "Chants et traditions"... */
+const char* genreName (PieceGenre genre) noexcept;
+
+struct LibraryPiece
+{
+    std::string id;          // "bach-prelude-c": stable, for tests
+    std::string title;       // French, translated when shown
+    std::string author;      // "Johann Sebastian Bach (1685–1750)"; French when it is not a name
+    PieceGenre genre = PieceGenre::Baroque;
+    std::string tonic;       // English name, "Bb"
+    Mode mode = Mode::Major;
+    TimeSignature meter;
+    int tempo = 100;         // beats of the time signature per minute (dotted quarters in 6/8)
+    AccompanimentStyle accompaniment = AccompanimentStyle::block;
+    std::string groove;      // name of a rhythm::Groove played along, empty for none
+    std::string description; // French: what there is to hear in it
+
+    std::string chords;      // with bar lines, English names (see parseChordProgression)
+    std::string melody;      // see parseLibraryLine; as long as the chords
+    std::string bass;
+};
+
+/** The whole library, by genre. */
+const std::vector<LibraryPiece>& pieceLibrary();
+
+/** nullptr if there is none. */
+const LibraryPiece* findLibraryPiece (std::string_view id);
+
+/** A note of a line, in ticks from the start of the piece. */
+struct LibraryNote
+{
+    int note = 60; // MIDI, 12-TET
+    int start = 0;
+    int length = kTicksPerQuarter;
+
+    int end() const noexcept { return start + length; }
+
+    friend bool operator== (const LibraryNote&, const LibraryNote&) = default;
+};
+
+/** A line read from text; `errors` is empty when it is well written. */
+struct LibraryLine
+{
+    std::vector<LibraryNote> notes;
+    int ticks = 0; // rests included
+    std::vector<std::string> errors;
+};
+
+/**
+    Reads a line written in short: "rq. A4e | C5q D5e E5e. F5s E5e".
+
+    A note is its name and octave (C4 = 60), a rest is "r", and "-" goes on with
+    the note before it (a tie). Then the value, kept until the next one written:
+    w h q e s (whole to sixteenth), with "." (dotted) or "t" (triplet). Bar
+    lines are checked against `meter`.
+*/
+LibraryLine parseLibraryLine (std::string_view text, const TimeSignature& meter);
+
+/** The chords of a piece, each with its duration (never 0), in the current note naming. */
+ParsedProgression libraryChords (const LibraryPiece& piece);
+
+} // namespace mbox::theory

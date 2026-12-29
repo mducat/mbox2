@@ -543,6 +543,14 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     famousPanel.secondsPerBeat = [this] { return secondsPerQuarter(); };
     famousPanel.onShowChord = [this] (int chord) { bringChordIntoView (chord); };
 
+    libraryPanel.onWillPlay = [this] { stopPlayback(); };
+    libraryPanel.onOpened = [this] (const theory::LibraryPiece& piece)
+    {
+        tempoSlider.setValue (piece.tempo, juce::dontSendNotification);
+        viewport.setViewPosition (0, 0);
+        notice.setText (loc ("« {0} » est ouvert dans une nouvelle section du projet", loc (piece.title)), juce::dontSendNotification);
+    };
+
     polychordPanel.onWillPlay = [this] { stopPlayback(); };
     polychordPanel.melodyShown = [this] { return state.getCounterLine().enabled && state.getCounterLine().written; };
     polychordPanel.onWritten = [this]
@@ -680,6 +688,9 @@ void CompositionWidget::buildMenu()
     famousSection = addPanel (Icon::chords, tr ("Progressions célèbres"),
                               tr ("Anatole, Pachelbel, blues, rhythm changes, cadence andalouse… à écouter et à insérer dans toutes les tonalités, et celles "
                                    "reconnues dans le morceau"), famousPanel);
+    librarySection = addPanel (Icon::layers, tr ("Bibliothèque de morceaux"),
+                               tr ("Thèmes connus du domaine public et exemples de style, rangés par genre, avec mélodie, accords, basse et rythme : à écouter, "
+                                   "à analyser et à modifier"), libraryPanel);
     reharmSection = addPanel (Icon::refresh, tr ("Réharmoniser"),
                               tr ("Réharmoniser l'accord sélectionné : substitution tritonique, ii – V, diminués de passage, emprunts, médiantes, pédales, "
                                    "Coltrane… avec écoute avant / après"), reharmPanel);
@@ -818,6 +829,8 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
                     | AppState::notationChanged | AppState::meterChanged)) != 0
         && sideMenu.getOpenSection() == famousSection)
         famousPanel.refresh();
+    if ((changes & AppState::notationChanged) != 0 && sideMenu.getOpenSection() == librarySection)
+        libraryPanel.refresh();
     if ((changes & (AppState::progressionChanged | AppState::selectionChanged | AppState::tuningChanged
                     | AppState::keyChanged | AppState::notationChanged | AppState::shapesChanged)) != 0
         && sideMenu.getOpenSection() == shapesSection)
@@ -1597,6 +1610,8 @@ void CompositionWidget::refreshOpenSection()
     const int section = sideMenu.getOpenSection();
     if (section != gridSection)
         gridPanel.stopPreview();
+    if (section != librarySection)
+        libraryPanel.stopPreview();
     if (section == gridSection)
         gridPanel.refresh();
     else if (section == nextSection)
@@ -1611,6 +1626,8 @@ void CompositionWidget::refreshOpenSection()
         shapesPanel.refresh();
     else if (section == famousSection)
         famousPanel.refresh();
+    else if (section == librarySection)
+        libraryPanel.refresh();
     else if (section == polychordSection)
         polychordPanel.refresh();
     else if (section == melodySection)

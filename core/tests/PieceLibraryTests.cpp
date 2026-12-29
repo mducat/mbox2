@@ -1,0 +1,205 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include "mbox/i18n/Translation.h"
+#include "mbox/rhythm/Rhythm.h"
+#include "mbox/theory/PieceLibrary.h"
+#include "mbox/theory/StylePiece.h"
+
+#include <algorithm>
+#include <set>
+
+using namespace mbox::theory;
+
+namespace
+{
+    std::string joined (const std::vector<std::string>& texts)
+    {
+        std::string s;
+        for (const auto& t : texts)
+            s += t + "; ";
+        return s;
+    }
+
+    /** Share of the time of a line spent on notes of the chord sounding under them. */
+    double consonance (const LibraryPiece& piece, const LibraryLine& line)
+    {
+        int inside = 0, total = 0, start = 0;
+        for (const auto& c : libraryChords (piece).chords)
+        {
+            const int end = start + c.ticks;
+            for (const auto& n : line.notes)
+                if (const int common = std::min (end, n.end()) - std::max (start, n.start); common > 0)
+                {
+                    total += common;
+                    const int pc = mod12 (n.note - c.symbol.root.value());
+                    const bool bass = c.symbol.bass && c.symbol.bass->value() == mod12 (n.note);
+                    if (bass || std::any_of (c.symbol.intervals.begin(), c.symbol.intervals.end(), [pc] (int i) { return mod12 (i) == pc; }))
+                        inside += common;
+                }
+            start = end;
+        }
+        return total > 0 ? static_cast<double> (inside) / total : 0.0;
+    }
+}
+
+TEST_CASE ("Piece library: every piece is well written", "[library]")
+{
+    std::set<std::string> ids, titles;
+    for (const auto& p : pieceLibrary())
+    {
+        INFO (p.id);
+        CHECK (ids.insert (p.id).second);
+        CHECK (titles.insert (p.title).second);
+        CHECK (findLibraryPiece (p.id) == &p);
+        CHECK_FALSE (p.author.empty());
+        CHECK_FALSE (p.description.empty());
+        CHECK (PitchClass::fromName (p.tonic).has_value());
+        CHECK (p.meter.isValid());
+        CHECK ((p.tempo >= 40 && p.tempo <= 220)); // range of the tempo box
+
+        const auto chords = libraryChords (p);
+        CHECK (chords.errors.empty());
+        int ticks = 0;
+        for (const auto& c : chords.chords)
+        {
+            CHECK (c.ticks >= kTicksPerQuarter / 2); // the shortest chord of a progression
+            ticks += c.ticks;
+        }
+
+        for (const auto* text : { &p.melody, &p.bass })
+        {
+            INFO (*text);
+            const auto line = parseLibraryLine (*text, p.meter);
+            INFO (joined (line.errors));
+            CHECK (line.errors.empty());
+            CHECK (line.ticks == ticks); // the lines last as long as the chords
+            CHECK_FALSE (line.notes.empty());
+            for (std::size_t i = 1; i < line.notes.size(); ++i)
+                CHECK (line.notes[i].start >= line.notes[i - 1].end());
+        }
+    }
+    CHECK (findLibraryPiece ("nothing") == nullptr);
+}
+
+TEST_CASE ("Piece library: the lines belong to their chords", "[library]")
+{
+    // A wrong octave, a wrong note or a chord a bar too early shows here.
+    for (const auto& p : pieceLibrary())
+    {
+        const auto melody = parseLibraryLine (p.melody, p.meter), bass = parseLibraryLine (p.bass, p.meter);
+        INFO (p.id << ": melody " << consonance (p, melody) << ", bass " << consonance (p, bass));
+        CHECK (consonance (p, melody) >= 0.55);
+        CHECK (consonance (p, bass) >= 0.7);
+
+        for (const auto& n : melody.notes)
+            CHECK ((n.note >= 55 && n.note <= 93));
+        for (const auto& n : bass.notes)
+            CHECK ((n.note >= 33 && n.note <= 72));
+    }
+}
+
+TEST_CASE ("Piece library: every genre has pieces, in the order of the genres", "[library]")
+{
+    const auto& library = pieceLibrary();
+    CHECK (std::is_sorted (library.begin(), library.end(), [] (const auto& a, const auto& b) { return a.genre < b.genre; }));
+    for (const auto genre : kPieceGenres)
+    {
+        CHECK (std::string (genreName (genre)) != "");
+        CHECK (std::any_of (library.begin(), library.end(), [genre] (const auto& p) { return p.genre == genre; }));
+    }
+
+    // Only the original pieces have drums; they are never presented as known works.
+    const auto& grooves = mbox::rhythm::grooves();
+    for (const auto& p : library)
+    {
+        INFO (p.id);
+        CHECK ((p.genre == PieceGenre::Style) == ! p.groove.empty());
+        if (! p.groove.empty())
+            CHECK (std::any_of (grooves.begin(), grooves.end(), [&] (const auto& g) { return g.name == p.groove; }));
+    }
+}
+
+TEST_CASE ("Piece library: reading a line", "[library]")
+{
+    const TimeSignature waltz { 3, 4 };
+    const auto line = parseLibraryLine ("rq A4e. Bb4s C5q | -h Cb5e B#4 | G4et A4 B4 C5h", waltz);
+    CHECK (line.errors.empty());
+    CHECK (line.ticks == 108);
+    const std::vector<LibraryNote> expected { { 69, 12, 9 }, { 70, 21, 3 }, { 72, 24, 36 }, { 71, 60, 6 }, { 72, 66, 6 },
+                                              { 67, 72, 4 }, { 69, 76, 4 }, { 71, 80, 4 }, { 72, 84, 24 } };
+    CHECK (line.notes == expected);
+
+    CHECK (parseLibraryLine ("A4q A4", waltz).errors.size() == 1);     // a short bar
+    CHECK (parseLibraryLine ("A4q H4 C5h", waltz).errors.size() == 1); // no such note
+    CHECK (parseLibraryLine ("rq - -", waltz).errors.size() == 3);     // nothing to go on with, twice, so a short bar
+}
+
+TEST_CASE ("Piece library: the chords follow the note naming", "[library]")
+{
+    const auto& bach = *findLibraryPiece ("bach-prelude-c");
+    CHECK (libraryChords (bach).chords[1].symbol.text == "Dm7/C");
+    const ScopedNoteNaming solfege (NoteNaming::Solfege);
+    CHECK (libraryChords (bach).chords[1].symbol.text == "R\xC3\xA9m7/Do");
+}
+
+TEST_CASE ("Style pieces: complete, playable and different each time", "[library]")
+{
+    const TimeSignature common { 4, 4 };
+    for (const auto style : kPieceStyles)
+    {
+        CHECK (std::string (pieceStyleName (style)) != "");
+        std::set<std::string> melodies, basses, grids;
+        double melodyFit = 0, bassFit = 0;
+        constexpr unsigned count = 60;
+        for (unsigned variant = 0; variant < count; ++variant)
+        {
+            const auto p = generateStylePiece (style, variant);
+            INFO (p.id << "\n" << p.chords << "\n" << p.melody << "\n" << p.bass);
+            const auto chords = libraryChords (p);
+            REQUIRE (chords.errors.empty());
+            int ticks = 0;
+            for (const auto& c : chords.chords)
+                ticks += c.ticks;
+            CHECK (ticks == common.barTicks() * (style == PieceStyle::Blues ? 12 : 16));
+
+            const auto melody = parseLibraryLine (p.melody, common), bass = parseLibraryLine (p.bass, common);
+            for (const auto* line : { &melody, &bass })
+            {
+                INFO (joined (line->errors));
+                REQUIRE (line->errors.empty());
+                REQUIRE (line->notes.size() > 16);
+                CHECK (line->ticks == ticks);
+            }
+            CHECK (std::all_of (bass.notes.begin(), bass.notes.end(), [] (const auto& n) { return n.note >= 33 && n.note <= 62; }));
+            CHECK (std::all_of (melody.notes.begin(), melody.notes.end(), [] (const auto& n) { return n.note >= 60 && n.note <= 81; }));
+            for (std::size_t i = 1; i < melody.notes.size(); ++i)
+                CHECK (std::abs (melody.notes[i].note - melody.notes[i - 1].note) <= 12);
+            CHECK (consonance (p, melody) >= 0.6);
+            CHECK (consonance (p, bass) >= 0.6);
+            melodyFit += consonance (p, melody);
+            bassFit += consonance (p, bass);
+
+            melodies.insert (p.melody);
+            basses.insert (p.bass);
+            grids.insert (p.chords);
+            CHECK (generateStylePiece (style, variant).melody == p.melody);
+            CHECK ((p.tempo >= 40 && p.tempo <= 220));
+        }
+        INFO (pieceStyleName (style) << ": " << melodies.size() << " melodies, " << grids.size() << " grids, " << melodyFit / count << " " << bassFit / count);
+        CHECK (melodies.size() == count);
+        CHECK (basses.size() > count / 3);
+        CHECK (grids.size() > count / 4);
+        CHECK (melodyFit / count > 0.75);
+        CHECK (bassFit / count > 0.8);
+    }
+}
+
+TEST_CASE ("Style pieces: written the same whatever the note naming", "[library]")
+{
+    const auto english = generateStylePiece (PieceStyle::Swing, 3);
+    const ScopedNoteNaming solfege (NoteNaming::Solfege);
+    const auto other = generateStylePiece (PieceStyle::Swing, 3);
+    CHECK (other.chords == english.chords);
+    CHECK (other.melody == english.melody);
+    CHECK (other.bass == english.bass);
+}

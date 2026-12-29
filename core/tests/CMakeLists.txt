@@ -29,6 +29,7 @@ add_executable(mbox_theory_tests
     HarmonyTests.cpp
     ProgressionTests.cpp
     FamousProgressionTests.cpp
+    PieceLibraryTests.cpp
     ModulationTests.cpp
     FunctionalAnalysisTests.cpp
     JourneyTests.cpp
