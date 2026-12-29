@@ -1,5 +1,7 @@
 #include "mbox/theory/Accompaniment.h"
 
+#include "mbox/theory/Meter.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -26,6 +28,7 @@ namespace
         { AccompanimentStyle::bassChord,      "bassChord",   "Basse et accords (pompe)" },
         { AccompanimentStyle::comping,        "comping",     "Comping jazz (Charleston)" },
         { AccompanimentStyle::strumming,      "strumming",   "Strumming guitare" },
+        { AccompanimentStyle::written,        "written",     "Rythme du morceau" },
     };
 
     constexpr double kEps = 1e-9;
@@ -122,6 +125,25 @@ AccompanimentStyle accompanimentFromId (std::string_view id)
     return AccompanimentStyle::block;
 }
 
+std::vector<AccompanimentEvent> realiseStrokes (const std::vector<int>& voicing, double beats, const std::vector<ChordStroke>& strokes)
+{
+    std::vector<AccompanimentEvent> events;
+    for (const auto& s : strokes)
+    {
+        const double start = static_cast<double> (s.start) / kTicksPerQuarter;
+        if (s.start < 0 || s.length <= 0 || start >= beats - kEps)
+            continue;
+        std::vector<int> struck;
+        for (std::size_t i = 0; i < voicing.size() && i < 32; ++i)
+            if (s.notes == 0 || (s.notes >> i & 1u) != 0)
+                struck.push_back (voicing[i]);
+        if (! struck.empty())
+            events.push_back ({ std::move (struck), start, static_cast<double> (s.length) / kTicksPerQuarter, 0.55f, false });
+    }
+    std::stable_sort (events.begin(), events.end(), [] (const auto& a, const auto& b) { return a.start < b.start; });
+    return events;
+}
+
 std::vector<AccompanimentEvent> realiseAccompaniment (const std::vector<int>& voicing, double beats,
                                                       AccompanimentStyle style, int divisions)
 {
@@ -143,6 +165,7 @@ std::vector<AccompanimentEvent> realiseAccompaniment (const std::vector<int>& vo
     switch (style)
     {
         case AccompanimentStyle::block:
+        case AccompanimentStyle::written: // the strokes are the caller's: see realiseStrokes
             add (notes, 0.0, beats, 0.75f);
             break;
 

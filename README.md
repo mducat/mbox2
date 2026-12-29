@@ -215,16 +215,21 @@ est ensuite modifiable et analysable comme le reste, dans tout tempérament.
   une figure du style, la mélodie reprend des cellules rythmiques du style d'une
   phrase à l'autre et suit les notes des accords sur les temps forts.
 - **Morceaux connus** (`mbox::theory::pieceLibrary`,
-  `core/include/mbox/theory/PieceLibrary.h`) : 31 thèmes, du baroque au ragtime
-  et aux chants traditionnels, rangés par genre. Ce sont de courts extraits,
-  parfois simplifiés ; quand l'original n'a pas d'accords, ceux-ci sont ajoutés.
+  `core/include/mbox/theory/PieceLibrary.h`) : 43 thèmes, du baroque au ragtime
+  et aux chants traditionnels, rangés par genre. Ce sont de courts extraits.
+  Les pièces pour piano ou orchestre gardent les accords, le rythme
+  d'accompagnement et les ornements de l'original (accompagnement « Rythme du
+  morceau ») ; les airs traditionnels, l'« Hymne à la joie » et la berceuse de
+  Brahms sont accompagnés par des accords choisis ici.
 - **Exemples de style** : sept petites pièces originales pour les genres dont les
   morceaux connus sont encore protégés.
 
 N'ajoute à la bibliothèque que des œuvres du domaine public (auteurs morts
 depuis plus de 70 ans, ou airs traditionnels sans auteur connu), notées ici et
 non recopiées d'une édition moderne. Un nouveau morceau est une entrée de
-`core/src/PieceLibrary.cpp` ; les tests vérifient ses mesures, et que ses notes
+`core/src/PieceLibrary.cpp` : les accords, la mélodie, la basse, puis `texture`,
+les autres notes telles que le compositeur les a placées. Compare toujours les
+voicings, les petites notes et les octaves à une partition. Les tests vérifient ses mesures, et que ses notes
 vont avec ses accords.
 
 ### Panneau « Composition » : une barre et un menu à sections

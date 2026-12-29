@@ -607,6 +607,9 @@ const std::vector<Groove>& grooves()
             { "4 (grosse caisse)", drum (D::kick),    "x...x...x...x..." },
             { "3 (cloche)",        drum (D::cowbell), "x...x...x..." },
             { "Pulsation",         drum (D::shaker),  "xxxxxxxxxxxx" } } },
+        // The first bar of Ravel's two-bar ostinato: eighth notes and triplets of sixteenths.
+        { "Bol\xc3\xa9ro", Meter { 3, 4, {} }, 0.5, SwingUnit::sixteenth, {
+            { "Caisse claire", drum (D::snare), "X..xxxx..xxxx..x.." } } },
     };
     return list;
 }

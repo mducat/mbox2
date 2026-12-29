@@ -281,3 +281,21 @@ TEST_CASE ("Upgrading leaves the original tree as it is", "[saves]")
     CHECK (stateformat::formatOf (upgraded) == stateformat::kCurrent);
     CHECK (stateformat::upgraded (upgraded).isEquivalentTo (upgraded));
 }
+
+TEST_CASE ("The rhythm of the chords of a piece", "[saves]")
+{
+    // Saved by the version that added it: the Gymnopédie no 1 of the library, opened in a section.
+    Session session;
+    REQUIRE (session.files().open (save ("2026-12-29-chord-strokes.mbox2")).wasOk());
+    REQUIRE (session.state().getProject().sections.size() == 1);
+    const auto content = *session.state().getSpaceContent (session.state().getProject().sections.front().id);
+    CHECK (content.accompaniment == theory::AccompanimentStyle::written);
+    REQUIRE (content.progression.size() == 16);
+    CHECK (content.progression.front().notes == std::vector<int> { 59, 62, 66 });
+    CHECK (content.progression.front().strokes == std::vector<theory::ChordStroke> { { 12, 24, 0b111 } });
+
+    // The chords saved before it have none.
+    REQUIRE (session.files().open (save ("2026-12-25-format-1.mbox2")).wasOk());
+    for (const auto& chord : session.state().getProgression())
+        CHECK (chord.strokes == std::nullopt);
+}

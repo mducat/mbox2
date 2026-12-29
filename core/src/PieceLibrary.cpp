@@ -46,32 +46,41 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "r D4 G4 D5 G5 G4 D5 G5 r D4 G4 D5 G5 G4 D5 G5 | r C4 E4 G4 C5 E4 G4 C5 r C4 E4 G4 C5 E4 G4 C5 |"
           "r C4 E4 G4 C5 E4 G4 C5 r C4 E4 G4 C5 E4 G4 C5 | r A3 D4 F#4 C5 D4 F#4 C5 r A3 D4 F#4 C5 D4 F#4 C5 |"
           "r B3 D4 G4 B4 D4 G4 B4 r B3 D4 G4 B4 D4 G4 B4",
-          "C4h C4 | C4 C4 | B3 B3 | C4 C4 | C4 C4 | C4 C4 | B3 B3 | B3 B3 | A3 A3 | D3 D3 | G3 G3" },
+          "C4h C4 | C4 C4 | B3 B3 | C4 C4 | C4 C4 | C4 C4 | B3 B3 | B3 B3 | A3 A3 | D3 D3 | G3 G3",
+          "-" },
 
         { "petzold-minuet-g", "Menuet en sol majeur (Petit livre d'Anna Magdalena Bach)", "Christian Petzold (1677–1733)",
           G::Baroque, "G", Major, { 3, 4 }, 112, A::block, "",
           "Longtemps attribué à Bach. Deux phrases de huit mesures : la première s'arrête sur la dominante, la seconde conclut.",
-          "| G | G/B | C | G/B | Am | G | D7 | D7 | G | G | C | G/B | Am / D7/F# | G | Am/C G/D D7 | G |",
+          "| G | G/B | C | G/B | Am | G | D G/B G | D7 | G | G | C | G/B | Am / D7/F# | G | Am/C G/D D7 | G |",
           "D5q G4e A4 B4 C5 | D5q G4 G4 | E5 C5e D5 E5 F#5 | G5q G4 G4 | C5 D5e C5 B4 A4 | B4q C5e B4 A4 G4 | F#4q G4e A4 B4 G4 | A4h. |"
           "D5q G4e A4 B4 C5 | D5q G4 G4 | E5 C5e D5 E5 F#5 | G5q G4 G4 | C5 D5e C5 B4 A4 | B4q C5e B4 A4 G4 | A4q B4e A4 G4 F#4 | G4h.",
           "G3h A3q | B3h. | C4 | B3 | A3 | G3 | D4q B3 G3 | D4 D3e C4 B3 A3 |"
-          "B3h A3q | G3 B3 G3 | C4h. | B3q C4e B3 A3 G3 | A3h F#3q | G3h B3q | C4 D4 D3 | G3h G2q" },
+          "B3h A3q | G3 B3 G3 | C4h. | B3q C4e B3 A3 G3 | A3h F#3q | G3h B3q | C4 D4 D3 | G3h G2q",
+          "[B3 D4]h rq | rh. | r | r | r | r | r | r | G3h rq | rh. | r | r | r | r | r | r" },
 
         { "pachelbel-canon", "Canon en ré majeur (début)", "Johann Pachelbel (1653–1706)",
           G::Baroque, "D", Major, { 4, 4 }, 56, A::block, "",
-          "Huit notes de basse répétées du début à la fin, et une mélodie qui s'anime à chaque tour.",
+          "Huit notes de basse répétées du début à la fin, et trois violons qui jouent la même mélodie à deux mesures d'écart.",
           "| D A Bm F#m | G D G A | D A Bm F#m | G D G A | D A Bm F#m | G D G A | D A Bm F#m | G D G A |",
           "rw | r | F#5q E5 D5 C#5 | B4 A4 B4 C#5 | D5 C#5 B4 A4 | G4 F#4 G4 E4 |"
           "D4e F#4 A4 G4 F#4 D4 F#4 E4 | D4 B3 D4 A4 G4 B4 A4 G4",
-          "D3q A2 B2 F#2 | G2 D2 G2 A2 | D3 A2 B2 F#2 | G2 D2 G2 A2 | D3 A2 B2 F#2 | G2 D2 G2 A2 | D3 A2 B2 F#2 | G2 D2 G2 A2" },
+          "D3q A2 B2 F#2 | G2 D2 G2 A2 | D3 A2 B2 F#2 | G2 D2 G2 A2 | D3 A2 B2 F#2 | G2 D2 G2 A2 | D3 A2 B2 F#2 | G2 D2 G2 A2",
+          "rw | r | r | r | F#5q E5 D5 C#5 | B4 A4 B4 C#5 | D5 C#5 B4 A4 | G4 F#4 G4 E4 ;"
+          "rw | r | r | r | r | r | F#5q E5 D5 C#5 | B4 A4 B4 C#5" },
 
         { "bach-passion-chorale", "Choral « O Haupt voll Blut und Wunden » (Passion selon saint Matthieu)",
           "Hans Leo Hassler (1564–1612), Johann Sebastian Bach (1685–1750)",
           G::Baroque, "D", Minor, { 4, 4 }, 66, A::block, "",
           "Un accord par temps : le choral à quatre voix, école de l'harmonie classique. Il hésite entre ré mineur et fa majeur.",
-          "| Dm | Bb F/A Gm F | Gm7/Bb C F A7/C# | Dm Dm/F Dm/A A | Dm | Em7b5/G F/A Bb C7/G | Bb/F F F F7 | Bbmaj7 D7/F# Gm Gm | D |",
+          "| Dm | Bb F/A Gm F | Gm7/Bb C F A/C# | Dm Dm/F Dm/A A7 | Dm | Em7b5/G F/A Bb C7/G | Bb/F F F F7 | Bbmaj7 D7/F# Gm Gm | D |",
           "rh. A4q | D5 C5 Bb4 A4 | G4h A4q E5 | F5 F5 E5e D5 E5q | D5h. F5q | E5e D5 C5q D5 E5 | F5h F5q C5 | D5 C5 Bb4e A4 Bb4q | A4h. rq",
-          "rh. D4e C4 | Bb3q A3 G3 F3 | Bb2 C3 F3 C#3 | D3e E3 F3 G3 A3q A2 | D3h. D3q | G3 A3 Bb3e A3 G3q | F3h F3q F3 | Bb3 F#3 G3 G2 | D3h. rq" },
+          "rh. D4q | Bb3 A3 G3 F3 | Bb2 C3 F3 C#3 | D3e E3 F3 G3 A3q A2 | D3h. D3q | G3 A3 Bb3e A3 G3q | F3 C4e Bb3 F3q F3 | Bb3 F#3 G3 G2 |"
+          "D3h. rq",
+          "rh. F4q | [D4 F4]e [E4 G4] [F4 A4]q G4 r | rh. [E4 A4]q | [E4 A4] [D4 A4] [D4 A4] A4e G4 | rh. A4q | r G4e F4 [C4 F4]q Bb4 |"
+          "[D4 Bb4] A4e G4 [C4 A4]q A4 | A4e G4 [D4 A4]q G4e F#4 [D4 G4]q | [D4 F#4]h. rq ;"
+          "rh. re C4 | rh D4e E4 [C4 F4]q | [D4 F4] [C4 E4] [C4 F4] r | rh. C#4q | [A3 F4]h. D4e C4 | [Bb3 G4]q C4 r Bb3e C4 | rh. F4e Eb4 |"
+          "D4q r D4 r | rw" },
 
         // ---- Classical --------------------------------------------------------
 
@@ -83,23 +92,90 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "A4e B4s C5 D5 E5 F5 G5 A5 G5 F5 E5 D5 C5 B4 A4 | G4e A4s B4 C5 D5 E5 F5 G5 F5 E5 D5 C5 B4 A4 G4 |"
           "F4e G4s A4 B4 C5 D5 E5 F5 E5 D5 C5 B4 A4 G4 F4 | E4e F4s G4 A4 B4 C5 D5 E5 D5 C5 B4 A4 G4 F4 E4",
           "C4e G4 E4 G4 C4 G4 E4 G4 | D4 G4 F4 G4 C4 G4 E4 G4 | C4 A4 F4 A4 C4 G4 E4 G4 | B3 G4 D4 G4 C4 G4 E4 G4 |"
-          "F3q rh F3q | E3 rh E3q | D3 rh D3q | C3 rh C3q" },
+          "F3q rh F3q | E3 rh E3q | D3 rh D3q | C3 rh C3q",
+          "-" },
 
         { "mozart-k331", "Sonate en la majeur, K. 331 (thème)", "Wolfgang Amadeus Mozart (1756–1791)",
           G::Classical, "A", Major, { 6, 8 }, 46, A::block, "",
           "Une période parfaite : quatre mesures qui posent la question sur la dominante, quatre qui y répondent sur la tonique.",
           "| A | E/G# | F#m E/G# | A E | A | E/G# | F#m A | E A |",
-          "C#5e. D5s C#5e E5q E5e | B4e. C#5s B4e D5q D5e | A4q A4e B4q B4e | C#5q E5s D5 C#5q B4e |"
-          "C#5e. D5s C#5e E5q E5e | B4e. C#5s B4e D5q D5e | A4q B4e C#5q D5e | C#5q B4e A4q re",
-          "A3e. B3s A3e C#4q C#4e | G#3e. A3s G#3e B3q B3e | F#3q F#3e G#3q G#3e | A3q D3e E3q. |"
-          "A3e. B3s A3e C#4q C#4e | G#3e. A3s G#3e B3q B3e | F#3q G#3e A3q D3e | E3q. A2q re" },
+          "C#5e. D5s C#5e E5q E5e | B4e. C#5s B4e D5q D5e | A4q A4e B4q B4e | C#5q E5s D5 C#5q B4e | C#5e. D5s C#5e E5q E5e |"
+          "B4e. C#5s B4e D5q D5e | A4q B4e C#5q D5e | C#5q B4e A4q re",
+          "A3e. B3s A3e C#4q C#4e | G#3e. A3s G#3e B3q B3e | F#3q F#3e G#3q G#3e | A3q D3e E3q. | A3e. B3s A3e C#4q C#4e |"
+          "G#3e. A3s G#3e B3q B3e | F#3q G#3e A3q D3e | E3q E2e A2q re",
+          "E4q E4e E4q E4e | E4q E4e E4q E4e | E4q E4e E4q E4e | E4q B4e A4q G#4e | E4q E4e E4q E4e | E4q E4e E4q E4e | E4q E4e E4q [F#4 B4]e |"
+          "[E4 A4]q [D4 E4 G#4]e [C#4 E4]q re" },
+
+        { "mozart-turkish-march", "Marche turque (Sonate K. 331, début)", "Wolfgang Amadeus Mozart (1756–1791)",
+          G::Classical, "A", Minor, { 2, 4 }, 126, A::block, "",
+          "Le tour en doubles croches monte de tierce en tierce ; la basse imite les percussions des janissaires, alors à la mode à Vienne.",
+          "| Am | Am | Am | Am | Am | Em | Em | Em B7 | Em | C C/E | G | C C/E |"
+          " G | Am Am/C | E | Am Am/C | E | Am | Am | Am | F7 | Am/E Bdim7/D | Am/C Bdim/D | Am/E E | Am |",
+          "rq B4s A4 G#4 A4 | C5e r D5s C5 B4 C5 | E5e r F5s E5 D#5 E5 | B5 A5 G#5 A5 B5 A5 G#5 A5 | C6q A5e C6:4 G5:1 A5:1 | B5e A5 G5 A5:4 G5:1 A5:1 |"
+          "B5e A5 G5 A5:4 G5:1 A5:1 | B5e A5 G5 F#5 | E5q E5e F5 | G5 G5 A5s G5 F5 E5 | D5q E5e F5 | G5 G5 A5s G5 F5 E5 | D5q C5e D5 |"
+          "E5 E5 F5s E5 D5 C5 | B4q C5e D5 | E5 E5 F5s E5 D5 C5 | B4q B4s A4 G#4 A4 | C5e r D5s C5 B4 C5 | E5e r F5s E5 D#5 E5 |"
+          "B5 A5 G#5 A5 B5 A5 G#5 A5 | C6e r A5 B5 | C6 B5 A5 G#5 | A5 E5 F5 D5 | C5q B4e. A4:1 B4st | A4q r",
+          "rh | A3e C4 C4 C4 | A3 C4 C4 C4 | A3 C4 A3 C4 | A3 C4 C4 C4 | E3 B3 B3 B3 | E3 B3 B3 B3 | E3 B3 B2 B3 | E3q r | C3e C4 E3 E4 | G3q r |"
+          "C3e C4 E3 E4 | G3q r | A2e A3 C3 C4 | E3q r | A2e A3 C3 C4 | E3q r | A3e C4 C4 C4 | A3 C4 C4 C4 | A3 C4 A3 C4 | F3 A3 A3 A3 |"
+          "E3 A3 D3 F3 | C3 E3 D3 F3 | E3 E3 E3 E3 | A2q r",
+          "rh | re E4 E4 E4 | r E4 E4 E4 | r E4 r E4 | r E4 E4 E4 | r [E4 F#5] [E4 E5] [E4 F#5] | r [E4 F#5] [E4 E5] [E4 F#5] | r [E4 F#5] rq |"
+          "r C5e r | rh | B4e G4 rq | rh | B4q A4e B4 | C5 C5 rq | G#4e E4 A4 B4 | C5 C5 rq | G#4 r | re E4 E4 E4 | r E4 E4 E4 | r E4 r E4 |"
+          "r D#4 D#4 D#4 | r E4 r B3 | r A3 r B3 | A3 A3 G#3 G#3 | A3q r ;"
+          "rh | r | r | r | r | r | r | rq E5e D#5 | rq. D5e | E5 E5 rq | r C5e D5 | E5 E5 rq | rh | r | r | r | r |"
+          "r | r | r | r | r | r | r | r" },
+
+        { "mozart-eine-kleine-nachtmusik", "Une petite musique de nuit, K. 525 (début)", "Wolfgang Amadeus Mozart (1756–1791)",
+          G::Classical, "G", Major, { 4, 4 }, 132, A::block, "",
+          "Une fanfare faite des seules notes de l'accord : sol majeur pour la question, ré 7 pour la réponse.",
+          "| G | G | D7 | D7 | G | D7/G | G | D7/G | G D7/A G/B D7/F# | G D7/A G/B / |",
+          "G5q re D5 G5q re D5 | G5 D5 G5 B5 D6q r | C6 re A5 C6q re A5 | C6 A5 F#5 A5 D5q r | G5e r G5q. B5e A5 G5 |"
+          "A5st G5:1 A5 G5st F#5e F#5q. A5e C6 F#5 | A5 G5 G5q. B5e A5 G5 | A5st G5:1 A5 G5st F#5e F#5q. A5e C6 F#5 |"
+          "G5 G5e. rs E5 F#5 G5e G5:5 B5:1 A5e G5s A5 | B5e B5:5 D6:1 C6e B5s C6 D6q r",
+          "G3q re D3 G3q re D3 | G3 D3 G3 B3 D4q r | C4 re A3 C4q re A3 | C4 A3 F#3 A3 D3q r | G3e G3 G3 G3 G3 G3 G3 G3 |"
+          "G3 G3 G3 G3 G3 G3 G3 G3 | G3 G3 G3 G3 G3 G3 G3 G3 | G3 G3 G3 G3 G3 G3 G3 G3 | G3 G3 A3 A3 B3 B3 F#3 F#3 | G3 G3 A3 A3 B3q r",
+          "[D4 G4 B4]q re D4 G4q re D4 | G4 D4 G4 B4 D5q r | C5 re A4 C5q re A4 | C5 A4 F#4 A4 D4q r | [D4 G4 B4]e G4 G4 G4 G4 G4 G4 G4 |"
+          "A4 A4 A4 A4 A4 C5 [C4 D4]s [C4 D4] [C4 D4] [C4 D4] |"
+          "[B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] |"
+          "[C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] F#4e A4 |"
+          "rs D4 D4 D4 [C5 F#5]e C5 D5 D5 C5 r | D4s D4 D4 D4 D4 D4 D4 D4 rh ;"
+          "rw | r | r | r |"
+          "B3s [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] [B3 D4] |"
+          "[C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] F#4e A4 | G4 G4 G4 G4 G4 G4 G4 G4 |"
+          "A4 A4 A4 A4 A4 C5 [C4 D4]s [C4 D4] [C4 D4] [C4 D4] | [B3 D4]q D4s D4 D4 D4 D4 D4 D4 D4 D4 D4 [D4 B4] [D4 A4] |"
+          "G4e G4 F#4 F#4 [D4 G4]q r" },
+
+        { "mozart-fantasia-k397", "Fantaisie en ré mineur, K. 397 (adagio)", "Wolfgang Amadeus Mozart (1756–1791)",
+          G::Classical, "D", Minor, { 4, 4 }, 50, A::block, "",
+          "Un chant d'opéra au piano : les silences comptent autant que les notes, et l'accord diminué prépare la dominante.",
+          "| Dm | A7/E | A7/C# | Dm | Dm/F / C#dim7/E / | Dm Bdim/F Gdim7 Dm/F | A/E A7 D G#dim7 | A |",
+          "F5q. -s E5:1 F5st G5e F5 E5 D5 | C#5q re. D5s Eb5e E5 rq | G5q. -s F#5:1 G5st A5e G5 F5 E5 | D5q re. E5s G5e F5 rq | A5h Bb5e rq. |"
+          "A5e. D6s C#6et C6 B5 Bb5q re. A5s | A5e Ab5 r G5 r F#5 r F5 | r E5 A5 C#6 E6 rq.",
+          "D4e F4 F4 F4 D4 F4 F4 F4 | E4 G4 G4 G4 E4 G4 G4 G4 | C#4 E4 E4 E4 C#4 E4 E4 E4 | D4 F4 F4 F4 D4 F4 F4 F4 | rq F3 E3e rq. |"
+          "rq F4 G4 re. F4s | E4e r A4 r D4 r Ab4 r | A4q rh.",
+          "re A4 A4 A4 r A4 A4 A4 | r A4 A4 A4 r A4 A4 A4 | r A4 A4 A4 r A4 A4 A4 | r A4 A4 A4 r A4 A4 A4 | A4h r | rq D5 C#5 re. D5s |"
+          "E5e r C#5 r D5 r B4 D5 | r C#5 E5 A5 C#6 rq. ;"
+          "rw | r | r | r | rq [A3 D4] [G3 C#4 Bb4]e rq. | rw | r | r" },
+
+        { "mozart-ave-verum", "Ave verum corpus, K. 618 (début)", "Wolfgang Amadeus Mozart (1756–1791)",
+          G::Classical, "D", Major, { 4, 4 }, 60, A::block, "",
+          "Un chœur presque immobile : la basse tient le ré pendant que les accords bougent au-dessus, avant la cadence sur la dominante.",
+          "| D | E7sus4/D E7/D Em7/D / | A7/C# / F#m/C# A7/C# | A7/D D / / | A | D A7/C# | A7/D D | A |",
+          "A4h D5q F#4 | A4 G#4 G4h | G4q B4 A4 G4 | G4 F#4 F#4h | E4h. E4q | F#4 F#4 G4 G4 | G4h F#4q F#4 | E4w",
+          "D3h D3 | D3 D3 | C#3 C#3 | D3 D3 | A3h. A3q | D3 D3 C#3 C#3 | D3h. D3q | A3w",
+          "[A3 F#4]h F#4q r | [B3 E4]h [B3 E4] | E4q G4 F#4 E4 | E4 D4 [A3 D4]h | C#4h. C#4q | [A3 D4] [A3 D4] [A3 E4] [A3 E4] | E4h D4q [A3 D4] |"
+          "C#4w ;"
+          "rh A3 | rw | A3h A3 | A3 r | rw | r | A3h. rq | rw" },
 
         { "haydn-surprise", "Symphonie « La Surprise » (thème de l'andante)", "Joseph Haydn (1732–1809)",
           G::Classical, "C", Major, { 2, 4 }, 76, A::block, "",
-          "Un thème presque enfantin fait d'accords arpégés, qui module à la dominante. La basse est simplifiée.",
-          "| C | C | G7 | G7 | C | C | Am/C D7 | G |",
-          "C5e C5 E5 E5 | G5 G5 E5q | F5e F5 D5 D5 | B4 B4 G4q | C5e C5 E5 E5 | G5 G5 C6q | C6e C6 F#5 F#5 | G5q r",
-          "C3q r | C3 r | G2 r | G2 r | C3 r | E3 r | C3 D3 | G2 r" },
+          "Un thème presque enfantin, joué deux fois tout bas ; à la dernière mesure, l'orchestre entier frappe l'accord qui réveille la salle.",
+          "| C | C | Dm/F | G | C | C | Am D | G | C | C | Dm/F | G | C | C | Am D | G |",
+          "C4e C4 E4 E4 | G4 G4 E4q | F4e F4 D4 D4 | B3 B3 G3q | C4e C4 E4 E4 | G4 G4 E4q | C5e C5 F#4 F#4 | G4q G3e r | C4 C4 E4 E4 | G4 G4 E4q |"
+          "F4e F4 D4 D4 | B3 B3 G3q | C4e C4 E4 E4 | G4 G4 E4q | C5e C5 F#4 F#4 | G4 r G5q",
+          "C3q r | C3 r | F2 r | G2 r | C2 r | C3 r | A2 D3e r | G2q r | C3 r | C3 r | F2 r | G2 r | C2 r | C3 r | A2 D3e r | G2 r G2q",
+          "rh | C4q r | F3 r | G3 r | C3 r | C4 r | A3 D4e r | G3q r | [G3 E4] r | [G3 C4 E4] r | [F3 A3] r | [G3 D4] r | [C3 G3 E4] r |"
+          "[G3 C4 E4] r | [A3 E4] D4e r | rh ;"
+          "rh | r | r | r | r | r | r | r | r | r | r | r | r | r | rq A3 | G3e r [G1 G3 D4 G4 B4]q" },
 
         { "beethoven-ode-to-joy", "Hymne à la joie (9e symphonie)", "Ludwig van Beethoven (1770–1827)",
           G::Classical, "D", Major, { 4, 4 }, 120, A::block, "",
@@ -117,53 +193,125 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "| E7 | E7 | Am | E7 | Am | E7 | Am | E7 | Am |",
           "rq E5s D#5 | E5 D#5 E5 B4 D5 C5 | A4e rs C4 E4 A4 | B4e rs E4 G#4 B4 | C5e rs E4 E5 D#5 |"
           "E5 D#5 E5 B4 D5 C5 | A4e rs C4 E4 A4 | B4e rs E4 C5 B4 | A4q re",
-          "rq. | r | A2s E3 A3 r re | E2s E3 G#3 r re | A2s E3 A3 r re | rq. | A2s E3 A3 r re | E2s E3 G#3 r re | A2s E3 A3 r re" },
+          "rq. | r | A2s E3 A3 r re | E2s E3 G#3 r re | A2s E3 A3 r re | rq. | A2s E3 A3 r re | E2s E3 G#3 r re | A2s E3 A3 r re",
+          "-" },
 
         // ---- Romantic, turn of the 20th century --------------------------------
 
         { "chopin-nocturne-op9-2", "Nocturne en mi bémol majeur, op. 9 no 2 (début)", "Frédéric Chopin (1810–1849)",
           G::Romantic, "Eb", Major, { 12, 8 }, 44, A::repeated, "",
-          "Des dominantes secondaires mènent à fa mineur puis à do mineur, sous un chant de bel canto.",
-          "| Eb | Eb Bdim7/Eb Eb Eb/D | C7 C7 Edim7/F Fm | Bb7 G7/B Cm Adim7 | Bb7 Bb7 Eb Eb |",
-          "rh. rq. rq Bb4e | G5h F5e G5 F5q. Eb5q Bb4e | G5q C5e C6q G5e Bb5q. Ab5q G5e | F5q. G5q D5e Eb5q. C5 |"
-          "Bb4e D6 C6 Bb5s Ab5 G5 Ab5 C5 D5 Eb5q. rq Bb4e",
-          "rh. r | Eb2q. Eb2 Eb2 D2 | C2 C2 F2 F2 | Bb2 B2 C3 A2 | Bb2 Bb1 Eb2 Eb2" },
+          "Des dominantes secondaires mènent à fa mineur puis à do mineur. À la reprise, le chant se couvre d'ornements et d'un trille.",
+          "| Eb | Eb Bdim7/Eb Eb Eb/D | C7 C7 Edim7/F Fm | Bb7 G7/B Cm Adim7 |"
+          " Bb7sus4 Bb7 Eb Eb | Eb Bdim7/Eb Eb Eb/D | C7 C7 Edim7/F Fm | Bb7 G7/B Cm Adim7 | Bb7sus4 Bb7 Eb Eb |",
+          "rw rq. Bb4e | G5h F5e G5 F5q. Eb5q Bb4e | G5q C5e C6q G5e Bb5q. Ab5q G5e | F5q. G5q D5e Eb5q. C5 |"
+          "Bb4e D6 C6 Bb5s Ab5 G5 Ab5 C5 D5 Eb5q. rq Bb4e | G5q. F5s G5 F5 E5 F5 G5 F5e Eb5q -s F5 Eb5 D5 Eb5 F5 |"
+          "G5 B4 C5 Db5 C5 F5 E5 Ab5 G5 Db6 C6 G5 Bb5q. Ab5q G5e | F5st G5 F5 G5 F5 G5 F5 E5 F5 G5e G5 D5 Eb5q. C5 |"
+          "Bb4e D6 C6 Bb5s Ab5 G5 Ab5st Ab5:1 C5s D5 Eb5h D5e Eb5",
+          "rw. | Eb2e rq Eb3e rq Eb2e rq D2e rq | C2e rq C3e rq F2e rq F2e rq | Bb2e rq B2e rq C3e rq A2e rq | Bb2e rq Bb1e rq Eb2e rq Eb3e rq |"
+          "Eb3e rq Eb3e rq Eb3e rq D3e rq | C3e rq C3e rq F2e rq F2e rq | Bb2e rq B2e rq C3e rq A2e rq | Bb2e rq Bb1e rq Eb2e rq Eb3e rq",
+          "rw. | re [G3 Eb4] [Bb3 Eb4 G4] r [Ab3 D4] [B3 D4 Ab4] r [G3 Eb4] [Bb3 Eb4 G4] r [G3 Eb4] [Bb3 Eb4 G4] |"
+          "r [G3 E4] [Bb3 E4 G4] r [G3 E4] [C4 E4 Bb4] r [F3 Db4] [Bb3 Db4 E4] r [F3 C4] [Ab3 C4 F4] |"
+          "r [F3 D4] [Bb3 D4 Ab4] r [G3 F4] [D4 F4 G4] r [G3 Eb4] [C4 Eb4 G4] r [Gb3 Eb4] [C4 Eb4 Gb4] |"
+          "r [F3 Eb4] [Bb3 Eb4 Ab4] r [F3 D4] [Bb3 Ab4] r [G3 Eb4] [Bb3 Eb4 G4] r [G3 Eb4] [Bb3 Eb4 G4] |"
+          "r [G3 Eb4] [Bb3 Eb4 G4] r [Ab3 D4] [B3 D4 Ab4] r [G3 Eb4] [Bb3 Eb4 G4] r [G3 Eb4] [Bb3 Eb4 G4] |"
+          "r [G3 E4] [Bb3 E4 G4] r [G3 E4] [C4 E4 Bb4] r [F3 Db4] [Bb3 Db4 E4] r [F3 C4] [Ab3 C4 F4] |"
+          "r [F3 D4] [Bb3 D4 Ab4] r [G3 F4] [D4 F4 G4] r [G3 Eb4] [C4 Eb4 G4] r [Gb3 Eb4] [C4 Eb4 Gb4] |"
+          "r [F3 Eb4] [Bb3 Eb4 Ab4] r [F3 D4] [Bb3 Ab4] r [G3 Eb4] [Bb3 Eb4 G4] r [G3 Eb4] [Bb3 Eb4 G4]" },
 
         { "chopin-prelude-op28-4", "Prélude en mi mineur, op. 28 no 4 (début)", "Frédéric Chopin (1810–1849)",
           G::Romantic, "E", Minor, { 4, 4 }, 60, A::repeated, "",
           "La mélodie bouge à peine ; tout vient des accords répétés, dont les notes descendent une à une par demi-tons.",
           "| Em | Em/G | B7sus4/F# B7/F# | F7b5 F7b5 Dm/F Fdim7 | E7 E7 Em7 C#dim7/E | Am7/E F#m7b5/E | F#m7b5/E D#dim7 |"
           "D7 | Dm7 G#dim7/D | Am/C | B7sus4 B7 Am/C Am/C | B7 Am/C | B7 | Em/G |",
-          "rh. B3e. B4s | B4h. C5q | B4h. C5q | B4h. C5q | B4h. Bb4q | A4h. B4q | A4h. B4q |"
-          "A4h. B4e. A4s | A4h. G#4q | -q A4e B4 D5 C5 E4 A4 | F#4h. A4q | F#4h. A4q | G4e F#4 C4 B3 D#4 F#4 D5et C5 B4 | B4w",
-          "rw | G3w | F#3 | F3 | E3 | E3 | E3h D#3 |"
-          "D3w | D3 | C3 | B2h C3 | B2 C3 | B2q rh. | G3w" },
+          "rh. B3e. B4s | B4h. C5q | B4h. C5q | B4h. C5q | B4h. A#4q | A4h. B4q | A4h. B4q | A4h. B4e. A4s | A4h. G#4q | - A4e B4 D5 C5 E4 A4 |"
+          "F#4h. A4q | F#4:35 B4:1 A4q | G4e F#4 C4 B3 D#4 F#4 D5et C5 B4 | B4h. C5q",
+          "rw | G3e G3 G3 G3 G3 G3 G3 G3 | F#3 F#3 F#3 F#3 F#3 F#3 F#3 F#3 | F3 F3 F3 F3 F3 F3 F3 F3 | E3 E3 E3 E3 E3 E3 E3 E3 |"
+          "E3 E3 E3 E3 E3 E3 E3 E3 | E3 E3 E3 E3 D#3 D#3 D#3 D#3 | D3 D3 D3 D3 D3 D3 D3 D3 | D3 D3 D3 D3 D3 D3 D3 D3 | C3 C3 C3 C3 C3 C3 C3 C3 |"
+          "B2 B2 B2 B2 C3 C3 C3 C3 | B2 B2 B2 B2 C3 C3 C3 C3 | B2q rh. | G3e G3 G3 G3 G3 G3 G3 G3",
+          "rw | [B3 E4]e [B3 E4] [B3 E4] [B3 E4] [B3 E4] [B3 E4] [B3 E4] [B3 E4] |"
+          "[A3 E4] [A3 E4] [A3 E4] [A3 E4] [A3 D#4] [A3 D#4] [A3 D#4] [A3 D#4] |"
+          "[A3 D#4] [A3 D#4] [A3 D#4] [A3 D#4] [A3 D4] [A3 D4] [G#3 D4] [G#3 D4] |"
+          "[G#3 D4] [G#3 D4] [G#3 D4] [G#3 D4] [G3 D4] [G3 D4] [G3 C#4] [G3 C#4] |"
+          "[G3 C4] [G3 C4] [G3 C4] [G3 C4] [F#3 C4] [F#3 C4] [F#3 C4] [F#3 C4] |"
+          "[F#3 C4] [F#3 C4] [F#3 C4] [F#3 C4] [F#3 C4] [F#3 C4] [F#3 C4] [F#3 C4] |"
+          "[F#3 C4] [F#3 C4] [F#3 C4] [F#3 C4] [F#3 C4] [F#3 C4] [F#3 C4] [F#3 C4] |"
+          "[F3 C4] [F3 C4] [F3 C4] [F3 C4] [F3 B3] [F3 B3] [F3 B3] [F3 B3] | [E3 B3] [E3 B3] [E3 A3] [E3 A3] [E3 A3] [E3 A3] [E3 A3] [E3 A3] |"
+          "[E3 A3] [E3 A3] [D#3 A3] [D#3 A3] [E3 A3] [E3 A3] [E3 A3] [E3 A3] |"
+          "[D#3 A3] [D#3 A3] [D#3 A3] [D#3 A3] [E3 A3] [E3 A3] [E3 A3] [E3 A3] | [D#3 A3]q rh. |"
+          "[B3 E4]e [B3 E4] [B3 E4] [B3 E4] [B3 E4] [B3 E4] [B3 E4] [B3 E4]" },
 
         { "chopin-prelude-op28-7", "Prélude en la majeur, op. 28 no 7", "Frédéric Chopin (1810–1849)",
           G::Romantic, "A", Major, { 3, 4 }, 76, A::block, "",
           "Le prélude entier, seize mesures : huit fois le même rythme, et un seul accord inattendu, fa dièse 7, au sommet.",
           "| E7 | E7 | E7 | A | A | E9 | E9 | A | A | E7 | E7 | A | F#7 | Bm | E7 | A | A |",
           "rh E4q | C#5e. D5s B4q B4 | B4h F#5q | D#5e. E5s A5q A5 | A5h C#5q | A#4e. B4s D5q D5 | D5h G#4q | G#4e. A4s C#5q C#5 | C#5h E4q |"
-          "C#5e. D5s B4q B4 | B4h F#5q | D#5e. E5s C#6q C#6 | C#6h C#5q | C#5e. D5s F#5q F#5 | F#5h G#4q | B4e. A4s A5q A5 | A5h rq",
-          "rh. | E2q E3 E3 | E3h rq | A2q A3 A3 | A3h rq | E2q E3 E3 | E3h rq | A1q E3 E3 | E3h rq |"
-          "E2q E3 E3 | E3h rq | A2q A3 A3 | F#3h rq | B1q F#3 F#3 | E3h rq | A1q E3 A3 | A3h rq" },
+          "C#5e. D5s B4q B4 | B4h F#5q | D#5e. E5s C#6q C#6 | C#6h C#5q | C#5e. D5s F#5q F#5 | F#5h G#4q | B4e. A4st A4:1 A5q A5 | A5h rq",
+          "rh. | E2q rh | E3 rq | A2 rh | rh. | E2q rh | E3 rq | A1 rh | E3 rq | E2 rh | E3 rq | A2 rh | F#3 rq | B1 rh | E3 rq | A1 rh | rh.",
+          "rh. | rq [E3 D4 E4 G#4] [E3 D4 E4 G#4] | [D4 E4 G#4]h D5q | C5e. C#5s [A3 E4 C#5]q [A3 E4 C#5] | [A3 E4 C#5]h E4q | C#4e. D4h -s |"
+          "-h D4q | D4e. C#4s [E3 A3 C#4 E4]q [E3 A3 C#4 E4] | rh. | rq [E3 D4 E4 G#4] [E3 D4 E4 G#4] | [D4 E4 G#4]h rq |"
+          "r [A3 E4 A4 A5] [A3 E4 A4 A5] | [C#4 E4 F#4 A#4 C#5 E5 A#5]h A#4q | A#4e. B4s [F#3 D4 B4]q [F#3 B3 D4 A4] | [B3 D4 G#4]h D4q |"
+          "D4e. C#4s [E3 A3 E4 C#5]q [A3 E4 C#5] | [A3 E4 C#5]h rq ;"
+          "rh. | r | r | r | r | rq [E3 B3 F#4] [E3 B3 F#4] | [B3 F#4]h rq | rh. | [A3 C#4 E4]h rq | G#4 rh | r D5q | C5e. C#5h -s | rh. | r | r |"
+          "rq A4h | - rq" },
 
         { "chopin-prelude-op28-20", "Prélude en do mineur, op. 28 no 20", "Frédéric Chopin (1810–1849)",
           G::Romantic, "C", Minor, { 4, 4 }, 42, A::block, "",
           "Un accord par temps, comme un choral : une cadence par mesure, puis une basse qui descend par demi-tons.",
-          "| Cm Fm7 G7 Cm | Ab Db Eb7 Ab | G7 C7 Fm Cm | D7 G D7 G |"
-          "Cm Ab/C Bdim7 Gm/Bb | Am7 D7b5/Ab G G7/F | Cm/Eb Fm G7/B Cm | Ab Db G7 Cm | Cm |",
-          "G4q Ab4 G4e. F4s Eb4q | Eb4q F4 Eb4e. Db4s C4q | D4q E4 G4e. F4s Eb4q | D4q G4 B4e. A4s G4q |"
-          "Eb5q Eb5 D5 D5 | C5q D5 B4e. A4s G4q | C5q Ab4 G4e. F4s Eb4q | Eb4q F4 Eb4e. D4s C4q | C5w",
-          "C3q F2 G2 C3 | Ab2 Db2 Eb2 Ab2 | G2 C2 F2 C3 | D3 G2 D2 G2 |"
-          "C3 C4 B3 Bb3 | A3 Ab3 G3 F3 | Eb3 F3 B2 C3 | Ab2 Db2 G2 C2 | C3w" },
+          "| Cm Fm7 G7 Cm | Ab Db Eb7 Ab | G7 C7 Fm Cm | D7 G D7 G | Cm Ab/C Bdim7 Gm/Bb | Am7 D7b5/Ab G G7/F |"
+          " Cm/Eb Fm G7/B Cm | Ab Db G7 Cm | Cm Ab/C Bdim7 Gm/Bb | Am7 D7b5/Ab G G7/F | Cm/Eb Fm G7/B Cm | Ab Db G7 Cm | Cm |",
+          "G4q Ab4 G4e. F4s Eb4q | Eb4 F4 Eb4e. C#4s C4q | D4 E4 G4e. F4s Eb4q | D4 G4 B4e. A4s G4q | Eb5 Eb5 D5 D5 | C5 D5 B4e. A4s G4q |"
+          "C5 Ab4 G4e. F4s Eb4q | Eb4 F4 Eb4e. D4s C4q | Eb5 Eb5 D5 D5 | C5 D5 B4e. A4s G4q | C5 Ab4 G4e. F4s Eb4q | Eb4 F4 Eb4e. D4s C4q | C5w",
+          "C3q F2 G2 C3 | Ab2 C#2 Eb2 Ab2 | G2 C2 F2 C3 | D3 G2 D2 G2 | C3 C4 B3 Bb3 | A3 Ab3 G3 F3 | Eb3 F3 B2 C3 | Ab2 C#2 G2 C2 |"
+          "C3 C4 B3 Bb3 | A3 Ab3 G3 F3 | Eb3 F3 B2 C3 | Ab2 C#2 G2 C2 | G3w",
+          "[C2 G3 C4 Eb4]q [F1 Ab3 C4 Eb4] Eb4e. D4s rq | rh C4e. Bb3s rq | rw | r | [C2 Eb4 G4]q [C3 Eb4 Ab4] Ab4e. F#4s rq |"
+          "rh [D4 G4]e. C4s [F2 B3 D4]q | [Eb2 C4 G4] [F2 Ab3 C4] [B1 G3 D4] [C2 G3 C4] | [Ab1 Eb3 Ab3 C4] [C#1 F3 Ab3 C#4] [G1 F3 G3 B3] r |"
+          "[C2 Eb4 G4] [C3 Eb4 Ab4] Ab4e. F#4s rq | rh [D4 G4]e. C4s [F2 B3 D4]q | [Eb2 C4 G4] [F2 Ab3 C4] [B1 G3 D4] [C2 G3 C4] |"
+          "[Ab1 Eb3 Ab3 C4] [C#1 F3 Ab3 C#4] [G1 F3 G3 B3] r | [C3 C4 Eb4 G4]w ;"
+          "rh [G1 G3 B3]q [C2 G2 Eb3 G3 C4] | [Ab1 Eb3 Ab3 C4] [C#1 F3 Ab3 C#4] [Eb1 C#3 Eb3 G3] [Ab1 C3 Eb3 Ab3] |"
+          "[G1 D3 F3 B3] [C1 E3 G3 Bb3 C4] [F1 Ab3 C4] [C2 G3 C4] | [D2 A2 F#3 C4] [G1 G3 B3 D4] [D1 C4 D4 F#4] [G1 B3 D4] |"
+          "rh [B2 D4]q [Bb2 D4 G4] | [A2 C4 G4] [Ab2 C4 D4 F#4] G2 r | rw | rh. [C1 Eb3 G3]q | rh [B2 D4]q [Bb2 D4 G4] |"
+          "[A2 C4 G4] [Ab2 C4 D4 F#4] G2 r | rw | rh. [C1 Eb3 G3]q | rw" },
+
+        { "liszt-consolation-1", "Consolation no 1", "Franz Liszt (1811–1886)",
+          G::Romantic, "E", Major, { 4, 4 }, 66, A::block, "",
+          "Un choral de quelques mesures ; la fin glisse vers sol dièse mineur au lieu de conclure.",
+          "| E / / E/G# | E/G# B7sus4/F# / B9/A | B9/A / E/G# C#m7/E | F#9sus4 F#9 B7 / |"
+          " E / / E/G# | E/G# B7sus4/F# / B9/A | B9/A / E/G# A#m7b5/E | A#m7b5/D# / D#7 / | G#m/D# / / G#m/B |",
+          "rq G#4h B4q | - A4h F#4q | - C#4 E4 G#4 | G#4h -e F#4 A4 A#4 | B4h B4 | B4 B4 | -q C#4 E4 G#4 | G#4h -e G4 A#4 C#5 | E5h D#5q r",
+          "rq E2h G#2q | - F#2h A2q | - A2 G#2 E2 | F#2h B2q r | r E2 r G#2 | r F#2 r A2 | r A2 G#2 E2 | D#2h D#3q r | r D#4h B3q",
+          "rq [B2 B3 E4]h [B2 B3 E4]q | - [B2 B3 E4]h [B2 B3 C#4]q | - [B2 B3] [B2 B3] [C#3 B3] | [C#3 E4]h A3q r |"
+          "r [B2 B3 E4 G#4] r [B2 B3 E4] | r [B2 B3 E4 A4] r [B2 B3 C#4 F#4] | r [B2 B3] [B2 B3] [C#3 A#3] | [E3 A#3 C#4]h r | rw ;"
+          "rw | r | r | B3q A#3 D#4e rq. | rw | r | r | r | rq [G#4 B4]h G#4q" },
+
+        { "liszt-consolation-3", "Consolation no 3 (début)", "Franz Liszt (1811–1886)",
+          G::Romantic, "Db", Major, { 4, 4 }, 63, A::block, "",
+          "Hommage à Chopin : un ré bémol tenu très grave, des arpèges de triolets, et un chant qui semble flotter au-dessus.",
+          "| Db | Db | Db | Gm7b5/Db | Ab7/Db | Db | Db | Gm7b5/Db | Gm7b5/Db C7b9 | Fm | Fm |",
+          "rw | r | rh. F5q | F5h Bb4e C5 Db5 F5 | F5h -e Eb5 F5 Eb5 | Db5h. -s F5 Db5 Bb5 | Ab5q rh F5q | F5h Bb4e C5 Db5 F5 | F5h -e E5 Ab5 G5 |"
+          "F5h. -s Ab5 F5 Db6 | C6q rh.",
+          "Db2w | Db2 | Db2 | - | - | - | - | Db2 | -h C2 | F2w | -",
+          "ret F3 Db4 Ab3 F4 Db4 Ab3 F3 Db4 Ab3 F4 Db4 | r F3 Db4 Ab3 F4 Db4 Ab3 F3 Db4 Ab3 F4 Db4 | r F3 Db4 Ab3 F4 Db4 Ab3 F3 Db4 Ab3 F4 Db4 |"
+          "r G3 Db4 Bb3 F4 Db4 Bb3 G3 Db4 Bb3 F4 Db4 | r Gb3 C4 Ab3 F4 C4 Ab3 Gb3 C4 Ab3 Eb4 C4 | r F3 Db4 Ab3 F4 Db4 Ab3 F3 Db4 Ab3 F4 Db4 |"
+          "r F3 Db4 Ab3 F4 Db4 Ab3 F3 Db4 Ab3 F4 Db4 | r G3 Db4 Bb3 F4 Db4 Bb3 G3 Db4 Bb3 F4 Db4 | r G3 Db4 Bb3 F4 Db4 r G3 Db4 Bb3 E4 C4 |"
+          "r Ab3 F4 C4 Ab4 F4 C4 Ab3 F4 C4 Ab4 F4 | r Ab3 F4 C4 Ab4 F4 C4 Ab3 F4 C4 Ab4 F4" },
+
+        { "liszt-liebestraum-3", "Rêve d'amour no 3 (début)", "Franz Liszt (1811–1886)",
+          G::Romantic, "Ab", Major, { 6, 4 }, 120, A::block, "",
+          "Le chant est au milieu, partagé entre les deux pouces. Les dominantes s'enchaînent par quintes : do 7, fa 7, si bémol 7, mi bémol 7.",
+          "| Ab | Ab | C7/G | F7 | Bb7 | Eb7 | Ab |",
+          "rw rq Eb3 | C4h. C4 | C4w -q C4 | C4h C4q Db4h C4q | C4h. F3q r F3 | F3 G3 Ab3 C4h Bb3q | Ab3w -q r",
+          "rw. | Ab3h. Ab2 | G3 G2 | F3 F2 | Bb2 Bb1 | Eb2 Eb3 | Ab2 Ab1",
+          "rw. | re Eb4 Ab4 C5 Ab4 Eb4 r Eb4 Ab4 C5 Ab4 Eb4 | r E4 Bb4 C5 Bb4 E4 r E4 Bb4 C5 Bb4 E4 | r Eb4 A4 C5 A4 Eb4 r Eb4 A4 C5 A4 Eb4 |"
+          "r D4 Ab4 C5 Ab4 D4 r D4 Ab4 C5 Ab4 D4 | r Db4 Eb4 C5 Eb4 Db4 r Db4 Eb4 G4 Eb4 Db4 | r C4 Eb4 Ab4 Eb4 C4 r Ab3 C4 Ab4 Eb3 Ab3" },
 
         { "verdi-la-donna-e-mobile", "La donna è mobile (Rigoletto)", "Giuseppe Verdi (1813–1901)",
           G::Romantic, "Bb", Major, { 3, 4 }, 144, A::bassChord, "",
           "Deux accords suffisent : la mélodie avance en répétant le même motif un degré plus bas. Écrit ici en valeurs doublées.",
           "| Bb | F7 | F7 | Bb/F | Bb/F | F7 | F7 | Bb |",
           "D5q D5 D5 | F5e. Eb5s C5h | C5q C5 C5 | Eb5e. D5s Bb4h | D5q C5 Bb4 | Bb4e. A4s A4h | C5q Bb4 G4 | G4e. F4s F4h",
-          "Bb2q rh | F2q rh | F2q rh | F2q rh | F2q rh | F2q rh | F2q rh | Bb2q rh" },
+          "Bb2q rh | F2q rh | F2q rh | F2q rh | F2q rh | F2q rh | F2q rh | Bb2q rh",
+          "rq [F3 Bb3 D4] [F3 Bb3 D4] | r [A3 C4 Eb4] [A3 C4 Eb4] | r [A3 C4 Eb4] [A3 C4 Eb4] | r [Bb3 D4 F4] [Bb3 D4 F4] |"
+          "r [Bb3 D4 F4] [Bb3 D4 F4] | r [A3 C4 Eb4] [A3 C4 Eb4] | r [A3 C4 Eb4] [A3 C4 Eb4] | r [Bb3 D4 F4] [Bb3 D4 F4]" },
 
         { "brahms-lullaby", "Berceuse, op. 49 no 4", "Johannes Brahms (1833–1897)",
           G::Romantic, "Eb", Major, { 3, 4 }, 76, A::block, "",
@@ -183,47 +331,140 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "F#4e G#4 A#4 B4 C#5 A#4 C#5q | D5e A#4 D5q C#5e A#4 C#5q | F#4e G#4 A#4 B4 C#5 A#4 C#5q | D5e A#4 D5q C#5h |"
           "F#4e G#4 A#4 B4 C#5 A#4 C#5q | D5e A#4 D5q C#5e A#4 C#5q | F#4e G#4 A#4 B4 C#5 A#4 C#5q | D5e A#4 D5q C#5h",
           "B1q F#2 B1 F#2 | B1 F#2 B1 F#2 | B1 F#2 B1 F#2 | D2 A2 D2 A2 | B1 F#2 B1 F#2 | B1 F#2 B1 F#2 | B1 F#2 B1 F#2 | D2 A2 D2 A2 |"
-          "F#2 C#3 F#2 C#3 | D2 A#2 F#2 C#3 | F#2 C#3 F#2 C#3 | D2 A#2 F#2 C#3 | F#2 C#3 F#2 C#3 | D2 A#2 F#2 C#3 | F#2 C#3 F#2 C#3 | D2 A#2 F#2 C#3" },
+          "F#2 C#3 F#2 C#3 | D2 A#2 F#2 C#3 | F#2 C#3 F#2 C#3 | D2 A#2 F#2 C#3 | F#2 C#3 F#2 C#3 | D2 A#2 F#2 C#3 | F#2 C#3 F#2 C#3 | D2 A#2 F#2 C#3",
+          "-" },
 
         { "satie-gymnopedie-1", "Gymnopédie no 1 (début)", "Erik Satie (1866–1925)",
           G::Romantic, "D", Major, { 3, 4 }, 72, A::block, "",
-          "Deux accords de septième majeure qui alternent sans jamais se résoudre : l'harmonie devient une couleur.",
+          "Deux accords de septième majeure qui alternent sans jamais se résoudre : l'harmonie devient une couleur. La basse sonne seule, l'accord vient au deuxième temps.",
           "| Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 |",
           "rh. | r | r | r | rq F#5 A5 | G5 F#5 C#5 | B4 C#5 D5 | A4h. | F#4 | - | - | - | rq F#5 A5 | G5 F#5 C#5 | B4 C#5 D5 | A4h.",
-          "G2h. | D2 | G2 | D2 | G2 | D2 | G2 | D2 | G2 | D2 | G2 | D2 | G2 | D2 | G2 | D2" },
+          "G2h. | D2 | G2 | D2 | G2 | D2 | G2 | D2 | G2 | D2 | G2 | D2 | G2 | D2 | G2 | D2",
+          "rq [B3 D4 F#4]h | rq [A3 C#4 F#4]h | rq [B3 D4 F#4]h | rq [A3 C#4 F#4]h | rq [B3 D4 F#4]h | rq [A3 C#4 F#4]h | rq [B3 D4 F#4]h |"
+          "rq [A3 C#4 F#4]h | rq [B3 D4 F#4]h | rq [A3 C#4 F#4]h | rq [B3 D4 F#4]h | rq [A3 C#4 F#4]h | rq [B3 D4 F#4]h | rq [A3 C#4 F#4]h |"
+          "rq [B3 D4 F#4]h | rq [A3 C#4 F#4]h" },
 
         { "satie-gnossienne-1", "Gnossienne no 1 (début)", "Erik Satie (1866–1925)",
           G::Romantic, "F", Minor, { 4, 4 }, 70, A::block, "",
-          "Presque un seul accord, et une gamme aux couleurs d'Europe de l'Est. Satie n'écrit pas de barres de mesure ; les petites notes sont omises.",
+          "Presque un seul accord, et une gamme aux couleurs d'Europe de l'Est. Satie n'écrit pas de barres de mesure.",
           "| Fm | Fm | Fm | Fm | Fm | Fm | Cm | Fm | Fm |",
-          "rq C5e Eb5 D5q C5 | B4h B4 | rq C5e Eb5 D5q C5 | F5h F5 | rq C5e Eb5 D5q C5 | B4h G4 | G4q G4h. | G4q F4h F4q | -q F4h F4q",
-          "F2w | F2 | F2 | F2 | F2 | F2 | C3 | F2 | F2" },
+          "rq C5e Eb5 D5q C5:11 C5:1 | B4:23 C5:1 B4h | rq C5e Eb5 D5q C5:11 E5:1 | F5:23 E5:1 F5h | rq C5e Eb5 D5q C5:11 C5:1 |"
+          "B4:23 Ab4:1 G4:23 F4:1 | G4:11 F4:1 G4:35 Ab4:1 | G4:11 G4:1 F4h F4q | - F4h F4e r",
+          "F2w | F2 | F2 | F2 | F2 | F2 | C3 | F2 | F2",
+          "rq [Ab3 C4 F4]h [Ab3 C4 F4]q | r [Ab3 C4 F4]h [Ab3 C4 F4]q | r [Ab3 C4 F4]h [Ab3 C4 F4]q | r [Ab3 C4 F4]h [Ab3 C4 F4]q |"
+          "r [Ab3 C4 F4]h [Ab3 C4 F4]q | r [Ab3 C4 F4]h [Ab3 C4 F4]q | r [Eb3 G3 C4]h [Eb3 G3 C4]q | r [Ab3 C4]h [Ab3 C4]q | r [Ab3 C4]h [Ab3 C4]q" },
 
         { "debussy-arabesque-1", "Première arabesque (thème)", "Claude Debussy (1862–1918)",
           G::Romantic, "E", Major, { 4, 4 }, 108, A::block, "",
-          "Des triolets à la main droite contre des croches à la gauche, trois contre deux, sur la gamme pentatonique. La dernière mesure est ajoutée pour conclure.",
-          "| E | C#m/E | E | C#m/E | F#m7 | C#m7/G# | F#m7/A | A#m7b5 F#7/C# | E |",
-          "rq E5et F#5 C#5 E5 B4 C#5 G#4 B4 F#4 | G#4et E4 G#4 D#4h C#4q | B3q E5et F#5 C#5 E5 B4 C#5 G#4 B4 F#4 | G#4et E4 G#4 D#4h C#4q |"
-          "B3et A3 B3 C#4q. E4e D#4 E4 | C#4q G#4h E4q | D#4et C#4 D#4 E4q. G#4e F#4 G#4 | E4q C#5h A#4et C#5 A#4 | G#4w",
-          "E2e B2 E3 G#3 B3 G#3 E3 B2 | E2 C#3 E3 G#3 C#4 G#3 E3 B2 | E2 B2 E3 G#3 B3 G#3 E3 B2 | E2 C#3 E3 G#3 C#4 G#3 E3 B2 |"
-          "F#2 C#3 E3 F#3 A3 F#3 E3 C#3 | G#2 C#3 E3 G#3 B3 G#3 E3 C#3 | A2 E3 F#3 A3 C#4 A3 F#3 E3 | A#2 E3 G#3 C#4 C#3 F#3 A#3 E4 | E3w" },
+          "Des triolets à la main droite contre des croches à la gauche, trois contre deux, sur la gamme pentatonique. Le dernier accord est ajouté pour conclure.",
+          "| A/C# G#m7/B | F#m/A E/G# | F#m F#m/E | D#m7b5 A/C# | B9 | E | C#m/E |"
+          " E | C#m/E | F#m7 | C#m7/G# | F#m7/A | A#m7b5 F#7/C# | E |",
+          "C#4et rqt C#5et E5 F#5 G#5 D#5 B4 rqt B3et | A3 rqt A4et C#5 D#5 E5 B4 G#4 rqt G#3et | rq C#5 F#5 C#5 | - C#5 F#5 A5 |"
+          "- A5:28 G#5et F#5 | rq E5et F#5 C#5 E5 B4 C#5 G#4 B4 F#4 | G#4 E4 G#4 D#4h C#4q | B3e r E5et F#5 C#5 E5 B4 C#5 G#4 B4 F#4 |"
+          "G#4 E4 G#4 D#4h C#4q | B3et A3 B3 C#4q. E4e D#4 E4 | C#4q G#4h E4q | D#4et C#4 D#4 E4q. G#4e F#4 G#4 | E4q C#5h A#4et C#5 A#4 | G#4w",
+          "ret E4 A4 rh G#4et D#4 r | r C#4 F#4 rh E4et B3 r | F#3 A3 C#4q ret E3 A3 C#4q ret | D#3 A3 C#4q ret C#3 A3 E4q ret |"
+          "B2 F#3 A3 C#4 D#4 F#4 A4 C#5 D#5 C#5 B4 A4 | E2e B2 E3 G#3 B3 G#3 E3 B2 | E2 C#3 E3 G#3 C#4 G#3 E3 B2 | E2 B2 E3 G#3 B3 G#3 E3 B2 |"
+          "E2 C#3 E3 G#3 C#4 G#3 E3 B2 | F#2 C#3 E3 F#3 A3 F#3 E3 C#3 | G#2 C#3 E3 G#3 B3 G#3 E3 C#3 | A2 E3 F#3 A3 C#4 A3 F#3 E3 |"
+          "A#2 E3 G#3 C#4 C#3 F#3 A#3 E4 | E3w",
+          "rw | r | rht F#4et A4ht ret F#4 A4 | -q ret F#4 A4ht ret A4 C#5 | rw | r | r | r | r | r | r | r | r | [B3 E4]" },
 
         { "debussy-clair-de-lune", "Clair de lune (Suite bergamasque, début)", "Claude Debussy (1862–1918)",
           G::Romantic, "Db", Major, { 9, 8 }, 46, A::block, "",
-          "La mélodie entre après le temps et flotte au-dessus de la mesure. La basse, très haute au début, est écrite ici une octave plus bas.",
+          "La mélodie entre après le temps et flotte au-dessus de la mesure, doublée à la tierce, sans aucune basse grave au début.",
           "| Db | Adim7 | Bbm7 | Ab7 | Ebm7 Ebm7 Ab7/C | Ebm7/Bb Ebm7/Bb F7/A | Bbm7/Ab Bbm7/Ab Gb6 | Db6/F Db6/F Ab7/Eb | Db |",
-          "rq Ab5h F5q. | -e Eb5e F5 Eb5h. | -e Db5e Eb5 Db5e. F5q. Db5e. | -e C5 Db5 C5h. |"
-          "-e Bb4 C5 Bb4 Eb5 Bb4 Ab4 Bb4 Ab4 | -e Gb4 Ab4 Gb4q. F4 | -e F4 Gb4 F4 Bb4 F4 Eb4 F4 Eb4 | -e Db4 Eb4 Db4q. C4 | re Ab3q Ab5h.",
-          "re F3h. -q | Gb3h. -q. | F3h. -q. | Eb3h. -q. | Db3h. C3q. | Bb2h. A2q. | Ab2h. Gb2q. | F2h. Eb2e. Ab2 | Db2h. -q." },
+          "rq Ab5h F5q. | -e Eb5 F5 Eb5h. | -e Db5 Eb5 Db5e. F5q. Db5e. | -e C5 Db5 C5h. | -e Bb4 C5 Bb4 Eb5 Bb4 Ab4 Bb4 Ab4 |"
+          "- Gb4 Ab4 Gb4q. F4 | -e F4 Gb4 F4 Bb4 F4 Eb4 F4 Eb4 | - Db4 Eb4 Db4q. C4 | re Ab3q Ab5h.",
+          "re F4w | Gb4 -e | F4w -e | Eb4w -e | Db4h. C4q. | Bb3h. A3q. | Ab3h. Gb3q. | F3h. Eb3e. Ab2 | Db2e r F4h. -e",
+          "re Ab4w | A4 -e | Ab4w -e | Gb4w -e | [Eb4 Gb4]h. [Eb4 Gb4]q. | [Db4 Eb4]h. [C4 Eb4]q. | [Bb3 Db4]w -e | [Ab3 Bb3]h. [Gb3 Ab3]q. |"
+          "re F3q F5h. ;"
+          "rq F5h Db5q. | -e C5 Db5 C5h. | -e Bb4 C5 Bb4h. | -e Ab4 Bb4 Ab4h. | rw re | rw re | rw re | rw re | rq Ab4h. -e ;"
+          "rw re | rw re | rw re | rw re | rw re | rw re | rw re | rw re | rh. F5q." },
 
         { "ravel-pavane", "Pavane pour une infante défunte (thème)", "Maurice Ravel (1875–1937)",
           G::Romantic, "G", Major, { 4, 4 }, 54, A::block, "",
           "Une mélodie modale, portée par des accords de septième et de neuvième qui coulent les uns dans les autres.",
           "| G Cmaj7 | Bm/D Em | Cmaj7 Am7 | D7 G | Cmaj7 F#m7b5 | Bm Bm F#m7b5 Gmaj7 | Bm/D Bm | Am9 | D9 | Em/G Em/G Em7 D7/F# | Em7 Em7 E9 D7 | Bm |",
-          "G4h -e A4 F#4 E4 | D4q E4e F#4 F#4 E4 E4q | B4h -e C5 A4 G4 | F#4q G4e A4 - B4 G4 F#4 | E4q F#4e G4 - A4 F#4 E4 | F#4h re A4 F#4 E4 |"
-          "F#4e r B4h B4q | B4h -e A4 D5 B4 | B4q A4 G4 A4 | E4h -e D4 G4 F#4 | E4e r B4q F#4 E4 | F#4h rh",
-          "G2q G2 C2 E3 | D2 B2 E2 D3 | C3 G3 A2 G3 | D3 C4 G2 F#3 | C3 B3 F#2 E3 | B2h F#2q G2e A2 |"
-          "D3h B1 | A1w | D2 | G3h E2e D2 G2 F#2 | E2h E2q D2 | B1h rh" },
+          "G4h -e A4 F#4 E4 | D4q E4e F#4 F#4 E4 E4q | B4h -e C5 A4 G4 | F#4q G4e A4q B4e G4 F#4 | E4q F#4e G4q A4e F#4 E4 | F#4h re A4 F#4 E4 |"
+          "F#4 r B4h B4q | B4h -e A4 D5 B4 | B4q A4 G4 A4 | E4h -e D4 G4 F#4 | E4 r B4q F#4 E4 | F#4h r",
+          "rq G2e r C2 r E3 r | D2 r B2 r E2 r D3 r | rq G3e r A2 r G3 r | D3 r C4 r G2 r F#3 r | C3 r B3 r F#2 r E3 r | B2 rq. F#2q G2e r |"
+          "D3h B1 | A1q B3q. re D4 r | B3q F#3 B3 A3 | G3 r E2e r G2 r | E2q r E2 D2 | B1h F#3e rq.",
+          "B3e D4 B3 D4 B3 E4 B3 r | F#3 B3 F#3 B3 G3 B3 G3 B3 | C4 E4 C4 E4 C4 E4 C4 E4 | C4 D4 r D4 B3 D4 B3 D4 | B3 C4 r C4 A3 C4 A3 C4 |"
+          "F#3 B3 D4 B3 r [C4 E4] [B3 D4] [A2 F#3 C4] | B3 D4 rh. | re E4 G4 E4 C4 [A3 E4] G4 [B3 E4] | C4 [F#3 E4] r E4 C4 E4 r E4 |"
+          "r B3 E4 B4 rh | [B4 E5]e B3 D4 E4 rq C4et B3 A3 | rh B3e [B3 D4] [D4 F#4] [F#4 B4] ;"
+          "rw | r | r | r | r | r | r | r | re [D2 A2]h. -e | rh E3e [D2 D3 C5 D5] G3 [F#2 F#3 C5 D5] | E3q r [B2 G#3 D4] [A2 F#3] |"
+          "[F#2 D3 F#3 B3]h r" },
+
+        { "ravel-menuet-tombeau", "Menuet (Le Tombeau de Couperin, début)", "Maurice Ravel (1875–1937)",
+          G::Romantic, "G", Major, { 3, 4 }, 92, A::block, "",
+          "Une forme ancienne et des accords de septième et de neuvième ; la phrase finit par surprise sur si majeur. D'après l'orchestration de Ravel.",
+          "| Gmaj7/F# Em7 G/D | C Em7/B Am9 | Bm/D D9 / | G | Am Am7/D F#m7b5/C | Em/B Em Em7/D | F#m Em/G A7 | B |",
+          "D5:1 E5st D5e. C5e D5 D5q | G4q. A4e B4q | A4e. G4:1 A4st G4e E4 F#4q | G4 r A4 | C5q. B4e A4q | E5 D5e E5 B4q |"
+          "A4e. rs B4e. rs G4e. rs | F#4h.",
+          "F#4q E4 D4e. rs | C4q B3 A3 | D3 A3h | G2q rh | A3q D3 C4 | B3 E3 D4 | F#3e. rs G3e. rs A3q | B3 rh",
+          "B4e. rs [G4 B4]q [G4 B4] | D4 D4 [C4 E4 G4] | [B3 D4 F#4] [C4 E4]h | [D3 B3 D4]h. | r | r | r | rq F#4 B4 ;"
+          "G4q rh | E4q. F#4e rq | rh. | rq D3 [D4 F#4] | E4h F#4q | G4h. | [C#4 F#4]q [B3 E4] C#4 | D#4h." },
+
+        { "ravel-prelude-tombeau", "Prélude (Le Tombeau de Couperin, début)", "Maurice Ravel (1875–1937)",
+          G::Romantic, "E", Minor, { 12, 16 }, 92, A::block, "",
+          "Un mouvement perpétuel sur cinq notes, à la manière des clavecinistes, avec des ornements joués sur le temps. D'après l'orchestration de Ravel.",
+          "| Em7 | D9sus4 | Em7 | D9sus4 | Am9 Bm7 | Am11 Bm7 | Em9 B9sus4 | Em9 B9sus4 | Em9 A7 | B9 | B9 | B9 | B9 |",
+          "A4s G4 D4 E4 G4 B4 A4 G4 D4 E4 G4 B4 | A4:1 B4 A4 G4s A4q A4:1 B4 A4 G4s A4q | A4s G4 D4 E4 G4 B4 A4 G4 D4 E4 G4 B4 |"
+          "A4:1 B4 A4 G4s A4q A4:1 B4 A4 G4s A4q | C5s B4 C5 A4 B4 C5 D5 C5 D5 B4 D5 F#5 | E5 D5 E5 C5 D5 E5 F#5 E5 F#5 D5 F#5 A5 |"
+          "F#5 G5 E5 D5 E5 B4 A4e B4 C#5 | F#5s G5 E5 D5 E5 B4 A4e B4 C#5 | F#5s G5 E5 D5 E5 B4 B4 D5 A4 A4 B4 E4 |"
+          "F#4:1 G4 F#4st E4 F#4q F#4:1 G4 F#4st E4 F#4q | F#4s E4 B3 C#4 E4 A4 F#4 E4 B3 C#4 E4 A4 |"
+          "F#4:1 G4 F#4st E4 F#4e r F#4:1 G4 F#4st E4 F#4e. rs | F#4 E4 B3 C#4 E4 A4 F#4 E4 B3 C#4 E4 A4",
+          "E4e. r E4q. | D4s rq rs D4 rq rs | E4q. E4 | D4s rq rs D4 rq rs | A4e. r B4q. | A4 B4 | D5e. r B3s rq rs | D5e. r B3s rq rs |"
+          "D5 rh re. | B3s rq rs B3 rq rs | B3e. r B3 r | B3s rq rs B3 rq rs | B3e. r B3 r",
+          "rh. | rs C4 G3 A3 C4 E4 r C4 G3 A3 C4 E4 | rh. | rs C4 G3 A3 C4 E4 r C4 G3 A3 C4 E4 | G4q. F#4 | G4 D4 | E4 rs C#4 E4 F#4 A4 B4 |"
+          "re. G4 F#4q. | E4 D4e. C#4 | E4s [A3 C#4 D#4] D#4e. C#4s D#4e. re C#4s | rh. | D#4e. re C#4s D#4e. re C#4s | rh. ;"
+          "rh. | r | r | r | r | r | re. G4 F#4q. | E4 rs C#4 E4 F#4 A4 B4 | re. G4q. F#4e. | - rh rs | rh. | r | r ;"
+          "rh. | r | r | r | r | r | r | r | r | D#4e. r E4s r D#4e. rs | D#4e. r D#4 r | E4s r D#4e. rs E4 r D#4e. rs | D#4e. r D#4 r ;"
+          "rh. | r | r | r | r | r | r | r | r | re E3s F#3 A3 re [A3 C#4 D#4]s E3 F#3 A3 r | rh. |"
+          "rs [A3 C#4] E3 F#3 A3 re [A3 C#4]s E3 F#3 A3 r | rh." },
+
+        { "ravel-quartet", "Quatuor à cordes (premier thème)", "Maurice Ravel (1875–1937)",
+          G::Romantic, "F", Major, { 4, 4 }, 120, A::block, "",
+          "Les quatre voix montent ensemble : les accords glissent en parallèle et la couleur modale remplace les cadences.",
+          "| F C7/G Am7 Bb | C7 Bb/D Em7b5 Bbmaj7/F | Gm7 Am7 Gm7/Bb C7 | Bbmaj7/D C7/E Bbmaj7/F C7/E |"
+          " Db/Eb Eb Dbmaj7 Eb7/Db | Dbmaj7/C Eb7/Bb Bbm7/Ab Bbm7/F | Bb9/F Fm7/Eb Fm7/C Fm7/Ab | Bb7/Ab Ab Gm / |",
+          "A4q G4e A4 E4q D4 | A4e F4 C5 E5 D5h | F5q E5e A5 G5q F5e E5 | D5 A5 C6h. | Eb6q Bb5e Eb6 F5q Eb5 | Ab5e Db5 Db5 F5 Bb4q Ab4 |"
+          "Ab4e C5 F4q Ab4e C5 F4q | -e D4 Eb4 F4 G4q r",
+          "F2q G2 A2 Bb2 | C3 D3 E3 F3 | G3 A3 Bb3 C4 | D4 E4 F4 E4 | Eb4h Db4 | C4q Bb3 Ab3 F3 | - Eb3 C3 Ab2 | Ab2h G2",
+          "A3q Bb3 [G3 C4] F3 | E4 F4 G4 A4 | Bb4 C5 [F4 D5] [Bb4 E5] | F5 G5 D5e A5 G5q | F5 rh. | r Bb3q | - [Ab3 C4] [F3 Eb4] [Eb3 C4] |"
+          "[D3 Bb3] [C3 Ab3] D3 G3 ;"
+          "C3h r | Bb3w | D4h r | Bb4w | Db5e Ab4 [G4 Eb5]q [Ab4 C5] [G4 Bb4] | [F4 Ab4] [Eb4 G4] [Db4 F4] Db4 | D4 rh. | rh Bb3" },
+
+        { "ravel-habanera", "Vocalise-étude en forme de habanera (début)", "Maurice Ravel (1875–1937)",
+          G::Romantic, "F", Minor, { 2, 4 }, 40, A::block, "",
+          "Le rythme de habanera ne quitte jamais la même note, do, pendant que les harmonies changent au-dessus.",
+          "| C7 | C7 | C9 Ab13/C | C9 Ab13/C | C9 C7 | C7 | Ab7/C | Ab7/C |"
+          " Ab7/C | Ab7/C | Ab7/C | Ab7/C | C9 Ab13/C | C9 Ab13/C | C9 C7 | C7 |",
+          "rh | r | r | r | r | r | Eb5st F5:1 Eb5q Eb5:1 F5st Eb5e | -q. Ab4st Bb4:1 C5 D5st | Eb5 F5:1 Eb5q -s D5st Eb5 D5 |"
+          "C5 D5 C5 Bb4 C5 Bb4 Ab4 Bb4 Ab4 Gb4 Ab4 Gb4 | Eb4et F4 Gb4 Bb4e Ab4 | Eb4et F4 Gb4 Bb4e Ab4s Bb4:1 r Ab4 | C4h | r | r | r",
+          "C4e. rq rs | C4e. rq rs | C4e. rq rs | C4e. rq rs | C4e. rq rs | C4e. rq rs | C4e. rq rs | C4e. rq rs | C4e. rq rs | C4e. rq rs |"
+          "C4e. rq rs | C4e. rq rs | re. C4s rq | re. C4s rq | re. C4s rq | re. C4s rq",
+          "re. C5s C6e C5 | re. C5s C6e C5 | [Bb4 D5 G5]et [C5 E5 Ab5] [Bb4 D5 G5] [Ab4 C5 F5 C6]e r |"
+          "[Bb4 D5 G5]et [C5 E5 Ab5] [Bb4 D5 G5] [Ab4 C5 F5 C6]e r | [Bb4 D5 G5]et r:5 C5s C6e r | rq C6e r | re. C5s C6e C5 | re. C5s C6e r |"
+          "rq [C5 Gb5 Ab5 C6] | r C6e r | rh | r | r | r | r | [C6 C7]q r ;"
+          "rh | r | re. C5s re [Gb4 Bb4 C5 Eb5] | re. C5s re [Gb4 Bb4 C5 Eb5] | ret [E4 G4 C5] r:10 C5e | re. C5s re C5 | [Gb4 Ab4 C5]h |"
+          "r:14 D5st Bb4 re | re. [Gb4 Ab4]s rq | rh | rq Gb4e [Eb4 C5] | rq Gb4e [Eb4 C5] | rh | r | rq. C4e | rq. C4e ;"
+          "rh | r | r | r | r | r | r | rq rs C5st r:1 C5e | rq. C5e | re. C5s re C5 | re. C5 re | re. C5 re |"
+          "[G4 Bb4 D5 G5 D6 G6]et [Ab4 C5 E5 Ab5 E6 Ab6] [G4 Bb4 D5 G5 D6 G6] [F4 Ab4 C5 F5 C6 F6]e [C4 Eb4 Gb4 Bb4 Eb5 Bb5 Eb6] |"
+          "[G4 Bb4 D5 G5 D6 G6]et [Ab4 C5 E5 Ab5 E6 Ab6] [G4 Bb4 D5 G5 D6 G6] [F4 Ab4 C5 F5 C6 F6]e [C4 Eb4 Gb4 Bb4 Eb5 Bb5 Eb6] |"
+          "[G4 Bb4 D5 G5 D6 G6]et [E4 C5 G5 C6] r C5e r | rq C5e r" },
+
+        { "ravel-bolero", "Boléro (premier thème)", "Maurice Ravel (1875–1937)",
+          G::Romantic, "C", Major, { 3, 4 }, 72, A::block, "Boléro",
+          "Une seule harmonie, une caisse claire obstinée et une longue mélodie qui ne reprend jamais son souffle au même endroit.",
+          "| C | C | C | C | C | C | C | C | C | C | C | C | C | C | C | C | C | C | C | C |",
+          "rh. | r | C5q. B4s C5 D5 C5 B4 A4 | C5e C5s A4 C5q. B4s C5 | A4 G4 E4 F4 G4h | -s F4 E4 D4 E4 F4 G4 A4 G4q |"
+          "- -s A4 B4 A4 G4 F4 E4 D4 | E4 D4 C4q C4s D4 E4e F4 | D4q G4h | - -e r | D5q. -s C5 B4 A4 B4 C5 | D5 C5 B4e. C5s B4 A4 C5 B4 A4 F4 |"
+          "-e F4s F4 F4 r A4 r C5 A4 B4 G4 | F4e F4s F4 F4 r A4 r B4 G4 A4 F4 | D4e D4s C4 D4q. D4s D4 | D4 r F4 r A4 F4 G4 E4 D4e D4s C4 |"
+          "D4q. D4s C4 D4e E4s F4 | G4h -s F4 E4 D4 | C4q rh | rh.",
+          "C3q G3 G2 | C3 G3 G2e G2 | C3q G3 G2 | C3 G3 G2e G2 | C3q G3 G2 | C3 G3 G2e G2 | C3q G3 G2 | C3 G3 G2e G2 | C3q G3 G2 | C3 G3 G2e G2 |"
+          "C3q G3 G2 | C3 G3 G2e G2 | C3q G3 G2 | C3 G3 G2e G2 | C3q G3 G2 | C3 G3 G2e G2 | C3q G3 G2 | C3 G3 G2e G2 | C3q G3 G2 | C3 G3 G2e G2",
+          "G3q G4 G3 | G3 G4 G3e G3 | G3q G4 G3 | G3 G4 G3e G3 | G3q r G3 | G3 G4 G3e G3 | G3q G4 G3 | G3 G4 G3e G3 | G3q r G3 | G3 G4 G3e G3 |"
+          "G3q G4 G3 | G3 G4 G3e G3 | G3q G4 G3 | G3 G4 G3e G3 | G3q G4 G3 | G3 G4 G3e G3 | G3q G4 G3 | G3 G4 G3e G3 | G3q G4 G3 | G3 G4 G3e G3" },
 
         // ---- Ragtime ----------------------------------------------------------
 
@@ -231,23 +472,36 @@ const std::vector<LibraryPiece>& pieceLibrary()
           G::Ragtime, "Ab", Major, { 2, 4 }, 84, A::block, "",
           "La main droite, syncopée, joue par groupes de trois doubles croches contre une basse régulière.",
           "| Ab | Eb7/Bb | Ab | Eb7/Bb | Fb Eb | Fb Eb | Abm | Abm | Ddim7 | Ab/Eb | Fb Ab/Eb | Ab/Eb Eb7 Ab / | Ddim7 | Ab/Eb | Fb Ab/Eb | Ab/Eb Eb7 Ab / |",
-          "rs Ab4 Eb5 Ab4 C5 Eb5e G4s | Eb5 G4 Bb4 Eb5 Eb5q | rs Ab4 Eb5 Ab4 C5 Eb5e G4s | Eb5 G4 Bb4 Eb5 Eb5e rs Eb5 |"
-          "r Ab4 Cb5 Fb5 r Eb5 r Eb5 | r Ab4 Cb5 Fb5 r Eb5 re | rh | rs Ab4 Cb5 Ab5 r Ab5 Cb6 Ab6 |"
-          "Ab6e Ab6 Ab6 Ab6s Ab6 | Ab6 Eb6 F6 C6 Eb6 F6e Ab5s | Ab5 Bb5 Cb6 Ab5 Bb5 C6e Ab5s | C6 Ab5 Bb5e Ab5 rs Ab5 |"
-          "Ab5e Ab5 Ab5 Ab5s Ab5 | Ab5 Eb5 F5 C5 Eb5 F5e Ab4s | Ab4 Bb4 Cb5 Ab4 Bb4 C5e Ab4s | C5 Ab4 Bb4e Ab4 r",
-          "Ab2e rq A2e | Bb2 rq Eb2e | Ab2 rq A2e | Bb2 rq Eb2e | Fb2q Eb2e Eb2 | Fb2q Eb2e r | rs Ab2 Cb3 Ab3 r Ab3 Cb4 Ab4 | Ab3e r Ab4 r |"
-          "D4 D4 D4 D4 | Eb4 Eb4 Eb4 Eb4 | Fb4 Fb4 Eb4 Eb4 | Eb4 Eb4 Ab3 r | D3 D3 D3 D3 | Eb3 Eb3 Eb3 Eb3 | Fb3 Fb3 Eb3 Eb3 | Eb3 Eb3 Ab3 Eb2" },
+          "rs Ab4 Eb5 Ab4 C5 Eb5e G4s | Eb5 G4 Bb4 Eb5q -s | r Ab4 Eb5 Ab4 C5 Eb5e G4s | Eb5 G4 Bb4 Eb5e. rs Eb5 | r Ab4 B4 E5 r Eb5 r Eb5 |"
+          "r Ab4 B4 E5 r Eb5 re | rh | rs Ab4 B4 Ab5 r Ab5 B5 Ab6 | Ab6e Ab6 Ab6 Ab6s Ab6 | - Eb6 F6 C6 Eb6 F6e Ab5s | - Bb5 B5 Ab5 Bb5 C6e Ab5s |"
+          "C6 Ab5 Bb5e Ab5 rs Ab5 | -e Ab5 Ab5 Ab5s Ab5 | - Eb5 F5 C5 Eb5 F5e Ab4s | - Bb4 B4 Ab4 Bb4 C5e Ab4s | C5 Ab4 Bb4e Ab4 r",
+          "Ab2e Eb3 Eb3 A2 | Bb2 Eb3 Eb3 Eb2 | Ab2 Eb3 Eb3 A2 | Bb2 Eb3 Eb3 Eb2 | E2q Eb2e Eb2 | E2q Eb2e r | Ab1s Ab2 B2 Ab3 Ab2 Ab3 B3 Ab4 |"
+          "Ab3e r Ab4 r | D4 D4 D4 D4 | Eb4 Eb4 Eb4 Eb4 | E4 E4 Eb4 Eb4 | Eb4 Eb4 Ab4 r | D3 D3 D3 D3 | Eb3 Eb3 Eb3 Eb3 | E3 E3 Eb3 Eb3 |"
+          "Eb3 Eb3 Ab3 Eb2",
+          "Ab3e Eb4s re Eb4 rs | Eb4 re Eb4q -s | re Eb4s re Eb4 rs | Eb4 re Eb4e. rs Eb4 | re. E4s r Eb4 r Eb4 | re. E4s r Eb4 re | rh | r |"
+          "[F4 Ab4 B4 Ab5]e [F4 Ab4 B4 Ab5] [F4 Ab4 B4 Ab5] Ab5s Ab5 | - rq Ab5e E5s | - r E5 re Eb5 rs | Eb5 re. [C5 Eb5]e r |"
+          "[F3 Ab3 B3] [F3 Ab3 B3 Ab4] [F3 Ab3 B3 Ab4] [F3 Ab3 B3] | [Ab3 C4] [Ab3 C4] [Ab3 C4] [Ab3 C4] | [Ab3 B3] [Ab3 B3] [Ab3 C4] [Ab3 C4] |"
+          "[Ab3 C4] [G3 Db4 Eb4] r Eb3 ;"
+          "re [Ab3 C4] [Ab3 C4] A3 | Bb3 [G3 Db4] [G3 Db4] Eb3 | Ab3 [Ab3 C4] [Ab3 C4] A3 | Bb3 [G3 Db4] [G3 Db4] Eb3 | E3q Eb3e Eb3 |"
+          "E3q Eb3e r | rh | r | rq. [F4 Ab4 B4]e | [Ab4 C5] [Ab4 C5] [Ab4 C5] [Ab4 C5] | [Ab4 B4] [Ab4 B4] [Ab4 C5] [Ab4 C5] |"
+          "[Ab4 C5] [G4 Db5 Eb5] re. Ab4s | -e rq Ab4s Ab4 | - r Ab4 re Ab4 E4s | - r E4 re Eb4 rs | Eb4 re. [C4 Eb4]e r" },
 
         { "joplin-entertainer", "The Entertainer (premier thème)", "Scott Joplin (1868–1917)",
           G::Ragtime, "C", Major, { 2, 4 }, 72, A::block, "",
           "Questions dans le grave, réponses dans l'aigu ; à la fin, IV puis iv mineur ramènent à la tonique.",
           "| C | C C7 | F C/E | C/G G7 | C | C C7 | F C/E | D7 | G | C C7 | F C/E | C/G G7 | C | C C7/Bb | F/A Fm/Ab | C/G G7 | C |",
-          "rq re D4s D#4 | E4 C5e E4s C5e E4s C5 | -q -s C6 D6 D#6 | E6 C6 D6 E6e B5s D6e | C6q -e D4s D#4 |"
-          "E4 C5e E4s C5e E4s C5 | -q -e A5s G5 | F#5 A5 C6 E6e D6s C6 A5 | D6q -e D4s D#4 |"
-          "E4 C5e E4s C5e E4s C5 | -q -s C6 D6 D#6 | E6 C6 D6 E6e B5s D6e | C6q -e C6s D6 |"
+          "rq. D4s D#4 | E4 C5e E4s C5e E4s C5 | -q -s C6 D6 D#6 | E6 C6 D6 E6e B5s D6e | C6q. D4s D#4 | E4 C5e E4s C5e E4s C5 | -q. A5s G5 |"
+          "F#5 A5 C6 E6e D6s C6 A5 | D6q. D4s D#4 | E4 C5e E4s C5e E4s C5 | -q -s C6 D6 D#6 | E6 C6 D6 E6e B5s D6e | C6q. C6s D6 |"
           "E6 C6 D6 E6e C6s D6 C6 | E6 C6 D6 E6e C6s D6 C6 | E6 C6 D6 E6e B5s D6e | C6q. re",
-          "rh | C3e r G2 r | F2 r E2 r | G2 r G2 r | C3 r C3 r | C3 r G2 r | F2 r E2 Eb2 | D2 r D2 r | G2 G2 A2 B2 |"
-          "C3 r G2 r | F2 r E2 r | G2 r G2 r | C3 r C3 r | C3 r Bb2 r | A2 r Ab2 r | G2 r G2 r | C3 G2 C3 r" },
+          "rq. G3e | C3 E3 G2 G3 | F2 A3 E2 G3 | G2 E3 G2 F3 | C3 E3 E3 G3 | C3 E3 G2 G3 | F2 A3 E2 D#2 | D2 D3 D3 F#3 | G3 G2 A2 B2 |"
+          "C3 E3 G2 G3 | F2 A3 E2 G3 | G2 E3 G2 F3 | C3 E3 G3 r | C3 G3 A#2 G3 | A2 A3 G#2 G#3 | G2 G3 G2 G3 | C3 G2 A2 r",
+          "rq. B3e | r [G3 C4] G3 [A#3 C4] | F3 C4 E3 C4 | r [G3 C4] rq | re [G3 C4] [G3 C4] B3 | r [G3 C4] G3 [A#3 C4] | F3 C4 E3 D#3 |"
+          "D3 [F#3 A3 C4] r [A3 C4] | B3 G3 A3 B3 | r [G3 C4] G3 [A#3 C4] | F3 C4 E3 C4 | r [G3 C4] rq | re [G3 C4] [C4 E4] r |"
+          "C4 [C4 E4] A#3 [C4 E4] | A3 [C4 F4] G#3 [C4 F4] | G3 [C4 E4] rq | [G3 C4]e G3 A3 r ;"
+          "rh | r | rq rs [C5 E5] [D5 F5] [D#5 F#5] | [E5 G5] [C5 E5] [D5 F5] [E5 G5]e [B4 D5]s [G3 B3 D5 F5]e | [C5 E5]q. re | rh |"
+          "rq. [A4 C5]s [G4 C5] | [F#4 C5] A4 C5 E5e D5s C5 A4 | [D5 F5]q. re | rh | rq rs [C5 E5] [D5 F5] [D#5 F#5] |"
+          "[E5 G5] [C5 E5] [D5 F5] [E5 G5]e [B4 D5]s [G3 B3 D5 F5]e | [C5 E5]q. C5s D5 | E5 C5 D5 E5e C5s D5 C5 | E5 C5 D5 E5e C5s D5 C5 |"
+          "[E5 G5] [C5 E5] [D5 F5] [E5 G5]e [B4 D5]s [B3 D5 F5]e | [C5 E5]q. re" },
 
         // ---- Folk songs, dances and hymns ---------------------------------------
 
@@ -393,12 +647,22 @@ const LibraryPiece* findLibraryPiece (std::string_view id)
 
 namespace
 {
-    /** Ticks of "q.", "et", "s"...; 0 when it is not a value. */
+    /** Ticks of "q.", "et", "s", ":1"...; 0 when it is not a value. */
     int valueTicks (std::string_view value) noexcept
     {
         if (value.empty())
             return 0;
         int ticks = 0;
+        if (value.front() == ':')
+        {
+            for (const char c : value.substr (1))
+            {
+                if (std::isdigit (static_cast<unsigned char> (c)) == 0 || ticks > 99)
+                    return 0;
+                ticks = 10 * ticks + (c - '0');
+            }
+            return ticks;
+        }
         switch (value.front())
         {
             case 'w': ticks = 48; break;
@@ -431,22 +695,51 @@ namespace
         note = 12 * (token[i] - '0' + 1) + semitones; // Cb5 is the B under C5
         return i + 1;
     }
+
+    /** Reads "Bb4" or "[E4,G4,C5]" at the start of `token`, in the same way. */
+    std::size_t readNotes (std::string_view token, std::vector<int>& notes)
+    {
+        const bool group = token.front() == '[';
+        std::size_t i = group ? 1 : 0;
+        do
+        {
+            while (group && i < token.size() && token[i] == ',')
+                ++i;
+            int note = 0;
+            const auto read = readNote (token.substr (std::min (i, token.size())), note);
+            if (read == 0)
+            {
+                notes.clear();
+                return 0;
+            }
+            notes.push_back (note);
+            i += read;
+        }
+        while (group && i < token.size() && token[i] != ']');
+        if (group && i >= token.size())
+            notes.clear(); // never closed
+        return notes.empty() ? 0 : i + (group ? 1 : 0);
+    }
 } // namespace
 
 LibraryLine parseLibraryLine (std::string_view text, const TimeSignature& meter)
 {
     LibraryLine line;
     std::string spaced;
+    bool inGroup = false; // a group is a single token: "[E4,G4,C5]q"
     for (const char c : text)
+    {
+        inGroup = c == '[' || (inGroup && c != ']');
         if (c == '|')
             spaced += " | ";
         else
-            spaced += c;
+            spaced += inGroup && c == ' ' ? ',' : c;
+    }
 
     std::istringstream tokens (spaced);
     std::string token;
     int ticks = kTicksPerQuarter, bar = 1, barStart = 0;
-    bool afterNote = false;
+    std::size_t struck = 0; // notes of the last group, that a tie goes on with
 
     const auto checkBar = [&]
     {
@@ -465,11 +758,11 @@ LibraryLine parseLibraryLine (std::string_view text, const TimeSignature& meter)
         }
 
         const bool rest = token.front() == 'r', tie = token.front() == '-';
-        int note = 0;
-        const std::size_t read = rest || tie ? 1 : readNote (token, note);
+        std::vector<int> notes;
+        const std::size_t read = rest || tie ? 1 : readNotes (token, notes);
         const auto value = std::string_view (token).substr (read);
         const int newTicks = value.empty() ? ticks : valueTicks (value);
-        if (read == 0 || newTicks == 0 || (tie && ! afterNote))
+        if (read == 0 || newTicks == 0 || (tie && struck == 0))
         {
             line.errors.push_back ("bar " + std::to_string (bar) + ": " + token);
             continue;
@@ -477,10 +770,12 @@ LibraryLine parseLibraryLine (std::string_view text, const TimeSignature& meter)
 
         ticks = newTicks;
         if (tie)
-            line.notes.back().length += ticks;
-        else if (! rest)
+            for (auto n = line.notes.end() - static_cast<std::ptrdiff_t> (struck); n != line.notes.end(); ++n)
+                n->length += ticks;
+        else
+            struck = notes.size();
+        for (const int note : notes)
             line.notes.push_back ({ note, line.ticks, ticks });
-        afterNote = ! rest;
         line.ticks += ticks;
     }
     if (line.ticks != barStart)
@@ -498,6 +793,62 @@ ParsedProgression libraryChords (const LibraryPiece& piece)
         c.symbol.text = convertNoteNames (c.symbol.text, NoteNaming::English, noteNaming());
     }
     return parsed;
+}
+
+LibraryLine libraryTexture (const LibraryPiece& piece)
+{
+    LibraryLine all;
+    if (piece.texture == "-")
+        return all;
+    std::istringstream lines (piece.texture);
+    for (std::string text; std::getline (lines, text, ';');)
+    {
+        auto line = parseLibraryLine (text, piece.meter);
+        if (all.ticks != 0 && line.ticks != all.ticks)
+            all.errors.push_back (std::to_string (line.ticks) + " ticks instead of " + std::to_string (all.ticks));
+        all.ticks = std::max (all.ticks, line.ticks);
+        all.notes.insert (all.notes.end(), line.notes.begin(), line.notes.end());
+        all.errors.insert (all.errors.end(), line.errors.begin(), line.errors.end());
+    }
+    std::stable_sort (all.notes.begin(), all.notes.end(), [] (const auto& a, const auto& b) { return a.start < b.start; });
+    return all;
+}
+
+std::vector<LibraryVoicing> libraryVoicings (const LibraryPiece& piece)
+{
+    std::vector<LibraryVoicing> voicings;
+    if (piece.texture.empty())
+        return voicings;
+
+    const auto texture = libraryTexture (piece).notes;
+    int start = 0;
+    for (const auto& chord : libraryChords (piece).chords)
+    {
+        const int end = start + chord.ticks;
+        LibraryVoicing v;
+        for (const auto& n : texture)
+            if (n.start < end && n.end() > start)
+                v.notes.push_back (n.note);
+        std::sort (v.notes.begin(), v.notes.end());
+        v.notes.erase (std::unique (v.notes.begin(), v.notes.end()), v.notes.end());
+
+        for (const auto& n : texture)
+        {
+            if (n.start < start || n.start >= end)
+                continue;
+            const auto index = std::lower_bound (v.notes.begin(), v.notes.end(), n.note) - v.notes.begin();
+            const auto bit = std::uint32_t { 1 } << index;
+            const auto same = std::find_if (v.strokes.begin(), v.strokes.end(),
+                                            [&] (const ChordStroke& s) { return s.start == n.start - start && s.length == n.length; });
+            if (same != v.strokes.end())
+                same->notes |= bit;
+            else
+                v.strokes.push_back ({ n.start - start, n.length, bit });
+        }
+        voicings.push_back (std::move (v));
+        start = end;
+    }
+    return voicings;
 }
 
 } // namespace mbox::theory

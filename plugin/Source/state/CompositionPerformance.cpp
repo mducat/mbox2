@@ -43,6 +43,13 @@ std::vector<double> centsForNotes (const theory::Tuning& tuning, const theory::j
     return cents;
 }
 
+std::vector<theory::AccompanimentEvent> accompanimentOf (const AppState& state, const ProgressionChord& chord)
+{
+    if (state.getAccompaniment() == theory::AccompanimentStyle::written && chord.strokes)
+        return theory::realiseStrokes (chord.notes, chord.beats(), *chord.strokes);
+    return theory::realiseAccompaniment (chord.notes, chord.beats(), state.getAccompaniment(), state.getDivisions());
+}
+
 CompositionPerformance performComposition (const AppState& state, int firstStep)
 {
     CompositionPerformance result;
@@ -92,7 +99,7 @@ CompositionPerformance performComposition (const AppState& state, int firstStep)
         spans.push_back ({ start, chord.beats(), chord.notes, 3 * state.getDivisions() + chord.chord.root().value() });
 
         if (! rhythmComps)
-            for (auto& e : theory::realiseAccompaniment (chord.notes, chord.beats(), state.getAccompaniment(), state.getDivisions()))
+            for (auto& e : accompanimentOf (state, chord))
                 result.events.push_back ({ start + e.start, e.length * 0.97, std::move (e.notes), e.velocity, e.upStroke, {}, {} });
         for (const auto& [n, velocity] : linesByChord[i])
             result.events.push_back ({ start + n.start * tick, n.length * tick * 0.95, { n.note }, velocity, false, {}, {} });

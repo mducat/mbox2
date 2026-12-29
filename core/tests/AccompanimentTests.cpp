@@ -133,3 +133,21 @@ TEST_CASE ("Accompaniment ids round-trip", "[accompaniment]")
     }
     CHECK (accompanimentFromId ("unknown") == AccompanimentStyle::block);
 }
+
+TEST_CASE ("Written strokes: some notes of the chord, when they are written", "[accompaniment]")
+{
+    const std::vector<int> chord { 60, 64, 67 };
+    const auto events = realiseStrokes (chord, 3.0, { { 12, 24, 0 }, { 0, 48, 0b001 }, { 30, 12, 0b110 }, { 36, 12, 0 } });
+    REQUIRE (events.size() == 3); // the last one comes after the end of the chord
+    CHECK (events[0].notes == std::vector<int> { 60 });
+    CHECK (events[0].start == 0.0);
+    CHECK (events[0].length == 4.0); // rings past the chord
+    CHECK (events[1].notes == chord);
+    CHECK (events[1].start == 1.0);
+    CHECK (events[2].notes == std::vector<int> { 64, 67 });
+    CHECK (events[2].start == 2.5);
+
+    CHECK (realiseStrokes (chord, 3.0, {}).empty());
+    CHECK (realiseStrokes ({}, 3.0, { { 0, 12, 0 } }).empty());
+    CHECK (realiseStrokes ({ 60 }, 3.0, { { 0, 12, 0b100 } }).empty()); // a note the chord no longer has
+}

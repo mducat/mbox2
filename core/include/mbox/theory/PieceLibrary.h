@@ -58,6 +58,15 @@ struct LibraryPiece
     std::string chords;      // with bar lines, English names (see parseChordProgression)
     std::string melody;      // see parseLibraryLine; as long as the chords
     std::string bass;
+
+    /**
+        The other notes, as the composer placed them: chords "[B3 D4 F#4]h" and
+        inner voices, in lines played together and separated by ";" (see
+        parseLibraryLine). "-" when the melody and the bass are the whole piece.
+        Empty when there is no original to follow: the chords are then voiced by
+        the app and played in the `accompaniment` style.
+    */
+    std::string texture {};
 };
 
 /** The whole library, by genre. */
@@ -78,6 +87,13 @@ struct LibraryNote
     friend bool operator== (const LibraryNote&, const LibraryNote&) = default;
 };
 
+/** The original voicing of a chord, and when its notes are struck. */
+struct LibraryVoicing
+{
+    std::vector<int> notes; // MIDI, 12-TET, ascending: every note of the texture heard during the chord
+    std::vector<ChordStroke> strokes;
+};
+
 /** A line read from text; `errors` is empty when it is well written. */
 struct LibraryLine
 {
@@ -91,12 +107,20 @@ struct LibraryLine
 
     A note is its name and octave (C4 = 60), a rest is "r", and "-" goes on with
     the note before it (a tie). Then the value, kept until the next one written:
-    w h q e s (whole to sixteenth), with "." (dotted) or "t" (triplet). Bar
-    lines are checked against `meter`.
+    w h q e s (whole to sixteenth), with "." (dotted) or "t" (triplet), or a
+    number of ticks for what these don't write, ornaments above all: "C5:1".
+    Notes struck together are in brackets: "[E4 G4 C5]q". Bar lines are checked
+    against `meter`.
 */
 LibraryLine parseLibraryLine (std::string_view text, const TimeSignature& meter);
 
 /** The chords of a piece, each with its duration (never 0), in the current note naming. */
 ParsedProgression libraryChords (const LibraryPiece& piece);
+
+/** The lines of the texture put together, in the order they are struck. */
+LibraryLine libraryTexture (const LibraryPiece& piece);
+
+/** The texture cut chord by chord, one entry for each of libraryChords; empty when the piece has no texture. */
+std::vector<LibraryVoicing> libraryVoicings (const LibraryPiece& piece);
 
 } // namespace mbox::theory
