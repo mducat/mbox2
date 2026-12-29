@@ -215,7 +215,7 @@ est ensuite modifiable et analysable comme le reste, dans tout tempérament.
   une figure du style, la mélodie reprend des cellules rythmiques du style d'une
   phrase à l'autre et suit les notes des accords sur les temps forts.
 - **Morceaux connus** (`mbox::theory::pieceLibrary`,
-  `core/include/mbox/theory/PieceLibrary.h`) : 24 thèmes, du baroque au ragtime
+  `core/include/mbox/theory/PieceLibrary.h`) : 31 thèmes, du baroque au ragtime
   et aux chants traditionnels, rangés par genre. Ce sont de courts extraits,
   parfois simplifiés ; quand l'original n'a pas d'accords, ceux-ci sont ajoutés.
 - **Exemples de style** : sept petites pièces originales pour les genres dont les

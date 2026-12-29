@@ -129,6 +129,35 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "Bb4e D6 C6 Bb5s Ab5 G5 Ab5 C5 D5 Eb5q. rq Bb4e",
           "rh. r | Eb2q. Eb2 Eb2 D2 | C2 C2 F2 F2 | Bb2 B2 C3 A2 | Bb2 Bb1 Eb2 Eb2" },
 
+        { "chopin-prelude-op28-4", "Prélude en mi mineur, op. 28 no 4 (début)", "Frédéric Chopin (1810–1849)",
+          G::Romantic, "E", Minor, { 4, 4 }, 60, A::repeated, "",
+          "La mélodie bouge à peine ; tout vient des accords répétés, dont les notes descendent une à une par demi-tons.",
+          "| Em | Em/G | B7sus4/F# B7/F# | F7b5 F7b5 Dm/F Fdim7 | E7 E7 Em7 C#dim7/E | Am7/E F#m7b5/E | F#m7b5/E D#dim7 |"
+          "D7 | Dm7 G#dim7/D | Am/C | B7sus4 B7 Am/C Am/C | B7 Am/C | B7 | Em/G |",
+          "rh. B3e. B4s | B4h. C5q | B4h. C5q | B4h. C5q | B4h. Bb4q | A4h. B4q | A4h. B4q |"
+          "A4h. B4e. A4s | A4h. G#4q | -q A4e B4 D5 C5 E4 A4 | F#4h. A4q | F#4h. A4q | G4e F#4 C4 B3 D#4 F#4 D5et C5 B4 | B4w",
+          "rw | G3w | F#3 | F3 | E3 | E3 | E3h D#3 |"
+          "D3w | D3 | C3 | B2h C3 | B2 C3 | B2q rh. | G3w" },
+
+        { "chopin-prelude-op28-7", "Prélude en la majeur, op. 28 no 7", "Frédéric Chopin (1810–1849)",
+          G::Romantic, "A", Major, { 3, 4 }, 76, A::block, "",
+          "Le prélude entier, seize mesures : huit fois le même rythme, et un seul accord inattendu, fa dièse 7, au sommet.",
+          "| E7 | E7 | E7 | A | A | E9 | E9 | A | A | E7 | E7 | A | F#7 | Bm | E7 | A | A |",
+          "rh E4q | C#5e. D5s B4q B4 | B4h F#5q | D#5e. E5s A5q A5 | A5h C#5q | A#4e. B4s D5q D5 | D5h G#4q | G#4e. A4s C#5q C#5 | C#5h E4q |"
+          "C#5e. D5s B4q B4 | B4h F#5q | D#5e. E5s C#6q C#6 | C#6h C#5q | C#5e. D5s F#5q F#5 | F#5h G#4q | B4e. A4s A5q A5 | A5h rq",
+          "rh. | E2q E3 E3 | E3h rq | A2q A3 A3 | A3h rq | E2q E3 E3 | E3h rq | A1q E3 E3 | E3h rq |"
+          "E2q E3 E3 | E3h rq | A2q A3 A3 | F#3h rq | B1q F#3 F#3 | E3h rq | A1q E3 A3 | A3h rq" },
+
+        { "chopin-prelude-op28-20", "Prélude en do mineur, op. 28 no 20", "Frédéric Chopin (1810–1849)",
+          G::Romantic, "C", Minor, { 4, 4 }, 42, A::block, "",
+          "Un accord par temps, comme un choral : une cadence par mesure, puis une basse qui descend par demi-tons.",
+          "| Cm Fm7 G7 Cm | Ab Db Eb7 Ab | G7 C7 Fm Cm | D7 G D7 G |"
+          "Cm Ab/C Bdim7 Gm/Bb | Am7 D7b5/Ab G G7/F | Cm/Eb Fm G7/B Cm | Ab Db G7 Cm | Cm |",
+          "G4q Ab4 G4e. F4s Eb4q | Eb4q F4 Eb4e. Db4s C4q | D4q E4 G4e. F4s Eb4q | D4q G4 B4e. A4s G4q |"
+          "Eb5q Eb5 D5 D5 | C5q D5 B4e. A4s G4q | C5q Ab4 G4e. F4s Eb4q | Eb4q F4 Eb4e. D4s C4q | C5w",
+          "C3q F2 G2 C3 | Ab2 Db2 Eb2 Ab2 | G2 C2 F2 C3 | D3 G2 D2 G2 |"
+          "C3 C4 B3 Bb3 | A3 Ab3 G3 F3 | Eb3 F3 B2 C3 | Ab2 Db2 G2 C2 | C3w" },
+
         { "verdi-la-donna-e-mobile", "La donna è mobile (Rigoletto)", "Giuseppe Verdi (1813–1901)",
           G::Romantic, "Bb", Major, { 3, 4 }, 144, A::bassChord, "",
           "Deux accords suffisent : la mélodie avance en répétant le même motif un degré plus bas. Écrit ici en valeurs doublées.",
@@ -162,6 +191,39 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "| Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 | Gmaj7 | Dmaj7 |",
           "rh. | r | r | r | rq F#5 A5 | G5 F#5 C#5 | B4 C#5 D5 | A4h. | F#4 | - | - | - | rq F#5 A5 | G5 F#5 C#5 | B4 C#5 D5 | A4h.",
           "G2h. | D2 | G2 | D2 | G2 | D2 | G2 | D2 | G2 | D2 | G2 | D2 | G2 | D2 | G2 | D2" },
+
+        { "satie-gnossienne-1", "Gnossienne no 1 (début)", "Erik Satie (1866–1925)",
+          G::Romantic, "F", Minor, { 4, 4 }, 70, A::block, "",
+          "Presque un seul accord, et une gamme aux couleurs d'Europe de l'Est. Satie n'écrit pas de barres de mesure ; les petites notes sont omises.",
+          "| Fm | Fm | Fm | Fm | Fm | Fm | Cm | Fm | Fm |",
+          "rq C5e Eb5 D5q C5 | B4h B4 | rq C5e Eb5 D5q C5 | F5h F5 | rq C5e Eb5 D5q C5 | B4h G4 | G4q G4h. | G4q F4h F4q | -q F4h F4q",
+          "F2w | F2 | F2 | F2 | F2 | F2 | C3 | F2 | F2" },
+
+        { "debussy-arabesque-1", "Première arabesque (thème)", "Claude Debussy (1862–1918)",
+          G::Romantic, "E", Major, { 4, 4 }, 108, A::block, "",
+          "Des triolets à la main droite contre des croches à la gauche, trois contre deux, sur la gamme pentatonique. La dernière mesure est ajoutée pour conclure.",
+          "| E | C#m/E | E | C#m/E | F#m7 | C#m7/G# | F#m7/A | A#m7b5 F#7/C# | E |",
+          "rq E5et F#5 C#5 E5 B4 C#5 G#4 B4 F#4 | G#4et E4 G#4 D#4h C#4q | B3q E5et F#5 C#5 E5 B4 C#5 G#4 B4 F#4 | G#4et E4 G#4 D#4h C#4q |"
+          "B3et A3 B3 C#4q. E4e D#4 E4 | C#4q G#4h E4q | D#4et C#4 D#4 E4q. G#4e F#4 G#4 | E4q C#5h A#4et C#5 A#4 | G#4w",
+          "E2e B2 E3 G#3 B3 G#3 E3 B2 | E2 C#3 E3 G#3 C#4 G#3 E3 B2 | E2 B2 E3 G#3 B3 G#3 E3 B2 | E2 C#3 E3 G#3 C#4 G#3 E3 B2 |"
+          "F#2 C#3 E3 F#3 A3 F#3 E3 C#3 | G#2 C#3 E3 G#3 B3 G#3 E3 C#3 | A2 E3 F#3 A3 C#4 A3 F#3 E3 | A#2 E3 G#3 C#4 C#3 F#3 A#3 E4 | E3w" },
+
+        { "debussy-clair-de-lune", "Clair de lune (Suite bergamasque, début)", "Claude Debussy (1862–1918)",
+          G::Romantic, "Db", Major, { 9, 8 }, 46, A::block, "",
+          "La mélodie entre après le temps et flotte au-dessus de la mesure. La basse, très haute au début, est écrite ici une octave plus bas.",
+          "| Db | Adim7 | Bbm7 | Ab7 | Ebm7 Ebm7 Ab7/C | Ebm7/Bb Ebm7/Bb F7/A | Bbm7/Ab Bbm7/Ab Gb6 | Db6/F Db6/F Ab7/Eb | Db |",
+          "rq Ab5h F5q. | -e Eb5e F5 Eb5h. | -e Db5e Eb5 Db5e. F5q. Db5e. | -e C5 Db5 C5h. |"
+          "-e Bb4 C5 Bb4 Eb5 Bb4 Ab4 Bb4 Ab4 | -e Gb4 Ab4 Gb4q. F4 | -e F4 Gb4 F4 Bb4 F4 Eb4 F4 Eb4 | -e Db4 Eb4 Db4q. C4 | re Ab3q Ab5h.",
+          "re F3h. -q | Gb3h. -q. | F3h. -q. | Eb3h. -q. | Db3h. C3q. | Bb2h. A2q. | Ab2h. Gb2q. | F2h. Eb2e. Ab2 | Db2h. -q." },
+
+        { "ravel-pavane", "Pavane pour une infante défunte (thème)", "Maurice Ravel (1875–1937)",
+          G::Romantic, "G", Major, { 4, 4 }, 54, A::block, "",
+          "Une mélodie modale, portée par des accords de septième et de neuvième qui coulent les uns dans les autres.",
+          "| G Cmaj7 | Bm/D Em | Cmaj7 Am7 | D7 G | Cmaj7 F#m7b5 | Bm Bm F#m7b5 Gmaj7 | Bm/D Bm | Am9 | D9 | Em/G Em/G Em7 D7/F# | Em7 Em7 E9 D7 | Bm |",
+          "G4h -e A4 F#4 E4 | D4q E4e F#4 F#4 E4 E4q | B4h -e C5 A4 G4 | F#4q G4e A4 - B4 G4 F#4 | E4q F#4e G4 - A4 F#4 E4 | F#4h re A4 F#4 E4 |"
+          "F#4e r B4h B4q | B4h -e A4 D5 B4 | B4q A4 G4 A4 | E4h -e D4 G4 F#4 | E4e r B4q F#4 E4 | F#4h rh",
+          "G2q G2 C2 E3 | D2 B2 E2 D3 | C3 G3 A2 G3 | D3 C4 G2 F#3 | C3 B3 F#2 E3 | B2h F#2q G2e A2 |"
+          "D3h B1 | A1w | D2 | G3h E2e D2 G2 F#2 | E2h E2q D2 | B1h rh" },
 
         // ---- Ragtime ----------------------------------------------------------
 
