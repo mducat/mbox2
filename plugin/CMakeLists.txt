@@ -110,10 +110,10 @@ if(MBOX_BUILD_CLAP)
 endif()
 
 # ---------------------------------------------------------------------------
-# Tests of what needs the plugin itself: the projects saved by older versions.
+# Tests of what needs the plugin itself: the projects saved by older versions, the pieces of the library.
 # ---------------------------------------------------------------------------
 if(MBOX_BUILD_TESTS)
-    add_executable(mbox_plugin_tests tests/SavedStateTests.cpp)
+    add_executable(mbox_plugin_tests tests/PieceLibraryTests.cpp tests/SavedStateTests.cpp)
     target_link_libraries(mbox_plugin_tests PRIVATE MusicBox2 mbox::theory mbox::video Catch2::Catch2WithMain)
     # The plugin keeps its JUCE modules private: their headers and options, without compiling them again.
     target_include_directories(mbox_plugin_tests PRIVATE

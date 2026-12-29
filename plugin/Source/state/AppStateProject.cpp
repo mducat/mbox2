@@ -523,14 +523,19 @@ std::string AppState::freeSectionName (const std::string& wanted) const
 
 int AppState::addSection (const std::string& name)
 {
+    SpaceContent content;
+    content.key = key;
+    content.timeSignature = timeSignature;
+    content.accompaniment = accompaniment;
+    content.rhythmSection = withSignature (std::move (content.rhythmSection), timeSignature);
+    return addSection (name, std::move (content));
+}
+
+int AppState::addSection (const std::string& name, SpaceContent content)
+{
     closeUndoStep();
-    auto content = std::make_shared<SpaceContent>();
-    content->key = key;
-    content->timeSignature = timeSignature;
-    content->accompaniment = accompaniment;
-    content->rhythmSection = withSignature (std::move (content->rhythmSection), timeSignature);
     const int id = project.nextId++;
-    project.sections.push_back ({ id, freeSectionName (name), std::move (content) });
+    project.sections.push_back ({ id, freeSectionName (name), std::make_shared<SpaceContent> (std::move (content)) });
     notify (projectChanged, tr ("créer une section"));
     closeUndoStep();
     return id;

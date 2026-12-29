@@ -6,7 +6,9 @@
 #include <mbox/theory/Form.h>
 #include <mbox/theory/JustIntonation.h>
 #include <mbox/theory/NoteNaming.h>
+#include <mbox/theory/PieceLibrary.h>
 #include <mbox/theory/Scale.h>
+#include <mbox/theory/StylePiece.h>
 #include <mbox/theory/ToneRow.h>
 
 #include <catch2/catch_test_macros.hpp>
@@ -94,6 +96,19 @@ TEST_CASE ("The tables of the core are translated", "[i18n]")
         checkTranslated (p.name);
         checkTranslated (p.description);
         checkTranslated (p.examples);
+    }
+    for (const auto& p : theory::pieceLibrary())
+    {
+        checkTranslated (p.title);
+        checkTranslated (p.description);
+        if (p.genre == theory::PieceGenre::Traditional || p.genre == theory::PieceGenre::Style) // the others are names
+            checkTranslated (p.author);
+    }
+    for (const auto style : theory::kPieceStyles)
+    {
+        const auto p = theory::generateStylePiece (style, 0);
+        checkTranslated (p.description);
+        checkTranslated (p.author);
     }
     for (const auto& row : theory::famousRows())
         checkTranslated (row.name);

@@ -29,6 +29,7 @@ add_library(mbox_theory STATIC
     src/Harmony.cpp
     src/Progressions.cpp
     src/FamousProgressions.cpp
+    src/PieceLibrary.cpp
     src/Modulation.cpp
     src/FunctionalAnalysis.cpp
     src/Journey.cpp
@@ -38,6 +39,7 @@ add_library(mbox_theory STATIC
     src/Tension.cpp
     src/Extensions.cpp
     src/Reharmonization.cpp
+    src/StylePiece.cpp
     src/StyleProgression.cpp
     src/Substitutions.cpp
     src/NegativeHarmony.cpp

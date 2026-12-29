@@ -26,6 +26,8 @@ mbox2/
 │   │   ├── ChordTones.h  # intervalles d'un accord : en ajouter, en retirer, renommer l'accord ; notes optionnelles (quinte, fondamentale, 9e/11e d'un 13e) et pourquoi
 │   │   ├── Reharmonization.h # harmonisation d'une mélodie (plusieurs styles)
 │   │   ├── NegativeHarmony.h # harmonie négative : reflet des accords et des lignes autour de l'axe tonique-quinte
+│   │   ├── PieceLibrary.h     # bibliothèque de morceaux : thèmes du domaine public et exemples de style (accords, mélodie, basse)
+│   │   ├── StylePiece.h       # générateur de petits morceaux complets dans un style (bossa, funk, pop, blues, swing, son, house)
 │   │   ├── StyleProgression.h # grilles d'accords complètes par style (jazz, pop, modal, baroque)
 │   │   ├── LineWriter.h  # basse / contrechant générés avec conduite des voix
 │   │   ├── MelodyGenerator.h # mélodie générée sur la grille : contour, densité, sauts, courbe de tension
@@ -197,6 +199,34 @@ Un projet enregistré avant les sections s'ouvre comme un seul passage libre
 (`mbox::theory::ProjectPlan`, `AppState::getProject`,
 `plugin/Source/state/AppStateProject.cpp`).
 
+### Bibliothèque de morceaux (onglet « Composition »)
+
+La section « Bibliothèque de morceaux » du menu contient des morceaux complets,
+avec accords, mélodie, basse et tempo. Un clic en fait entendre un (un second
+l'arrête) ; « Ouvrir » ou un double-clic l'écrit dans une nouvelle section du
+projet, sans toucher à ce qui est déjà écrit (un seul Ctrl+Z l'enlève). Tout y
+est ensuite modifiable et analysable comme le reste, dans tout tempérament.
+
+- **Inventer un morceau** (`mbox::theory::generateStylePiece`,
+  `core/include/mbox/theory/StylePiece.h`) : choisis un style (bossa nova, funk,
+  pop, blues, swing, son cubain, house) et « Générer » écrit et joue un petit
+  morceau de 16 mesures (12 pour le blues), un autre à chaque clic. Les accords
+  viennent des grilles par style ou de boucles, la basse est une walking bass ou
+  une figure du style, la mélodie reprend des cellules rythmiques du style d'une
+  phrase à l'autre et suit les notes des accords sur les temps forts.
+- **Morceaux connus** (`mbox::theory::pieceLibrary`,
+  `core/include/mbox/theory/PieceLibrary.h`) : 24 thèmes, du baroque au ragtime
+  et aux chants traditionnels, rangés par genre. Ce sont de courts extraits,
+  parfois simplifiés ; quand l'original n'a pas d'accords, ceux-ci sont ajoutés.
+- **Exemples de style** : sept petites pièces originales pour les genres dont les
+  morceaux connus sont encore protégés.
+
+N'ajoute à la bibliothèque que des œuvres du domaine public (auteurs morts
+depuis plus de 70 ans, ou airs traditionnels sans auteur connu), notées ici et
+non recopiées d'une édition moderne. Un nouveau morceau est une entrée de
+`core/src/PieceLibrary.cpp` ; les tests vérifient ses mesures, et que ses notes
+vont avec ses accords.
+
 ### Panneau « Composition » : une barre et un menu à sections
 
 - **Barre du haut** : ce qui concerne toute la pièce. Lecture, tempo,
@@ -206,7 +236,7 @@ Un projet enregistré avant les sections s'ouvre comme un seul passage libre
   à la fois. Un clic sur un titre l'ouvre et ferme la précédente, un second
   clic la referme. Dans l'ordre : *Accord sélectionné* (durée, voicing, octave,
   notes, supprimer), *Générer une grille*, *Prochain accord*, *Progressions
-  célèbres*, *Réharmoniser*, *Harmonie négative*, *Gammes*, *Polyaccords*,
+  célèbres*, *Bibliothèque de morceaux*, *Réharmoniser*, *Harmonie négative*, *Gammes*, *Polyaccords*,
   *Doigtés et tablature*, *Mélodie et basse*, *Générer une mélodie*, *Choral à
   4 voix*, *Intonation*, *Affichage et analyses*, *Glisser vers le DAW*.
   Les titres suivent la sélection (« Accord G7, mesure 4 », « Gammes sur G7 »).

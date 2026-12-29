@@ -15,6 +15,7 @@
 #include "composition/FourPartPanel.h"
 #include "composition/IntonationPanel.h"
 #include "composition/FamousPanel.h"
+#include "composition/LibraryPanel.h"
 #include "composition/ChordScalePanel.h"
 #include "composition/ChordTonesPanel.h"
 #include "composition/ChordShapesPanel.h"
@@ -81,6 +82,9 @@ namespace mbox
     famous progressions (anatole, Pachelbel, blues, rhythm changes...) to hear
     and insert in any key, and lists the ones recognised in the piece; a MIDI
     import names them too.
+    "Bibliothèque de morceaux" (composition::LibraryPanel) opens short pieces
+    (public domain themes, and original examples of styles) with their melody,
+    chords, bass and tempo, each in a new section of the project.
     "Polyaccords" (composition::PolychordPanel) stacks a triad on the selected
     chord: upper structures (E over G7 = G13(b9)) or polychords (F#|C).
     "Choral" (composition::FourPartPanel) writes the whole progression for
@@ -383,6 +387,7 @@ private:
     composition::ChordScalePanel scalesPanel { state };
     composition::ChordShapesPanel shapesPanel { state, score };
     composition::FamousPanel famousPanel { state };
+    composition::LibraryPanel libraryPanel { state };
     composition::PolychordPanel polychordPanel { state };
     composition::MelodyPanel melodyPanel { state };
     composition::FourPartPanel choralPanel { state };
@@ -394,7 +399,7 @@ private:
     ControlsPane chordPane, linesPane, viewPane, dragPane;
     juce::Label voicingCaption, octaveCaption;
     SectionMenu sideMenu;
-    int chordSection = -1, motifSection = -1, gridSection = -1, nextSection = -1, reharmSection = -1, negativeSection = -1, scalesSection = -1, polychordSection = -1, famousSection = -1, shapesSection = -1, melodySection = -1, choralSection = -1, intonationSection = -1;
+    int chordSection = -1, motifSection = -1, gridSection = -1, nextSection = -1, reharmSection = -1, negativeSection = -1, scalesSection = -1, polychordSection = -1, famousSection = -1, librarySection = -1, shapesSection = -1, melodySection = -1, choralSection = -1, intonationSection = -1;
     bool motifShown = false;
     int sectionBeforeMotif = -1;
     void buildMenu();
