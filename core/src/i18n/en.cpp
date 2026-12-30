@@ -3386,7 +3386,7 @@ std::span<const Entry> english() noexcept
         { "Piano / guitare", "Piano / guitar" },
         { "Oreille", "Ear" },
         { "Lecture", "Sight-reading" },
-        { "Entraînement", "Practice" },
+        { "Entraînement", "Learn a piece" },
         // AnalysisTimeline.cpp
         { "■ mélodie", "■ melody" },
         { "■ basse", "■ bass" },

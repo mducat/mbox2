@@ -116,14 +116,18 @@ void FallingNotesView::paint (juce::Graphics& g)
         {
             auto area = getLocalBounds().toFloat().withBottom (keyboardTop());
             const float height = messageDetails.isEmpty() ? 62.0f : 88.0f;
-            auto box = area.withSizeKeepingCentre (juce::jmin (area.getWidth() - 20.0f, 580.0f), juce::jmin (height, area.getHeight()));
+            const juce::Font titleFont (juce::FontOptions (24.0f, juce::Font::bold));
+            const float width = messageDetails.isEmpty() ? juce::GlyphArrangement::getStringWidth (titleFont, message) + 60.0f : 580.0f;
+            auto box = area.withSizeKeepingCentre (juce::jmin (area.getWidth() - 20.0f, width), juce::jmin (height, area.getHeight()));
+            if (messageDetails.isEmpty())
+                box.setY (10.0f); // the count-in leaves the first notes in sight
             g.setColour (colours::panel.withAlpha (0.93f));
             g.fillRoundedRectangle (box, 8.0f);
             g.setColour (colours::accent.withAlpha (0.5f));
             g.drawRoundedRectangle (box, 8.0f, 1.0f);
             box.reduce (14.0f, 8.0f);
             g.setColour (colours::text);
-            g.setFont (juce::FontOptions (24.0f, juce::Font::bold));
+            g.setFont (titleFont);
             g.drawFittedText (message, (messageDetails.isEmpty() ? box : box.removeFromTop (34.0f)).toNearestInt(), juce::Justification::centred, 1, 0.6f);
             g.setColour (colours::text.withAlpha (0.8f));
             g.setFont (juce::FontOptions (14.0f));

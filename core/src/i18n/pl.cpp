@@ -3370,7 +3370,7 @@ std::span<const Entry> polish() noexcept
         { "Piano / guitare", "Fortepian / gitara" },
         { "Oreille", "Słuch" },
         { "Lecture", "Czytanie nut" },
-        { "Entraînement", "Ćwiczenie" },
+        { "Entraînement", "Nauka utworu" },
         // AnalysisTimeline.cpp
         { "■ mélodie", "■ melodia" },
         { "■ basse", "■ bas" },

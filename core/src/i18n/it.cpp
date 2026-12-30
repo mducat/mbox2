@@ -3400,7 +3400,7 @@ std::span<const Entry> italian() noexcept
         { "Piano / guitare", "Pianoforte / chitarra" },
         { "Oreille", "Orecchio" },
         { "Lecture", "Lettura" },
-        { "Entraînement", "Esercizio" },
+        { "Entraînement", "Studiare un brano" },
         // AnalysisTimeline.cpp
         { "■ mélodie", "■ melodia" },
         { "■ basse", "■ basso" },

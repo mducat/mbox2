@@ -654,13 +654,17 @@ void PracticeWidget::refreshKeys()
     std::map<int, juce::Colour> lit, wanted;
     // What the application plays.
     if (mode != Mode::stopped && (mode == Mode::listening || backingToggle.getToggleState()))
+    {
+        // While the piece waits, the other hand waits too.
+        const auto limit = mode == Mode::playing && run != nullptr ? run->waitsAt() : std::nullopt;
         for (const auto& n : piece.notes)
         {
-            if (n.start > position)
+            if (n.start > position || (limit && n.start > *limit - practice::kTogether))
                 break;
             if (n.end > position && (mode == Mode::listening || ! practice::plays (hands(), n.hand)))
                 lit[n.key] = practice_colours::of (n.hand).withMultipliedSaturation (mode == Mode::listening ? 1.0f : 0.5f);
         }
+    }
     for (int key = 0; key < 128; ++key)
         if (isDown (held, key))
             lit[key] = colours::accent.interpolatedWith (juce::Colours::white, 0.4f);
