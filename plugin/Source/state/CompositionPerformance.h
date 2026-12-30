@@ -25,6 +25,10 @@ struct PerformedEvent
 
     /** Rolled (arpeggiated): its notes come one after the other, from the `rollFrom`-th of a roll of `rollCount` notes; 0: struck together. */
     int rollFrom = 0, rollCount = 0;
+
+    /** Where it comes from. */
+    enum class Part { chords, melody, bass, rhythm };
+    Part part = Part::chords;
 };
 
 /** A chord of the progression, at its turn in the performance (repeated sections come back). */

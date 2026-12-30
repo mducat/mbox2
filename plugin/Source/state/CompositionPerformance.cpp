@@ -127,7 +127,7 @@ CompositionPerformance performComposition (const AppState& state, int firstStep)
     const auto order = theory::playOrder (state.getSections(), static_cast<int> (progression.size()));
 
     // The lines, grouped by the chord their notes start in (timed from its start).
-    struct LineNote { theory::MotifNote note; float velocity; };
+    struct LineNote { theory::MotifNote note; float velocity; PerformedEvent::Part part; };
     const auto starts = state.chordStartTicks();
     std::vector<std::vector<LineNote>> linesByChord (progression.size());
     const auto lines = computeShownLines (state);
@@ -142,7 +142,8 @@ CompositionPerformance performComposition (const AppState& state, int firstStep)
             if (c < progression.size())
             {
                 n.start -= starts[c];
-                linesByChord[c].push_back ({ n, line == &lines.bass ? 0.8f : 0.75f });
+                const bool isBass = line == &lines.bass;
+                linesByChord[c].push_back ({ n, isBass ? 0.8f : 0.75f, isBass ? PerformedEvent::Part::bass : PerformedEvent::Part::melody });
             }
         }
     }
@@ -173,8 +174,12 @@ CompositionPerformance performComposition (const AppState& state, int firstStep)
                 struck.rollCount = e.rolled ? static_cast<int> (struck.notes.size()) : 0;
                 result.events.push_back (std::move (struck));
             }
-        for (const auto& [n, velocity] : linesByChord[i])
-            result.events.push_back ({ start + n.start * tick, n.length * tick * 0.95, { n.note }, velocity, false, {}, {} });
+        for (const auto& [n, velocity, part] : linesByChord[i])
+        {
+            PerformedEvent sung { start + n.start * tick, n.length * tick * 0.95, { n.note }, velocity, false, {}, {} };
+            sung.part = part;
+            result.events.push_back (std::move (sung));
+        }
         joinRolls (result.events, firstOfChord);
 
         start += chord.beats();
@@ -189,6 +194,7 @@ CompositionPerformance performComposition (const AppState& state, int firstStep)
             else
                 result.events.push_back ({ e.start, e.length * 0.95, e.notes, e.velocity * (e.notes.size() > 1 ? 0.7f : 0.9f), false,
                                            e.guitar ? sound::Instrument::guitar : sound::Instrument::piano, {} });
+            result.events.back().part = PerformedEvent::Part::rhythm;
         }
 
     // Every note is tuned to the chord it starts on.
