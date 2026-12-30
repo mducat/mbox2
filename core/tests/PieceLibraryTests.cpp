@@ -55,7 +55,10 @@ TEST_CASE ("Piece library: every piece is well written", "[library]")
         CHECK_FALSE (p.description.empty());
         CHECK (PitchClass::fromName (p.tonic).has_value());
         CHECK (p.meter.isValid());
-        CHECK ((p.tempo >= 40 && p.tempo <= 220)); // range of the tempo box
+        CHECK ((p.tempo >= 20 && p.tempo <= 220)); // range of the tempo box
+        // A tempo counted in quarter notes where the beat is a dotted half would play three times too fast.
+        const double quarters = static_cast<double> (p.tempo) * p.meter.beatTicks() / kTicksPerQuarter;
+        CHECK ((quarters >= 35.0 && quarters <= 200.0));
 
         const auto chords = libraryChords (p);
         CHECK (chords.errors.empty());

@@ -311,7 +311,7 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "r Ab3 F4 C4 Ab4 F4 C4 Ab3 F4 C4 Ab4 F4 | r Ab3 F4 C4 Ab4 F4 C4 Ab3 F4 C4 Ab4 F4" },
 
         { "liszt-liebestraum-3", "Rêve d'amour no 3 (début)", "Franz Liszt (1811–1886)",
-          G::Romantic, "Ab", Major, { 6, 4 }, 120, A::block, "",
+          G::Romantic, "Ab", Major, { 6, 4 }, 34, A::block, "",
           "Le chant est au milieu, partagé entre les deux pouces. Les dominantes s'enchaînent par quintes : do 7, fa 7, si bémol 7, mi bémol 7.",
           "| Ab | Ab | C7/G | F7 | Bb7 | Eb7 | Ab |",
           "rw rq Eb3 | C4h. C4 | C4w -q C4 | C4h C4q Db4h C4q | C4h. F3q r F3 | F3 G3 Ab3 C4h Bb3q | Ab3w -q r",
