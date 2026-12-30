@@ -3,6 +3,7 @@
 #include "SoundSupport.h"
 #include "Widget.h"
 #include "practice/FallingNotesView.h"
+#include "practice/PiecePicker.h"
 
 #include <array>
 #include <map>
@@ -57,9 +58,13 @@ private:
 
     void appStateChanged (AppState&, int changes) override;
     void timerCallback() override;
+    void frame();
 
     // -- Piece -----------------------------------------------------------------
-    void fillPieceBox();
+    void refreshPieceButton();
+    void openPicker();
+    void closePicker();
+    void choosePiece (const juce::String& id);
     void loadPiece();
     double passageStart() const;
     double passageEnd() const;
@@ -117,7 +122,16 @@ private:
     juce::Colour feedbackColour;
     juce::Rectangle<int> feedbackArea, speedCaption, tempoArea;
 
-    juce::ComboBox pieceBox, handsBox;
+    /** Shows the piece like a combo box; opens the picker. */
+    class PieceButton final : public juce::Button
+    {
+    public:
+        PieceButton() : juce::Button ({}) {}
+        void paintButton (juce::Graphics&, bool highlighted, bool down) override;
+    };
+
+    PieceButton pieceButton;
+    juce::ComboBox handsBox;
     juce::TextButton startButton, listenButton, rewindButton { loc ("Début") };
     std::vector<std::unique_ptr<juce::TextButton>> speedButtons;
     juce::Slider speedSlider { juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight };
@@ -126,6 +140,9 @@ private:
     SoundSelector soundBox;
     PracticeTimeline timeline;
     FallingNotesView view;
+    PiecePicker picker;
+    double lastFrameMs = 0.0;
+    juce::VBlankAttachment display { &view, [this] { frame(); } }; // the blocks move with the screen; last: it uses the others
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PracticeWidget)
 };

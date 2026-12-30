@@ -18,7 +18,7 @@ namespace practice = theory::practice;
 
 namespace
 {
-    constexpr int kOpenSpace = 1, kLibrary = 100; // ids of the piece box
+    const char* const kSpacePrefix = "space:"; // ids of the picker for the spaces of the project; the others are those of the library
     constexpr double kSpeeds[] { 10.0, 25.0, 50.0, 75.0, 100.0 };
     constexpr double kLookAhead = 0.12;       // seconds of sound scheduled in advance
     constexpr double kKeyMargin = 0.04;       // a key takes up to a timer period to get here
@@ -49,8 +49,15 @@ PracticeWidget::PracticeWidget (AppState& s) : Widget (s)
 {
     setWantsKeyboardFocus (true);
 
-    pieceBox.setTooltip (loc ("Le morceau à travailler : celui qui est ouvert dans l'application, ou un morceau de la bibliothèque"));
-    pieceBox.onChange = [this] { loadPiece(); };
+    pieceButton.setTooltip (loc ("Le morceau à travailler : celui qui est ouvert dans l'application, ou un morceau de la bibliothèque"));
+    pieceButton.onClick = [this] { picker.isVisible() ? closePicker() : openPicker(); };
+    picker.onClosed = [this] { closePicker(); };
+    picker.onChosen = [this] (const juce::String& id)
+    {
+        closePicker();
+        choosePiece (id);
+    };
+    addChildComponent (picker);
 
     startButton.onClick = [this] { mode == Mode::stopped ? start (Mode::playing) : stop(); };
     startButton.setTooltip (loc ("Lance le morceau après un décompte, ou l'arrête (Espace). Il repart de la mesure où il s'est arrêté."));
@@ -153,7 +160,7 @@ PracticeWidget::PracticeWidget (AppState& s) : Widget (s)
         keyStruck (key, nowMs());
     };
 
-    for (auto* c : std::initializer_list<juce::Component*> { &pieceBox, &startButton, &listenButton, &rewindButton, &speedSlider, &handsBox, &waitToggle,
+    for (auto* c : std::initializer_list<juce::Component*> { &pieceButton, &startButton, &listenButton, &rewindButton, &speedSlider, &handsBox, &waitToggle,
                                                              &backingToggle, &clickToggle, &loopToggle, &namesToggle, &octaveToggle, &soundBox, &timeline, &view })
     {
         c->setWantsKeyboardFocus (false);
@@ -162,12 +169,10 @@ PracticeWidget::PracticeWidget (AppState& s) : Widget (s)
     for (auto& b : speedButtons)
         b->setWantsKeyboardFocus (false);
 
-    fillPieceBox();
     // Something to play at once, when nothing is written yet.
-    const auto& library = theory::pieceLibrary();
-    const auto ode = std::find_if (library.begin(), library.end(), [] (const auto& p) { return p.id == "beethoven-ode-to-joy"; });
-    pieceBox.setSelectedId (state.getProgression().empty() && ode != library.end() ? kLibrary + static_cast<int> (ode - library.begin()) : kOpenSpace,
-                            juce::dontSendNotification);
+    if (state.getProgression().empty())
+        pieceId = "beethoven-ode-to-joy";
+    refreshPieceButton();
     refreshControls();
 }
 
@@ -199,29 +204,113 @@ void PracticeWidget::parentHierarchyChanged()
 void PracticeWidget::appStateChanged (AppState&, int changes)
 {
     if ((changes & (AppState::projectChanged | AppState::notationChanged)) != 0)
-        fillPieceBox();
+        refreshPieceButton();
     constexpr int heard = AppState::progressionChanged | AppState::linesChanged | AppState::meterChanged | AppState::accompanimentChanged
                         | AppState::formChanged | AppState::rhythmChanged | AppState::projectChanged | AppState::tempoChanged | AppState::keyChanged;
     constexpr int always = AppState::tuningChanged | AppState::notationChanged | AppState::intonationChanged;
-    if ((changes & always) != 0 || ((changes & heard) != 0 && pieceBox.getSelectedId() == kOpenSpace))
+    if ((changes & always) != 0 || ((changes & heard) != 0 && pieceId.isEmpty()))
         pieceIsStale = true; // the timer loads it, once for all the changes of an action
 }
 
 //==============================================================================
-void PracticeWidget::fillPieceBox()
+void PracticeWidget::PieceButton::paintButton (juce::Graphics& g, bool highlighted, bool down)
 {
-    const int chosen = pieceBox.getSelectedId();
-    pieceBox.clear (juce::dontSendNotification);
-    pieceBox.addItem (loc ("Ouvert : {0}", utf8 (theory::displaySectionLabel (state.getSpaceName (state.getCurrentSpace())))), kOpenSpace);
-    const auto& library = theory::pieceLibrary();
-    for (const auto genre : theory::kPieceGenres)
+    const auto r = getLocalBounds().toFloat().reduced (0.5f);
+    g.setColour (findColour (juce::ComboBox::backgroundColourId).brighter (down ? 0.2f : highlighted ? 0.1f : 0.0f));
+    g.fillRoundedRectangle (r, 3.0f);
+    g.setColour (findColour (juce::ComboBox::outlineColourId));
+    g.drawRoundedRectangle (r, 3.0f, 1.0f);
+    auto label = getLocalBounds().reduced (8, 0);
+    const auto arrow = label.removeFromRight (14).toFloat().withSizeKeepingCentre (11.0f, 5.0f);
+    juce::Path p;
+    p.startNewSubPath (arrow.getTopLeft());
+    p.lineTo (arrow.getCentreX(), arrow.getBottom());
+    p.lineTo (arrow.getTopRight());
+    g.setColour (colours::text);
+    g.strokePath (p, juce::PathStrokeType (2.0f));
+    g.setFont (juce::FontOptions (15.0f));
+    g.drawFittedText (getButtonText(), label.withTrimmedRight (6), juce::Justification::centredLeft, 1, 0.75f);
+}
+
+void PracticeWidget::refreshPieceButton()
+{
+    const auto* chosen = theory::findLibraryPiece (pieceId.toStdString());
+    pieceButton.setButtonText (chosen != nullptr ? loc (chosen->title)
+                                                 : loc ("Ouvert : {0}", utf8 (theory::displaySectionLabel (state.getSpaceName (state.getCurrentSpace())))));
+}
+
+void PracticeWidget::openPicker()
+{
+    stop();
+    std::vector<PiecePicker::Piece> pieces;
+    const auto addSpace = [&] (int space)
     {
-        pieceBox.addSectionHeading (utf8 (theory::genreName (genre)));
-        for (std::size_t i = 0; i < library.size(); ++i)
-            if (library[i].genre == genre)
-                pieceBox.addItem (loc (library[i].title), kLibrary + static_cast<int> (i));
+        PiecePicker::Piece p;
+        p.id = kSpacePrefix + juce::String (space);
+        p.title = utf8 (theory::displaySectionLabel (state.getSpaceName (space)));
+        p.author = space == Project::kPiece ? utf8 (state.getProject().name) : loc ("Section");
+        pieces.push_back (std::move (p));
+    };
+    addSpace (Project::kPiece);
+    for (const auto& s : state.getProject().sections)
+        addSpace (s.id);
+
+    // The best score of each piece, a slower one being worth less.
+    std::map<juce::String, std::pair<int, int>> best; // score, speed
+    juce::PropertiesFile file (recordsFile());
+    const auto& all = file.getAllProperties();
+    for (const auto& key : all.getAllKeys())
+    {
+        const auto id = key.upToFirstOccurrenceOf ("/", false, false);
+        const int score = all[key].getIntValue(), percent = key.fromLastOccurrenceOf ("/", false, false).getIntValue();
+        if (auto& b = best[id]; score * percent > b.first * b.second)
+            b = { score, percent };
     }
-    pieceBox.setSelectedId (chosen, juce::dontSendNotification);
+
+    for (const auto genre : theory::kPieceGenres)
+        for (const auto& known : theory::pieceLibrary())
+        {
+            if (known.genre != genre)
+                continue;
+            PiecePicker::Piece p;
+            p.id = known.id;
+            p.title = loc (known.title);
+            p.author = loc (known.author);
+            p.genre = utf8 (theory::genreName (genre));
+            // "Hans Leo Hassler (1564–1612), Johann Sebastian Bach (1685–1750)": those with dates are people.
+            for (auto rest = p.author; rest.contains ("(1");)
+            {
+                const auto name = rest.upToFirstOccurrenceOf (" (", false, false).trim();
+                if (juce::CharacterFunctions::isDigit (rest.fromFirstOccurrenceOf ("(", false, false)[0]))
+                    p.composers.add (name);
+                rest = rest.fromFirstOccurrenceOf ("), ", false, false);
+            }
+            if (const auto b = best.find (p.id); b != best.end())
+                p.record = loc ("{0} % à ×{1}", b->second.first, decimal (juce::String (b->second.second / 100.0)));
+            pieces.push_back (std::move (p));
+        }
+    picker.open (std::move (pieces), pieceId.isNotEmpty() ? pieceId : kSpacePrefix + juce::String (state.getCurrentSpace()));
+}
+
+void PracticeWidget::closePicker()
+{
+    picker.setVisible (false);
+    grabKeyboardFocus();
+}
+
+void PracticeWidget::choosePiece (const juce::String& id)
+{
+    if (id.startsWith (kSpacePrefix))
+    {
+        pieceId.clear();
+        state.openSpace (id.fromFirstOccurrenceOf (":", false, false).getIntValue()); // the whole application follows
+    }
+    else
+    {
+        pieceId = id;
+    }
+    refreshPieceButton();
+    loadPiece();
 }
 
 void PracticeWidget::loadPiece()
@@ -229,19 +318,17 @@ void PracticeWidget::loadPiece()
     stop();
     run.reset();
     pieceIsStale = false;
-    pieceId.clear();
     auto key = state.getKey();
     // The view and the timeline look at `piece`.
-    if (const int i = pieceBox.getSelectedId() - kLibrary; i >= 0 && i < static_cast<int> (theory::pieceLibrary().size()))
+    if (const auto* found = theory::findLibraryPiece (pieceId.toStdString()))
     {
-        const auto& chosen = theory::pieceLibrary()[static_cast<std::size_t> (i)];
+        const auto& chosen = *found;
         AppState page;
         page.setTuning (state.getTuning());
         page.setIntonation (state.getIntonation());
         page.openSpace (page.addSection (chosen.id, composition::libraryPieceContent (state, chosen)));
         piece = practicePieceOf (page);
         key = page.getKey();
-        pieceId = chosen.id;
     }
     else
     {
@@ -603,8 +690,24 @@ void PracticeWidget::timerCallback()
             finish();
     }
     refreshKeys();
-    view.setTime (position);
     timeline.setTime (juce::jmax (0.0, position));
+    if (now - lastFrameMs > 100.0) // no signal from the screen
+        frame();
+}
+
+void PracticeWidget::frame()
+{
+    if (! isTimerRunning() || picker.isVisible())
+        return;
+    // Where the piece is now, not at the last tick of the timer: the blocks go down evenly.
+    lastFrameMs = nowMs();
+    double shown = position;
+    if (mode != Mode::stopped)
+        shown += juce::jlimit (0.0, 0.05, (lastFrameMs - lastTickMs) / 1000.0) * speed();
+    if (mode == Mode::playing && run != nullptr)
+        if (const auto limit = run->waitsAt())
+            shown = juce::jmin (shown, juce::jmax (position, *limit));
+    view.setTime (shown);
     view.repaint();
 }
 
@@ -737,7 +840,7 @@ void PracticeWidget::resized()
     row.removeFromRight (gap);
     const int startWidth = juce::jmax (widthOf (loc ("Démarrer"), 24), widthOf (loc ("Arrêter"), 24));
     const int listenWidth = widthOf (listenButton.getButtonText(), 24), rewindWidth = widthOf (rewindButton.getButtonText(), 24);
-    pieceBox.setBounds (row.removeFromLeft (juce::jlimit (120, 340, row.getWidth() - startWidth - listenWidth - rewindWidth - 3 * gap)));
+    pieceButton.setBounds (row.removeFromLeft (juce::jlimit (120, 340, row.getWidth() - startWidth - listenWidth - rewindWidth - 3 * gap)));
     for (auto [button, width] : { std::pair { &startButton, startWidth }, std::pair { &listenButton, listenWidth }, std::pair { &rewindButton, rewindWidth } })
     {
         row.removeFromLeft (gap);
@@ -772,6 +875,7 @@ void PracticeWidget::resized()
     timeline.setBounds (area.removeFromTop (juce::jlimit (30, 46, area.getHeight() / 9)));
     feedbackArea = area.removeFromTop (22);
     view.setBounds (area);
+    picker.setBounds (getLocalBounds().reduced (8, 6).withTrimmedTop (rowHeight + 5));
 }
 
 void PracticeWidget::mouseDown (const juce::MouseEvent&) { grabKeyboardFocus(); }

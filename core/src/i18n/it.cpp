@@ -2645,6 +2645,13 @@ std::span<const Entry> italian() noexcept
         { "{0} fausse touche", "{0} tasto sbagliato" },
         { "{0} fausses touches", "{0} tasti sbagliati" },
         { "Vitesse", "Velocità" },
+        { "{0} % à ×{1}", "{0}% a ×{1}" },
+        // PiecePicker.cpp
+        { "Chercher un titre ou un compositeur", "Cerca un titolo o un compositore" },
+        { "Toute la bibliothèque", "Tutta la libreria" },
+        { "Genres", "Generi" },
+        { "Compositeurs", "Compositori" },
+        { "Aucun morceau trouvé", "Nessun brano trovato" },
         // PracticeWidget.h
         { "Début", "Inizio" },
         { "M'attendre", "Aspettami" },

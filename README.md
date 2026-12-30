@@ -1232,9 +1232,10 @@ Bleu : main droite, orange : main gauche. Une note jouée à temps devient verte
 note manquée rouge ; une fausse touche s'allume en rouge, et « tôt » ou « tard »
 s'affiche au-dessus d'une note en avance ou en retard.
 
-- **Morceau** : celui qui est ouvert (le morceau complet ou une section, avec
-  ses reprises), ou un morceau de la bibliothèque, joué ici sans être ajouté au
-  projet.
+- **Morceau** : le morceau complet ou une section du projet (avec les reprises),
+  ou un morceau de la bibliothèque, joué ici sans être ajouté au projet. Le choix
+  se fait par genre, par compositeur ou par recherche ; les accents sont
+  facultatifs, et le meilleur score s'affiche à côté de chaque morceau.
 - **Vitesse** : ×0,1, ×0,25, ×0,5, ×0,75, ×1, ou n'importe laquelle de 10 à 150 %
   avec le curseur, même en cours de route.
 - **M'attendre** : le morceau s'arrête sur chaque note jusqu'à la bonne touche ;

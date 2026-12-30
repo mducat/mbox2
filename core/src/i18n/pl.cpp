@@ -2624,6 +2624,13 @@ std::span<const Entry> polish() noexcept
         { "{0} fausse touche", "{0} błędny klawisz" },
         { "{0} fausses touches", "{0} {0|błędny klawisz|błędne klawisze|błędnych klawiszy}" },
         { "Vitesse", "Szybkość" },
+        { "{0} % à ×{1}", "{0}% przy ×{1}" },
+        // PiecePicker.cpp
+        { "Chercher un titre ou un compositeur", "Szukaj tytułu lub kompozytora" },
+        { "Toute la bibliothèque", "Cała biblioteka" },
+        { "Genres", "Gatunki" },
+        { "Compositeurs", "Kompozytorzy" },
+        { "Aucun morceau trouvé", "Nie znaleziono utworu" },
         // PracticeWidget.h
         { "Début", "Początek" },
         { "M'attendre", "Czekaj na mnie" },
