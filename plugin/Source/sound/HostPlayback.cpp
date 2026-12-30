@@ -114,7 +114,8 @@ void HostPlayback::appStateChanged (AppState&, int changes)
 {
     constexpr int heard = AppState::tuningChanged | AppState::keyChanged | AppState::progressionChanged | AppState::linesChanged
                         | AppState::meterChanged | AppState::accompanimentChanged | AppState::formChanged | AppState::rhythmChanged
-                        | AppState::hostSyncChanged | AppState::intonationChanged;
+                        | AppState::hostSyncChanged | AppState::intonationChanged
+                        | AppState::tempoChanged; // the speed of the tremolos
     const auto& sync = state.getHostSync();
     const bool selectionHeard = sync.source == HostSync::Source::rhythm && ! sync.rhythmFollowsChords;
     if ((changes & heard) != 0 || (selectionHeard && (changes & AppState::selectionChanged) != 0))

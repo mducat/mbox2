@@ -28,6 +28,8 @@ namespace
         { AccompanimentStyle::bassChord,      "bassChord",   "Basse et accords (pompe)" },
         { AccompanimentStyle::comping,        "comping",     "Comping jazz (Charleston)" },
         { AccompanimentStyle::strumming,      "strumming",   "Strumming guitare" },
+        { AccompanimentStyle::rolled,         "rolled",      "Accords arp\xc3\xa9g\xc3\xa9s (\xc3\xa9gren\xc3\xa9s)" },
+        { AccompanimentStyle::tremolo,        "tremolo",     "Tr\xc3\xa9molo" },
         { AccompanimentStyle::written,        "written",     "Rythme du morceau" },
     };
 
@@ -125,7 +127,8 @@ AccompanimentStyle accompanimentFromId (std::string_view id)
     return AccompanimentStyle::block;
 }
 
-std::vector<AccompanimentEvent> realiseStrokes (const std::vector<int>& voicing, double beats, const std::vector<ChordStroke>& strokes)
+std::vector<AccompanimentEvent> realiseStrokes (const std::vector<int>& voicing, double beats, const std::vector<ChordStroke>& strokes,
+                                                double tremoloStep)
 {
     std::vector<AccompanimentEvent> events;
     for (const auto& s : strokes)
@@ -137,15 +140,48 @@ std::vector<AccompanimentEvent> realiseStrokes (const std::vector<int>& voicing,
         for (std::size_t i = 0; i < voicing.size() && i < 32; ++i)
             if (s.notes == 0 || (s.notes >> i & 1u) != 0)
                 struck.push_back (voicing[i]);
-        if (! struck.empty())
-            events.push_back ({ std::move (struck), start, static_cast<double> (s.length) / kTicksPerQuarter, 0.55f, false });
+        if (struck.empty())
+            continue;
+        const double length = static_cast<double> (s.length) / kTicksPerQuarter;
+        if (s.gesture == ChordGesture::tremolo)
+        {
+            const auto strikes = realiseTremolo (struck, start, length, tremoloStep);
+            events.insert (events.end(), strikes.begin(), strikes.end());
+        }
+        else
+            events.push_back ({ std::move (struck), start, length, 0.55f, false, s.gesture == ChordGesture::rolled });
     }
     std::stable_sort (events.begin(), events.end(), [] (const auto& a, const auto& b) { return a.start < b.start; });
     return events;
 }
 
+double tremoloStepFor (double quartersPerMinute) noexcept
+{
+    // A pianist plays about a dozen strokes a second.
+    for (const double step : { 0.125, 1.0 / 6.0, 0.25 })
+        if (quartersPerMinute <= 14.0 * 60.0 * step)
+            return step;
+    return 1.0 / 3.0;
+}
+
+std::vector<AccompanimentEvent> realiseTremolo (const std::vector<int>& notes, double start, double length, double tremoloStep, float velocity)
+{
+    std::vector<AccompanimentEvent> events;
+    if (notes.empty() || ! (tremoloStep > kEps))
+        return events;
+    auto sorted = notes;
+    std::sort (sorted.begin(), sorted.end());
+    const auto middle = sorted.begin() + static_cast<std::ptrdiff_t> (sorted.size() / 2);
+    const std::vector<int> low (sorted.begin(), middle), high (middle, sorted.end());
+    const int strokes = std::max (1, static_cast<int> (std::lround (length / tremoloStep)));
+    const double step = length / strokes;
+    for (int i = 0; i < strokes; ++i)
+        events.push_back ({ i % 2 == 0 && ! low.empty() ? low : high, start + i * step, step, i == 0 ? velocity * 1.15f : velocity, false });
+    return events;
+}
+
 std::vector<AccompanimentEvent> realiseAccompaniment (const std::vector<int>& voicing, double beats,
-                                                      AccompanimentStyle style, int divisions)
+                                                      AccompanimentStyle style, int divisions, double tremoloStep)
 {
     std::vector<AccompanimentEvent> events;
     if (voicing.empty() || ! (beats > kEps))
@@ -167,6 +203,15 @@ std::vector<AccompanimentEvent> realiseAccompaniment (const std::vector<int>& vo
         case AccompanimentStyle::block:
         case AccompanimentStyle::written: // the strokes are the caller's: see realiseStrokes
             add (notes, 0.0, beats, 0.75f);
+            break;
+
+        case AccompanimentStyle::rolled:
+            add (notes, 0.0, beats, 0.75f);
+            events.back().rolled = true;
+            break;
+
+        case AccompanimentStyle::tremolo:
+            events = realiseTremolo (notes, 0.0, beats, tremoloStep, 0.6f);
             break;
 
         case AccompanimentStyle::repeated:

@@ -28,6 +28,8 @@ struct ScoreChord
     instrument::FrettingRequest fretting; // `written` is set by the score
     std::vector<int> voicing;             // `notes` in that tuning
 
+    theory::ChordGesture gesture = theory::ChordGesture::together; // rolled: a wavy line before it; tremolo: strokes across its stem
+
     int ticks = 48;           // duration in ticks (kTicksPerBeat per quarter note); tied notes when one value cannot write it
 };
 

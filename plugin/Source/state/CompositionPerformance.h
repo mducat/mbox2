@@ -22,6 +22,9 @@ struct PerformedEvent
     std::optional<sound::Instrument> instrument; // nullopt: the one chosen in the "Son" box
     std::optional<sound::Drum> drum;             // a percussion hit
     std::vector<double> cents {}; // adaptive intonation: cents that make each of the notes pure with the chord of the moment
+
+    /** Rolled (arpeggiated): its notes come one after the other, from the `rollFrom`-th of a roll of `rollCount` notes; 0: struck together. */
+    int rollFrom = 0, rollCount = 0;
 };
 
 /** A chord of the progression, at its turn in the performance (repeated sections come back). */
@@ -73,8 +76,15 @@ std::vector<double> centsForNotes (const theory::Tuning&, const theory::ji::Chor
 */
 CompositionPerformance performComposition (const AppState&, int firstStep = 0);
 
-/** A chord as the accompaniment of the composition plays it, timed from its start (without the "Rythmes" tab). */
-std::vector<theory::AccompanimentEvent> accompanimentOf (const AppState&, const ProgressionChord&);
+/** A chord as the accompaniment of the composition plays it, timed from its start (without the "Rythmes" tab).
+    `tempo`, in quarter notes per minute, sets the speed of the tremolos (the current space's by default). */
+std::vector<theory::AccompanimentEvent> accompanimentOf (const AppState&, const ProgressionChord&, std::optional<double> tempo = std::nullopt);
+
+/** Seconds between two notes of a roll, less when it is long or the notes are short. */
+double rollSecondsBetween (int rollCount, double lengthSeconds) noexcept;
+
+/** The sign of a chord on the score: its own gesture, or the one the accompaniment (or the piece of the library) gives it at its start. */
+theory::ChordGesture shownGesture (const AppState&, const ProgressionChord&);
 
 /** Notes with their intonation, in the order they are struck: from the lowest up, or from the highest down when `strumUp`. */
 struct StruckNotes

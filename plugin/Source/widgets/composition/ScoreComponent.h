@@ -211,6 +211,7 @@ private:
         juce::Colour romanColour;  // transparent: default
         juce::String analysisNote;
         std::vector<EngravedLineNote> counterNotes, bassLineNotes;
+        theory::ChordGesture gesture = theory::ChordGesture::together;
         int ticks = 48;
         int startTick = 0;            // from the start of the piece
         std::vector<theory::NoteValue> pieces; // the values the chord is written with, tied
@@ -235,6 +236,7 @@ private:
 
     void drawStaffLines (juce::Graphics&, const Metrics&, float top, int numLines, float gap) const;
     void drawKeySignature (juce::Graphics&, const Metrics&, float staffBottom, int stepOffset) const;
+    void drawGesture (juce::Graphics&, const Metrics&, const EngravedChord&, float trebleBottom, float bassBottom, juce::Colour ink) const;
     void drawNotes (juce::Graphics&, const Metrics&, float x, float staffBottom, int bottomLineIndex,
                     const std::vector<theory::SpelledNote>& notes, const theory::NoteValue& value, juce::Colour ink,
                     bool accidentals = true) const;

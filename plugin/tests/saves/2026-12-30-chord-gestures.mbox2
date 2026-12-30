@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<MusicBox2State format="1" version="0.2.0">
+  <Editor sound="1"/>
+  <Spectrum source="0" synthAudible="0" numPartials="12"/>
+  <MidiOutput mode="0" channel="1" firstChannel="1" lastChannel="16" bendRange="2"
+              mpeChannels="15" mpeBendRange="48" mtsEsp="1"/>
+  <Video motif="halo" palette="0" reaction="0.5" halo="0.5" speed="0.5"
+         names="1" width="1920" height="1080" rate="30" tempo="90.0">
+    <Effects/>
+  </Video>
+  <AppState meter="4/4" accompaniment="block" shapesFollowNotes="0" manualNotes=""
+            noteNaming="english">
+    <Key tonic="0" scale="Major"/>
+    <Progression selected="-1">
+      <Chord root="0" quality="Major" notes="48 64 67" degree="" symbol="C"
+             ticks="48" gesture="rolled"/>
+      <Chord root="5" quality="Major" notes="53 65 69" degree="" symbol="F"
+             ticks="48" gesture="tremolo"/>
+      <Chord root="7" quality="Major" notes="55 62 71" degree="" symbol="G"
+             ticks="48"/>
+    </Progression>
+    <Melody notes=""/>
+    <Lines>
+      <BassLine enabled="0" written="0" notes="" ticksPerQuarter="12" rhythm="0"
+                variant="0"/>
+      <CounterLine enabled="0" written="0" notes="" ticksPerQuarter="12" rhythm="0"
+                   variant="0"/>
+    </Lines>
+    <Tension curve="" sensoryWeight="0.5"/>
+    <Form phraseBars="4"/>
+    <Rhythm numerator="4" denominator="4" grouping="" tempo="100.0" swing="0.5"
+            swingUnit="1" withComposition="0">
+      <Voice name="Grosse caisse" kind="0" drum="0" guitar="0" note="60" pattern="x.......x......."
+             volume="0.800000011920929" muted="0" solo="0"/>
+      <Voice name="Caisse claire" kind="0" drum="1" guitar="0" note="60" pattern="....x.......x..."
+             volume="0.800000011920929" muted="0" solo="0"/>
+      <Voice name="Charleston ferm&#233;" kind="0" drum="2" guitar="0" note="60"
+             pattern="x.x.x.x.x.x.x.x." volume="0.800000011920929" muted="0"
+             solo="0"/>
+      <Voice name="Clave" kind="0" drum="6" guitar="0" note="60" pattern="x..x..x...x.x..."
+             volume="0.800000011920929" muted="0" solo="0"/>
+    </Rhythm>
+    <Tuning name="12-TET" equal="1" divisions="12" period="1200.0" concertA="440.0"/>
+    <Patterns/>
+    <HostSync source="off" origin="0.0" loop="0" rhythmFollowsChords="1"/>
+    <Timbre low="harmonic" high="same" octaveCents="1200.0" octave="4" scaleNotes="7"/>
+    <Intonation enabled="0" amount="1.0" primeLimit="5" holdsNotes="0"/>
+    <Project name="" current="2" nextId="3">
+      <Section id="2" name="Clair de lune (Suite bergamasque, d&#233;but)">
+        <Content meter="9/8" accompaniment="written">
+          <Key tonic="1" scale="Major"/>
+          <Progression selected="0">
+            <Chord root="1" quality="Major" notes="68 73 77" degree="I" symbol="Db"
+                   ticks="54" strokes="6:48:1 12:24:4 36:24:2"/>
+            <Chord root="9" quality="Diminished seventh" notes="69 72 73" degree="vii&#176;7/vi"
+                   symbol="Adim7" ticks="54" strokes="0:54:1 6:6:2 12:6:4 18:42:2"/>
+            <Chord root="10" quality="Minor seventh" notes="68 70 72" degree="vi7"
+                   symbol="Bbm7" ticks="54" strokes="0:54:1 6:6:2 12:6:4 18:42:2"/>
+            <Chord root="8" quality="Dominant seventh" notes="66 68 70" degree="V7"
+                   symbol="Ab7" ticks="54" strokes="0:54:1 6:6:2 12:6:4 18:36:2"/>
+            <Chord root="3" quality="Minor seventh" notes="51 63 66 70 73" degree="ii7"
+                   symbol="Ebm7" ticks="18" strokes="0:36:6"/>
+            <Chord root="3" quality="Minor seventh" notes="51 63 66 70 73" degree="ii7"
+                   symbol="Ebm7" ticks="18" strokes=""/>
+            <Chord root="8" quality="Dominant seventh" notes="48 63 66 68 72" degree="V6/5"
+                   symbol="Ab7/C" ticks="18" strokes="0:18:6"/>
+            <Chord root="3" quality="Minor seventh" notes="58 61 63 66 70 73" degree="ii4/3"
+                   symbol="Ebm7/Bb" ticks="18" strokes="0:36:6"/>
+            <Chord root="3" quality="Minor seventh" notes="58 61 63 66 70 73" degree="ii4/3"
+                   symbol="Ebm7/Bb" ticks="18" strokes=""/>
+            <Chord root="5" quality="Dominant seventh" notes="57 60 63 65 69 72"
+                   degree="V6/5/vi" symbol="F7/A" ticks="18" strokes="0:18:6"/>
+            <Chord root="10" quality="Minor seventh" notes="56 58 61 65 68 70" degree="vi4/2"
+                   symbol="Bbm7/Ab" ticks="18" strokes="0:54:6"/>
+            <Chord root="10" quality="Minor seventh" notes="56 58 61 65 68 70" degree="vi4/2"
+                   symbol="Bbm7/Ab" ticks="18" strokes=""/>
+            <Chord root="6" quality="Major sixth" notes="54 58 61 63 66 70" degree=""
+                   symbol="Gb6" ticks="18" strokes=""/>
+            <Chord root="1" quality="Major sixth" notes="53 56 58 61 65 68 70" degree=""
+                   symbol="Db6/F" ticks="18" strokes="0:36:6"/>
+            <Chord root="1" quality="Major sixth" notes="53 56 58 61 65 68 70" degree=""
+                   symbol="Db6/F" ticks="18" strokes=""/>
+            <Chord root="8" quality="Dominant seventh" notes="51 54 56 63 66 68 72"
+                   degree="V4/3" symbol="Ab7/Eb" ticks="18" strokes="0:18:6"/>
+            <Chord root="1" quality="Major" notes="53 65 68 73 77" degree="I" symbol="Db"
+                   ticks="54" strokes="6:12:1 12:42:6 18:18:16 36:24:8"/>
+            <Chord root="6" quality="Major sixth" notes="49 54 58 61 66 70 73" degree=""
+                   symbol="Gb6" ticks="54" strokes="0:54:1 6:48:62"/>
+            <Chord root="1" quality="Major" notes="49 53 56 61 63 65 68 73" degree="I6"
+                   symbol="Db/F" ticks="54" strokes="0:36:1 6:12:70 6:6:8 12:6:16 18:18:232 36:18:172"/>
+            <Chord root="6" quality="Major sixth" notes="49 54 58 61 66 70" degree=""
+                   symbol="Gb6" ticks="54" strokes="0:54:1 6:48:62"/>
+            <Chord root="1" quality="Dominant seventh" notes="53 59 61 63 65 68 70 77"
+                   degree="V4/3/IV" symbol="Db7/Ab" ticks="54" strokes="6:12:35 6:6:4 12:6:8 18:9:64 18:24:22 18:36:128 27:18:32"/>
+            <Chord root="10" quality="Suspended fourth" notes="53 58 61 63 65 70"
+                   degree="" symbol="Bbsus4" ticks="36" strokes="6:21:8 6:48:51 27:27:4"/>
+            <Chord root="10" quality="Minor" notes="53 58 61 65 70" degree="vi"
+                   symbol="Bbm" ticks="18" strokes=""/>
+            <Chord root="3" quality="Minor seventh" notes="39 61 63 65 66 70 73 75 77 82"
+                   degree="ii7" symbol="Ebm9" ticks="54" strokes="0:36:1 9:15:824 24:6:692 30:6:692 36:6:692 42:6:626 48:6:626"/>
+            <Chord root="3" quality="Minor seventh" notes="58 60 61 66 70 72 73 78 82"
+                   degree="ii7" symbol="Ebm7" ticks="54" strokes="0:6:348 6:6:442 12:6:442 18:9:442 27:9:348 36:18:157"/>
+            <Chord root="3" quality="Minor seventh" notes="39 46 63 65 66 70 75 77 78 82"
+                   degree="ii7" symbol="Ebm9" ticks="54" strokes="0:36:3 9:15:696 24:6:880 30:6:696 36:6:628 42:6:696 48:6:628"/>
+            <Chord root="3" quality="Minor seventh" notes="58 60 61 63 66 70 73 75 78 82"
+                   degree="ii7" symbol="Ebm7" ticks="54" strokes="0:6:628 6:6:696 12:6:628 18:9:50 18:7:512 27:9:628 36:27:288 36:18:25"/>
+            <Chord root="8" quality="Dominant seventh" notes="44 54 56 58 60 63 66 68 70 72 75 78"
+                   degree="V7" symbol="Ab9" ticks="54" strokes="0:36:1 9:9:66 18:18:48 18:9:1156 27:9:512 36:18:96 36:9:2312 45:9:66"/>
+            <Chord root="9" quality="Diminished seventh" notes="45 54 56 60 63 66 68 72 75"
+                   degree="vii&#176;7/vi" symbol="Adim7" ticks="54" strokes="0:36:1 6:6:442 12:6:442 18:6:442 24:6:442 30:6:476 36:18:442"/>
+            <Chord root="6" quality="Major" notes="46 54 56 58 61 66 68 70 73 78"
+                   degree="IV6" symbol="Gb/Bb" ticks="54" strokes="0:36:1 9:18:280 9:9:34 18:9:68 27:9:272 36:18:560 36:9:136 45:9:2"/>
+            <Chord root="3" quality="Minor" notes="44 54 56 58 60 63 65 66 68 70 72 75 77"
+                   degree="ii" symbol="Ebm/Ab" ticks="54" strokes="0:36:1 6:6:2730 12:6:2730 18:6:2730 24:6:2730 30:6:5460 36:18:2730"/>
+            <Chord root="6" quality="Major" notes="49 54 56 58 61 63 66 68 70 73 75 78 82"
+                   degree="IV6/4" symbol="Gb/Db" ticks="54" strokes="0:36:1 9:27:792 9:9:66 18:9:132 27:9:1056 36:9:528 36:18:6464 45:9:8"/>
+            <Chord root="3" quality="Minor seventh" notes="51 58 60 61 63 66 68 70 72 73 75 78 80 82"
+                   degree="ii7" symbol="Ebm7" ticks="54" strokes="0:36:1 6:6:2218 12:6:2218 18:6:2218 24:6:2218 30:6:4436 36:6:2218 42:6:8872 48:6:9392"/>
+            <Chord root="1" quality="Major" notes="65 68 73 77 80 85" degree="I6"
+                   symbol="Db/F" ticks="36" strokes="0:36:63:rolled"/>
+            <Chord root="1" quality="Minor sixth" notes="64 68 70 73 76 80 85" degree=""
+                   symbol="Dbm6/Fb" ticks="18" strokes="0:18:127:rolled"/>
+            <Chord root="8" quality="Suspended fourth" notes="63 66 68 73 75 80 85"
+                   degree="" symbol="Ab7sus4/Eb" ticks="36" strokes="0:36:127:rolled"/>
+            <Chord root="8" quality="Dominant seventh" notes="56 63 66 68 72 75"
+                   degree="V7" symbol="Ab7" ticks="18" strokes="0:18:63:rolled"/>
+            <Chord root="1" quality="Major" notes="44 49 53 56 61 65" degree="I"
+                   symbol="Db" ticks="18" strokes="0:36:32 3:3:1 6:3:2 9:3:4 12:3:8 15:3:16"/>
+            <Chord root="5" quality="Minor" notes="48 53 56 60 65" degree="iii"
+                   symbol="Fm" ticks="18" strokes="3:3:1 6:3:2 9:3:4 12:3:8"/>
+            <Chord root="4" quality="Major" notes="52 56 59 64 68" degree="bIII6"
+                   symbol="Fb/Ab" ticks="18" strokes="0:12:16 3:3:1 6:3:2 9:3:4 12:3:8 15:3:16"/>
+            <Chord root="1" quality="Major" notes="44 49 53 56 61 65" degree="I"
+                   symbol="Db" ticks="18" strokes="0:36:32 3:3:1 6:3:2 9:3:4 12:3:8 15:3:16"/>
+            <Chord root="5" quality="Minor" notes="48 53 56 60 65" degree="iii"
+                   symbol="Fm" ticks="18" strokes="3:3:1 6:3:2 9:3:4 12:3:8"/>
+            <Chord root="4" quality="Major" notes="52 56 59 64 68" degree="bIII6"
+                   symbol="Fb/Ab" ticks="18" strokes="0:12:16 3:3:1 6:3:2 9:3:4 15:3:8"/>
+            <Chord root="1" quality="Major" notes="44 49 53 56 61 65 68 73" degree="I"
+                   symbol="Db" ticks="54" strokes="0:12:32 3:3:1 6:3:2 9:3:4 12:3:8 12:6:64 15:3:16 18:3:32 18:18:128 21:3:64 24:3:32 27:3:16 30:3:8 33:3:4 36:3:8 36:12:32 39:3:4 42:3:2 45:3:1 48:3:2 48:6:128 51:3:1"/>
+          </Progression>
+          <Melody notes=""/>
+          <Lines>
+            <BassLine enabled="1" written="1" notes="65:0:6:48 66:1:0:54 65:2:0:54 63:3:0:54 61:4:0:18:t 61:5:0:18 60:6:0:18 58:7:0:18:t 58:8:0:18 57:9:0:18 56:10:0:18:t 56:11:0:18 54:12:0:18 53:13:0:18:t 53:14:0:18 51:15:0:9 44:15:9:9 37:16:0:6 42:17:0:36 41:18:0:36 42:19:0:36 44:20:0:54 46:21:0:36 27:23:0:36 27:25:0:36 32:27:0:36 33:28:0:36 34:29:0:36 32:30:0:36 37:31:0:36 39:32:0:36 37:37:0:18 41:38:0:18 44:39:0:18 37:40:0:18 41:41:0:18 44:42:0:18 37:43:0:3"
+                      ticksPerQuarter="12" rhythm="0" variant="0"/>
+            <CounterLine enabled="1" written="1" notes="80:0:12:24 77:0:36:18:t 77:1:0:6 75:1:6:6 77:1:12:6 75:1:18:36:t 75:2:0:6 73:2:6:6 75:2:12:6 73:2:18:9 77:2:27:18 73:2:45:9:t 73:3:0:6 72:3:6:6 73:3:12:6 72:3:18:36:t 72:4:0:6 70:4:6:6 72:4:12:6 70:5:0:6 75:5:6:6 70:5:12:6 68:6:0:6 70:6:6:6 68:6:12:6:t 68:7:0:6 66:7:6:6 68:7:12:6 66:8:0:18 65:9:0:18:t 65:10:0:6 65:10:6:6 66:10:12:6 65:11:0:6 70:11:6:6 65:11:12:6 63:12:0:6 65:12:6:6 63:12:12:6:t 63:13:0:6 61:13:6:6 63:13:12:6 61:14:0:18 60:15:0:18 56:16:6:12 80:16:18:18 77:16:36:18:t 77:17:0:6 75:17:6:6 77:17:12:6 75:17:18:36:t 75:18:0:6 73:18:6:6 75:18:12:6 80:18:18:18 77:18:36:18:t 77:19:0:6 75:19:6:6 77:19:12:6 75:19:18:18 73:19:36:18:t 73:20:0:6 73:20:6:6 75:20:12:6 82:20:18:9 80:20:27:18 65:20:45:9 77:21:0:6 75:21:6:6 77:21:12:6 75:21:18:9 73:21:27:9:t 73:22:0:9 89:23:9:15 87:23:24:6 87:23:30:6 87:23:36:6 85:23:42:6 85:23:48:6 85:24:0:6 84:24:6:6 84:24:12:6 84:24:18:9 85:24:27:9 82:24:36:18 89:25:9:15 90:25:24:6 89:25:30:6 87:25:36:6 89:25:42:6 87:25:48:6 85:26:0:6 87:26:6:6 85:26:12:6 84:26:18:7 87:26:25:2 85:26:27:9 82:26:36:18:t 82:27:0:9 78:27:9:9 80:27:18:9 84:27:27:9 82:27:36:9 78:27:45:9 78:28:6:6 78:28:12:6 78:28:18:6 78:28:24:6 80:28:30:6 78:28:36:18 78:29:9:9 80:29:18:9 85:29:27:9 82:29:36:9 66:29:45:9 78:30:6:6 78:30:12:6 78:30:18:6 78:30:24:6 80:30:30:6 78:30:36:18 78:31:9:9 80:31:18:9 87:31:27:9 85:31:36:9 70:31:45:9 82:32:6:6 82:32:12:6 82:32:18:6 82:32:24:6 84:32:30:6 82:32:36:6 85:32:42:6 87:32:48:6 92:33:0:36 92:34:0:18 92:35:0:36 80:36:0:18 68:37:0:18:t 68:38:0:18 71:39:0:12 73:39:12:6 68:40:0:18:t 68:41:0:18 71:42:0:12 68:42:12:6 73:43:0:12 75:43:12:6 77:43:18:18 73:43:36:12 77:43:48:6"
+                         ticksPerQuarter="12" rhythm="0" variant="0"/>
+          </Lines>
+          <Tension curve="" sensoryWeight="0.5"/>
+          <Form phraseBars="4"/>
+          <Rhythm numerator="9" denominator="8" grouping="" tempo="69.0" swing="0.5"
+                  swingUnit="1" withComposition="0">
+            <Voice name="Grosse caisse" kind="0" drum="0" guitar="0" note="60" pattern="x.......x........."
+                   volume="0.800000011920929" muted="0" solo="0"/>
+            <Voice name="Caisse claire" kind="0" drum="1" guitar="0" note="60" pattern="....x.......x....."
+                   volume="0.800000011920929" muted="0" solo="0"/>
+            <Voice name="Charleston ferm&#233;" kind="0" drum="2" guitar="0" note="60"
+                   pattern="x.x.x.x.x.x.x.x..." volume="0.800000011920929" muted="0"
+                   solo="0"/>
+            <Voice name="Clave" kind="0" drum="6" guitar="0" note="60" pattern="x..x..x...x.x....."
+                   volume="0.800000011920929" muted="0" solo="0"/>
+          </Rhythm>
+        </Content>
+      </Section>
+      <Plan>
+        <Node id="1" kind="passage" depth="0" name="Passage libre" chords="3"/>
+      </Plan>
+    </Project>
+  </AppState>
+</MusicBox2State>

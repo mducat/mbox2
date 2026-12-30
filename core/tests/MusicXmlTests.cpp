@@ -236,3 +236,14 @@ TEST_CASE ("MusicXML: compound meter, minor key, text escaped", "[musicxml]")
     CHECK (changed.find ("<sound tempo=\"90\"/>") > second);
     CHECK (contains (changed, "<per-minute>60</per-minute>"));
 }
+
+TEST_CASE ("MusicXML: arpeggio signs and tremolos", "[musicxml]")
+{
+    MusicXmlScore s;
+    s.chords = { chord (0, chords::major, { 48, 64, 67, 72 }, 72), chord (0, chords::major, { 64, 67, 72 }, 24) };
+    s.chords[0].gesture = ChordGesture::rolled;
+    s.chords[1].gesture = ChordGesture::tremolo;
+    const auto xml = writeMusicXml (s);
+    CHECK (count (xml, "<arpeggiate/>") == 4); // every note, but not those tied to them in the next bar
+    CHECK (count (xml, "<tremolo type=\"single\">3</tremolo>") == 1);
+}

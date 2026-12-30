@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mbox/theory/Accompaniment.h"
 #include "mbox/theory/Chord.h"
 #include "mbox/theory/Form.h"
 #include "mbox/theory/Meter.h"
@@ -20,6 +21,7 @@ struct MusicXmlChord
     std::string symbol;      // chord symbol as shown ("Bb7sus4", "C6/9", "Dm9/F"); empty = built from the chord and its bass
     std::string roman;       // degree in the key ("V7/V"), written as a lyric under the chord staves (may be empty)
     int ticks = 48;          // duration (> 0)
+    theory::ChordGesture gesture = theory::ChordGesture::together; // written as an arpeggio sign or a tremolo
 };
 
 /** One note of the melody or of the bass line, timed from the start of its chord (like the composition's written notes). */

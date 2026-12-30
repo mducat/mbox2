@@ -428,7 +428,7 @@ float PianoTone::next() noexcept
 
 std::vector<NoteEvent> chordEvents (std::span<const double> frequenciesHz, Instrument instrument, float velocity,
                                     double startSeconds, double lengthSeconds, double sampleRate, double strumSeconds,
-                                    std::span<const double> intonationCents)
+                                    std::span<const double> intonationCents, bool rolled)
 {
     const auto samples = [sampleRate] (double seconds) { return static_cast<std::int64_t> (std::llround (seconds * sampleRate)); };
     std::vector<NoteEvent> events;
@@ -436,7 +436,7 @@ std::vector<NoteEvent> chordEvents (std::span<const double> frequenciesHz, Instr
     {
         if (! (frequenciesHz[i] > 0.0))
             continue;
-        const double offset = instrument == Instrument::guitar ? strumSeconds * static_cast<double> (i) : 0.0;
+        const double offset = instrument == Instrument::guitar || rolled ? strumSeconds * static_cast<double> (i) : 0.0;
         NoteEvent e;
         e.frequencyHz = frequenciesHz[i];
         e.instrument = instrument;

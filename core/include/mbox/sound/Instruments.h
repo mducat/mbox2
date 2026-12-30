@@ -169,12 +169,12 @@ void applyIntonation (std::vector<NoteEvent>& events, double amount);
 /**
     Notes played together, `startSeconds` from now (frequencies in the order
     they are struck). A guitar chord is strummed (strumSeconds between
-    strings), a piano chord is struck at once. lengthSeconds <= 0 lets it ring.
+    strings), a piano chord is struck at once, unless it is `rolled`. lengthSeconds <= 0 lets it ring.
     `intonationCents`: NoteEvent::intonationCents of each note, in the same order (may be empty).
 */
 std::vector<NoteEvent> chordEvents (std::span<const double> frequenciesHz, Instrument instrument, float velocity,
                                     double startSeconds, double lengthSeconds, double sampleRate, double strumSeconds = 0.018,
-                                    std::span<const double> intonationCents = {});
+                                    std::span<const double> intonationCents = {}, bool rolled = false);
 
 /**
     Polyphonic player. queue() adds events (they start after their delay),
@@ -185,7 +185,7 @@ class VoicePool
 {
 public:
     static constexpr int kNumVoices   = 32;
-    static constexpr int kMaxPending  = 4096; // a whole progression is scheduled at once (arpeggios, strumming: many notes per bar)
+    static constexpr int kMaxPending  = 16384; // a whole progression is scheduled at once (arpeggios, tremolos: many notes per bar)
 
     VoicePool();
 

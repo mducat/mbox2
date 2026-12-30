@@ -37,6 +37,9 @@ struct ProgressionChord
     /** How it is played by the accompaniment theory::AccompanimentStyle::written: empty = silent, nullopt = struck once and held. */
     std::optional<std::vector<theory::ChordStroke>> strokes {};
 
+    /** Struck in its own way whatever the accompaniment: rolled, or in a tremolo that replaces its rhythm. */
+    theory::ChordGesture gesture = theory::ChordGesture::together;
+
     static constexpr int kTicksPerQuarter = theory::kTicksPerQuarter;
     static constexpr int kMinTicks = kTicksPerQuarter / 2;  // an eighth note
     static constexpr int kMaxTicks = 12 * kTicksPerQuarter; // two bars of 12/8
@@ -47,7 +50,7 @@ struct ProgressionChord
     friend bool operator== (const ProgressionChord& a, const ProgressionChord& b)
     {
         return a.chord == b.chord && a.notes == b.notes && a.degree == b.degree && a.symbol == b.symbol
-            && a.ticks == b.ticks && a.omitted == b.omitted && a.frets == b.frets && a.strokes == b.strokes;
+            && a.ticks == b.ticks && a.omitted == b.omitted && a.frets == b.frets && a.strokes == b.strokes && a.gesture == b.gesture;
     }
 };
 
