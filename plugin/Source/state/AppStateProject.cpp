@@ -30,6 +30,7 @@ namespace
         const juce::Identifier depth { "depth" };
         const juce::Identifier sectionId { "section" };
         const juce::Identifier chords { "chords" };
+        const juce::Identifier tempo { "tempo" };
     } // namespace ids
 
     using Kind = theory::PlanNode::Kind;
@@ -180,6 +181,49 @@ void AppState::openSpace (int space)
         notify (spaceChanged | exploredChanged);
     }
     committed = capture();
+}
+
+// ---------------------------------------------------------------------------
+// Tempo
+
+void AppState::setTempo (double quartersPerMinute)
+{
+    quartersPerMinute = juce::jlimit (kMinTempo, kMaxTempo, quartersPerMinute);
+    if (isInPiece() ? juce::approximatelyEqual (project.tempo, quartersPerMinute)
+                    : ownTempo && juce::approximatelyEqual (*ownTempo, quartersPerMinute))
+        return;
+    if (isInPiece())
+        project.tempo = quartersPerMinute;
+    else
+        ownTempo = quartersPerMinute;
+    notify (tempoChanged, tr ("changer de tempo"));
+}
+
+void AppState::setFollowsProjectTempo (bool shouldFollow)
+{
+    if (isInPiece() || shouldFollow == followsProjectTempo())
+        return;
+    if (shouldFollow)
+        ownTempo.reset();
+    else
+        ownTempo = project.tempo;
+    notify (tempoChanged, shouldFollow ? tr ("suivre le tempo du projet") : tr ("changer de tempo"));
+}
+
+std::vector<double> AppState::chordTempos() const
+{
+    std::vector<double> tempos (progression.size(), getTempo());
+    if (! isInPiece())
+        return tempos;
+    std::size_t chord = 0;
+    for (const auto& n : project.plan)
+    {
+        const auto* section = n.kind == Kind::section ? project.findSection (n.section) : nullptr;
+        for (int i = 0; i < n.chords && chord < tempos.size(); ++i, ++chord)
+            if (section != nullptr)
+                tempos[chord] = section->content->tempo.value_or (project.tempo);
+    }
+    return tempos;
 }
 
 // ---------------------------------------------------------------------------
@@ -832,6 +876,7 @@ juce::ValueTree AppState::projectToTree() const
     t.setProperty (ids::name, juce::String::fromUTF8 (project.name.c_str()), nullptr);
     t.setProperty (ids::current, project.currentSpace, nullptr);
     t.setProperty (ids::nextId, project.nextId, nullptr);
+    t.setProperty (ids::tempo, project.tempo, nullptr);
     for (const auto& s : project.sections)
     {
         juce::ValueTree st (ids::section);
@@ -866,6 +911,10 @@ void AppState::projectFromTree (const juce::ValueTree& t)
 {
     // The piece was just read (contentFromTree); a project saved before the sections is that piece alone.
     project = {};
+    // Before the tempo was saved, the tempo box showed 90 beats of the time signature.
+    project.tempo = t.hasProperty (ids::tempo)
+                      ? juce::jlimit (kMinTempo, kMaxTempo, static_cast<double> (t.getProperty (ids::tempo)))
+                      : Project::kDefaultTempo * timeSignature.beatTicks() / theory::kTicksPerQuarter;
     if (t.isValid())
     {
         project.name = t.getProperty (ids::name).toString().toStdString();

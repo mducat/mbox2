@@ -35,10 +35,18 @@ struct MusicXmlLineNote
     bool chordTone = true;   // false: passing / neighbour note, spelled towards the next note (C# up to D, Eb down to D)
 };
 
+/** A new tempo from a chord on. */
+struct MusicXmlTempo
+{
+    int chordIndex = 0;
+    double tempoBpm = 120.0; // like MusicXmlScore::tempoBpm
+};
+
 struct MusicXmlScore
 {
     std::string title = "Composition";
     double tempoBpm = 120.0;                // beats of the meter per minute (dotted quarters in 6/8, halves in 2/2)
+    std::vector<MusicXmlTempo> tempoChanges; // after the start
     theory::TimeSignature meter;            // 4/4 if not valid
     theory::SpelledKey key = theory::SpelledKey::fromPitchClass (theory::PitchClass (0), false);
     theory::Tuning tuning;                  // tuning of every note number above (12-TET: MIDI notes)

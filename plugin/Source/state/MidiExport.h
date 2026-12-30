@@ -28,10 +28,18 @@ struct Track
     bool midiNotes = false; // notes are MIDI numbers already (General MIDI drums on channel 10), not notes of the tuning
 };
 
+/** A tempo that starts later in the song. */
+struct TempoChange
+{
+    double beat = 0.0;       // quarter notes from the start
+    double tempoBpm = 120.0; // quarter notes per minute
+};
+
 struct Song
 {
     juce::String title;                // text of the conductor track
-    double tempoBpm = 120.0;           // quarter notes per minute
+    double tempoBpm = 120.0;           // quarter notes per minute, at the start
+    std::vector<TempoChange> tempoChanges;
     int numerator = 4, denominator = 4; // time signature
     theory::Tuning tuning;             // tuning of the note numbers
     std::vector<Track> tracks;

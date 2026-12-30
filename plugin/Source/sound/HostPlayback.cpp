@@ -14,7 +14,7 @@ namespace
 {
     std::vector<SequenceEvent> toSequenceEvents (const CompositionPerformance& performance, const theory::Tuning& tuning, Instrument chosen)
     {
-        // Written at one quarter note per second and one sample per microsecond, then only the strums are kept in time.
+        // Written at one quarter note per second (no step, no tempo) and one sample per microsecond, then only the strums are kept in time.
         constexpr double rate = 1.0e6;
         std::vector<SequenceEvent> events;
         CompositionPerformance single;
@@ -22,7 +22,7 @@ namespace
         {
             single.events.assign (1, e);
             single.events.front().start = 0.0;
-            for (const auto& note : toNoteEvents (single, tuning, chosen, 1.0, rate))
+            for (const auto& note : toNoteEvents (single, tuning, chosen, rate))
             {
                 SequenceEvent out;
                 out.start = e.start;
@@ -114,7 +114,8 @@ void HostPlayback::appStateChanged (AppState&, int changes)
 {
     constexpr int heard = AppState::tuningChanged | AppState::keyChanged | AppState::progressionChanged | AppState::linesChanged
                         | AppState::meterChanged | AppState::accompanimentChanged | AppState::formChanged | AppState::rhythmChanged
-                        | AppState::hostSyncChanged | AppState::intonationChanged;
+                        | AppState::hostSyncChanged | AppState::intonationChanged
+                        | AppState::tempoChanged; // the speed of the tremolos
     const auto& sync = state.getHostSync();
     const bool selectionHeard = sync.source == HostSync::Source::rhythm && ! sync.rhythmFollowsChords;
     if ((changes & heard) != 0 || (selectionHeard && (changes & AppState::selectionChanged) != 0))

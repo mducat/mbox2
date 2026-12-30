@@ -110,7 +110,7 @@ VideoSettings VideoSettings::fromValueTree (const juce::ValueTree& tree)
         if (sizes[i].width == static_cast<int> (tree.getProperty ("width")) && sizes[i].height == static_cast<int> (tree.getProperty ("height")))
             s.formatIndex = static_cast<int> (i);
     s.framesPerSecond = static_cast<int> (tree.getProperty ("rate", 30)) == 60 ? 60 : 30;
-    s.tempo = juce::jlimit (40.0, 220.0, static_cast<double> (tree.getProperty ("tempo", s.tempo)));
+    s.tempo = juce::jlimit (20.0, 300.0, static_cast<double> (tree.getProperty ("tempo", s.tempo)));
     for (const auto& child : tree)
         if (child.hasType ("Motif"))
             if (const auto* m = findMotif (child.getProperty ("id").toString().toStdString()))

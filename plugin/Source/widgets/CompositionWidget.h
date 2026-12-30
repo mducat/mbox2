@@ -314,6 +314,8 @@ private:
     void followHost();
     double secondsPerQuarter() const;
     double tempoBpm() const; // beats of the time signature per minute, the DAW's while following it
+    std::optional<double> hostTempo() const; // quarter notes per minute, while following the DAW
+    void updateTempoControls();
 
     juce::Label title, notice;
     ToolButton voiceLeadingToggle { Icon::voiceLeading, loc ("Voix"), true }; // conduite des voix
@@ -327,6 +329,7 @@ private:
     ToolButton playButton { Icon::play, loc ("Play") };
     juce::Slider tempoSlider { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
     juce::Label tempoLabel, hostTempoLabel;
+    ToolButton projectTempoButton { Icon::sync, loc ("Projet"), true }; // in a section: follows the project's tempo
     HostSyncButton syncButton { state, HostSync::Source::composition };
     ToolButton loopToggle { Icon::loop, loc ("Boucle"), true };
     SoundSelector soundBox;
@@ -375,6 +378,7 @@ private:
     bool playing = false;
     double playStartMs = 0.0;
     std::vector<double> playEnds; // end of each scheduled chord, in seconds from the start
+    std::vector<double> playTempos; // tempo of each, in quarter notes per minute
     std::vector<int> playChords;  // chord played at each step (sections repeated)
     int playStartIndex = 0, playingIndex = -1;
     AdaptiveIntonation playedIntonation; // the settings the scheduled notes were tuned with

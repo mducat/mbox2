@@ -225,6 +225,16 @@ TEST_CASE ("MusicXML: compound meter, minor key, text escaped", "[musicxml]")
     // 120 dotted quarters a minute = 180 quarters.
     CHECK (contains (xml, "<beat-unit>quarter</beat-unit><beat-unit-dot/><per-minute>120</per-minute>"));
     CHECK (contains (xml, "<sound tempo=\"180\"/>"));
+
+    // A new tempo on the second chord, in the second bar.
+    s.chords.push_back (chord (9, chords::minor, { 45, 60, 64 }, 36));
+    s.tempoChanges = { { 1, 60.0 } };
+    const auto changed = writeMusicXml (s);
+    const auto second = changed.find ("<measure number=\"2\"");
+    REQUIRE (second != std::string::npos);
+    CHECK (changed.find ("<sound tempo=\"180\"/>") < second);
+    CHECK (changed.find ("<sound tempo=\"90\"/>") > second);
+    CHECK (contains (changed, "<per-minute>60</per-minute>"));
 }
 
 TEST_CASE ("MusicXML: arpeggio signs and tremolos", "[musicxml]")

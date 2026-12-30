@@ -43,9 +43,9 @@ std::vector<double> centsForNotes (const theory::Tuning& tuning, const theory::j
     return cents;
 }
 
-std::vector<theory::AccompanimentEvent> accompanimentOf (const AppState& state, const ProgressionChord& chord)
+std::vector<theory::AccompanimentEvent> accompanimentOf (const AppState& state, const ProgressionChord& chord, std::optional<double> tempo)
 {
-    const double tremoloStep = theory::tremoloStepFor (state.getRhythm().tempo);
+    const double tremoloStep = theory::tremoloStepFor (tempo.value_or (state.getTempo()));
     if (chord.gesture == theory::ChordGesture::tremolo)
         return theory::realiseTremolo (chord.notes, 0.0, chord.beats(), tremoloStep);
 
@@ -56,6 +56,32 @@ std::vector<theory::AccompanimentEvent> accompanimentOf (const AppState& state, 
         for (auto& e : events)
             e.rolled = true;
     return events;
+}
+
+double CompositionPerformance::secondsAt (double quarter) const noexcept
+{
+    double seconds = 0.0, from = 0.0, perQuarter = 1.0;
+    for (const auto& s : steps)
+    {
+        perQuarter = 60.0 / s.tempo;
+        if (quarter <= s.end)
+            break;
+        seconds += (s.end - from) * perQuarter;
+        from = s.end;
+    }
+    return seconds + (quarter - from) * perQuarter;
+}
+
+void CompositionPerformance::setTempo (double quartersPerMinute) noexcept
+{
+    for (auto& s : steps)
+        s.tempo = quartersPerMinute;
+}
+
+void CompositionPerformance::scaleTempo (double factor) noexcept
+{
+    for (auto& s : steps)
+        s.tempo *= factor;
 }
 
 namespace
@@ -130,6 +156,7 @@ CompositionPerformance performComposition (const AppState& state, int firstStep)
                                       && rhythmSection.voices[static_cast<std::size_t> (v)].sound.kind == rhythm::VoiceSound::Kind::chord);
     std::vector<rhythm::ChordSpan> spans;
 
+    const auto tempos = state.chordTempos();
     double start = 0.0;
     for (std::size_t step = static_cast<std::size_t> (std::max (0, firstStep)); step < order.size(); ++step)
     {
@@ -140,7 +167,7 @@ CompositionPerformance performComposition (const AppState& state, int firstStep)
         spans.push_back ({ start, chord.beats(), chord.notes, 3 * state.getDivisions() + chord.chord.root().value() });
 
         if (! rhythmComps)
-            for (auto& e : accompanimentOf (state, chord))
+            for (auto& e : accompanimentOf (state, chord, tempos[i]))
             {
                 PerformedEvent struck { start + e.start, e.length * 0.97, std::move (e.notes), e.velocity, e.upStroke, {}, {} };
                 struck.rollCount = e.rolled ? static_cast<int> (struck.notes.size()) : 0;
@@ -151,7 +178,7 @@ CompositionPerformance performComposition (const AppState& state, int firstStep)
         joinRolls (result.events, firstOfChord);
 
         start += chord.beats();
-        result.steps.push_back ({ static_cast<int> (i), start });
+        result.steps.push_back ({ static_cast<int> (i), start, tempos[i] });
     }
 
     if (withRhythm)
@@ -221,12 +248,12 @@ StruckNotes inStrikingOrder (const std::vector<int>& notes, const std::vector<do
 }
 
 std::vector<sound::NoteEvent> toNoteEvents (const CompositionPerformance& performance, const theory::Tuning& tuning,
-                                            sound::Instrument chosen, double secondsPerQuarter, double sampleRate)
+                                            sound::Instrument chosen, double sampleRate)
 {
     std::vector<sound::NoteEvent> events;
     for (const auto& e : performance.events)
     {
-        const double start = e.start * secondsPerQuarter;
+        const double start = performance.secondsAt (e.start);
         if (e.drum)
         {
             sound::NoteEvent hit;
@@ -242,9 +269,10 @@ std::vector<sound::NoteEvent> toNoteEvents (const CompositionPerformance& perfor
         std::vector<double> hz;
         for (const int n : struck.notes)
             hz.push_back (tuning.frequencyOf (n));
-        const double roll = rollSecondsBetween (e.rollCount, e.length * secondsPerQuarter);
+        const double length = performance.secondsAt (e.start + e.length) - start;
+        const double roll = rollSecondsBetween (e.rollCount, length);
         const auto chord = sound::chordEvents (hz, e.instrument.value_or (chosen), e.velocity, start + e.rollFrom * roll,
-                                               e.length * secondsPerQuarter - e.rollFrom * roll, sampleRate,
+                                               length - e.rollFrom * roll, sampleRate,
                                                e.rollCount > 0 ? roll : 0.018, struck.cents, e.rollCount > 0);
         events.insert (events.end(), chord.begin(), chord.end());
     }

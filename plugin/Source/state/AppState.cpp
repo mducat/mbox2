@@ -37,6 +37,7 @@ namespace
         const juce::Identifier shapesFollowNotes { "shapesFollowNotes" };
         const juce::Identifier omitted { "omitted" }; // chord tones left out, steps above the root
         const juce::Identifier meter { "meter" };
+        const juce::Identifier tempo { "tempo" }; // of a section, in quarter notes per minute (absent: the project's)
         const juce::Identifier tickUnit { "ticksPerQuarter" }; // of the written notes (absent: 2, eighth notes)
         const juce::Identifier manualNotes { "manualNotes" };
         const juce::Identifier noteNaming { "noteNaming" };
@@ -268,7 +269,7 @@ SpaceContent AppState::captureContent() const
 {
     return { key, timeSignature, progression, selectedIndex, bassLine, counterLine, writtenMelody, writtenBass,
              melody, tensionCurve, tensionSensoryWeight, accompaniment, sections, phraseBars, rhythmSection,
-             theory::noteNaming() };
+             theory::noteNaming(), ownTempo };
 }
 
 void AppState::applyContent (const SpaceContent& c)
@@ -288,6 +289,7 @@ void AppState::applyContent (const SpaceContent& c)
     sections = c.sections;
     phraseBars = c.phraseBars;
     rhythmSection = c.rhythmSection;
+    ownTempo = c.tempo;
 
     // The note naming is not undone: the symbols follow the current one.
     if (const auto naming = theory::noteNaming(); naming != c.naming)
@@ -427,6 +429,7 @@ std::string AppState::describe (const UndoStep& step)
     static constexpr Name names[] = {
         { projectChanged, "modifier le projet" },
         { tuningChanged, "changer de temp\xc3\xa9rament" }, { meterChanged, "changer de mesure" },
+        { tempoChanged, "changer de tempo" },
         { keyChanged, "changer de tonalit\xc3\xa9" }, { progressionChanged, "modifier les accords" },
         { formChanged, "modifier la forme" }, { linesChanged, "modifier la basse ou la m\xc3\xa9lodie" },
         { melodyChanged, "modifier la m\xc3\xa9lodie \xc3\xa0 harmoniser" }, { tensionChanged, "modifier la courbe de tension" },
@@ -1170,6 +1173,8 @@ juce::ValueTree AppState::contentToTree (const juce::Identifier& type) const
     root.appendChild (tension, nullptr);
 
     root.setProperty (ids::meter, juce::String (timeSignature.text()), nullptr);
+    if (ownTempo)
+        root.setProperty (ids::tempo, *ownTempo, nullptr);
     root.setProperty (ids::accompaniment, juce::String (std::string (theory::accompanimentId (accompaniment))), nullptr);
     juce::ValueTree form (ids::form);
     form.setProperty (ids::phraseBars, phraseBars, nullptr);
@@ -1366,6 +1371,10 @@ void AppState::contentFromTree (const juce::ValueTree& tree)
     // Before the progression: a chord without duration lasts one bar.
     timeSignature = tree.hasProperty (ids::meter) ? theory::TimeSignature::fromText (tree.getProperty (ids::meter).toString().toStdString())
                                                   : theory::TimeSignature {};
+
+    ownTempo.reset();
+    if (tree.hasProperty (ids::tempo))
+        ownTempo = juce::jlimit (kMinTempo, kMaxTempo, static_cast<double> (tree.getProperty (ids::tempo)));
 
     progression.clear();
     selectedIndex = -1;

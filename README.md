@@ -192,6 +192,13 @@ glissant. Un clic droit ouvre les autres actions.
   (une transition). Les accords ajoutés à la fin du morceau vont dans un passage
   libre. « Transformer en sections » le découpe selon sa forme (A, B, pont...).
 - Effacer des accords ou retirer une ligne du plan garde la section dans le projet.
+- Le projet a un **tempo**, celui du morceau, que ses sections suivent. Changer
+  le tempo dans une section lui donne le sien, qu'elle garde partout où elle est
+  placée : la lecture et les exports (audio, MIDI, MusicXML, vidéo) changent
+  alors de tempo d'une section à l'autre. Le bouton « Projet », à côté du tempo,
+  la fait suivre à nouveau celui du projet. Synchronisé avec le DAW, c'est
+  toujours le tempo du DAW. Les tempos sont gardés en noires par minute
+  (`AppState::getTempo`, `AppState::chordTempos`) et affichés en temps de la mesure.
 - Le morceau garde sa propre mesure, son accompagnement et ses rythmes, pris à la
   première section placée dans un morceau vide.
 
@@ -204,7 +211,8 @@ Un projet enregistré avant les sections s'ouvre comme un seul passage libre
 La section « Bibliothèque de morceaux » du menu contient des morceaux complets,
 avec accords, mélodie, basse et tempo. Un clic en fait entendre un (un second
 l'arrête) ; « Ouvrir » ou un double-clic l'écrit dans une nouvelle section du
-projet, sans toucher à ce qui est déjà écrit (un seul Ctrl+Z l'enlève). Tout y
+projet, à son propre tempo et sans toucher à ce qui est déjà écrit (un seul
+Ctrl+Z l'enlève). Tout y
 est ensuite modifiable et analysable comme le reste, dans tout tempérament.
 
 - **Inventer un morceau** (`mbox::theory::generateStylePiece`,
@@ -1605,7 +1613,7 @@ AAC, avec le son).
 
 - **Le son** : « Choisir un son… » ou un fichier glissé dans l'onglet (WAV, AIFF,
   FLAC, OGG, MP3, 30 minutes au plus), l'enregistrement de l'onglet « Analyse
-  audio », ou la composition telle que « Play » la joue (au tempo choisi dans l'onglet ;
+  audio », ou la composition telle que « Play » la joue (à son tempo, réglable dans l'onglet ;
   après une modification, la choisir à nouveau pour la mettre à jour).
   Sans son choisi, quelques accords montrent ce que font les motifs.
 - **La bibliothèque**, en bas : trente motifs animés en miniature, rangés par

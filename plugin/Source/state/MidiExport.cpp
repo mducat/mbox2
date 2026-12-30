@@ -81,8 +81,13 @@ juce::MidiFile build (const Song& song, bool* approximated)
     juce::MidiMessageSequence conductor;
     if (song.title.isNotEmpty() && ! merged)
         conductor.addEvent (juce::MidiMessage::textMetaEvent (3, song.title), 0.0);
-    const double tempo = song.tempoBpm > 0.0 ? song.tempoBpm : 120.0;
-    conductor.addEvent (juce::MidiMessage::tempoMetaEvent (juce::roundToInt (60000000.0 / tempo)), 0.0);
+    const auto addTempo = [&conductor] (double bpm, double beat)
+    {
+        conductor.addEvent (juce::MidiMessage::tempoMetaEvent (juce::roundToInt (60000000.0 / (bpm > 0.0 ? bpm : 120.0))), ticks (beat));
+    };
+    addTempo (song.tempoBpm, 0.0);
+    for (const auto& change : song.tempoChanges)
+        addTempo (change.tempoBpm, change.beat);
     conductor.addEvent (juce::MidiMessage::timeSignatureMetaEvent (song.numerator, song.denominator), 0.0);
     if (! merged)
         midi.addTrack (conductor);

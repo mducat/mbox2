@@ -29,14 +29,22 @@ double quartersPerMinute (const AppState& state, double beatsPerMinute)
     return beatsPerMinute * state.getTimeSignature().beatTicks() / WrittenNote::kTicksPerBeat;
 }
 
-midiexport::Song compositionSong (const AppState& state, double beatsPerMinute, CompositionPart part)
+midiexport::Song compositionSong (const AppState& state, std::optional<double> oneTempo, CompositionPart part)
 {
     const auto& progression = state.getProgression();
     const auto wants = [part] (CompositionPart p) { return part == CompositionPart::all || part == p; };
 
     midiexport::Song song;
     song.title = part == CompositionPart::all ? loc ("Music Box 2 - composition") : loc ("Music Box 2 - {0}", partName (part));
-    song.tempoBpm = quartersPerMinute (state, beatsPerMinute);
+    const auto tempos = oneTempo ? std::vector<double> (progression.size(), *oneTempo) : state.chordTempos();
+    song.tempoBpm = ! tempos.empty() ? tempos.front() : state.getTempo();
+    double changeBeat = 0.0;
+    for (std::size_t i = 0; i < progression.size(); ++i)
+    {
+        if (i > 0 && ! juce::approximatelyEqual (tempos[i], tempos[i - 1]))
+            song.tempoChanges.push_back ({ changeBeat, tempos[i] });
+        changeBeat += progression[i].beats();
+    }
     song.tuning = state.getTuning();
     song.numerator = state.getTimeSignature().numerator;
     song.denominator = state.getTimeSignature().denominator;
@@ -47,13 +55,14 @@ midiexport::Song compositionSong (const AppState& state, double beatsPerMinute, 
     if (wants (CompositionPart::chords))
     {
         double beat = 0.0;
-        for (const auto& c : progression)
+        for (std::size_t i = 0; i < progression.size(); ++i)
         {
+            const auto& c = progression[i];
             // Held chords, easier to rework; but the rhythm written for a piece, the rolls and the tremolos are a part of it.
             if ((state.getAccompaniment() == theory::AccompanimentStyle::written && c.strokes) || c.gesture != theory::ChordGesture::together)
-                for (const auto& e : accompanimentOf (state, c))
+                for (const auto& e : accompanimentOf (state, c, tempos[i]))
                 {
-                    const double beatSeconds = 60.0 / juce::jmax (1.0, song.tempoBpm);
+                    const double beatSeconds = 60.0 / juce::jmax (1.0, tempos[i]);
                     const double roll = e.rolled ? rollSecondsBetween (static_cast<int> (e.notes.size()), e.length * beatSeconds) / beatSeconds : 0.0;
                     for (std::size_t k = 0; k < e.notes.size(); ++k)
                         chords.notes.push_back ({ e.notes[k], beat + e.start + static_cast<double> (k) * roll, beat + e.start + e.length, 0.6f });
