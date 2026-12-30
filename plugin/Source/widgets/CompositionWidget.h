@@ -320,6 +320,7 @@ private:
     juce::Label title, notice;
     ToolButton voiceLeadingToggle { Icon::voiceLeading, loc ("Voix"), true }; // conduite des voix
     ToolButton tabToggle { Icon::tablature, loc ("Tablature"), true };
+    ToolButton rhythmToggle { Icon::chords, loc ("Rythme joué"), true };
     ToolButton analysisToggle { Icon::analysis, loc ("Analyse"), true };
 
     ToolButton checkToggle { Icon::warning, loc ("Fautes"), true };

@@ -4306,6 +4306,9 @@ std::span<const Entry> portuguese() noexcept
           "O grupeto em semicolcheias sobe de terça em terça; no refrão em lá maior, o baixo arpejado imita os tambores dos janízaros." },
         { "La mélodie flotte au-dessus de la mesure, doublée à la tierce ; de grands accords arpégés mènent aux vagues de doubles croches du milieu.",
           "A melodia flutua sobre o compasso, dobrada à terça; grandes acordes arpejados levam às ondas de semicolcheias da parte central." },
+        { "Rythme joué", "Ritmo tocado" },
+        { "Écrit sur la portée les notes telles qu'elles sont jouées : arpèges, rythme de l'accompagnement ou du morceau. Sinon, chaque accord est écrit en un bloc tenu",
+          "Escreve na pauta as notas tal como são tocadas: arpejos, ritmo do acompanhamento ou da peça. Caso contrário, cada acorde é escrito como um bloco sustentado" },
         // StylePiece.cpp
         { "Pop", "Pop" },
         { "House", "House" },

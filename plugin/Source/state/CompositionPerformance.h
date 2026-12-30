@@ -86,6 +86,11 @@ double rollSecondsBetween (int rollCount, double lengthSeconds) noexcept;
 /** The sign of a chord on the score: its own gesture, or the one the accompaniment (or the piece of the library) gives it at its start. */
 theory::ChordGesture shownGesture (const AppState&, const ProgressionChord&);
 
+/** What the score writes for a chord, in ticks from its start (the notes in the tuning): the strokes of its accompaniment
+    or of the piece of the library, a tremolo being one sign; the chord held when nothing else is played. A held pedal
+    is not written: each note of an arpeggio lasts until the next one. */
+std::vector<theory::StruckChord> shownStrokes (const AppState&, const ProgressionChord&);
+
 /** Notes with their intonation, in the order they are struck: from the lowest up, or from the highest down when `strumUp`. */
 struct StruckNotes
 {

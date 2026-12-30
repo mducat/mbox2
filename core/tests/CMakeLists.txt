@@ -17,6 +17,7 @@ add_executable(mbox_theory_tests
     JustIntonationTests.cpp
     AdaptiveIntonationTests.cpp
     MeterTests.cpp
+    StaffRhythmTests.cpp
     ScalaTests.cpp
     MicrotonalTests.cpp
     HarmonicsTests.cpp

@@ -4287,6 +4287,9 @@ std::span<const Entry> polish() noexcept
           "Obiegnik w szesnastkach wspina się tercjami; w refrenie A-dur arpeggiowany bas naśladuje bębny janczarów." },
         { "La mélodie flotte au-dessus de la mesure, doublée à la tierce ; de grands accords arpégés mènent aux vagues de doubles croches du milieu.",
           "Melodia unosi się nad taktem, zdwojona w tercjach; wielkie akordy arpeggiowane prowadzą do szesnastkowych fal części środkowej." },
+        { "Rythme joué", "Grany rytm" },
+        { "Écrit sur la portée les notes telles qu'elles sont jouées : arpèges, rythme de l'accompagnement ou du morceau. Sinon, chaque accord est écrit en un bloc tenu",
+          "Zapisuje na pięciolinii nuty tak, jak są grane: arpeggia, rytm akompaniamentu lub utworu. W przeciwnym razie każdy akord jest zapisany jako jeden trzymany blok" },
         // StylePiece.cpp
         { "Pop", "Pop" },
         { "House", "House" },

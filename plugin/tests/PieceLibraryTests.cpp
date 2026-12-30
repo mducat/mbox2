@@ -164,3 +164,38 @@ TEST_CASE ("A rolled chord is struck from its lowest note, with the bass and the
     reopened.restoreFromValueTree (own.toValueTree());
     CHECK (reopened.getProgression() == own.getProgression());
 }
+
+TEST_CASE ("The score writes what is played", "[library]")
+{
+    const juce::ScopedJuceInitialiser_GUI gui;
+
+    // Every note of a piece, once, except what a tremolo repeats.
+    for (const char* id : { "debussy-reverie", "debussy-clair-de-lune", "satie-gymnopedie-1" })
+    {
+        AppState state;
+        const auto* piece = theory::findLibraryPiece (id);
+        REQUIRE (piece != nullptr);
+        openLibraryPiece (state, *piece);
+        for (const auto& chord : state.getProgression())
+        {
+            std::size_t written = 0, played = 0;
+            for (const auto& s : shownStrokes (state, chord))
+                written += s.notes.size();
+            for (const auto& e : accompanimentOf (state, chord))
+                played += e.notes.size();
+            CHECK (written == played);
+        }
+    }
+
+    AppState own;
+    own.appendChords ({ { theory::Chord (theory::PitchClass (0), theory::chords::major), { 48, 64, 67 }, {}, "C" } });
+    const auto& chord = own.getProgression().front();
+    own.setAccompaniment (theory::AccompanimentStyle::arpeggioUp);
+    auto strokes = shownStrokes (own, chord);
+    REQUIRE (strokes.size() == 8);
+    CHECK (strokes[1] == theory::StruckChord { 6, 6, { 64 } }); // written as an eighth, although the pedal holds it
+    own.setAccompaniment (theory::AccompanimentStyle::tremolo);
+    strokes = shownStrokes (own, chord);
+    REQUIRE (strokes.size() == 1);
+    CHECK (strokes.front().gesture == theory::ChordGesture::tremolo);
+}

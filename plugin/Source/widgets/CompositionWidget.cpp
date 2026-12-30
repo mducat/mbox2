@@ -285,6 +285,12 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     };
     viewPane.addAndMakeVisible (tabToggle);
 
+    rhythmToggle.setToggleState (true, juce::dontSendNotification);
+    rhythmToggle.setTooltip (loc ("Écrit sur la portée les notes telles qu'elles sont jouées : arpèges, rythme de l'accompagnement ou du morceau. Sinon, chaque accord est écrit en un bloc tenu"));
+    rhythmToggle.setColour (juce::ToggleButton::textColourId, colours::text);
+    rhythmToggle.onClick = [this] { refreshScore(); };
+    viewPane.addAndMakeVisible (rhythmToggle);
+
     analysisToggle.setToggleState (true, juce::dontSendNotification);
     analysisToggle.setTooltip (loc ("Analyse fonctionnelle : degrés dans la tonalité locale, couleurs de fonction de la carte tonale, modulations, cadences et "
                                     "ii-V-I"));
@@ -682,6 +688,7 @@ void CompositionWidget::buildMenu()
         halves (nextRow (area), analysisToggle, tabToggle);
         halves (nextRow (area), voiceLeadingToggle, checkToggle);
         halves (nextRow (area), formToggle, tensionToggle);
+        rhythmToggle.setBounds (nextRow (area));
         auto row = nextRow (area);
         reductionLabel.setBounds (row.removeFromLeft (kLabel));
         reductionBox.setBounds (row.reduced (0, 1));
@@ -744,7 +751,7 @@ void CompositionWidget::buildMenu()
                                        "tempérament"), intonationPanel);
     sideMenu.addSection (Icon::analysis, loc ("Affichage et analyses"),
                      loc ("Ce que montre la partition (degrés, tablature...) et les analyses sous la portée"),
-                     viewPane, [=] (int) { return rowsHeight (4); });
+                     viewPane, [=] (int) { return rowsHeight (5); });
     sideMenu.addSection (Icon::dragOut, loc ("Glisser vers le DAW"),
                      loc ("Boutons à attraper et à lâcher sur une piste du DAW : tout, ou une seule ligne en MIDI"),
                      dragPane, [=] (int) { return rowsHeight (2); });
@@ -818,6 +825,8 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
             startPlayback();
         }
     }
+    if ((changes & AppState::rhythmChanged) != 0)
+        refreshScore(); // an "accords" voice of the rhythms replaces the accompaniment
     if ((changes & AppState::formChanged) != 0)
     {
         stopPlayback(); // the repeats changed
@@ -2509,6 +2518,7 @@ void CompositionWidget::refreshScore()
     in.approximated = n != theory::kDefaultDivisions;
     in.key = theory::SpelledKey::fromScale (state.getKey());
     in.meter = state.getTimeSignature();
+    in.playedRhythm = rhythmToggle.getToggleState();
 
     for (const auto& pc : state.getProgression())
     {
@@ -2531,6 +2541,10 @@ void CompositionWidget::refreshScore()
         c.voicing = pc.notes;
 
         c.gesture = shownGesture (state, pc);
+        c.strokes = shownStrokes (state, pc);
+        for (auto& s : c.strokes)
+            for (int& note : s.notes)
+                note = noteTo12 (note, n);
 
         in.chords.push_back (std::move (c));
     }
