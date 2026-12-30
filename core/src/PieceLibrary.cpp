@@ -319,6 +319,112 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "rw. | re Eb4 Ab4 C5 Ab4 Eb4 r Eb4 Ab4 C5 Ab4 Eb4 | r E4 Bb4 C5 Bb4 E4 r E4 Bb4 C5 Bb4 E4 | r Eb4 A4 C5 A4 Eb4 r Eb4 A4 C5 A4 Eb4 |"
           "r D4 Ab4 C5 Ab4 D4 r D4 Ab4 C5 Ab4 D4 | r Db4 Eb4 C5 Eb4 Db4 r Db4 Eb4 G4 Eb4 Db4 | r C4 Eb4 Ab4 Eb4 C4 r Ab3 C4 Ab4 Eb3 Ab3" },
 
+        { "tchaikovsky-swan-lake", "Le Lac des cygnes (scène de l'acte II, thème)", "Piotr Ilitch Tchaïkovski (1840–1893)",
+          G::Romantic, "B", Minor, { 4, 4 }, 84, A::block, "",
+          "Le thème des cygnes, au hautbois, sur le trémolo des cordes : quatre mesures qui tournent autour de la tonique, puis reviennent.",
+          "| Bm | Bm | Bm / Bdim/F Em7 | Bm/D Bm | Bm | Bm | Bm / Bdim/F Em7 | Bm/D Bm |",
+          "F#5h B4e C#5 D5 E5 | F#5q. D5e F#5q. D5e | F#5q. B4e D5 B4 G4 D5 | B4h -e E5 D5 C#5 |"
+          "F#5h B4e C#5 D5 E5 | F#5q. D5e F#5q. D5e | F#5q. B4e D5 B4 G4 D5 | B4h. rq",
+          "B2w | B2 | B2h F2q E2 | D3h B2 | B2w | B2 | B2h F2q E2 | D3h B2",
+          "[F#3 B3 D4]w% | [F#3 B3 D4]w% | [F#3 B3 D4]h% [F3 B3 D4]q% [G3 B3 D4]q% | [F#3 B3 D4]h% [F#3 B3 D4]h% |"
+          "[F#3 B3 D4]w% | [F#3 B3 D4]w% | [F#3 B3 D4]h% [F3 B3 D4]q% [G3 B3 D4]q% | [F#3 B3 D4]h% [F#3 B3 D4]h%" },
+
+        { "tchaikovsky-old-french-song", "Vieille chanson française (Album pour enfants, op. 39)", "Piotr Ilitch Tchaïkovski (1840–1893)",
+          G::Romantic, "G", Minor, { 2, 4 }, 70, A::block, "",
+          "La pièce entière : une mélodie simple sur une pédale de tonique, un milieu plus animé, puis le retour du début.",
+          "| Gm | Gm | Gm | Cm/G | Gm | Cm/G | Gm | D7/F# D7 | Gm | Gm | Gm | Cm/G | Gm | Cm/G | Gm | D7/F# D7 |"
+          " Gm | Cm | Cm7/G | Cm | D7 | Gm | Cm | Gm/D | D | Gm | Gm | Cm/G | Gm | Cm/G | Gm | Am7b5/C D7 | Gm |",
+          "rq. D4e | G4 A4 Bb4 C5 | D5q. D5e | C5 D5 Eb5 C5 | D5q. D5e | C5 D5 Eb5 C5 | D5 Eb5s D5 C5e Bb4 | A4q. -s G4 | G4q. D4e |"
+          "G4 A4 Bb4 C5 | D5q. D5e | C5 D5 Eb5 C5 | D5q. D5e | C5 D5 Eb5 C5 | D5 Eb5s D5 C5e Bb4 | A4q. -s G4 | G4h | G4q G4e A4 | Bb4q. Bb4e |"
+          "C5q C5 | A4q. A4e | D5q. D5e | Eb5 F5s Eb5 D5e C5 | Bb4q A4e G4 | A4q. D4e | G4 A4 Bb4 C5 | D5q. D5e | C5 D5 Eb5 C5 | D5q. D5e |"
+          "C5 D5 Eb5 C5 | D5 Eb5s D5 C5e Bb4 | A4q. -s G4 | G4h",
+          "rh | G3 | -q G3 | -h | -q G3 | -h | -q G3 | F#3 D3 | G3 G2 | G3h | -q G3 | -h | -q G3 | -h | -q G3 | F#3 D3 | G3h | C3e rq. | G2e rq. |"
+          "C3e rq. | D3e rq. | G3e rq. | rh | r | rq D3 | G3h | -q G3 | -h | -q G3 | -h | -q G3 | C3 D3 | G2h",
+          "rh | Bb3e C4 D4 C4 | Bb3h | Eb4q C4 | Bb3 r | Eb4 C4 | Bb3 r | C4h | Bb3q r | Bb3e C4 D4 C4 | Bb3h | Eb4q C4 | Bb3 r | Eb4 C4 | Bb3 r |"
+          "C4h | Bb3 | re G3 C4 Eb4 | r G3 C4 Eb4 | r G3 C4 Eb4 | r A3 C4 F#4 | Bb3 D4 G4 r | [C4 Eb4 G4]h | [D4 G4]q r | F#4q. re | rh | r |"
+          "Eb4q r | rh | Eb4q r | rh | r | r ;"
+          "rh | r | r | r | r | r | r | r | r | r | r | r | r | r | r | r | r | r | r | r | r | r | r | r | D4q r | Bb3e C4 D4 C4 | Bb3h | rq C4 |"
+          "Bb3 r | r C4 | Bb3 r | [G3 Eb4] [F#3 D4] | [D3 Bb3]h" },
+
+        { "tchaikovsky-june", "Barcarolle, juin (Les Saisons, op. 37a, début)", "Piotr Ilitch Tchaïkovski (1840–1893)",
+          G::Romantic, "G", Minor, { 4, 4 }, 85, A::block, "",
+          "La main gauche balance comme une barque ; la mélodie monte par degrés, puis redescend en séquence.",
+          "| Gm | Gm | Gm / / D/A | Gm/Bb / / Am7b5/C | Gm/D Eb7/G Gm D7 | Cm/G / Gm A7/G |"
+          " Gm / / F7/A | Bb / / Eb/G | Am7b5 / / D7/F# | Gm / / Am7b5/C | Gm/D / C#dim7/D D7 | Gm |",
+          "rw | rh re D4 E4 F#4 | G4 A4 Bb4 C5 D5 G5 F#5 G5 | D5h re D5 A4 C5 | Bb4 rh Bb4e F#4 A4 | G4h re D4 E4 F#4 | G4 A4 Bb4 C5 D5 F5 F5 G5 |"
+          "D5h re F5 Eb5 F5 | C5h re Eb5 D5 Eb5 | Bb4q rq. D5e C5 D5 | C5 Bb4 A4 G4 Bb4q. A4e | G4q rh.",
+          "G2q D3 rh | G2q D3 rh | G2q D3 r A2 | Bb2 rh C3q | D3e rh re D3q | G2w | G2q D3 r A2 | Bb2 rh G2q | A2 rh F#2q | G2 D3 r C3 | D3w |"
+          "rq. D3e G2q r",
+          "rh [G3 Bb3 D4] | r [G3 Bb3 D4] | r [G3 Bb3 D4]q r | r G3 [Bb3 D4 G4] [Eb4 G4] | [D4 G4]e Eb4 [G3 Bb3 C#4] Eb4 [G3 Bb3 D4] r C4q |"
+          "C4h rq C#4 | Bb3e rq. [G3 Bb3 D4]q [F4 C5 Eb5] | [F4 Bb4]h [Bb3 D4 F4]q [Eb4 Bb4 D5] | [Eb4 A4]h [C4 Eb4 G4]q [D4 A4 C5] |"
+          "[D4 G4] rh [Eb4 A4]q | [D4 G4] r [C#4 E4] [C4 Eb4 F#4] | C4e Bb3 G3 rh re ;"
+          "rw | r | r | r | r | re Eb3 C#3 Eb3 D3h | rw | rq F3 rh | rq A3 rh | r [G3 Bb3 D4]q r | r [Bb3 D4] rh | [G3 D4]q rh." },
+
+        { "tchaikovsky-sugar-plum-fairy", "Danse de la Fée Dragée (Casse-Noisette, début)", "Piotr Ilitch Tchaïkovski (1840–1893)",
+          G::Romantic, "E", Minor, { 2, 4 }, 58, A::block, "",
+          "Le célesta descend par demi-tons sur des accords diminués, au-dessus d'une basse en pizzicato qui ne quitte presque pas la tonique.",
+          "| Em F#m/E | A#dim7/E Adim/E | Em F#m/E | A#dim7/E Adim/E | Em F#m7b5/E | D#dim7/E A#dim7/E G#dim7/E / | A#dim7/E D#dim7/E | Em Am/E Em / |"
+          " C7/Bb Am7 | Em/G F#7 | G#m7b5/F# F#7 | B F#7/C B / | Em F#m7b5/E | D#dim7/E A#dim7/E G#dim7/E / | A#dim7/E D#dim7/E | Em Am/E Em / |",
+          "rh | r | r | r | re G6s E6 G6e F#6 | D#6 E6 D6s D6 D6e | C#6s C#6 C#6e C6s C6 C6e | B5s E6 C#6 E6 B5e r | r G5s E5 G5e F#5 |"
+          "C6 B5 G6s G6 G6e | F#6s F#6 F#6e E6s E6 E6e | D#6s F#6 E6 F#6 D#6e r | r G6s E6 G6e F#6 | D#6 E6 D6s D6 D6e |"
+          "C#6s C#6 C#6e C6s C6 C6e | B5s E6 C6 E6 B5e r",
+          "E2e r E2 r | E2 r E2 r | E2 r E2 r | E2 r E2 r | E2 r E2 r | E2 r E2 r | E2 r E2 r | E3 E3 E3 r | A#1 r A1 r | G1 r F#1 r |"
+          "F#2 r F#1 r | B1 C2 B1 r | E2 r E2 r | E2 r E2 r | E2 r E2 r | E3 E3 E3 r",
+          "E3e [G3 B3 E4] E3 [A3 C#4 F#4] | E3 [A#3 C#4 G4] E3 [A3 C4 D#4] | E3 [G3 B3 E4] E3 [A3 C#4 F#4] | E3 [A#3 C#4 G4] E3 [A3 C4 D#4] |"
+          "E3 [E5 B5]s [B4 G5] [E3 E5 B5]e [A3 C#4 F#4 C5 E5 A5] |"
+          "[E3 A4 C5 F#5] [A#3 C#4 G4 A#4 C#5 G5] [B4 F5 G#5]s [B4 F5 G#5] [A3 D4 G#4 B4 F5 G#5]e |"
+          "[A#4 E5 G5]s [A#4 E5 G5] [C#4 E4 A#4 E5 G5]e [A4 D#5 F#5]s [A4 D#5 F#5] [D#4 F#4 A4 C5 D#5 F#5]e |"
+          "E5s [B4 G5] [A4 E5] [C5 E5] r:10 B2:1 r | A#2q A2 | G2 F#2 | -e r F#2 r | rq. B2st A2:1 G2st r:1 | E3e [G3 B3 E4] rq | r E3e r |"
+          "E3 r E3 r | [B3 E4 G4 B4] [A3 E4 F#4 C5] [B3 E4 G4 B4 E5] r ;"
+          "rh | r | r | r | re [G3 B3 E4] rq | r E3e r | E3 r E3 r | [B3 E4 G4 B4] [A3 E4 F#4 C5] [B3 E4 G4 B4 E5] E3st D3:1 C3st r:1 |"
+          "re [E4 C5]s G4 [E4 C5]e [F#3 C#4 D#4 C5] | [A4 D#5 F#5] r [E5 A#5 C#6]s [E5 A#5 C#6] re |"
+          "[D5 F#5 G#5 B5 D6]s [D5 F#5 G#5 B5 D6] [G#3 B3 D4 F#4 D5 F#5 G#5 B5 D6]e [C#5 F#5 A#5]s [C#5 F#5 A#5] [F#3 A#3 C#4 E4 F#4 C#5 F#5 A#5]e |"
+          "[B4 F#5 B5]s D#5 [F#5 A#5] F#4 [B2 F#3 B3 D#4 F#4 B4 F#5 B5]e r | r [E5 B5]s [B4 G5] [E3 E5 B5]e [A3 C4 F#4 C5 E5 A5] |"
+          "[E3 A4 C5 F#5] [A#3 C#4 G4 A#4 C#5 G5] [B4 F5 G#5]s [B4 F5 G#5] [B3 D4 G#4 B4 F5 G#5]e |"
+          "[A#4 E5 G5]s [A#4 E5 G5] [C#4 E4 A#4 E5 G5]e [A4 D#5 F#5]s [A4 D#5 F#5] [D#4 F#4 A4 C5 D#5 F#5]e | E5s [B4 G5] [A4 E5] [C5 E5] rq ;"
+          "rh | r | r | r | r | r | r | r | re [E3 G3 C4] rq | re [E3 G3 B3 E4 G4 E5 G5] r [F#3 A#3 C#4 E4 E5 A#5 C#6] | F#3 rq. |"
+          "[B2 F#3 B3 D#4 F#4]e [C3 F#3 A#3 E4 F#4] r:10 F#2:1 r | rh | r | r | r" },
+
+        { "tchaikovsky-waltz-of-the-flowers", "Valse des fleurs (Casse-Noisette, thème)", "Piotr Ilitch Tchaïkovski (1840–1893)",
+          G::Romantic, "D", Major, { 3, 4 }, 160, A::block, "",
+          "Le thème des cors, en accords, sur la basse de valse ; la clarinette lui répond en croches.",
+          "| D | C#dim7/D | D | D | D | C#dim7/D | D | D | A/C# | C7 | Em/B |"
+          " Em/G | Em | Em/B | E7b5/A# | A7 | D | C#dim7/D | D | D | D | C#dim7/D | D |",
+          "A3q D4 F#4 | G4h -e. F#4s | F#4h. | - | A3q D4 F#4 | G4 F#4q. -s E4 | A4h D4q | r A3e B3 C#4 D4 | D#4 F#4 D#4 F#4 E4q |"
+          "r C4e D4 D#4 E4 | F#4 A4 F#4 A4 G4q | r E4e F#4 G4 A4 | A#4 C#5 B4 A#4 B4 C#5 | E5 D5 C#5 D5 B4 G4 | F#4h E4q | - D4e C#4 B3 A#3 |"
+          "A3q D4 F#4 | G4h -e. F#4s | F#4h. | - | A3q D4 F#4 | G4 F#4q. -s E4 | A4h D4q",
+          "D2q rh | D2q rh | D2q rh | D2q rh | D2q rh | D2q rh | D2q rh | D3q rh | C#3q rh | C3q rh | B2q rh | G2q rh | E2q rh | B1q rh |"
+          "A#1q rh | A1q rh | D2q rh | D2q rh | D2q rh | D2q rh | D2q rh | D2q rh | D2q rh",
+          "[D3 F#3]q [D3 F#3 A3] [D3 F#3 A3 D4] | [A#3 C#4 E4]h -e. [A3 D4]s | [A3 D4]h. | - | r |"
+          "[D3 A#3 C#4 E4]q [G3 A#3 C#4]q. -s [G3 A#3 C#4] | [F#3 A3 D4]h rq | rh. | r | r | r | r | rq [G3 B3 E4] [G3 B3 E4] |"
+          "r [G3 E4 G4] [G3 E4 G4] | r [G#3 D4 G#4] [G#3 D4 G#4] | [A2 G3 C#4 A4] rh | r [D3 F#3 A3 D4]q | r [D3 E3 G3 A#3] [D3 E3 G3 A#3] |"
+          "r [D3 F#3 A3] [D3 F#3 A3] | r [D3 F#3 A3] [D3 F#3 A3] | [D3 F#3] [D3 F#3 A3] [D3 F#3 A3 D4] | rh [D3 E3 G3 A#3]q |"
+          "r [D3 F#3 A3] [D3 F#3 A3] ;"
+          "rh. | D3q [D3 E3 G3 A#3] [D3 E3 G3 A#3] | D3 [D3 F#3 A3] [D3 F#3 A3] | D3 [D3 F#3 A3] [D3 F#3 A3] |"
+          "[D3 F#3] [D3 F#3 A3] [D3 F#3 A3 D4] | r [D3 E3] [D3 E3 G3 A#3] | D3 [D3 F#3 A3] [D3 F#3 A3] | r F#3 [F#3 A3] | r [E3 A3] [E3 A3] |"
+          "r [E3 G3 A#3] [E3 G3 A#3] | r [E3 G3 B3] [E3 G3 B3] | r [E3 G3 B3] [E3 G3 B3] | E3h. | B2 | A#2 | re D#4 rh | rh. |"
+          "[A#3 C#4 E4]h -e. [A3 D4]s | [A3 D4]h. | - | r | [D3 A#3 C#4 E4]q [G3 A#3 C#4]q. -s [G3 A#3 C#4] | [F#3 A3 D4]h rq ;"
+          "rh. | r | r | r | r | r | r | r | r | r | r | r | r | rq E3h | rq E3h | -e. rh rs | [D3 F#3]q [D3 F#3 A3] r | D3 rh | D3q rh | D3q rh |"
+          "rh. | rq [D3 E3] r | D3 rh" },
+
+        { "tchaikovsky-trepak", "Trépak, danse russe (Casse-Noisette, début)", "Piotr Ilitch Tchaïkovski (1840–1893)",
+          G::Romantic, "G", Major, { 2, 4 }, 150, A::block, "",
+          "Une danse lancée à toute vitesse : la phrase descend une octave, puis les basses frappent à contretemps.",
+          "| G | Am G Am / | G | Em D7/F# G / | D/G G6 | D/G | G G6 | D/G |"
+          " G | Am G Am / | G | Em D7/F# G / | D/G G6 | D/G | G G6 | G C G / |",
+          "G5e G5s F#5 G5e G5 | E5 D5 C5 E5 | D5 D5s C#5 D5e D5 | B4 A4 G4 B4s D5 | A4e A4s D5 G4e G4s D5 | F#4e F#4s D5 A4e A4s D5 |"
+          "B4e B4s D5 G4e G4s D5 | A4e G4 A4s D5 E5 F#5 | G5e G5s F#5 G5e G5 | E5 D5 C5 E5 | D5 D5s C#5 D5e D5 | B4 A4 G4 B4s D5 |"
+          "A4e A4s D5 G4e G4s D5 | F#4e F#4s D5 A4e A4s D5 | B4e B4s D5 G4e G4s D5 | G4e E4 G4 r",
+          "G2e rq. | rh | G2e rq. | r G1e | r G1 r G1 | r G1 r G1 | r G1 r G1 | r G1 G1 r | G2 rq. | rh | G2e rq. | r G1e | r G1 r G1 |"
+          "r G1 r G1 | r G1 r G1 | r C2 G1 r",
+          "[D3 G3 B3 D4 G4 B4 D5]e rq. | [A3 C4 C5]e [B3 D4 B4] [C4 E4 A4] C5 | [D3 B3 G4] rq. | [E3 G3 C#4]e [F#3 A3 C4] [G3 B3] G4s B4 |"
+          "F#4e F#4s A4 E4e E4s B4 | D4e D4s F#4 F#4e F#4s A4 | G4e G4s B4 E4e E4s G4 | F#4e r F#4s re. | [D3 G3 B3 D4 G4 B4 D5]e rq. |"
+          "[A3 C4 C5]e [B3 D4 B4] [C4 E4 A4] C5 | [D3 B3 G4] rq. | [E3 G3 C#4]e [F#3 A3 C4] [G3 B3] G4s B4 | F#4e F#4s A4 E4e E4s B4 |"
+          "D4e D4s F#4 F#4e F#4s A4 | G4e G4s B4 E4e E4s G4 | rh ;"
+          "rh | r | r | rq. [D2 G2 D3]e | r [D2 G2 D3] r [D2 G2 D3] | r [D2 G2 D3] r [D2 G2 D3] | r [D2 G2 D3] r [D2 G2 D3] |"
+          "r [D2 G2 D3 E4] [D2 G2 D3] r | rh | r | r | rq. [D2 G2 D3]e | r [D2 G2 D3] r [D2 G2 D3] | r [D2 G2 D3] r [D2 G2 D3] |"
+          "r [D2 G2 D3] r [D2 G2 D3] | r [G2 C3 G3] [D2 G2 D3 G3] r" },
+
         { "verdi-la-donna-e-mobile", "La donna è mobile (Rigoletto)", "Giuseppe Verdi (1813–1901)",
           G::Romantic, "Bb", Major, { 3, 4 }, 144, A::bassChord, "",
           "Deux accords suffisent : la mélodie avance en répétant le même motif un degré plus bas. Écrit ici en valeurs doublées.",

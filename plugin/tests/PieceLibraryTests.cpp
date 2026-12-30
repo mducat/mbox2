@@ -92,12 +92,18 @@ TEST_CASE ("A piece is played as it is written, note for note", "[library]")
         openLibraryPiece (state, piece);
 
         std::map<std::pair<int, int>, int> written, played; // start and note, how many times
+        std::vector<theory::LibraryNote> tremolos;
         for (const auto& line : { theory::parseLibraryLine (piece.melody, piece.meter), theory::parseLibraryLine (piece.bass, piece.meter), theory::libraryTexture (piece) })
             for (const auto& n : line.notes)
-                ++written[{ n.start, n.note }];
+                if (n.gesture == theory::ChordGesture::tremolo)
+                    tremolos.push_back (n);
+                else
+                    ++written[{ n.start, n.note }];
         for (const auto& e : performComposition (state).events)
             for (const int note : e.notes)
                 ++played[{ juce::roundToInt (e.start * theory::kTicksPerQuarter), note }];
+        for (const auto& n : tremolos) // one sign, struck again and again until its end
+            CHECK (std::erase_if (played, [&n] (const auto& p) { return p.first.second == n.note && p.first.first >= n.start && p.first.first < n.start + n.length; }) > 1);
         CHECK (played == written);
         CHECK (std::count_if (written.begin(), written.end(), [] (const auto& n) { return n.second > 1; }) <= 1); // nothing doubled, but for a crossing of two violins or of a voice
     }
