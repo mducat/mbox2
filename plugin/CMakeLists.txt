@@ -91,8 +91,13 @@ target_link_libraries(MusicBox2
         juce::juce_opengl
     PUBLIC
         juce::juce_recommended_config_flags
-        juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# Off by default: each link would optimise the whole program again (over a
+# minute on Windows, for each format and for the tests). tools/release.ps1 turns it on.
+if(MBOX_LTO)
+    target_link_libraries(MusicBox2 PUBLIC juce::juce_recommended_lto_flags)
+endif()
 
 # ---------------------------------------------------------------------------
 # Optional CLAP build (-DMBOX_BUILD_CLAP=ON)

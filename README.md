@@ -1720,7 +1720,7 @@ Depuis une invite « Developer PowerShell for VS » à la racine du repo :
 
 ```powershell
 cmake -S . -B build -A x64
-cmake --build build --config Release
+cmake --build build --config Release --parallel
 ```
 
 CMake choisit automatiquement la version de Visual Studio la plus récente
@@ -1731,6 +1731,9 @@ configure prend une minute (téléchargement de JUCE). Résultats :
 |-------------|---------------------------------------------------------------------|
 | VST3        | `build\plugin\MusicBox2_artefacts\Release\VST3\Music Box 2.vst3`    |
 | Standalone  | `build\plugin\MusicBox2_artefacts\Release\Standalone\Music Box 2.exe` |
+
+Pour recompiler seulement l'application, sans le VST3 ni les tests, ajoutez
+`--target MusicBox2_Standalone`.
 
 Pour travailler dans l'IDE, ouvrez la solution `MusicBox2` générée dans `build\`, ou ouvrez directement
 le dossier dans Visual Studio / CLion / VS Code (support CMake natif).
@@ -1756,6 +1759,7 @@ ctest --test-dir build-core -C Release
 | `MBOX_BUILD_PLUGIN` | `ON`   | Plugin JUCE (VST3 + Standalone)                       |
 | `MBOX_BUILD_TESTS`  | `ON`   | Tests unitaires de `core/`                            |
 | `MBOX_BUILD_BENCHMARK` | `ON` | Outil `mbox_chord_bench` (mesure des accords, `benchmark/`) |
+| `MBOX_LTO`          | `OFF`  | Optimisation à l'édition de liens du plugin en Release (lente ; activée par `tools/release.ps1`) |
 | `MBOX_BUILD_CLAP`   | `OFF`  | Version CLAP en plus, via `clap-juce-extensions`      |
 | `MBOX_WITH_MTS_ESP` | `ON`   | Maître MTS-ESP (télécharge le SDK MTS-ESP d'ODDSound)  |
 
