@@ -108,21 +108,25 @@ const std::vector<LibraryPiece>& pieceLibrary()
 
         { "mozart-turkish-march", "Marche turque (Sonate K. 331, début)", "Wolfgang Amadeus Mozart (1756–1791)",
           G::Classical, "A", Minor, { 2, 4 }, 126, A::block, "",
-          "Le tour en doubles croches monte de tierce en tierce ; la basse imite les percussions des janissaires, alors à la mode à Vienne.",
-          "| Am | Am | Am | Am | Am | Em | Em | Em B7 | Em | C C/E | G | C C/E |"
-          " G | Am Am/C | E | Am Am/C | E | Am | Am | Am | F7 | Am/E Bdim7/D | Am/C Bdim/D | Am/E E | Am |",
+          "Le tour en doubles croches monte de tierce en tierce ; au refrain en la majeur, la basse roulée imite les tambours des janissaires.",
+          "| Am | Am | Am | Am | Am | Em | Em | Em B7 | Em | C C/E | G | C C/E | G | Am Am/C | E | Am Am/C |"
+          " E | Am | Am | Am | F7 | Am/E Bdim7/D | Am/C Bdim/D | Am/E E | Am | A | A | D D#dim7 | E | A | A | Bm/D E | A |",
           "rq B4s A4 G#4 A4 | C5e r D5s C5 B4 C5 | E5e r F5s E5 D#5 E5 | B5 A5 G#5 A5 B5 A5 G#5 A5 | C6q A5e C6:4 G5:1 A5:1 | B5e A5 G5 A5:4 G5:1 A5:1 |"
           "B5e A5 G5 A5:4 G5:1 A5:1 | B5e A5 G5 F#5 | E5q E5e F5 | G5 G5 A5s G5 F5 E5 | D5q E5e F5 | G5 G5 A5s G5 F5 E5 | D5q C5e D5 |"
           "E5 E5 F5s E5 D5 C5 | B4q C5e D5 | E5 E5 F5s E5 D5 C5 | B4q B4s A4 G#4 A4 | C5e r D5s C5 B4 C5 | E5e r F5s E5 D#5 E5 |"
-          "B5 A5 G#5 A5 B5 A5 G#5 A5 | C6e r A5 B5 | C6 B5 A5 G#5 | A5 E5 F5 D5 | C5q B4e. A4:1 B4st | A4q r",
+          "B5 A5 G#5 A5 B5 A5 G#5 A5 | C6e r A5 B5 | C6 B5 A5 G#5 | A5 E5 F5 D5 | C5q B4e. A4:1 B4st | A4q A5e B5 | C#6q A5e B5 | C#6 B5 A5 G#5 |"
+          "F#5 G#5 A5 B5 | G#5 E5 A5 B5 | C#6q A5e B5 | C#6 B5 A5 G#5 | F#5 B5 G#5 E5 | A5q r",
           "rh | A3e C4 C4 C4 | A3 C4 C4 C4 | A3 C4 A3 C4 | A3 C4 C4 C4 | E3 B3 B3 B3 | E3 B3 B3 B3 | E3 B3 B2 B3 | E3q r | C3e C4 E3 E4 | G3q r |"
           "C3e C4 E3 E4 | G3q r | A2e A3 C3 C4 | E3q r | A2e A3 C3 C4 | E3q r | A3e C4 C4 C4 | A3 C4 C4 C4 | A3 C4 A3 C4 | F3 A3 A3 A3 |"
-          "E3 A3 D3 F3 | C3 E3 D3 F3 | E3 E3 E3 E3 | A2q r",
+          "E3 A3 D3 F3 | C3 E3 D3 F3 | E3 E3 E3 E3 | A2q re. A2:1 C#3 E3 | A3e A3 A3 A3s A2:1 C#3 E3 | A3e A3 A3 A3s D2:1 F#2 A2 |"
+          "D3e D3s D#2:1 F#2 A2 D#3e D#3s E2:1 G#2 B2 | E3e E3 E3 E3s A2:1 C#3 E3 | A3e A3 A3 A3s A2:1 C#3 E3 | A3e A3 A3 A3s D2:1 F#2 A2 |"
+          "D3e D3s E2:1 G#2 B2 E3e E3 | A2q r",
           "rh | re E4 E4 E4 | r E4 E4 E4 | r E4 r E4 | r E4 E4 E4 | r [E4 F#5] [E4 E5] [E4 F#5] | r [E4 F#5] [E4 E5] [E4 F#5] | r [E4 F#5] rq |"
           "r C5e r | rh | B4e G4 rq | rh | B4q A4e B4 | C5 C5 rq | G#4e E4 A4 B4 | C5 C5 rq | G#4 r | re E4 E4 E4 | r E4 E4 E4 | r E4 r E4 |"
-          "r D#4 D#4 D#4 | r E4 r B3 | r A3 r B3 | A3 A3 G#3 G#3 | A3q r ;"
+          "r D#4 D#4 D#4 | r E4 r B3 | r A3 r B3 | A3 A3 G#3 G#3 | A3q r | rh | r | r | r | r | r | r | r ;"
           "rh | r | r | r | r | r | r | rq E5e D#5 | rq. D5e | E5 E5 rq | r C5e D5 | E5 E5 rq | rh | r | r | r | r |"
-          "r | r | r | r | r | r | r | r" },
+          "r | r | r | r | r | r | r | rq A4e B4 | C#5q A4e B4 | C#5 B4 A4 G#4 | F#4 G#4 A4 B4 | G#4 E4 A4 B4 | C#5q A4e B4 | C#5 B4 A4 G#4 |"
+          "F#4 B4 G#4 E4 | A4q r" },
 
         { "mozart-eine-kleine-nachtmusik", "Une petite musique de nuit, K. 525 (début)", "Wolfgang Amadeus Mozart (1756–1791)",
           G::Classical, "G", Major, { 4, 4 }, 132, A::block, "",
@@ -143,6 +147,17 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "[C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] [C4 D4] F#4e A4 | G4 G4 G4 G4 G4 G4 G4 G4 |"
           "A4 A4 A4 A4 A4 C5 [C4 D4]s [C4 D4] [C4 D4] [C4 D4] | [B3 D4]q D4s D4 D4 D4 D4 D4 D4 D4 D4 D4 [D4 B4] [D4 A4] |"
           "G4e G4 F#4 F#4 [D4 G4]q r" },
+
+        { "mozart-fantasia-k397-andante", "Fantaisie en ré mineur, K. 397 (introduction)", "Wolfgang Amadeus Mozart (1756–1791)",
+          G::Classical, "D", Minor, { 4, 4 }, 72, A::block, "",
+          "Rien que des arpèges : chaque accord monte du grave et redescend, puis un trait sur la dominante ouvre la porte à l'adagio.",
+          "| Dm | Dm | Gm6/D | Gm6/D | D7/C | D7/C | Gm/Bb F/A | Eb/G G#dim7 | A | A | A |",
+          "rht F3et A3 D4 A3 F4 D4 A3 F3 | rht F3et A3 D4 A3 F4 D4 A3 F3 | rht G3et Bb3 E4 Bb3 G4 E4 Bb3 G3 | rht G3et Bb3 E4 Bb3 G4 E4 Bb3 G3 |"
+          "rht A3et D4 F#4 D4 A4 F#4 D4 A3 | rht A3et D4 F#4 D4 A4 F#4 D4 A3 | rq D4et A4 G4ht C4et G4 F4 | -q Bb3et F4 Eb4ht B3et E4 D4 |"
+          "rht C#4et E4 A4 C#5 E5 A5 C#6 E6 | Eb6 E6 C6 C#6 Ab5 A5 Eb5 E5 C5 C#5 Ab4 A4 | rw",
+          "D2w | D2 | D2 | D2 | C2 | C2 | Bb2h A2 | G2 Ab2 | A2et r:44 | rw | A1h r",
+          "ret F2 A2 D3h. | ret F2 A2 D3h. | ret G2 Bb2 D3h. | ret G2 Bb2 D3h. | ret F#2 A2 C3h. | ret F#2 A2 C3h. | ret D3 G3ht ret C3 F3ht |"
+          "ret Bb2 Eb3ht ret B2 F3ht | ret C#3 E3 A3q rh | rw | r" },
 
         { "mozart-fantasia-k397", "Fantaisie en ré mineur, K. 397 (adagio)", "Wolfgang Amadeus Mozart (1756–1791)",
           G::Classical, "D", Minor, { 4, 4 }, 50, A::block, "",
@@ -204,7 +219,7 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "| Eb | Eb Bdim7/Eb Eb Eb/D | C7 C7 Edim7/F Fm | Bb7 G7/B Cm Adim7 |"
           " Bb7sus4 Bb7 Eb Eb | Eb Bdim7/Eb Eb Eb/D | C7 C7 Edim7/F Fm | Bb7 G7/B Cm Adim7 | Bb7sus4 Bb7 Eb Eb |",
           "rw rq. Bb4e | G5h F5e G5 F5q. Eb5q Bb4e | G5q C5e C6q G5e Bb5q. Ab5q G5e | F5q. G5q D5e Eb5q. C5 |"
-          "Bb4e D6 C6 Bb5s Ab5 G5 Ab5 C5 D5 Eb5q. rq Bb4e | G5q. F5s G5 F5 E5 F5 G5 F5e Eb5q -s F5 Eb5 D5 Eb5 F5 |"
+          "Bb4e D6 C6 Bb5s Ab5 G5 Ab5 C5 D5 Eb5q. rq Bb4e | G5q. F5s G5 F5:1 G5:1 F5:1 E5s F5 G5 F5e Eb5q -s F5 Eb5:1 F5:1 Eb5:1 D5s Eb5 F5 |"
           "G5 B4 C5 Db5 C5 F5 E5 Ab5 G5 Db6 C6 G5 Bb5q. Ab5q G5e | F5st G5 F5 G5 F5 G5 F5 E5 F5 G5e G5 D5 Eb5q. C5 |"
           "Bb4e D6 C6 Bb5s Ab5 G5 Ab5st Ab5:1 C5s D5 Eb5h D5e Eb5",
           "rw. | Eb2e rq Eb3e rq Eb2e rq D2e rq | C2e rq C3e rq F2e rq F2e rq | Bb2e rq B2e rq C3e rq A2e rq | Bb2e rq Bb1e rq Eb2e rq Eb3e rq |"
@@ -370,15 +385,64 @@ const std::vector<LibraryPiece>& pieceLibrary()
 
         { "debussy-clair-de-lune", "Clair de lune (Suite bergamasque, début)", "Claude Debussy (1862–1918)",
           G::Romantic, "Db", Major, { 9, 8 }, 46, A::block, "",
-          "La mélodie entre après le temps et flotte au-dessus de la mesure, doublée à la tierce, sans aucune basse grave au début.",
-          "| Db | Adim7 | Bbm7 | Ab7 | Ebm7 Ebm7 Ab7/C | Ebm7/Bb Ebm7/Bb F7/A | Bbm7/Ab Bbm7/Ab Gb6 | Db6/F Db6/F Ab7/Eb | Db |",
+          "La mélodie flotte au-dessus de la mesure, doublée à la tierce ; de grands accords arpégés mènent aux vagues de doubles croches du milieu.",
+          "| Db | Adim7 | Bbm7 | Ab7 | Ebm7 Ebm7 Ab7/C | Ebm7/Bb Ebm7/Bb F7/A | Bbm7/Ab Bbm7/Ab Gb6 | Db6/F Db6/F Ab7/Eb | Db | Gb6 | Db/F | Gb6 | Db7/Ab | Bbsus4 Bbm |"
+          " Ebm9 | Ebm7 | Ebm9 | Ebm7 | Ab9 | Adim7 | Gb/Bb | Ebm/Ab | Gb/Db | Ebm7 | Db/F / Dbm6/Fb | Ab7sus4/Eb / Ab7 | Db Fm Fb/Ab | Db Fm Fb/Ab | Db |",
           "rq Ab5h F5q. | -e Eb5 F5 Eb5h. | -e Db5 Eb5 Db5e. F5q. Db5e. | -e C5 Db5 C5h. | -e Bb4 C5 Bb4 Eb5 Bb4 Ab4 Bb4 Ab4 |"
-          "- Gb4 Ab4 Gb4q. F4 | -e F4 Gb4 F4 Bb4 F4 Eb4 F4 Eb4 | - Db4 Eb4 Db4q. C4 | re Ab3q Ab5h.",
-          "re F4w | Gb4 -e | F4w -e | Eb4w -e | Db4h. C4q. | Bb3h. A3q. | Ab3h. Gb3q. | F3h. Eb3e. Ab2 | Db2e r F4h. -e",
+          "- Gb4 Ab4 Gb4q. F4 | -e F4 Gb4 F4 Bb4 F4 Eb4 F4 Eb4 | - Db4 Eb4 Db4q. C4 | re Ab3q Ab5q. F5 | -e Eb5 F5 Eb5h. | -e Db5 Eb5 Ab5q. F5 |"
+          "-e Eb5 F5 Eb5q. Db5 | -e Db5 Eb5 Bb5e. Ab5q. F4e. | F5e Eb5 F5 Eb5e. Db5q. re. | r F6q -s Eb6e Eb6 Eb6 Db6 Db6 |"
+          "Db6 C6 C6 C6e. Db6 Bb5q. | re. F6q -s Gb6e F6 Eb6 F6 Eb6 | Db6 Eb6 Db6 C6:7 Eb6st Db6e. Bb5q. | -e. Gb5 Ab5 C6 Bb5 Gb5 |"
+          "re Gb5 Gb5 Gb5 Gb5 Ab5 Gb5q. | re. Gb5 Ab5 Db6 Bb5 Gb4 | re Gb5 Gb5 Gb5 Gb5 Ab5 Gb5q. | re. Gb5 Ab5 Eb6 Db6 Bb4 |"
+          "re Bb5 Bb5 Bb5 Bb5 C6 Bb5 Db6 Eb6 | Ab6h. Ab6q. | Ab6h. Ab5q. | Ab4h. B4q Db5e | Ab4h. B4q Ab4e | Db5q Eb5e F5q. Db5q F5e",
+          "re F4w | Gb4 -e | F4w -e | Eb4w -e | Db4h. C4q. | Bb3h. A3q. | Ab3h. Gb3q. | F3h. Eb3e. Ab2 | Db2e rw | Gb2h. rq. | F2h. rq. |"
+          "Gb2h. rq. | Ab2w -e | Bb2h. rq. | Eb1h. rq. | rw re | Eb1h. rq. | rw re | Ab1h. rq. | A1h. rq. | Bb1h. rq. | Ab1h. rq. | Db2h. rq. |"
+          "Eb2h. rq. | rw re | rw re | Db2q. F2 Ab2 | Db2 F2 Ab2 | Db2s rw rs",
           "re Ab4w | A4 -e | Ab4w -e | Gb4w -e | [Eb4 Gb4]h. [Eb4 Gb4]q. | [Db4 Eb4]h. [C4 Eb4]q. | [Bb3 Db4]w -e | [Ab3 Bb3]h. [Gb3 Ab3]q. |"
-          "re F3q F5h. ;"
-          "rq F5h Db5q. | -e C5 Db5 C5h. | -e Bb4 C5 Bb4h. | -e Ab4 Bb4 Ab4h. | rw re | rw re | rw re | rw re | rq Ab4h. -e ;"
-          "rw re | rw re | rw re | rw re | rw re | rw re | rw re | rw re | rh. F5q." },
+          "re F3q F5q. Db5 | -e [Gb3 Bb3 Db4 Gb4 Bb4]w | re [F3 Ab3 Ab4]q rh. | rw re | r [F3 B3 Ab4]q Bb4e. Ab4q. re. | re Eb4q. -s Db4h -s |"
+          "Eb2h. rq. | rw re | [Eb2 Bb2]h. rq. | rw re | Ab2h. rq. | A2h. rq. | Bb2h. re. Gb3 | Ab2h. rq. | Db3h. re. Bb3 | Eb3h. rq. | rw re |"
+          "rw re | rs Ab2 Db3 F3 Ab3 Db4 r C3 F3 Ab3 C4 re E3s Ab3 B3 re | rs Ab2 Db3 F3 Ab3 Db4 r C3 F3 Ab3 C4 re E3s Ab3 B3 re |"
+          "rs Ab2 Db3 F3 Ab3 Db4 re. Db4s Ab3 F3 Ab3 F3 Db3 Ab2 Db3 Ab2 ;"
+          "rq F5h Db5q. | -e C5 Db5 C5h. | -e Bb4 C5 Bb4h. | -e Ab4 Bb4 Ab4h. | rw re | rw re | rw re | rw re | rq [F4 Ab4]h. -e | Db3w -e |"
+          "Db3h. rq. | Db3w -e | rq. [B3 Db4 F4]h rq | re [F3 Bb3 F4 Bb4]w | r re | rw re | rw re |"
+          "rq. [C4 Gb4 Bb4]e. [Db4 Gb4 Bb4 Db5 Bb5] [Bb4 Gb5]q. | -e. r [C4 Eb4]q. [Eb4 Gb4] |"
+          "re [Gb3 C4 Eb4 Gb4 C5 Eb5] [Gb3 C4 Eb4 Gb4 C5 Eb5] [Gb3 C4 Eb4 Gb4 C5 Eb5] [Gb3 C4 Eb4 Gb4 C5 Eb5] [Ab3 C4 Eb4 Ab4 C5 Eb5] [Gb3 C4 Eb4 Gb4 C5 Eb5]q. |"
+          "re. [Bb3 Db4 Db5]q. [Db4 Db5]e. [Db4 Gb4 Gb5]q. | rh re [Ab3 C4 F4 Ab4 C5 F5] rq. | re. [Bb3 Db4 Bb4 Db5]h -s [Db4 Db5]e. r |"
+          "re [Bb3 Db4 Gb4 Bb4 Gb5] [Bb3 Db4 Gb4 Bb4 Gb5] [Bb3 Db4 Gb4 Bb4 Gb5] [Bb3 Db4 Gb4 Bb4 Gb5] [C4 Eb4 Ab4 C5 Ab5] [Bb3 Db4 Gb4 Bb4 Gb5] rq |"
+          "rw re | rh. [Ab3 Eb4 Gb4 Ab4 C5 Eb5]q.~ | F4h. Ab4q E4s Ab4 | F4h. Ab4q rs E4 | F4q Ab4e F4s Ab4 F4 re. F4q re ;"
+          "rw re | rw re | rw re | rw re | rw re | rw re | rw re | rw re | rw re | rw re | r Db4 Eb4 [Db4 F4 Ab4 Db5]q. [Ab3 Db4 F4 Db5] |"
+          "re [Gb3 Bb3 Db4 Gb4 Bb4]w | re Db4 Eb4 F5h. | rw re |"
+          "re. [F4 Gb4 Bb4 F5 Bb5]q -s [Eb4 Gb4 Bb4 Eb5 Bb5]e [Eb4 Gb4 Bb4 Eb5 Bb5] [Eb4 Gb4 Bb4 Eb5 Bb5] [Db4 Gb4 Bb4 Db5 Bb5] [Db4 Gb4 Bb4 Db5 Bb5] |"
+          "[Db4 Gb4 Bb4 Db5 Bb5] [C4 Gb4 Bb4 C5 Gb5 Bb5] [C4 Gb4 Bb4 C5 Gb5 Bb5] [C4 Gb4 Bb4 C5 Gb5 Bb5]e. [Db4 Gb4 Bb4 Db5 Bb5] [Bb3 Db4 Gb4 Bb4 Gb5]q. |"
+          "re. [F4 Gb4 Bb4 F5 Bb5]q -s [Gb4 Bb4 Eb5 Gb5 Bb5]e [F4 Gb4 Bb4 F5 Bb5] [Eb4 Gb4 Bb4 Eb5 Bb5] [F4 Gb4 Bb4 F5 Bb5] [Eb4 Gb4 Bb4 Eb5 Bb5] |"
+          "[Db4 Gb4 Bb4 Db5 Bb5] [Eb4 Gb4 Bb4 Eb5 Bb5] [Db4 Gb4 Bb4 Db5 Bb5] Bb5:7 r:11 [Bb3 Eb4 Gb4]q. |"
+          "re. [Gb3 Gb4] [Ab3 Ab4 Eb5] C5 [Bb3 Bb4 Gb5] [Gb3 Gb4] | rw re | re. [Gb3 Gb4] [Ab3 Ab4] r [Bb3 Bb4] r |"
+          "re [Gb3 Bb3 Eb4 Gb4 Bb4 Eb5] [Gb3 Bb3 Eb4 Gb4 Bb4 Eb5] [Gb3 Bb3 Eb4 Gb4 Bb4 Eb5] [Gb3 Bb3 Eb4 Gb4 Bb4 Eb5] r [Gb3 Bb3 Eb4 Gb4 Bb4 Eb5]q. |"
+          "re. [Gb3 Gb4] [Ab3 Ab4] [Eb4 Eb5] [Gb4 Bb4 Gb5 Bb5]q. | rh. re [Db4 Gb4 Bb4 Db5 Bb5] [Eb4 Gb4 Bb4 Eb5 Bb5] |"
+          "[F4 Ab4 Db5 F5 Ab5 Db6]h.~ [E4 Ab4 Bb4 Db5 E5 Ab5 Db6]q.~ | [Eb4 Gb4 Ab4 Db5 Eb5 Ab5 Db6]h.~ rq. | rw re | rw re | rq. Db5 rq Db5e" },
+
+        { "debussy-reverie", "Rêverie (début)", "Claude Debussy (1862–1918)",
+          G::Romantic, "F", Major, { 4, 4 }, 76, A::block, "",
+          "Un balancement de croches qui évite la tonique pendant huit mesures ; la mélodie entre comme en songe, puis revient en octaves.",
+          "| Gm/Bb | Gm/Bb | Gm/Bb | Gm/Bb | Gm/Bb | Gm/Bb | F/A | Edim/G | F6 | F6 | Dm9 | Dm7 Gm7 | Dm9 | Dm7 Gm7 | C9 | C9 F | Fmaj7 Dm |"
+          " Gm7 C7 | F9 | F9 | F9 | F9 | Bb | Bb | Bbmaj7 | Bb | G9b5 | G9 | G9b5 | G9 | G9 | G9 | C | C |",
+          "rw | r | G5h D5 | -q E5e F5 G5q E5e D5 | E5qt C5 E5 D5h | - Bb4q D5 | E5 F5 C5h | - G4 | A4w | - | A5h E5 | -q C5e E5 D5q Bb4e G4 |"
+          "A5h E5 | -e r C5 E5 D5q Bb4e G4 | G5h D5 | -q Bb4e D5 C5q A4e G4 | A4q E4e A4 F4q D4e F4 | D4h C4q. re | C6h G5 |"
+          "-q A5e Bb5 C6q A5e G5 | A5qt F5 A5 G5h | - Eb5q G5 | A5 Bb5 F5h | - A5q Bb5 | C6 D6 A5h | - Bb5q D6 | F6h Db6 | rq D5e E5 F5q F5e A5 |"
+          "F6h Db6 | rq D5e E5 F5q F5e A5 | F5q D4e E4 F4q F4e A4 | F4h D4 | D4q C4 C5h | C5e E5 G5 C6 G5 E5 C5 G4",
+          "Bb3w | Bb3 | Bb3 | Bb3 | Bb3 | Bb3 | A3 | G3 | F2 | F2 | D2 | -h G2e rq. | D2w | -h G2e rq. | C2w | -h F2 | F2 D2 | G2 C2 | F1w |"
+          "-h r | F1w | -h r | Bb1w | -h Bb2e rq. | Bb1w | -h Bb2e rq. | G1w | G2e rh. re | G1w | G2h r | G2 r | G2 r | C2w | r",
+          "re C4 D4 G4q D4e C4 Bb3 | r C4 D4 G4q D4e C4 Bb3 | r C4 D4 G4q D4e C4 Bb3 | r C4 D4 G4q D4e C4 Bb3 | r C4 D4 G4q D4e C4 Bb3 |"
+          "r C4 D4 G4q D4e C4 Bb3 | r Bb3 C4 F4q C4e Bb3 A3 | r A3 Bb3 E4q Bb3e A3 G3 | r C3h. -e | r C3h. -e | r A2h. -e | -h -e D3 G3 r |"
+          "r A2 D3 F3 rh | re F3 rq. D3e G3 r | r G2 rh. | rh re C3 rq | re E3 A3 E3 D3 r F3 D3 | r F3 G3 rq G2e rq | C5h G4 | -q r C5 r |"
+          "A4qt F4 A4 [G4 Eb5]h | - C5 | D5 r | r D5 | F5w | -h Bb4q D5 | [F5 Db6]h r | rw | [F5 Db6]h r | rw | r | r | r | r ;"
+          "rw | r | r | r | r | r | r | r | rq A3e F4 D4 A3 C4 F4 | rq A3e F4 D4 A3 C4 F4 | rq D3e F3 A3 C4 E4 C4 | A3 F3 A3 C4 rq. Bb3e |"
+          "rh A3e C4 E4 C4 | A3 r A3 C4 rq. Bb3e | rq E3e G3 Bb3 D4 E4 D4 | Bb3 D4 Bb3 G3 rq F3e A3 | rq C4 re A3 A3q |"
+          "rq. [G3 Bb3]e rq E3e [G3 Bb3] | Eb5w | - | -h r | r G3e Eb3 C3 F2 | r F2 Bb2 D3 F3 Bb3 D4 F4 | D4 Bb3 F3 D3 r F2 Bb1 F2 |"
+          "r F2 Bb2 D3 F3 Bb3 D4 F4 | D4 Bb3 F3 D3 r F2 r F2 | r G2 Db3 F3 A3 Db4 F4 A4 | r D3 F3 A3 D4 A3 F3 D3 | r G2 Db3 F3 A3 Db4 F4 A4 |"
+          "r D3 F3 A3 D4 A3 F3 D3 | r D3 F3 A3 D4 A3 F3 D3 | r D3 F3 A3 B3 A3 G3 F3 | B3q r [E4 G4]h | rw ;"
+          "rw | r | r | r | r | r | r | r | r | r | r | r | r | r | r | r | r | r | re F2 C3 Eb3 G3 A3 C4 Eb4 |"
+          "G4 Eb4 [C4 A4] [A3 Bb4] G3 Eb3 [C3 A4] [F2 G4] | r F2 C3 Eb3 G3 A3 C4 Eb4 | G4 Eb4 C4 A3 Eb4q G4 | A4 Bb4 [F4 D5]h | - A4q Bb4 |"
+          "C5 D5 [A4 D5]h | - D5 | r Db5 | rq A4h. | rh Db5 | rq A4h. | A4q rh. | rw | re G2 C3 E3 G3 C4 E4 G4 | rw" },
 
         { "ravel-pavane", "Pavane pour une infante défunte (thème)", "Maurice Ravel (1875–1937)",
           G::Romantic, "G", Major, { 4, 4 }, 54, A::block, "",
@@ -760,7 +824,13 @@ LibraryLine parseLibraryLine (std::string_view text, const TimeSignature& meter)
         const bool rest = token.front() == 'r', tie = token.front() == '-';
         std::vector<int> notes;
         const std::size_t read = rest || tie ? 1 : readNotes (token, notes);
-        const auto value = std::string_view (token).substr (read);
+        auto value = std::string_view (token).substr (read);
+        auto gesture = ChordGesture::together;
+        if (! value.empty() && ! rest && ! tie && (value.back() == '~' || value.back() == '%'))
+        {
+            gesture = value.back() == '~' ? ChordGesture::rolled : ChordGesture::tremolo;
+            value.remove_suffix (1);
+        }
         const int newTicks = value.empty() ? ticks : valueTicks (value);
         if (read == 0 || newTicks == 0 || (tie && struck == 0))
         {
@@ -775,7 +845,7 @@ LibraryLine parseLibraryLine (std::string_view text, const TimeSignature& meter)
         else
             struck = notes.size();
         for (const int note : notes)
-            line.notes.push_back ({ note, line.ticks, ticks });
+            line.notes.push_back ({ note, line.ticks, ticks, gesture });
         line.ticks += ticks;
     }
     if (line.ticks != barStart)
@@ -839,11 +909,11 @@ std::vector<LibraryVoicing> libraryVoicings (const LibraryPiece& piece)
             const auto index = std::lower_bound (v.notes.begin(), v.notes.end(), n.note) - v.notes.begin();
             const auto bit = std::uint32_t { 1 } << index;
             const auto same = std::find_if (v.strokes.begin(), v.strokes.end(),
-                                            [&] (const ChordStroke& s) { return s.start == n.start - start && s.length == n.length; });
+                                            [&] (const ChordStroke& s) { return s.start == n.start - start && s.length == n.length && s.gesture == n.gesture; });
             if (same != v.strokes.end())
                 same->notes |= bit;
             else
-                v.strokes.push_back ({ n.start - start, n.length, bit });
+                v.strokes.push_back ({ n.start - start, n.length, bit, n.gesture });
         }
         voicings.push_back (std::move (v));
         start = end;

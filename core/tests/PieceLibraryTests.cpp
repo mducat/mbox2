@@ -94,7 +94,7 @@ TEST_CASE ("Piece library: the lines belong to their chords", "[library]")
         for (const auto& n : melody.notes)
             CHECK ((n.note >= 51 && n.note <= 93)); // the song of the Liebestraum lies low
         for (const auto& n : bass.notes)
-            CHECK ((n.note >= 29 && n.note <= 76));
+            CHECK ((n.note >= 27 && n.note <= 76));
     }
 }
 
@@ -150,7 +150,7 @@ TEST_CASE ("Piece library: the other notes of the original", "[library]")
                 CHECK (s.notes != 0); // 0 would be all of them
                 for (std::size_t k = 0; k < voicings[i].notes.size(); ++k)
                     if ((s.notes >> k & 1u) != 0)
-                        struck.push_back ({ voicings[i].notes[k], start + s.start, s.length });
+                        struck.push_back ({ voicings[i].notes[k], start + s.start, s.length, s.gesture });
             }
             start += chords[i].ticks;
         }
@@ -183,6 +183,14 @@ TEST_CASE ("Piece library: reading a line", "[library]")
     CHECK (chords.errors.size() == 1); // the first bar is too long
     const std::vector<LibraryNote> struck { { 64, 0, 48 }, { 67, 0, 48 }, { 72, 0, 48 }, { 71, 48, 1 }, { 72, 49, 11 }, { 62, 60, 24 }, { 65, 60, 24 } };
     CHECK (chords.notes == struck);
+    const auto rolled = parseLibraryLine ("[E4 G4]h~ [E4 G4]q% | C4h.", waltz);
+    CHECK (rolled.errors.empty());
+    REQUIRE (rolled.notes.size() == 5);
+    CHECK (rolled.notes[1] == LibraryNote { 67, 0, 24, ChordGesture::rolled });
+    CHECK (rolled.notes[2] == LibraryNote { 64, 24, 12, ChordGesture::tremolo });
+    CHECK (rolled.notes[4] == LibraryNote { 60, 36, 36 });
+    CHECK (parseLibraryLine ("[E4 G4]h. | r~ C4h", waltz).errors.size() >= 1); // nothing to roll
+
     CHECK (parseLibraryLine ("[E4 G4h", waltz).errors.size() >= 1);  // never closed
     CHECK (parseLibraryLine ("[E4 H4]h.", waltz).errors.size() >= 1); // no such note
     CHECK (parseLibraryLine ("E4:x E4h.", waltz).errors.size() == 1);

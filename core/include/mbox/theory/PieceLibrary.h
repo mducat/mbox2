@@ -81,6 +81,7 @@ struct LibraryNote
     int note = 60; // MIDI, 12-TET
     int start = 0;
     int length = kTicksPerQuarter;
+    ChordGesture gesture = ChordGesture::together; // the same for the notes struck together
 
     int end() const noexcept { return start + length; }
 
@@ -109,8 +110,9 @@ struct LibraryLine
     the note before it (a tie). Then the value, kept until the next one written:
     w h q e s (whole to sixteenth), with "." (dotted) or "t" (triplet), or a
     number of ticks for what these don't write, ornaments above all: "C5:1".
-    Notes struck together are in brackets: "[E4 G4 C5]q". Bar lines are checked
-    against `meter`.
+    Notes struck together are in brackets: "[E4 G4 C5]q"; "~" after the value
+    rolls them (the wavy line of a score) and "%" plays them in a tremolo:
+    "[E4 G4 C5]q~". Bar lines are checked against `meter`.
 */
 LibraryLine parseLibraryLine (std::string_view text, const TimeSignature& meter);
 

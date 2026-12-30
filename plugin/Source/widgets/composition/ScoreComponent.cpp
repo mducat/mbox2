@@ -248,6 +248,7 @@ void ScoreComponent::rebuild()
         EngravedChord e;
         e.ticks = juce::jlimit (1, 4 * kWhole, item.ticks);
         e.startTick = elapsed;
+        e.gesture = item.gesture;
         e.pieces = theory::splitDuration (elapsed, e.ticks, meter);
         for (int b = elapsed - elapsed % bar + bar; b < elapsed + e.ticks; b += bar)
             e.innerBars.push_back (b - elapsed);
@@ -661,6 +662,61 @@ void ScoreComponent::drawChordStaff (juce::Graphics& g, const Metrics& m, const 
                 const int step = n.diatonicIndex() - bottomLineIndex;
                 drawTie (g, m, x + headWidth + 0.15f * m.sp, nextX - 0.15f * m.sp, staffBottom - static_cast<float> (step) * 0.5f * m.sp, step > 4, ink);
             }
+        }
+    }
+}
+
+void ScoreComponent::drawGesture (juce::Graphics& g, const Metrics& m, const EngravedChord& e, float trebleBottom, float bassBottom, juce::Colour ink) const
+{
+    if (e.gesture == theory::ChordGesture::together || (e.trebleNotes.empty() && e.bassNotes.empty()))
+        return;
+
+    const auto yOf = [&m] (const theory::SpelledNote& n, float staffBottom, int bottomLineIndex)
+    { return staffBottom - static_cast<float> (n.diatonicIndex() - bottomLineIndex) * 0.5f * m.sp; };
+    const float x = lineTickX (m, e, 0);
+    g.setColour (ink);
+
+    if (e.gesture == theory::ChordGesture::rolled)
+    {
+        // One wavy line for the two staves, left of the accidentals.
+        const float top = e.trebleNotes.empty() ? yOf (e.bassNotes.back(), bassBottom, kBassBottomLine) : yOf (e.trebleNotes.back(), trebleBottom, kTrebleBottomLine);
+        const float bottom = e.bassNotes.empty() ? yOf (e.trebleNotes.front(), trebleBottom, kTrebleBottomLine) : yOf (e.bassNotes.front(), bassBottom, kBassBottomLine);
+        const auto sig = input.key.signature();
+        bool accidentals = false, seconds = false;
+        for (const auto* notes : { &e.trebleNotes, &e.bassNotes })
+            for (std::size_t i = 0; i < notes->size(); ++i)
+            {
+                accidentals = accidentals || (*notes)[i].pitch.alter != sig.alterationOf ((*notes)[i].pitch.letter);
+                seconds = seconds || (i > 0 && (*notes)[i].diatonicIndex() - (*notes)[i - 1].diatonicIndex() == 1);
+            }
+        const float left = x - (accidentals ? 2.0f : 0.8f) * m.sp - (seconds ? 1.1f : 0.0f) * m.sp;
+        juce::Path wave;
+        const float step = 0.5f * m.sp;
+        wave.startNewSubPath (left, bottom + 0.5f * m.sp);
+        int k = 0;
+        for (float y = bottom + 0.5f * m.sp; y > top - 0.5f * m.sp; y -= step, ++k)
+            wave.quadraticTo (left + (k % 2 == 0 ? 0.5f : -0.5f) * m.sp, y - 0.5f * step, left, y - step);
+        g.strokePath (wave, juce::PathStrokeType (juce::jmax (1.2f, 0.18f * m.sp), juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        return;
+    }
+
+    // Tremolo: three beams across the stem, or over the head of a note that has none.
+    if (e.pieces.empty())
+        return;
+    const auto& value = e.pieces.front();
+    const float headWidth = smufl::advanceOf (noteheadFor (value)) * m.sp;
+    for (const auto& [notes, staffBottom, bottomLine] : { std::tuple { &e.trebleNotes, trebleBottom, kTrebleBottomLine }, std::tuple { &e.bassNotes, bassBottom, kBassBottomLine } })
+    {
+        if (notes->empty())
+            continue;
+        const int lowest = notes->front().diatonicIndex() - bottomLine, highest = notes->back().diatonicIndex() - bottomLine;
+        const bool stemUp = (4 - lowest) >= (highest - 4); // as drawNotes
+        const float middle = stemUp ? yOf (notes->back(), staffBottom, bottomLine) - 1.9f * m.sp : yOf (notes->front(), staffBottom, bottomLine) + 1.9f * m.sp;
+        const float centre = ! hasStem (value) ? x + 0.5f * headWidth : stemUp ? x + headWidth : x;
+        for (int i = -1; i <= 1; ++i)
+        {
+            const float y = middle + static_cast<float> (i) * 0.6f * m.sp;
+            g.drawLine (centre - 0.65f * m.sp, y + 0.22f * m.sp, centre + 0.65f * m.sp, y - 0.22f * m.sp, juce::jmax (1.5f, 0.32f * m.sp));
         }
     }
 }
@@ -1590,6 +1646,7 @@ void ScoreComponent::paint (juce::Graphics& g)
         const auto chordInk = reduction && reduction->shownLevel < 2 && m.hasCounter ? colours::ink.withAlpha (0.4f) : colours::ink;
         drawChordStaff (g, m, e, trebleBottom, kTrebleBottomLine, e.trebleNotes, chordInk);
         drawChordStaff (g, m, e, bassBottom, kBassBottomLine, e.bassNotes, chordInk);
+        drawGesture (g, m, e, trebleBottom, bassBottom, chordInk);
         if (m.hasCounter)
         {
             drawRests (g, m, e, true);

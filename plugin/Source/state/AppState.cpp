@@ -32,7 +32,8 @@ namespace
         const juce::Identifier symbol { "symbol" };
         const juce::Identifier ticks { "ticks" };
         const juce::Identifier frets { "frets" }; // shape picked for the tablature
-        const juce::Identifier strokes { "strokes" }; // when the notes of a chord are played: "start:length:notes"
+        const juce::Identifier strokes { "strokes" }; // when the notes of a chord are played: "start:length:notes", then ":gesture" if any
+        const juce::Identifier gesture { "gesture" }; // of a chord: "rolled", "tremolo"; absent: struck together
         const juce::Identifier shapesFollowNotes { "shapesFollowNotes" };
         const juce::Identifier omitted { "omitted" }; // chord tones left out, steps above the root
         const juce::Identifier meter { "meter" };
@@ -124,6 +125,22 @@ namespace
     {
         std::sort (v.begin(), v.end());
         v.erase (std::unique (v.begin(), v.end()), v.end());
+    }
+
+    juce::String gestureId (theory::ChordGesture gesture)
+    {
+        switch (gesture)
+        {
+            case theory::ChordGesture::rolled:   return "rolled";
+            case theory::ChordGesture::tremolo:  return "tremolo";
+            case theory::ChordGesture::together: break;
+        }
+        return {};
+    }
+
+    theory::ChordGesture gestureFromId (const juce::String& id)
+    {
+        return id == "rolled" ? theory::ChordGesture::rolled : id == "tremolo" ? theory::ChordGesture::tremolo : theory::ChordGesture::together;
     }
 
     juce::String intsToString (const std::vector<int>& v)
@@ -1123,9 +1140,12 @@ juce::ValueTree AppState::contentToTree (const juce::Identifier& type) const
         {
             juce::StringArray tokens;
             for (const auto& s : *c.strokes)
-                tokens.add (juce::String (s.start) + ":" + juce::String (s.length) + ":" + juce::String (static_cast<juce::int64> (s.notes)));
+                tokens.add (juce::String (s.start) + ":" + juce::String (s.length) + ":" + juce::String (static_cast<juce::int64> (s.notes))
+                            + (s.gesture == theory::ChordGesture::together ? juce::String() : ":" + gestureId (s.gesture)));
             ct.setProperty (ids::strokes, tokens.joinIntoString (" "), nullptr);
         }
+        if (c.gesture != theory::ChordGesture::together)
+            ct.setProperty (ids::gesture, gestureId (c.gesture), nullptr);
         p.appendChild (ct, nullptr);
     }
     root.appendChild (p, nullptr);
@@ -1372,10 +1392,11 @@ void AppState::contentFromTree (const juce::ValueTree& tree)
                 for (const auto& token : juce::StringArray::fromTokens (ct.getProperty (ids::strokes).toString(), " ", ""))
                 {
                     const auto parts = juce::StringArray::fromTokens (token, ":", "");
-                    if (parts.size() == 3 && parts[0].getIntValue() >= 0 && parts[1].getIntValue() > 0)
-                        c.strokes->push_back ({ parts[0].getIntValue(), parts[1].getIntValue(), static_cast<std::uint32_t> (parts[2].getLargeIntValue()) });
+                    if (parts.size() >= 3 && parts[0].getIntValue() >= 0 && parts[1].getIntValue() > 0)
+                        c.strokes->push_back ({ parts[0].getIntValue(), parts[1].getIntValue(), static_cast<std::uint32_t> (parts[2].getLargeIntValue()), gestureFromId (parts[3]) });
                 }
             }
+            c.gesture = gestureFromId (ct.getProperty (ids::gesture).toString());
             progression.push_back (normalised (std::move (c)));
         }
 

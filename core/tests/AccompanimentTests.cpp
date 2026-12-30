@@ -151,3 +151,35 @@ TEST_CASE ("Written strokes: some notes of the chord, when they are written", "[
     CHECK (realiseStrokes ({}, 3.0, { { 0, 12, 0 } }).empty());
     CHECK (realiseStrokes ({ 60 }, 3.0, { { 0, 12, 0b100 } }).empty()); // a note the chord no longer has
 }
+
+TEST_CASE ("Rolled chords and tremolos", "[accompaniment]")
+{
+    const std::vector<int> chord { 48, 60, 64, 67 };
+    const auto rolled = realiseAccompaniment (chord, 4.0, AccompanimentStyle::rolled);
+    REQUIRE (rolled.size() == 1);
+    CHECK (rolled.front().rolled);
+    CHECK (rolled.front().notes == chord);
+
+    // Low and high notes in turn, filling the chord.
+    const auto tremolo = realiseAccompaniment (chord, 2.0, AccompanimentStyle::tremolo, 12, 0.125);
+    REQUIRE (tremolo.size() == 16);
+    CHECK (tremolo[0].notes == std::vector<int> { 48, 60 });
+    CHECK (tremolo[1].notes == std::vector<int> { 64, 67 });
+    CHECK (tremolo[15].start + tremolo[15].length == 2.0);
+    for (const auto& e : realiseTremolo ({ 60 }, 1.0, 1.0, 0.25))
+        CHECK (e.notes == std::vector<int> { 60 }); // a note alone is repeated
+
+    // Playable at any tempo.
+    for (int tempo = 40; tempo <= 300; tempo += 10)
+    {
+        const double perSecond = tempo / 60.0 / tremoloStepFor (tempo);
+        CHECK ((perSecond >= 4.0 && perSecond <= 15.1));
+    }
+
+    const auto strokes = realiseStrokes (chord, 4.0, { { 0, 24, 0b1110, ChordGesture::rolled }, { 24, 24, 0b0011, ChordGesture::tremolo } }, 0.25);
+    REQUIRE (strokes.size() == 9);
+    CHECK (strokes[0].rolled);
+    CHECK_FALSE (strokes[1].rolled);
+    CHECK (strokes[2].notes == std::vector<int> { 60 });
+    CHECK (strokes[2].start == 2.25);
+}

@@ -4,9 +4,9 @@
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
-#include <array>
 #include <atomic>
 #include <span>
+#include <vector>
 
 namespace mbox::sound
 {
@@ -33,12 +33,13 @@ public:
 
     /**
         Several notes at once (frequencies low to high). A guitar chord is
-        strummed (strumSeconds between strings), a piano chord is struck together.
+        strummed (strumSeconds between strings), a piano chord is struck together,
+        unless it is `rolled`.
         intonationCents: see `intonation`, one per note (may be empty).
     */
     void playChord (std::span<const double> frequenciesHz, Instrument instrument, float velocity = 0.75f,
                     double delaySeconds = 0.0, double lengthSeconds = 0.0, double strumSeconds = 0.018,
-                    std::span<const double> intonationCents = {});
+                    std::span<const double> intonationCents = {}, bool rolled = false);
 
     /**
         Notes on the audio clock (getSamplePosition()), for sequencers that
@@ -92,8 +93,9 @@ private:
 
     std::atomic<double> sampleRate { 44100.0 };
     std::atomic<std::int64_t> position { 0 };
-    juce::AbstractFifo fifo { 4096 };
-    std::array<Command, 4096> commands {}; // room for a whole progression played with an accompaniment pattern
+    static constexpr int kMaxCommands = 16384;
+    juce::AbstractFifo fifo { kMaxCommands };
+    std::vector<Command> commands = std::vector<Command> (kMaxCommands); // room for a whole progression played with an accompaniment pattern
     VoicePool pool;
 };
 

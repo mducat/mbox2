@@ -50,7 +50,7 @@ std::optional<sound::Instrument> SoundSelector::chosenInstrument (const juce::Co
 
 void playNotes (const juce::Component& from, const AppState& state, std::vector<int> notes,
                 std::optional<sound::Instrument> instrument, float velocity, double delaySeconds, double lengthSeconds,
-                bool strumUp, const std::vector<double>& cents)
+                bool strumUp, const std::vector<double>& cents, int rollFrom, int rollCount)
 {
     auto* processor = findProcessor (from);
     if (processor == nullptr || notes.empty())
@@ -63,11 +63,13 @@ void playNotes (const juce::Component& from, const AppState& state, std::vector<
     const auto inst = instrument.value_or (*chosen);
 
     const auto struck = inStrikingOrder (notes, cents, strumUp);
+    const double roll = rollSecondsBetween (rollCount, lengthSeconds);
     std::vector<double> hz;
     for (const int n : struck.notes)
         hz.push_back (state.getTuning().frequencyOf (n));
 
-    processor->getSpectrumEngine().getInstruments().playChord (hz, inst, velocity, delaySeconds, lengthSeconds, 0.018, struck.cents);
+    processor->getSpectrumEngine().getInstruments().playChord (hz, inst, velocity, delaySeconds + rollFrom * roll, lengthSeconds - rollFrom * roll,
+                                                               rollCount > 0 ? roll : 0.018, struck.cents, rollCount > 0);
 }
 
 void playDrum (const juce::Component& from, sound::Drum drum, float velocity, double delaySeconds)

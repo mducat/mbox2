@@ -215,7 +215,7 @@ est ensuite modifiable et analysable comme le reste, dans tout tempérament.
   une figure du style, la mélodie reprend des cellules rythmiques du style d'une
   phrase à l'autre et suit les notes des accords sur les temps forts.
 - **Morceaux connus** (`mbox::theory::pieceLibrary`,
-  `core/include/mbox/theory/PieceLibrary.h`) : 43 thèmes, du baroque au ragtime
+  `core/include/mbox/theory/PieceLibrary.h`) : 45 thèmes, du baroque au ragtime
   et aux chants traditionnels, rangés par genre. Ce sont de courts extraits.
   Les pièces pour piano ou orchestre gardent les accords, le rythme
   d'accompagnement et les ornements de l'original (accompagnement « Rythme du
@@ -228,7 +228,8 @@ N'ajoute à la bibliothèque que des œuvres du domaine public (auteurs morts
 depuis plus de 70 ans, ou airs traditionnels sans auteur connu), notées ici et
 non recopiées d'une édition moderne. Un nouveau morceau est une entrée de
 `core/src/PieceLibrary.cpp` : les accords, la mélodie, la basse, puis `texture`,
-les autres notes telles que le compositeur les a placées. Compare toujours les
+les autres notes telles que le compositeur les a placées. `~` après une valeur
+égrène l'accord, `%` le joue en trémolo. Compare toujours les
 voicings, les petites notes et les octaves à une partition. Les tests vérifient ses mesures, et que ses notes
 vont avec ses accords.
 
@@ -900,7 +901,13 @@ est jouée à sa fréquence exacte dans le tempérament courant, N-TET compris.
   - **comping jazz** sur le rythme Charleston (1, puis le « et » de 2
     anticipé) ;
   - **strumming guitare** : bas, bas-haut, haut-bas-haut en croches, les
-    coups vers le haut grattés de l'aigu vers le grave sans la basse.
+    coups vers le haut grattés de l'aigu vers le grave sans la basse ;
+  - **accords arpégés** : les notes égrenées de la plus grave à la plus aiguë ;
+  - **trémolo** : notes graves et aiguës en alternance rapide ;
+  - **rythme du morceau** : celui que le compositeur a écrit, pour les morceaux
+    de la bibliothèque.
+
+  « Jeu », dans « Accord sélectionné », arpège ou met en trémolo un seul accord.
 
   Le motif repart à chaque accord, reprend son voicing tel qu'il est écrit
   (donc dans n'importe quel N-TET) et s'arrête à la fin de l'accord. Le choix

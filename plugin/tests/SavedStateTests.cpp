@@ -299,3 +299,20 @@ TEST_CASE ("The rhythm of the chords of a piece", "[saves]")
     for (const auto& chord : session.state().getProgression())
         CHECK (chord.strokes == std::nullopt);
 }
+
+TEST_CASE ("Rolled chords and tremolos", "[saves]")
+{
+    // Saved by the version that added them: C rolled, F in a tremolo, G as the accompaniment; Clair de lune in a section.
+    Session session;
+    REQUIRE (session.files().open (save ("2026-12-30-chord-gestures.mbox2")).wasOk());
+    const auto piece = *session.state().getSpaceContent (Project::kPiece);
+    REQUIRE (piece.progression.size() == 3);
+    CHECK (piece.progression[0].gesture == theory::ChordGesture::rolled);
+    CHECK (piece.progression[1].gesture == theory::ChordGesture::tremolo);
+    CHECK (piece.progression[2].gesture == theory::ChordGesture::together);
+
+    REQUIRE (session.state().getProject().sections.size() == 1);
+    const auto section = *session.state().getSpaceContent (session.state().getProject().sections.front().id);
+    CHECK (std::any_of (section.progression.begin(), section.progression.end(), [] (const auto& c)
+                        { return c.strokes && ! c.strokes->empty() && c.strokes->front().gesture == theory::ChordGesture::rolled; }));
+}

@@ -28,12 +28,12 @@ void InstrumentPlayer::play (double frequencyHz, Instrument instrument, float ve
 
 void InstrumentPlayer::playChord (std::span<const double> frequenciesHz, Instrument instrument, float velocity,
                                   double delaySeconds, double lengthSeconds, double strumSeconds,
-                                  std::span<const double> intonationCents)
+                                  std::span<const double> intonationCents, bool rolled)
 {
     if (! enabled.load())
         return;
 
-    for (const auto& e : chordEvents (frequenciesHz, instrument, velocity, delaySeconds, lengthSeconds, sampleRate.load(), strumSeconds, intonationCents))
+    for (const auto& e : chordEvents (frequenciesHz, instrument, velocity, delaySeconds, lengthSeconds, sampleRate.load(), strumSeconds, intonationCents, rolled))
     {
         Command c;
         c.event = e;
