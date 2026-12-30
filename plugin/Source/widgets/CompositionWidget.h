@@ -369,6 +369,8 @@ private:
 
     ToolButton previousVoicing { Icon::previous, loc ("Voicing précédent") }, nextVoicing { Icon::next, loc ("Voicing suivant") };
     ToolButton rollDown { Icon::octaveDown, loc ("Roulement vers le bas") }, rollUp { Icon::octaveUp, loc ("Roulement vers le haut") };
+    juce::Label gestureCaption;
+    juce::ComboBox gestureBox; // how the selected chord is struck (theory::ChordGesture + 1)
     ToolButton chordTonesButton { Icon::chordNotes, loc ("Notes…") };
     bool playing = false;
     double playStartMs = 0.0;

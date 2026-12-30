@@ -386,6 +386,23 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
     chordTonesButton.onClick = [this] { showChordTones(); };
     chordPane.addAndMakeVisible (chordTonesButton);
 
+    gestureBox.addItem (loc ("Comme l'accompagnement"), 1 + static_cast<int> (theory::ChordGesture::together));
+    gestureBox.addItem (loc ("Arpégé (égrené)"), 1 + static_cast<int> (theory::ChordGesture::rolled));
+    gestureBox.addItem (loc ("Trémolo"), 1 + static_cast<int> (theory::ChordGesture::tremolo));
+    gestureBox.setTooltip (loc ("Façon de jouer l'accord sélectionné : égrené de la note la plus grave à la plus aiguë (ligne ondulée sur la partition), ou en "
+                                "trémolo, notes graves et aiguës en alternance rapide"));
+    gestureBox.onChange = [this]
+    {
+        const auto* selected = state.getSelectedChord();
+        if (selected == nullptr || gestureBox.getSelectedId() == 0)
+            return;
+        auto chord = *selected;
+        chord.gesture = static_cast<theory::ChordGesture> (gestureBox.getSelectedId() - 1);
+        if (chord.gesture != selected->gesture)
+            state.replaceChord (state.getSelectedChordIndex(), chord);
+    };
+    chordPane.addAndMakeVisible (gestureBox);
+
     durationLabel.setText (loc ("Durée"), juce::dontSendNotification);
     durationLabel.setColour (juce::Label::textColourId, colours::textDim);
     durationLabel.setJustificationType (juce::Justification::centredLeft);
@@ -597,13 +614,14 @@ CompositionWidget::CompositionWidget (AppState& s) : Widget (s)
 void CompositionWidget::buildMenu()
 {
     // Selected chord.
-    for (auto* label : { &voicingCaption, &octaveCaption })
+    for (auto* label : { &voicingCaption, &octaveCaption, &gestureCaption })
     {
         label->setColour (juce::Label::textColourId, colours::textDim);
         chordPane.addAndMakeVisible (*label);
     }
     voicingCaption.setText (loc ("Voicing"), juce::dontSendNotification);
     octaveCaption.setText (loc ("Octave"), juce::dontSendNotification);
+    gestureCaption.setText (loc ("Jeu"), juce::dontSendNotification);
 
     constexpr int kRow = 28, kRowGap = 5, kLabel = 74;
     const auto rowsHeight = [] (int rows) { return rows * (kRow + kRowGap) - kRowGap; };
@@ -633,6 +651,9 @@ void CompositionWidget::buildMenu()
         row = nextRow (area);
         octaveCaption.setBounds (row.removeFromLeft (kLabel));
         halves (row, rollDown, rollUp);
+        row = nextRow (area);
+        gestureCaption.setBounds (row.removeFromLeft (kLabel));
+        gestureBox.setBounds (row.reduced (0, 1));
         halves (nextRow (area), chordTonesButton, deleteButton);
     };
 
@@ -677,7 +698,7 @@ void CompositionWidget::buildMenu()
 
     chordSection = sideMenu.addSection (Icon::chordNotes, loc ("Accord sélectionné"),
                                     loc ("Durée, voicing, octave et notes de l'accord sélectionné sur la portée"),
-                                    chordPane, [=] (int) { return rowsHeight (4); });
+                                    chordPane, [=] (int) { return rowsHeight (5); });
     motifSection = addPanel (Icon::melody, tr ("Variations du motif"),
                              tr ("Renversement, rétrograde, augmentation, séquences... du motif sélectionné"), motifPanel);
     sideMenu.setSectionVisible (motifSection, false);
@@ -781,6 +802,7 @@ void CompositionWidget::appStateChanged (AppState&, int changes)
     if ((changes & AppState::accompanimentChanged) != 0)
     {
         updateAccompanimentBox();
+        refreshScore(); // arpeggio signs, tremolos
         if (playing)
         {
             // Heard at once: start again from the chord being played.
@@ -1664,6 +1686,8 @@ void CompositionWidget::updateEditControls()
     const auto* chord = state.getSelectedChord();
     deleteButton.setEnabled (chord != nullptr);
     durationBox.setEnabled (chord != nullptr);
+    gestureBox.setEnabled (chord != nullptr);
+    gestureBox.setSelectedId (chord != nullptr ? 1 + static_cast<int> (chord->gesture) : 0, juce::dontSendNotification);
     durationLabel.setEnabled (chord != nullptr);
 
     if (chord == nullptr)
@@ -1942,7 +1966,7 @@ void CompositionWidget::startPlayback()
         if (e.drum)
             playDrum (*this, *e.drum, e.velocity, e.start * beatSeconds);
         else
-            playNotes (*this, state, e.notes, e.instrument, e.velocity, e.start * beatSeconds, e.length * beatSeconds, e.strumUp, e.cents);
+            playNotes (*this, state, e.notes, e.instrument, e.velocity, e.start * beatSeconds, e.length * beatSeconds, e.strumUp, e.cents, e.rollFrom, e.rollCount);
     }
 
     playing = true;
@@ -2076,7 +2100,7 @@ void CompositionWidget::exportMusicXml()
 
         for (const auto& pc : progression)
         {
-            notation::MusicXmlChord c { pc.chord, pc.notes, {}, pc.degree, pc.ticks };
+            notation::MusicXmlChord c { pc.chord, pc.notes, {}, pc.degree, pc.ticks, shownGesture (state, pc) };
             // Like the staff: the symbol is rebuilt from the spelling (Db, not C#), unless the stored one
             // says more than the chord's quality (an extended chord, a symbol typed by hand).
             if (const auto written = pc.symbol.substr (0, pc.symbol.find ('/'));
@@ -2456,6 +2480,8 @@ void CompositionWidget::refreshScore()
         // Tablature in the real tuning: N-TET frets, with the notes the voicing adds to the chord (9th, 11th...).
         c.fretting = instrument::frettingRequest (pc.chord, pc.notes, pc.omitted, pc.frets);
         c.voicing = pc.notes;
+
+        c.gesture = shownGesture (state, pc);
 
         in.chords.push_back (std::move (c));
     }

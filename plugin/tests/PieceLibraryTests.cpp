@@ -126,3 +126,41 @@ TEST_CASE ("An opened piece is saved with the project", "[library]")
     CHECK (now.rhythmSection.tempo == was.rhythmSection.tempo);
     CHECK (now.rhythmSection.withComposition);
 }
+
+TEST_CASE ("A rolled chord is struck from its lowest note, with the bass and the melody", "[library]")
+{
+    const juce::ScopedJuceInitialiser_GUI gui;
+    AppState state;
+    openLibraryPiece (state, *theory::findLibraryPiece ("debussy-clair-de-lune"));
+
+    // Bar 25: a chord of thirteen notes under its melody, rolled.
+    const double start = 24 * 4.5;
+    std::vector<std::pair<double, int>> struck;
+    for (const auto& e : performComposition (state).events)
+        if (std::abs (e.start - start) < 1.0e-6)
+        {
+            const double step = rollSecondsBetween (e.rollCount, 1.0);
+            CHECK (step > 0.0);
+            for (std::size_t i = 0; i < e.notes.size(); ++i)
+                struck.push_back ({ (e.rollFrom + static_cast<double> (i)) * step, e.notes[i] });
+        }
+    REQUIRE (struck.size() >= 7);
+    std::sort (struck.begin(), struck.end());
+    CHECK (std::is_sorted (struck.begin(), struck.end(), [] (const auto& a, const auto& b) { return a.second < b.second; }));
+    CHECK (struck.front().first == 0.0);
+    CHECK (struck.back().first < 0.5);
+
+    // Any chord can be, by hand; a tremolo replaces the accompaniment.
+    AppState own;
+    ProgressionChord c { theory::Chord (theory::PitchClass (0), theory::chords::major), { 48, 64, 67 }, {}, "C" };
+    c.gesture = theory::ChordGesture::rolled;
+    own.appendChords ({ c });
+    CHECK (accompanimentOf (own, own.getProgression().front()).front().rolled);
+    c.gesture = theory::ChordGesture::tremolo;
+    own.replaceChord (0, c);
+    CHECK (accompanimentOf (own, own.getProgression().front()).size() >= 16);
+
+    AppState reopened;
+    reopened.restoreFromValueTree (own.toValueTree());
+    CHECK (reopened.getProgression() == own.getProgression());
+}

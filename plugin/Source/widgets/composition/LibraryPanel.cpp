@@ -440,7 +440,7 @@ void LibraryPanel::play (const theory::LibraryPiece& piece)
         if (e.drum)
             playDrum (*this, *e.drum, e.velocity, e.start * quarter);
         else
-            playNotes (*this, page, e.notes, e.instrument, e.velocity, e.start * quarter, e.length * quarter, e.strumUp, e.cents);
+            playNotes (*this, page, e.notes, e.instrument, e.velocity, e.start * quarter, e.length * quarter, e.strumUp, e.cents, e.rollFrom, e.rollCount);
     heard = &piece;
     startTimer (juce::jmax (1, juce::roundToInt (performance.quarters() * quarter * 1000.0)));
     repaint();

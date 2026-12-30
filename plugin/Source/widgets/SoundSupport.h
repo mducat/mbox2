@@ -55,7 +55,7 @@ private:
 void playNotes (const juce::Component& from, const AppState& state, std::vector<int> notes,
                 std::optional<sound::Instrument> instrument = std::nullopt,
                 float velocity = 0.8f, double delaySeconds = 0.0, double lengthSeconds = 0.0,
-                bool strumUp = false, const std::vector<double>& cents = {});
+                bool strumUp = false, const std::vector<double>& cents = {}, int rollFrom = 0, int rollCount = 0);
 
 /** A percussion hit (rhythm tab voices), silent when the sound is muted or the widget is not on screen. */
 void playDrum (const juce::Component& from, sound::Drum drum, float velocity, double delaySeconds = 0.0);

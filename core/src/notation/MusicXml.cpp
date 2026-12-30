@@ -46,6 +46,7 @@ namespace
         std::vector<Pitch> pitches; // empty = rest
         bool tieFromPrevious = false, tieToNext = false;
         std::string lyric;
+        theory::ChordGesture gesture = theory::ChordGesture::together;
     };
 
     // One <note> group (a single note, a chord or a rest) of a voice.
@@ -59,6 +60,7 @@ namespace
         bool tieStart = false, tieStop = false;
         bool tupletStart = false, tupletStop = false;
         std::string lyric;
+        theory::ChordGesture gesture = theory::ChordGesture::together;
     };
 
     struct Voice
@@ -332,7 +334,14 @@ namespace
                     n.tieStop = k > 0 || e.tieFromPrevious;
                     n.tieStart = k + 1 < pieces.size() || e.tieToNext;
                     if (k == 0)
+                    {
                         n.lyric = e.lyric;
+                        n.gesture = e.gesture;
+                    }
+                    else if (e.gesture == theory::ChordGesture::tremolo)
+                    {
+                        n.gesture = e.gesture; // goes on, where a roll is only at the start
+                    }
                 }
                 at += pieces[k].ticks;
                 all.push_back (std::move (n));
@@ -439,13 +448,17 @@ namespace
             x << "        <staff>" << v.staff << "</staff>\n";
 
             const bool tuplet = i == 0 && (n.tupletStart || n.tupletStop);
-            if (n.tieStop || n.tieStart || tuplet)
+            const bool rolled = n.gesture == theory::ChordGesture::rolled && ! n.pitches.empty();
+            const bool tremolo = n.gesture == theory::ChordGesture::tremolo && ! n.pitches.empty() && i == 0;
+            if (n.tieStop || n.tieStart || tuplet || rolled || tremolo)
             {
                 x << "        <notations>\n";
                 if (n.tieStop)  x << "          <tied type=\"stop\"/>\n";
                 if (n.tieStart) x << "          <tied type=\"start\"/>\n";
                 if (i == 0 && n.tupletStart) x << "          <tuplet type=\"start\" bracket=\"yes\"/>\n";
                 if (i == 0 && n.tupletStop)  x << "          <tuplet type=\"stop\"/>\n";
+                if (tremolo) x << "          <ornaments><tremolo type=\"single\">3</tremolo></ornaments>\n";
+                if (rolled)  x << "          <arpeggiate/>\n";
                 x << "        </notations>\n";
             }
             if (i == 0 && ! n.lyric.empty())
@@ -550,7 +563,7 @@ std::string writeMusicXml (const MusicXmlScore& score, MusicXmlInfo* info)
         std::stable_sort (pitches.begin(), pitches.end(), [] (const Pitch& a, const Pitch& b) { return a.midi() + a.cents / 100.0 < b.midi() + b.cents / 100.0; });
 
         // Below middle C goes on the bass staff, and so does the lowest note unless it needs ledger lines there.
-        Event up { start, length, {}, false, false, {} }, down { start, length, {}, false, false, {} };
+        Event up { start, length, {}, false, false, {}, c.gesture }, down { start, length, {}, false, false, {}, c.gesture };
         for (std::size_t k = 0; k < pitches.size(); ++k)
             (pitches[k].midi() < 60 || (k == 0 && pitches[k].midi() < 62) ? down : up).pitches.push_back (pitches[k]);
         (down.pitches.empty() ? up : down).lyric = c.roman;
