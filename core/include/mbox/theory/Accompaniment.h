@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string_view>
 #include <vector>
 
@@ -25,13 +26,14 @@ enum class AccompanimentStyle
     bassChord,      // "pompe" / stride: bass alone on 1 and 3 (fifth below on 3), upper voices on 2 and 4
     comping,        // jazz comping, Charleston rhythm: on 1, and anticipated on the "and" of 2
     strumming,      // guitar strumming, down - down up - up down up (eighth notes)
+    written,        // the strokes written for each chord (ChordStroke), as in the pieces of the library; a chord without any is a block
 };
 
 /** Every style, in the order of a menu. */
 inline constexpr AccompanimentStyle kAccompanimentStyles[] {
     AccompanimentStyle::block,      AccompanimentStyle::repeated, AccompanimentStyle::arpeggioUp,
     AccompanimentStyle::arpeggioUpDown, AccompanimentStyle::alberti, AccompanimentStyle::bassChord,
-    AccompanimentStyle::comping,    AccompanimentStyle::strumming,
+    AccompanimentStyle::comping,    AccompanimentStyle::strumming, AccompanimentStyle::written,
 };
 
 /** French name for menus: "Accords plaqués", "Basse d'Alberti"... (UTF-8). */
@@ -54,6 +56,22 @@ struct AccompanimentEvent
 
     friend bool operator== (const AccompanimentEvent&, const AccompanimentEvent&) = default;
 };
+
+/** A written stroke: when some notes of a chord are played, and for how long. */
+struct ChordStroke
+{
+    int start = 0;           // ticks from the start of the chord
+    int length = 12;         // ticks; may ring past the end of the chord
+    std::uint32_t notes = 0; // bit i: the i-th note of the voicing, from the lowest; 0: all of them
+
+    friend bool operator== (const ChordStroke&, const ChordStroke&) = default;
+};
+
+/**
+    Realises the strokes written for a chord. The ones past its end (`beats`, a
+    chord made shorter) are left out; no stroke at all is a silent chord.
+*/
+std::vector<AccompanimentEvent> realiseStrokes (const std::vector<int>& voicing, double beats, const std::vector<ChordStroke>& strokes);
 
 /**
     Realises one chord of a progression in a style.

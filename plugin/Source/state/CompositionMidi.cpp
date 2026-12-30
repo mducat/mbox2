@@ -1,6 +1,7 @@
 #include "CompositionMidi.h"
 
 #include "CompositionLines.h"
+#include "CompositionPerformance.h"
 
 #include <mbox/rhythm/Rhythm.h>
 #include <mbox/sound/Percussion.h>
@@ -48,8 +49,14 @@ midiexport::Song compositionSong (const AppState& state, double beatsPerMinute, 
         double beat = 0.0;
         for (const auto& c : progression)
         {
-            for (const int note : c.notes)
-                chords.notes.push_back ({ note, beat, beat + c.beats(), 0.6f });
+            // Held chords, easier to rework; but the rhythm written for a piece is a part of it.
+            if (state.getAccompaniment() == theory::AccompanimentStyle::written && c.strokes)
+                for (const auto& e : accompanimentOf (state, c))
+                    for (const int note : e.notes)
+                        chords.notes.push_back ({ note, beat + e.start, beat + e.start + e.length, 0.6f });
+            else
+                for (const int note : c.notes)
+                    chords.notes.push_back ({ note, beat, beat + c.beats(), 0.6f });
             beat += c.beats();
         }
     }

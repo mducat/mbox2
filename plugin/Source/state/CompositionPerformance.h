@@ -63,6 +63,9 @@ std::vector<double> centsForNotes (const theory::Tuning&, const theory::ji::Chor
 */
 CompositionPerformance performComposition (const AppState&, int firstStep = 0);
 
+/** A chord as the accompaniment of the composition plays it, timed from its start (without the "Rythmes" tab). */
+std::vector<theory::AccompanimentEvent> accompanimentOf (const AppState&, const ProgressionChord&);
+
 /** Notes with their intonation, in the order they are struck: from the lowest up, or from the highest down when `strumUp`. */
 struct StruckNotes
 {

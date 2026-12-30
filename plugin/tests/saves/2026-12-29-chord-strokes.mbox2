@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<MusicBox2State format="1" version="0.2.0">
+  <Editor sound="1"/>
+  <Spectrum source="0" synthAudible="0" numPartials="12"/>
+  <MidiOutput mode="0" channel="1" firstChannel="1" lastChannel="16" bendRange="2"
+              mpeChannels="15" mpeBendRange="48" mtsEsp="1"/>
+  <Video motif="halo" palette="0" reaction="0.5" halo="0.5" speed="0.5"
+         names="1" width="1920" height="1080" rate="30" tempo="90.0">
+    <Effects/>
+  </Video>
+  <AppState meter="4/4" accompaniment="block" shapesFollowNotes="0" manualNotes=""
+            noteNaming="english">
+    <Key tonic="0" scale="Major"/>
+    <Progression selected="-1"/>
+    <Melody notes=""/>
+    <Lines>
+      <BassLine enabled="0" written="0" notes="" ticksPerQuarter="12" rhythm="0"
+                variant="0"/>
+      <CounterLine enabled="0" written="0" notes="" ticksPerQuarter="12" rhythm="0"
+                   variant="0"/>
+    </Lines>
+    <Tension curve="" sensoryWeight="0.5"/>
+    <Form phraseBars="4"/>
+    <Rhythm numerator="4" denominator="4" grouping="" tempo="100.0" swing="0.5"
+            swingUnit="1" withComposition="0">
+      <Voice name="Grosse caisse" kind="0" drum="0" guitar="0" note="60" pattern="x.......x......."
+             volume="0.800000011920929" muted="0" solo="0"/>
+      <Voice name="Caisse claire" kind="0" drum="1" guitar="0" note="60" pattern="....x.......x..."
+             volume="0.800000011920929" muted="0" solo="0"/>
+      <Voice name="Charleston ferm&#233;" kind="0" drum="2" guitar="0" note="60"
+             pattern="x.x.x.x.x.x.x.x." volume="0.800000011920929" muted="0"
+             solo="0"/>
+      <Voice name="Clave" kind="0" drum="6" guitar="0" note="60" pattern="x..x..x...x.x..."
+             volume="0.800000011920929" muted="0" solo="0"/>
+    </Rhythm>
+    <Tuning name="12-TET" equal="1" divisions="12" period="1200.0" concertA="440.0"/>
+    <Patterns/>
+    <HostSync source="off" origin="0.0" loop="0" rhythmFollowsChords="1"/>
+    <Timbre low="harmonic" high="same" octaveCents="1200.0" octave="4" scaleNotes="7"/>
+    <Intonation enabled="0" amount="1.0" primeLimit="5" holdsNotes="0"/>
+    <Project name="" current="1" nextId="2">
+      <Section id="1" name="Gymnop&#233;die no 1 (d&#233;but)">
+        <Content meter="3/4" accompaniment="written">
+          <Key tonic="2" scale="Major"/>
+          <Progression selected="0">
+            <Chord root="7" quality="Major seventh" notes="59 62 66" degree="IVM7"
+                   symbol="Gmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="2" quality="Major seventh" notes="57 61 66" degree="IM7"
+                   symbol="Dmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="7" quality="Major seventh" notes="59 62 66" degree="IVM7"
+                   symbol="Gmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="2" quality="Major seventh" notes="57 61 66" degree="IM7"
+                   symbol="Dmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="7" quality="Major seventh" notes="59 62 66" degree="IVM7"
+                   symbol="Gmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="2" quality="Major seventh" notes="57 61 66" degree="IM7"
+                   symbol="Dmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="7" quality="Major seventh" notes="59 62 66" degree="IVM7"
+                   symbol="Gmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="2" quality="Major seventh" notes="57 61 66" degree="IM7"
+                   symbol="Dmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="7" quality="Major seventh" notes="59 62 66" degree="IVM7"
+                   symbol="Gmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="2" quality="Major seventh" notes="57 61 66" degree="IM7"
+                   symbol="Dmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="7" quality="Major seventh" notes="59 62 66" degree="IVM7"
+                   symbol="Gmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="2" quality="Major seventh" notes="57 61 66" degree="IM7"
+                   symbol="Dmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="7" quality="Major seventh" notes="59 62 66" degree="IVM7"
+                   symbol="Gmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="2" quality="Major seventh" notes="57 61 66" degree="IM7"
+                   symbol="Dmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="7" quality="Major seventh" notes="59 62 66" degree="IVM7"
+                   symbol="Gmaj7" ticks="36" strokes="12:24:7"/>
+            <Chord root="2" quality="Major seventh" notes="57 61 66" degree="IM7"
+                   symbol="Dmaj7" ticks="36" strokes="12:24:7"/>
+          </Progression>
+          <Melody notes=""/>
+          <Lines>
+            <BassLine enabled="1" written="1" notes="43:0:0:36 38:1:0:36 43:2:0:36 38:3:0:36 43:4:0:36 38:5:0:36 43:6:0:36 38:7:0:36 43:8:0:36 38:9:0:36 43:10:0:36 38:11:0:36 43:12:0:36 38:13:0:36 43:14:0:36 38:15:0:36"
+                      ticksPerQuarter="12" rhythm="0" variant="0"/>
+            <CounterLine enabled="1" written="1" notes="78:4:12:12 81:4:24:12 79:5:0:12 78:5:12:12 73:5:24:12 71:6:0:12 73:6:12:12 74:6:24:12 69:7:0:36 66:8:0:36:t 66:9:0:36:t 66:10:0:36:t 66:11:0:36 78:12:12:12 81:12:24:12 79:13:0:12 78:13:12:12 73:13:24:12 71:14:0:12 73:14:12:12 74:14:24:12 69:15:0:36"
+                         ticksPerQuarter="12" rhythm="0" variant="0"/>
+          </Lines>
+          <Tension curve="" sensoryWeight="0.5"/>
+          <Form phraseBars="4"/>
+          <Rhythm numerator="3" denominator="4" grouping="" tempo="72.0" swing="0.5"
+                  swingUnit="1" withComposition="0">
+            <Voice name="Grosse caisse" kind="0" drum="0" guitar="0" note="60" pattern="x.......x..."
+                   volume="0.800000011920929" muted="0" solo="0"/>
+            <Voice name="Caisse claire" kind="0" drum="1" guitar="0" note="60" pattern="....x......."
+                   volume="0.800000011920929" muted="0" solo="0"/>
+            <Voice name="Charleston ferm&#233;" kind="0" drum="2" guitar="0" note="60"
+                   pattern="x.x.x.x.x.x." volume="0.800000011920929" muted="0" solo="0"/>
+            <Voice name="Clave" kind="0" drum="6" guitar="0" note="60" pattern="x..x..x...x."
+                   volume="0.800000011920929" muted="0" solo="0"/>
+          </Rhythm>
+        </Content>
+      </Section>
+      <Plan/>
+    </Project>
+  </AppState>
+</MusicBox2State>

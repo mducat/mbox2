@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <map>
 
 using namespace mbox;
 using composition::openLibraryPiece;
@@ -78,6 +79,30 @@ TEST_CASE ("Every piece of the library opens in a section of its own", "[library
         }
 }
 
+TEST_CASE ("A piece is played as it is written, note for note", "[library]")
+{
+    const juce::ScopedJuceInitialiser_GUI gui;
+    for (const auto& piece : theory::pieceLibrary())
+    {
+        if (piece.texture.empty())
+            continue; // the chords are the app's
+
+        INFO (piece.id);
+        AppState state;
+        openLibraryPiece (state, piece);
+
+        std::map<std::pair<int, int>, int> written, played; // start and note, how many times
+        for (const auto& line : { theory::parseLibraryLine (piece.melody, piece.meter), theory::parseLibraryLine (piece.bass, piece.meter), theory::libraryTexture (piece) })
+            for (const auto& n : line.notes)
+                ++written[{ n.start, n.note }];
+        for (const auto& e : performComposition (state).events)
+            for (const int note : e.notes)
+                ++played[{ juce::roundToInt (e.start * theory::kTicksPerQuarter), note }];
+        CHECK (played == written);
+        CHECK (std::count_if (written.begin(), written.end(), [] (const auto& n) { return n.second > 1; }) <= 1); // nothing doubled, but for a crossing of two violins or of a voice
+    }
+}
+
 TEST_CASE ("An opened piece is saved with the project", "[library]")
 {
     const juce::ScopedJuceInitialiser_GUI gui;
@@ -85,9 +110,15 @@ TEST_CASE ("An opened piece is saved with the project", "[library]")
     openLibraryPiece (state, *theory::findLibraryPiece ("petzold-minuet-g"));
     const int section = openLibraryPiece (state, theory::generateStylePiece (theory::PieceStyle::Swing, 7));
 
+    REQUIRE (state.getSpaceContent (state.getProject().sections.front().id)->progression.front().strokes.has_value());
+    REQUIRE (state.getSpaceContent (section)->progression.front().strokes == std::nullopt);
+
     AppState reopened;
     reopened.restoreFromValueTree (state.toValueTree());
     REQUIRE (reopened.getProject().sections.size() == 2);
+    const int menuet = state.getProject().sections.front().id;
+    CHECK (reopened.getSpaceContent (menuet)->progression == state.getSpaceContent (menuet)->progression);
+    CHECK (reopened.getSpaceContent (menuet)->accompaniment == theory::AccompanimentStyle::written);
     const auto was = *state.getSpaceContent (section), now = *reopened.getSpaceContent (section);
     CHECK (now.progression == was.progression);
     CHECK (now.writtenMelody == was.writtenMelody);

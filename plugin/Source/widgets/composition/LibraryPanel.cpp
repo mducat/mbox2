@@ -72,6 +72,51 @@ namespace
              + utf8 (" · ") + juce::String (piece.meter.text()) + utf8 (" · ") + loc ("{0} mesures", bars);
     }
 
+    /** A MIDI note in n-TET. */
+    int pitchIn (int midi, int n)
+    {
+        const int octave = midi / theory::kDefaultDivisions;
+        return octave * n + theory::edo::fromSemitones (midi - octave * theory::kDefaultDivisions, n);
+    }
+
+    /** The chords of a piece: the voicings and strokes of the original, or voicings of the app when there is none to follow. */
+    std::vector<ProgressionChord> voicedChords (const AppState& target, const theory::LibraryPiece& piece)
+    {
+        auto chords = voiceTypedChords (target, theory::libraryChords (piece), {});
+        const auto voicings = theory::libraryVoicings (piece);
+        const int n = target.getDivisions();
+        for (std::size_t i = 0; i < chords.size() && i < voicings.size(); ++i)
+        {
+            const auto& original = voicings[i];
+            std::vector<int> notes;
+            for (const int note : original.notes)
+                notes.push_back (pitchIn (note, n));
+
+            // One or two notes don't show a chord: the voicing of the app completes them, unplayed.
+            const auto shown = notes.size() >= 3 ? notes : [&]
+            {
+                auto all = chords[i].notes;
+                all.insert (all.end(), notes.begin(), notes.end());
+                std::sort (all.begin(), all.end());
+                all.erase (std::unique (all.begin(), all.end()), all.end());
+                return all;
+            }();
+
+            auto strokes = original.strokes;
+            for (auto& s : strokes)
+            {
+                std::uint32_t struck = 0;
+                for (std::size_t k = 0; k < notes.size(); ++k)
+                    if ((s.notes >> k & 1u) != 0)
+                        struck |= std::uint32_t { 1 } << (std::lower_bound (shown.begin(), shown.end(), notes[k]) - shown.begin());
+                s.notes = struck;
+            }
+            chords[i].notes = shown;
+            chords[i].strokes = std::move (strokes);
+        }
+        return chords;
+    }
+
     /** A line of the library as notes written over the chords: a note held across two chords is two notes, tied. */
     std::vector<WrittenNote> writtenOver (const std::vector<theory::LibraryNote>& line, const std::vector<int>& chordStarts, const theory::Tuning& tuning)
     {
@@ -79,8 +124,7 @@ namespace
         std::vector<WrittenNote> written;
         for (const auto& note : line)
         {
-            const int octave = note.note / theory::kDefaultDivisions;
-            const int pitch = octave * n + theory::edo::fromSemitones (note.note - octave * theory::kDefaultDivisions, n);
+            const int pitch = pitchIn (note.note, n);
             for (int start = note.start; start < note.end();)
             {
                 const auto next = std::upper_bound (chordStarts.begin(), chordStarts.end(), start);
@@ -100,7 +144,7 @@ namespace
         target.setKey (theory::PitchClass::fromName (piece.tonic).value_or (theory::PitchClass (0)),
                        piece.mode == theory::Mode::Major ? theory::scales::major : theory::scales::naturalMinor);
         target.setTimeSignature (piece.meter);
-        target.setAccompaniment (piece.accompaniment);
+        target.setAccompaniment (piece.texture.empty() ? piece.accompaniment : theory::AccompanimentStyle::written);
 
         auto rhythms = target.getRhythm();
         const auto& grooves = rhythm::grooves();
@@ -114,7 +158,7 @@ namespace
         rhythms.tempo = static_cast<double> (piece.tempo) * piece.meter.beatTicks() / theory::kTicksPerQuarter;
         target.setRhythm (std::move (rhythms));
 
-        target.appendChords (voiceTypedChords (target, theory::libraryChords (piece), {}));
+        target.appendChords (voicedChords (target, piece));
         const auto starts = target.chordStartTicks();
         target.setWrittenLine (WrittenVoice::melody, writtenOver (theory::parseLibraryLine (piece.melody, piece.meter).notes, starts, target.getTuning()));
         target.setWrittenLine (WrittenVoice::bass, writtenOver (theory::parseLibraryLine (piece.bass, piece.meter).notes, starts, target.getTuning()));

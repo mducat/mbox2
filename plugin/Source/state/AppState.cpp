@@ -32,6 +32,7 @@ namespace
         const juce::Identifier symbol { "symbol" };
         const juce::Identifier ticks { "ticks" };
         const juce::Identifier frets { "frets" }; // shape picked for the tablature
+        const juce::Identifier strokes { "strokes" }; // when the notes of a chord are played: "start:length:notes"
         const juce::Identifier shapesFollowNotes { "shapesFollowNotes" };
         const juce::Identifier omitted { "omitted" }; // chord tones left out, steps above the root
         const juce::Identifier meter { "meter" };
@@ -1118,6 +1119,13 @@ juce::ValueTree AppState::contentToTree (const juce::Identifier& type) const
             ct.setProperty (ids::omitted, intsToString (c.omitted), nullptr);
         if (! c.frets.empty())
             ct.setProperty (ids::frets, intsToString (c.frets), nullptr);
+        if (c.strokes)
+        {
+            juce::StringArray tokens;
+            for (const auto& s : *c.strokes)
+                tokens.add (juce::String (s.start) + ":" + juce::String (s.length) + ":" + juce::String (static_cast<juce::int64> (s.notes)));
+            ct.setProperty (ids::strokes, tokens.joinIntoString (" "), nullptr);
+        }
         p.appendChild (ct, nullptr);
     }
     root.appendChild (p, nullptr);
@@ -1358,6 +1366,16 @@ void AppState::contentFromTree (const juce::ValueTree& tree)
                                  ct.getProperty (ids::ticks, 0),
                                  intsFromString (ct.getProperty (ids::omitted).toString()),
                                  intsFromString (ct.getProperty (ids::frets).toString()) };
+            if (ct.hasProperty (ids::strokes)) // absent: from before the strokes, or a chord without any
+            {
+                c.strokes.emplace();
+                for (const auto& token : juce::StringArray::fromTokens (ct.getProperty (ids::strokes).toString(), " ", ""))
+                {
+                    const auto parts = juce::StringArray::fromTokens (token, ":", "");
+                    if (parts.size() == 3 && parts[0].getIntValue() >= 0 && parts[1].getIntValue() > 0)
+                        c.strokes->push_back ({ parts[0].getIntValue(), parts[1].getIntValue(), static_cast<std::uint32_t> (parts[2].getLargeIntValue()) });
+                }
+            }
             progression.push_back (normalised (std::move (c)));
         }
 

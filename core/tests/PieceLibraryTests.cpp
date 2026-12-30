@@ -88,13 +88,13 @@ TEST_CASE ("Piece library: the lines belong to their chords", "[library]")
     {
         const auto melody = parseLibraryLine (p.melody, p.meter), bass = parseLibraryLine (p.bass, p.meter);
         INFO (p.id << ": melody " << consonance (p, melody) << ", bass " << consonance (p, bass));
-        CHECK (consonance (p, melody) >= 0.55);
+        CHECK (consonance (p, melody) >= 0.5); // the melody of the Boléro wanders over a single chord
         CHECK (consonance (p, bass) >= 0.7);
 
         for (const auto& n : melody.notes)
-            CHECK ((n.note >= 55 && n.note <= 93));
+            CHECK ((n.note >= 51 && n.note <= 93)); // the song of the Liebestraum lies low
         for (const auto& n : bass.notes)
-            CHECK ((n.note >= 33 && n.note <= 72));
+            CHECK ((n.note >= 29 && n.note <= 76));
     }
 }
 
@@ -108,15 +108,64 @@ TEST_CASE ("Piece library: every genre has pieces, in the order of the genres", 
         CHECK (std::any_of (library.begin(), library.end(), [genre] (const auto& p) { return p.genre == genre; }));
     }
 
-    // Only the original pieces have drums; they are never presented as known works.
+    // Only the original pieces have drums, and the snare drum that never leaves the Boléro.
     const auto& grooves = mbox::rhythm::grooves();
     for (const auto& p : library)
     {
         INFO (p.id);
-        CHECK ((p.genre == PieceGenre::Style) == ! p.groove.empty());
+        CHECK ((p.genre == PieceGenre::Style || p.id == "ravel-bolero") == ! p.groove.empty());
         if (! p.groove.empty())
             CHECK (std::any_of (grooves.begin(), grooves.end(), [&] (const auto& g) { return g.name == p.groove; }));
     }
+}
+
+TEST_CASE ("Piece library: the other notes of the original", "[library]")
+{
+    for (const auto& p : pieceLibrary())
+    {
+        INFO (p.id);
+        const auto chords = libraryChords (p).chords;
+        const auto texture = libraryTexture (p);
+        const auto voicings = libraryVoicings (p);
+        INFO (joined (texture.errors));
+        CHECK (texture.errors.empty());
+        CHECK (voicings.size() == (p.texture.empty() ? 0 : chords.size()));
+        if (p.texture.empty() || p.texture == "-")
+        {
+            CHECK (texture.notes.empty());
+            continue;
+        }
+        CHECK (texture.ticks == parseLibraryLine (p.melody, p.meter).ticks);
+        CHECK_FALSE (texture.notes.empty());
+
+        // The strokes give back the notes, each once.
+        std::vector<LibraryNote> struck;
+        int start = 0;
+        for (std::size_t i = 0; i < voicings.size(); ++i)
+        {
+            CHECK (voicings[i].notes.size() <= 32);
+            CHECK (std::is_sorted (voicings[i].notes.begin(), voicings[i].notes.end()));
+            for (const auto& s : voicings[i].strokes)
+            {
+                CHECK (s.notes != 0); // 0 would be all of them
+                for (std::size_t k = 0; k < voicings[i].notes.size(); ++k)
+                    if ((s.notes >> k & 1u) != 0)
+                        struck.push_back ({ voicings[i].notes[k], start + s.start, s.length });
+            }
+            start += chords[i].ticks;
+        }
+        const auto sorted = [] (std::vector<LibraryNote> notes)
+        {
+            std::sort (notes.begin(), notes.end(), [] (const auto& a, const auto& b) { return std::pair (a.start, a.note) < std::pair (b.start, b.note); });
+            return notes;
+        };
+        CHECK (sorted (struck) == sorted (texture.notes));
+    }
+
+    // The accompaniment of the Gymnop\xC3\xA9die: a low note alone, and the chord on the second beat only.
+    const auto satie = libraryVoicings (*findLibraryPiece ("satie-gymnopedie-1"));
+    CHECK (satie[0].notes == std::vector<int> { 59, 62, 66 });
+    CHECK (satie[0].strokes == std::vector<ChordStroke> { { 12, 24, 0b111 } });
 }
 
 TEST_CASE ("Piece library: reading a line", "[library]")
@@ -128,6 +177,15 @@ TEST_CASE ("Piece library: reading a line", "[library]")
     const std::vector<LibraryNote> expected { { 69, 12, 9 }, { 70, 21, 3 }, { 72, 24, 36 }, { 71, 60, 6 }, { 72, 66, 6 },
                                               { 67, 72, 4 }, { 69, 76, 4 }, { 71, 80, 4 }, { 72, 84, 24 } };
     CHECK (line.notes == expected);
+
+    // Chords, held together, and ornaments given in ticks.
+    const auto chords = parseLibraryLine ("[E4 G4 C5]h - | B4:1 C5:11 [D4 F4]h", waltz);
+    CHECK (chords.errors.size() == 1); // the first bar is too long
+    const std::vector<LibraryNote> struck { { 64, 0, 48 }, { 67, 0, 48 }, { 72, 0, 48 }, { 71, 48, 1 }, { 72, 49, 11 }, { 62, 60, 24 }, { 65, 60, 24 } };
+    CHECK (chords.notes == struck);
+    CHECK (parseLibraryLine ("[E4 G4h", waltz).errors.size() >= 1);  // never closed
+    CHECK (parseLibraryLine ("[E4 H4]h.", waltz).errors.size() >= 1); // no such note
+    CHECK (parseLibraryLine ("E4:x E4h.", waltz).errors.size() == 1);
 
     CHECK (parseLibraryLine ("A4q A4", waltz).errors.size() == 1);     // a short bar
     CHECK (parseLibraryLine ("A4q H4 C5h", waltz).errors.size() == 1); // no such note

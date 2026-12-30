@@ -34,6 +34,9 @@ struct ProgressionChord
     std::vector<int> omitted; // chord tones the user left out (steps above the root, current tuning), to put them back (theory::chordTones)
     std::vector<int> frets;   // shape picked for the tablature (a fret per string from the lowest, -1 = muted), empty = automatic; ignored when it no longer fits (instrument::chosenShapeFits)
 
+    /** How it is played by the accompaniment theory::AccompanimentStyle::written: empty = silent, nullopt = struck once and held. */
+    std::optional<std::vector<theory::ChordStroke>> strokes {};
+
     static constexpr int kTicksPerQuarter = theory::kTicksPerQuarter;
     static constexpr int kMinTicks = kTicksPerQuarter / 2;  // an eighth note
     static constexpr int kMaxTicks = 12 * kTicksPerQuarter; // two bars of 12/8
@@ -44,7 +47,7 @@ struct ProgressionChord
     friend bool operator== (const ProgressionChord& a, const ProgressionChord& b)
     {
         return a.chord == b.chord && a.notes == b.notes && a.degree == b.degree && a.symbol == b.symbol
-            && a.ticks == b.ticks && a.omitted == b.omitted && a.frets == b.frets;
+            && a.ticks == b.ticks && a.omitted == b.omitted && a.frets == b.frets && a.strokes == b.strokes;
     }
 };
 
