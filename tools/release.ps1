@@ -155,7 +155,7 @@ try {
 
     Write-Step "Compilation de Music Box 2 $version (la première fois est longue)"
     & $cmake -S $root -B $buildDir -A x64 -DMBOX_BUILD_PLUGIN=ON -DMBOX_BUILD_TESTS=ON `
-        -DMBOX_BUILD_BENCHMARK=OFF -DMBOX_BUILD_VIDEO_TOOL=OFF
+        -DMBOX_BUILD_BENCHMARK=OFF -DMBOX_BUILD_VIDEO_TOOL=OFF -DMBOX_LTO=ON
     Assert-ExitCode 'La configuration CMake'
     & $cmake --build $buildDir --config Release --parallel
     Assert-ExitCode 'La compilation'

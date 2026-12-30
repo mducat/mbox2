@@ -13,6 +13,7 @@ option(MBOX_BUILD_PLUGIN "Build the JUCE plugin (VST3 + Standalone)" ON)
 option(MBOX_BUILD_TESTS  "Build the music theory unit tests" ON)
 option(MBOX_BUILD_BENCHMARK "Build the chord recognition benchmark tool" ON)
 option(MBOX_BUILD_VIDEO_TOOL "Build the command line video renderer" ON)
+option(MBOX_LTO "Link-time optimisation of the plugin in Release: slow links, on for the published releases" OFF)
 option(MBOX_BUILD_CLAP   "Also build a CLAP version (clap-juce-extensions)" OFF)
 
 # Static MSVC runtime so the VST3 does not depend on the VC++ redistributable.
@@ -23,6 +24,11 @@ endif()
 # The sources are in UTF-8, and so are the texts of the program.
 if(MSVC)
     add_compile_options(/utf-8)
+endif()
+
+# Visual Studio compiles the files of a target one by one without this.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:/MP>")
 endif()
 
 # Pure C++ music theory library: no JUCE, no UI.
