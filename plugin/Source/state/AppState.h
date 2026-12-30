@@ -152,6 +152,7 @@ struct SpaceContent
     int phraseBars = 4;
     rhythm::Section rhythmSection = rhythm::defaultSection();
     theory::NoteNaming naming = theory::noteNaming(); // the chord symbols are written in it
+    std::optional<double> tempo {}; // of a section, in quarter notes per minute; nullopt: the project's (always so for the piece)
 
     int totalTicks() const noexcept;
     /** Length in bars of its own time signature. */
@@ -178,8 +179,10 @@ struct Project
     std::shared_ptr<const SpaceContent> piece = std::make_shared<SpaceContent>(); // stale while the piece is the current space
     int currentSpace = 0; // kPiece or the id of a section
     int nextId = 1;       // of a section or a node of the plan
+    double tempo = kDefaultTempo; // quarter notes per minute: the piece's, and that of the sections without their own
 
     static constexpr int kPiece = 0;
+    static constexpr double kDefaultTempo = 90.0;
 
     const ProjectSection* findSection (int id) const noexcept;
 };
@@ -230,11 +233,13 @@ public:
         intonationChanged  = 1 << 17, // adaptive intonation of the playback
         shapesChanged      = 1 << 18, // how the shapes of the tablature are chosen
         projectChanged     = 1 << 19, // name, sections, plan of the piece or current space
-        allChanged         = 0xfffff,
+        tempoChanged       = 1 << 20, // tempo of the project or of the current section
+        allChanged         = 0x1fffff,
 
         /** Everything a space holds: what changes when another one is opened. */
         spaceChanged       = keyChanged | progressionChanged | selectionChanged | linesChanged | melodyChanged | tensionChanged
                            | meterChanged | accompanimentChanged | formChanged | rhythmChanged | projectChanged
+                           | tempoChanged
     };
 
     struct Listener
@@ -345,6 +350,30 @@ public:
         keep their duration. Listeners get meterChanged | progressionChanged.
     */
     void setTimeSignature (theory::TimeSignature meter);
+
+    // -- Tempo -------------------------------------------------------------------
+
+    /**
+        Tempos are in quarter notes per minute, whatever the time signature.
+        The project has one, heard in the piece and in its sections; a section
+        can have its own instead, kept wherever it is placed in the piece.
+        Synchronised with the DAW, the DAW's tempo replaces them all.
+    */
+    double getTempo() const noexcept { return ownTempo.value_or (project.tempo); }
+
+    /** Sets the project's tempo in the piece; in a section, gives the section its own. */
+    void setTempo (double quartersPerMinute);
+
+    /** False when the current section has its own tempo. */
+    bool followsProjectTempo() const noexcept { return ! ownTempo.has_value(); }
+
+    /** Back to the project's tempo, or a tempo of its own (the one heard now). Nothing to choose in the piece. */
+    void setFollowsProjectTempo (bool);
+
+    /** Tempo of every chord of the progression: in the piece, that of the section it belongs to. */
+    std::vector<double> chordTempos() const;
+
+    static constexpr double kMinTempo = 10.0, kMaxTempo = 600.0;
 
     // -- Explored scale ------------------------------------------------------
 
@@ -544,7 +573,7 @@ public:
     // -- Undo / redo -------------------------------------------------------------
 
     /**
-        Every change to the piece (tuning, key, time signature, chords, lines
+        Every change to the piece (tuning, key, time signature, tempo, chords, lines
         written by hand, melody, tension curve, accompaniment, form, rhythms)
         can be undone, whichever tab made it. The selected chord, the notes
         played and the note naming are not part of the history.
@@ -604,7 +633,7 @@ public:
     /** Changes that are recorded in the history. */
     static constexpr int undoableChanges = tuningChanged | keyChanged | progressionChanged | linesChanged | melodyChanged
                                          | tensionChanged | meterChanged | accompanimentChanged | formChanged | rhythmChanged
-                                         | patternsChanged | projectChanged;
+                                         | patternsChanged | projectChanged | tempoChanged;
 
     static constexpr std::size_t maxUndoSteps = 200;
 
@@ -688,6 +717,7 @@ private:
     std::vector<theory::FormSection> sections;
     int phraseBars = 4;
     rhythm::Section rhythmSection = rhythm::defaultSection();
+    std::optional<double> ownTempo; // of the current section
     std::vector<theory::MelodyPattern> patterns;
     Project project;
     HostSync hostSync;

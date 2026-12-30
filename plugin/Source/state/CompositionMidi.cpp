@@ -29,14 +29,27 @@ double quartersPerMinute (const AppState& state, double beatsPerMinute)
     return beatsPerMinute * state.getTimeSignature().beatTicks() / WrittenNote::kTicksPerBeat;
 }
 
-midiexport::Song compositionSong (const AppState& state, double beatsPerMinute, CompositionPart part)
+midiexport::Song compositionSong (const AppState& state, std::optional<double> oneTempo, CompositionPart part)
 {
     const auto& progression = state.getProgression();
     const auto wants = [part] (CompositionPart p) { return part == CompositionPart::all || part == p; };
 
     midiexport::Song song;
     song.title = part == CompositionPart::all ? loc ("Music Box 2 - composition") : loc ("Music Box 2 - {0}", partName (part));
-    song.tempoBpm = quartersPerMinute (state, beatsPerMinute);
+    song.tempoBpm = oneTempo.value_or (state.getTempo());
+    if (! oneTempo)
+    {
+        const auto tempos = state.chordTempos();
+        double beat = 0.0;
+        for (std::size_t i = 0; i < progression.size(); ++i)
+        {
+            if (i == 0)
+                song.tempoBpm = tempos[i];
+            else if (! juce::approximatelyEqual (tempos[i], tempos[i - 1]))
+                song.tempoChanges.push_back ({ beat, tempos[i] });
+            beat += progression[i].beats();
+        }
+    }
     song.tuning = state.getTuning();
     song.numerator = state.getTimeSignature().numerator;
     song.denominator = state.getTimeSignature().denominator;

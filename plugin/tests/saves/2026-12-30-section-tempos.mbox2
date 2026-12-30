@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<MusicBox2State format="1" version="0.2.0">
+  <Editor sound="1"/>
+  <Spectrum source="0" synthAudible="0" numPartials="12"/>
+  <MidiOutput mode="0" channel="1" firstChannel="1" lastChannel="16" bendRange="2"
+              mpeChannels="15" mpeBendRange="48" mtsEsp="1"/>
+  <Video motif="halo" palette="0" reaction="0.5" halo="0.5" speed="0.5"
+         names="1" width="1920" height="1080" rate="30" tempo="90.0">
+    <Effects/>
+  </Video>
+  <AppState meter="4/4" accompaniment="block" shapesFollowNotes="0" manualNotes=""
+            noteNaming="english">
+    <Key tonic="0" scale="Major"/>
+    <Progression selected="-1">
+      <Chord root="0" quality="Major" notes="60 64 67" degree="" symbol="C"
+             ticks="48"/>
+      <Chord root="7" quality="Major" notes="67 71 74" degree="" symbol="G"
+             ticks="48"/>
+    </Progression>
+    <Melody notes=""/>
+    <Lines>
+      <BassLine enabled="0" written="0" notes="" ticksPerQuarter="12" rhythm="0"
+                variant="0"/>
+      <CounterLine enabled="0" written="0" notes="" ticksPerQuarter="12" rhythm="0"
+                   variant="0"/>
+    </Lines>
+    <Tension curve="" sensoryWeight="0.5"/>
+    <Form phraseBars="4">
+      <Section label="Lent" first="0" repeats="1"/>
+      <Section label="Simple" first="1" repeats="1"/>
+    </Form>
+    <Rhythm numerator="4" denominator="4" grouping="" tempo="100.0" swing="0.5"
+            swingUnit="1" withComposition="0">
+      <Voice name="Grosse caisse" kind="0" drum="0" guitar="0" note="60" pattern="x.......x......."
+             volume="0.800000011920929" muted="0" solo="0"/>
+      <Voice name="Caisse claire" kind="0" drum="1" guitar="0" note="60" pattern="....x.......x..."
+             volume="0.800000011920929" muted="0" solo="0"/>
+      <Voice name="Charleston ferm&#233;" kind="0" drum="2" guitar="0" note="60"
+             pattern="x.x.x.x.x.x.x.x." volume="0.800000011920929" muted="0"
+             solo="0"/>
+      <Voice name="Clave" kind="0" drum="6" guitar="0" note="60" pattern="x..x..x...x.x..."
+             volume="0.800000011920929" muted="0" solo="0"/>
+    </Rhythm>
+    <Tuning name="12-TET" equal="1" divisions="12" period="1200.0" concertA="440.0"/>
+    <Patterns/>
+    <HostSync source="off" origin="0.0" loop="0" rhythmFollowsChords="1"/>
+    <Timbre low="harmonic" high="same" octaveCents="1200.0" octave="4" scaleNotes="7"/>
+    <Intonation enabled="0" amount="1.0" primeLimit="5" holdsNotes="0"/>
+    <Project name="Tempos" current="0" nextId="5" tempo="100.0">
+      <Section id="1" name="Lent">
+        <Content meter="4/4" tempo="60.0" accompaniment="block">
+          <Key tonic="0" scale="Major"/>
+          <Progression selected="-1">
+            <Chord root="0" quality="Major" notes="60 64 67" degree="" symbol="C"
+                   ticks="48"/>
+          </Progression>
+          <Melody notes=""/>
+          <Lines>
+            <BassLine enabled="0" written="0" notes="" ticksPerQuarter="12" rhythm="0"
+                      variant="0"/>
+            <CounterLine enabled="0" written="0" notes="" ticksPerQuarter="12" rhythm="0"
+                         variant="0"/>
+          </Lines>
+          <Tension curve="" sensoryWeight="0.5"/>
+          <Form phraseBars="4"/>
+          <Rhythm numerator="4" denominator="4" grouping="" tempo="100.0" swing="0.5"
+                  swingUnit="1" withComposition="0">
+            <Voice name="Grosse caisse" kind="0" drum="0" guitar="0" note="60" pattern="x.......x......."
+                   volume="0.800000011920929" muted="0" solo="0"/>
+            <Voice name="Caisse claire" kind="0" drum="1" guitar="0" note="60" pattern="....x.......x..."
+                   volume="0.800000011920929" muted="0" solo="0"/>
+            <Voice name="Charleston ferm&#233;" kind="0" drum="2" guitar="0" note="60"
+                   pattern="x.x.x.x.x.x.x.x." volume="0.800000011920929" muted="0"
+                   solo="0"/>
+            <Voice name="Clave" kind="0" drum="6" guitar="0" note="60" pattern="x..x..x...x.x..."
+                   volume="0.800000011920929" muted="0" solo="0"/>
+          </Rhythm>
+        </Content>
+      </Section>
+      <Section id="2" name="Simple">
+        <Content meter="4/4" accompaniment="block">
+          <Key tonic="0" scale="Major"/>
+          <Progression selected="-1">
+            <Chord root="7" quality="Major" notes="67 71 74" degree="" symbol="G"
+                   ticks="48"/>
+          </Progression>
+          <Melody notes=""/>
+          <Lines>
+            <BassLine enabled="0" written="0" notes="" ticksPerQuarter="12" rhythm="0"
+                      variant="0"/>
+            <CounterLine enabled="0" written="0" notes="" ticksPerQuarter="12" rhythm="0"
+                         variant="0"/>
+          </Lines>
+          <Tension curve="" sensoryWeight="0.5"/>
+          <Form phraseBars="4"/>
+          <Rhythm numerator="4" denominator="4" grouping="" tempo="100.0" swing="0.5"
+                  swingUnit="1" withComposition="0">
+            <Voice name="Grosse caisse" kind="0" drum="0" guitar="0" note="60" pattern="x.......x......."
+                   volume="0.800000011920929" muted="0" solo="0"/>
+            <Voice name="Caisse claire" kind="0" drum="1" guitar="0" note="60" pattern="....x.......x..."
+                   volume="0.800000011920929" muted="0" solo="0"/>
+            <Voice name="Charleston ferm&#233;" kind="0" drum="2" guitar="0" note="60"
+                   pattern="x.x.x.x.x.x.x.x." volume="0.800000011920929" muted="0"
+                   solo="0"/>
+            <Voice name="Clave" kind="0" drum="6" guitar="0" note="60" pattern="x..x..x...x.x..."
+                   volume="0.800000011920929" muted="0" solo="0"/>
+          </Rhythm>
+        </Content>
+      </Section>
+      <Plan>
+        <Node id="3" kind="section" depth="0" section="1" chords="1"/>
+        <Node id="4" kind="section" depth="0" section="2" chords="1"/>
+      </Plan>
+    </Project>
+  </AppState>
+</MusicBox2State>

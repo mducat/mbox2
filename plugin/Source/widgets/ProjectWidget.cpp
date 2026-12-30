@@ -138,6 +138,8 @@ public:
             const auto content = state.getSpaceContent (s.id);
             c.details = utf8 (content->key.tonic().name()) + " " + utf8 (i18n::insideSentence (content->key.type().displayName())) + utf8 (" · ") + utf8 (content->timeSignature.text())
                       + utf8 (" · ") + (content->progression.empty() ? loc ("vide") : barsText (content->bars()));
+            if (content->tempo) // its own
+                c.details << utf8 (" · ") << juce::roundToInt (*content->tempo * theory::kTicksPerQuarter / content->timeSignature.beatTicks()) << " BPM";
             const int placed = state.countPlacements (s.id);
             c.placed = placed == 0 ? loc ("pas encore placée") : (placed == 1 ? loc ("placée 1 fois") : loc ("placée {0} fois", juce::String (placed)));
             c.chords = chordsText (content->progression, 0, 24);
@@ -725,7 +727,7 @@ ProjectWidget::~ProjectWidget() = default;
 void ProjectWidget::appStateChanged (AppState&, int changes)
 {
     if ((changes & (AppState::projectChanged | AppState::progressionChanged | AppState::keyChanged | AppState::meterChanged
-                    | AppState::notationChanged | AppState::tuningChanged)) == 0)
+                    | AppState::notationChanged | AppState::tuningChanged | AppState::tempoChanged)) == 0)
         return;
     stale = true;
     if (isShowing())

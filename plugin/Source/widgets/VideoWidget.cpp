@@ -291,7 +291,7 @@ VideoWidget::VideoWidget (AppState& appState) : Widget (appState)
 
     tempoSlider.setSliderStyle (juce::Slider::IncDecButtons);
     tempoSlider.setTextBoxStyle (juce::Slider::TextBoxLeft, false, 64, 22);
-    tempoSlider.setRange (40.0, 220.0, 1.0);
+    tempoSlider.setRange (20.0, 300.0, 1.0);
     tempoSlider.setTextValueSuffix (" BPM");
     tempoSlider.setTooltip (loc ("Tempo de la composition dans la vidéo"));
     tempoSlider.onValueChange = [this]
@@ -520,7 +520,12 @@ void VideoWidget::showSoundMenu()
                                               : loc ("Enregistrement de l'onglet « Analyse audio » (aucun)"),
                   analysed.samples != nullptr, false, [this] { loadAnalysedRecording(); });
     menu.addItem (state.getProgression().empty() ? loc ("La composition (vide)") : loc ("La composition, telle que « Play » la joue"),
-                  ! state.getProgression().empty(), false, [this] { loadComposition(); });
+                  ! state.getProgression().empty(), false, [this]
+    {
+        if (auto* s = studio())
+            s->settings.tempo = juce::jlimit (20.0, 300.0, state.getTempo() * WrittenNote::kTicksPerBeat / state.getTimeSignature().beatTicks());
+        loadComposition();
+    });
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (soundButton));
 }
 
@@ -562,9 +567,11 @@ void VideoWidget::loadComposition()
         return;
     auto next = std::make_unique<Job> (*this, "Composition", state.getTuning());
     // The tempo counts the beats of the time signature (dotted quarters in 6/8), as in the Composition tab.
-    const double secondsPerQuarter = 60.0 / s->settings.tempo * WrittenNote::kTicksPerBeat / state.getTimeSignature().beatTicks();
-    next->events = toNoteEvents (performComposition (state), state.getTuning(),
-                                 SoundSelector::chosenInstrument (*this).value_or (sound::Instrument::piano), secondsPerQuarter, next->sampleRate);
+    // The sections with a tempo of their own keep their proportion to it.
+    auto performance = performComposition (state);
+    performance.scaleTempo (s->settings.tempo * state.getTimeSignature().beatTicks() / WrittenNote::kTicksPerBeat / state.getTempo());
+    next->events = toNoteEvents (performance, state.getTuning(),
+                                 SoundSelector::chosenInstrument (*this).value_or (sound::Instrument::piano), next->sampleRate);
     sound::applyIntonation (next->events, state.getIntonation().heardAmount());
     startJob (std::move (next));
 }

@@ -29,6 +29,7 @@ struct PerformedStep
 {
     int chord = 0;    // index in the progression
     double end = 0.0; // quarter notes from the start of the performance
+    double tempo = 60.0; // quarter notes per minute (AppState::chordTempos)
 };
 
 struct CompositionPerformance
@@ -37,6 +38,15 @@ struct CompositionPerformance
     std::vector<PerformedEvent> events; // not sorted
 
     double quarters() const noexcept { return steps.empty() ? 0.0 : steps.back().end; }
+
+    /** Time in seconds of a position in quarter notes, through the tempos of the steps (one quarter note per second without any step). */
+    double secondsAt (double quarter) const noexcept;
+
+    /** Plays everything at one tempo, e.g. the DAW's. */
+    void setTempo (double quartersPerMinute) noexcept;
+
+    /** Multiplies every tempo. */
+    void scaleTempo (double factor) noexcept;
 };
 
 /**
@@ -56,7 +66,7 @@ std::vector<double> centsForNotes (const theory::Tuning&, const theory::ji::Chor
     accompaniment, the bass and the melody (tied notes held as one), and the
     voices of the "Rythmes" tab when they are sent to the composition (an
     "accords" voice then replaces the accompaniment). Times are in quarter
-    notes, so the tempo is left to the caller. `firstStep` starts further on
+    notes, and each step has its tempo. `firstStep` starts further on
     in the playing order (theory::playOrder); time 0 is then that step.
     The events carry the adaptive intonation of their chord whether it is on or
     not: the sound engine decides how much of it is heard (VoicePool::intonation).
@@ -75,11 +85,11 @@ struct StruckNotes
 StruckNotes inStrikingOrder (const std::vector<int>& notes, const std::vector<double>& cents, bool strumUp);
 
 /**
-    The performance as events of the sound engine: frequencies in the tuning,
+    The performance as events of the sound engine, at its tempos: frequencies in the tuning,
     strums spread, times in samples from the start. The intonation is in
     NoteEvent::intonationCents.
 */
 std::vector<sound::NoteEvent> toNoteEvents (const CompositionPerformance&, const theory::Tuning&, sound::Instrument chosen,
-                                            double secondsPerQuarter, double sampleRate);
+                                            double sampleRate);
 
 } // namespace mbox

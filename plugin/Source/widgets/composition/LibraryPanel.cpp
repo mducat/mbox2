@@ -156,6 +156,7 @@ namespace
             rhythms.withComposition = true;
         }
         rhythms.tempo = static_cast<double> (piece.tempo) * piece.meter.beatTicks() / theory::kTicksPerQuarter;
+        target.setTempo (rhythms.tempo);
         target.setRhythm (std::move (rhythms));
 
         target.appendChords (voicedChords (target, piece));
@@ -176,7 +177,9 @@ SpaceContent libraryPieceContent (const AppState& state, const theory::LibraryPi
     AppState page;
     page.setTuning (state.getTuning());
     writePiece (page, piece);
-    return *page.getSpaceContent (Project::kPiece);
+    auto content = *page.getSpaceContent (Project::kPiece);
+    content.tempo = page.getTempo(); // its own, whatever the project's
+    return content;
 }
 
 int openLibraryPiece (AppState& state, const theory::LibraryPiece& piece)
@@ -434,15 +437,15 @@ void LibraryPanel::play (const theory::LibraryPiece& piece)
     page.setIntonation (state.getIntonation());
     writePiece (page, piece);
     const auto performance = performComposition (page);
-    const double quarter = 60.0 / page.getRhythm().tempo;
     stopAllNotes (*this);
     for (const auto& e : performance.events)
         if (e.drum)
-            playDrum (*this, *e.drum, e.velocity, e.start * quarter);
+            playDrum (*this, *e.drum, e.velocity, performance.secondsAt (e.start));
         else
-            playNotes (*this, page, e.notes, e.instrument, e.velocity, e.start * quarter, e.length * quarter, e.strumUp, e.cents);
+            playNotes (*this, page, e.notes, e.instrument, e.velocity, performance.secondsAt (e.start),
+                       performance.secondsAt (e.start + e.length) - performance.secondsAt (e.start), e.strumUp, e.cents);
     heard = &piece;
-    startTimer (juce::jmax (1, juce::roundToInt (performance.quarters() * quarter * 1000.0)));
+    startTimer (juce::jmax (1, juce::roundToInt (performance.secondsAt (performance.quarters()) * 1000.0)));
     repaint();
 }
 

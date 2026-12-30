@@ -660,20 +660,31 @@ std::string writeMusicXml (const MusicXmlScore& score, MusicXmlInfo* info)
     }
     barLines.back().final = true;
 
-    // Tempo (and the tuning when it is not 12-TET) at the very start, before everything else.
+    // Tempo (and the tuning when it is not 12-TET) at the very start, before everything else, then its changes.
     {
         // The tempo counts the beats of the meter (dotted quarters in 6/8, halves in 2/2); <sound tempo> counts quarters.
         const auto beat = theory::noteValueOf (meter.beatTicks());
-        const double quarters = score.tempoBpm * (beat.ticks > 0 ? beat.ticks : kTicksPerQuarter) / kTicksPerQuarter;
-        std::ostringstream t;
-        t << "      <direction placement=\"above\">\n        <direction-type>\n          <metronome parentheses=\"no\">"
-          << "<beat-unit>" << typeName (beat.ticks > 0 && ! beat.triplet ? beat.base : kTicksPerQuarter) << "</beat-unit>"
-          << (beat.dots > 0 && ! beat.triplet ? "<beat-unit-dot/>" : "")
-          << "<per-minute>" << std::lround (score.tempoBpm) << "</per-minute></metronome>\n"
-          << "        </direction-type>\n        <sound tempo=\"" << number (std::round (quarters * 100.0) / 100.0) << "\"/>\n"
-          << "      </direction>\n";
+        const auto metronome = [&beat] (double bpm)
+        {
+            const double quarters = bpm * (beat.ticks > 0 ? beat.ticks : kTicksPerQuarter) / kTicksPerQuarter;
+            std::ostringstream t;
+            t << "      <direction placement=\"above\">\n        <direction-type>\n          <metronome parentheses=\"no\">"
+              << "<beat-unit>" << typeName (beat.ticks > 0 && ! beat.triplet ? beat.base : kTicksPerQuarter) << "</beat-unit>"
+              << (beat.dots > 0 && ! beat.triplet ? "<beat-unit-dot/>" : "")
+              << "<per-minute>" << std::lround (bpm) << "</per-minute></metronome>\n"
+              << "        </direction-type>\n        <sound tempo=\"" << number (std::round (quarters * 100.0) / 100.0) << "\"/>\n"
+              << "      </direction>\n";
+            return t.str();
+        };
+        for (const auto& change : score.tempoChanges)
+            if (change.chordIndex > 0 && change.chordIndex < numChords)
+            {
+                const int start = chordStart[static_cast<std::size_t> (change.chordIndex)];
+                auto& there = perBar[static_cast<std::size_t> (start / bar)][start % bar];
+                there.insert (there.begin(), metronome (change.tempoBpm));
+            }
         auto& first = perBar.front()[0];
-        first.insert (first.begin(), t.str());
+        first.insert (first.begin(), metronome (score.tempoBpm));
         if (! score.tuning.isTwelveTet())
             first.insert (first.begin() + 1, "      <direction placement=\"above\">\n        <direction-type><words font-style=\"italic\">"
                                                  + escapeXml (score.tuning.name()) + "</words></direction-type>\n      </direction>\n");

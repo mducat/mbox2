@@ -50,6 +50,32 @@ std::vector<theory::AccompanimentEvent> accompanimentOf (const AppState& state, 
     return theory::realiseAccompaniment (chord.notes, chord.beats(), state.getAccompaniment(), state.getDivisions());
 }
 
+double CompositionPerformance::secondsAt (double quarter) const noexcept
+{
+    double seconds = 0.0, from = 0.0, perQuarter = 1.0;
+    for (const auto& s : steps)
+    {
+        perQuarter = 60.0 / s.tempo;
+        if (quarter <= s.end)
+            break;
+        seconds += (s.end - from) * perQuarter;
+        from = s.end;
+    }
+    return seconds + (quarter - from) * perQuarter;
+}
+
+void CompositionPerformance::setTempo (double quartersPerMinute) noexcept
+{
+    for (auto& s : steps)
+        s.tempo = quartersPerMinute;
+}
+
+void CompositionPerformance::scaleTempo (double factor) noexcept
+{
+    for (auto& s : steps)
+        s.tempo *= factor;
+}
+
 CompositionPerformance performComposition (const AppState& state, int firstStep)
 {
     CompositionPerformance result;
@@ -90,6 +116,7 @@ CompositionPerformance performComposition (const AppState& state, int firstStep)
                                       && rhythmSection.voices[static_cast<std::size_t> (v)].sound.kind == rhythm::VoiceSound::Kind::chord);
     std::vector<rhythm::ChordSpan> spans;
 
+    const auto tempos = state.chordTempos();
     double start = 0.0;
     for (std::size_t step = static_cast<std::size_t> (std::max (0, firstStep)); step < order.size(); ++step)
     {
@@ -105,7 +132,7 @@ CompositionPerformance performComposition (const AppState& state, int firstStep)
             result.events.push_back ({ start + n.start * tick, n.length * tick * 0.95, { n.note }, velocity, false, {}, {} });
 
         start += chord.beats();
-        result.steps.push_back ({ static_cast<int> (i), start });
+        result.steps.push_back ({ static_cast<int> (i), start, tempos[i] });
     }
 
     if (withRhythm)
@@ -150,12 +177,12 @@ StruckNotes inStrikingOrder (const std::vector<int>& notes, const std::vector<do
 }
 
 std::vector<sound::NoteEvent> toNoteEvents (const CompositionPerformance& performance, const theory::Tuning& tuning,
-                                            sound::Instrument chosen, double secondsPerQuarter, double sampleRate)
+                                            sound::Instrument chosen, double sampleRate)
 {
     std::vector<sound::NoteEvent> events;
     for (const auto& e : performance.events)
     {
-        const double start = e.start * secondsPerQuarter;
+        const double start = performance.secondsAt (e.start);
         if (e.drum)
         {
             sound::NoteEvent hit;
@@ -171,7 +198,7 @@ std::vector<sound::NoteEvent> toNoteEvents (const CompositionPerformance& perfor
         std::vector<double> hz;
         for (const int n : struck.notes)
             hz.push_back (tuning.frequencyOf (n));
-        const auto chord = sound::chordEvents (hz, e.instrument.value_or (chosen), e.velocity, start, e.length * secondsPerQuarter, sampleRate,
+        const auto chord = sound::chordEvents (hz, e.instrument.value_or (chosen), e.velocity, start, performance.secondsAt (e.start + e.length) - start, sampleRate,
                                                0.018, struck.cents);
         events.insert (events.end(), chord.begin(), chord.end());
     }

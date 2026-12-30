@@ -299,3 +299,27 @@ TEST_CASE ("The rhythm of the chords of a piece", "[saves]")
     for (const auto& chord : session.state().getProgression())
         CHECK (chord.strokes == std::nullopt);
 }
+
+TEST_CASE ("The tempos of the project and of its sections", "[saves]")
+{
+    // Saved by the version that added them: a project at 100, a section at 60 placed before one that follows it.
+    Session session;
+    auto& s = session.state();
+    REQUIRE (session.files().open (save ("2026-12-30-section-tempos.mbox2")).wasOk());
+    CHECK (s.getProject().tempo == Catch::Approx (100.0));
+    CHECK (s.chordTempos() == std::vector<double> { 60.0, 100.0 });
+
+    // Before that the tempo was not saved: the box showed 90 beats of the time signature.
+    for (const auto& older : saves)
+    {
+        INFO (older.file);
+        REQUIRE (session.files().open (save (older.file)).wasOk());
+        CHECK (s.getTempo() == Catch::Approx (90.0));
+        for (const double tempo : s.chordTempos())
+            CHECK (tempo == Catch::Approx (90.0));
+    }
+    auto compound = read (save ("2026-12-29-chord-strokes.mbox2"));
+    compound.getChildWithName ("AppState").setProperty ("meter", "6/8", nullptr);
+    session.restore (compound);
+    CHECK (s.getTempo() == Catch::Approx (135.0)); // 90 dotted quarters
+}
