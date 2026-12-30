@@ -10,6 +10,7 @@
 #include "HarmonizationWidget.h"
 #include "InstrumentWidget.h"
 #include "MelodyPatternWidget.h"
+#include "PracticeWidget.h"
 #include "ProjectWidget.h"
 #include "RhythmWidget.h"
 #include "ScaleExplorerWidget.h"
@@ -48,7 +49,7 @@ const std::vector<WidgetGroup>& allWidgetGroups()
         { "analyse", juce::String::fromUTF8 ("Analyser"), Icon::analyse,
           juce::String::fromUTF8 ("Statistiques du morceau, ensembles de Forte, matrice sérielle, analyse audio, vidéos dessinées par le son") },
         { "practice", juce::String::fromUTF8 ("Pratiquer"), Icon::practice,
-          juce::String::fromUTF8 ("Piano et guitare, entraînement de l'oreille, lecture de partitions au clavier MIDI") },
+          juce::String::fromUTF8 ("Piano et guitare, morceaux à travailler au piano, entraînement de l'oreille, lecture de partitions au clavier MIDI") },
     };
     return list;
 }
@@ -83,6 +84,7 @@ const std::vector<WidgetInfo>& allWidgets()
         make<InstrumentWidget>       ("instruments",       "Piano / guitare",        "practice"),
         make<EarTrainingWidget>      ("ear-training",      "Oreille",                "practice"),
         make<SightReadingWidget>     ("sight-reading",     "Lecture",                "practice"),
+        make<PracticeWidget>         ("practice",          "Entraînement",           "practice"),
     };
     return list;
 }

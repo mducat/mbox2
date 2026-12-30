@@ -45,6 +45,7 @@ mbox2/
 │   │   ├── NeoRiemannian.h # transformations P, L, R (et N, S, H), chemins, Tonnetz
 │   │   ├── SetTheory.h   # théorie des ensembles : formes normale / première, numéros de Forte, vecteur d'intervalles, relation Z, Fourier (N-TET)
 │   │   ├── SightReading.h # lecture de notes : partitions par exercice / niveau / clé, correction à son rythme ou en mesure
+│   │   ├── PianoPractice.h # entraînement au piano : notes de chaque main, touches jouées comparées aux notes attendues, score de justesse
 │   │   └── EarTraining.h # entraînement de l'oreille : intervalles, accords, degrés, cadences (N-TET, niveau microtonal), score adaptatif
 │   ├── include/mbox/analysis/
 │   │   ├── Harmonics.h   # partiels, rugosité, fondamentale virtuelle, pics spectraux (en Hz)
@@ -98,7 +99,7 @@ mbox2/
 
 ### Navigation : groupes et onglets
 
-Les 22 onglets sont rangés en cinq groupes, choisis sur la première ligne
+Les 23 onglets sont rangés en cinq groupes, choisis sur la première ligne
 sous l'en-tête ; la seconde ligne montre les onglets du groupe :
 
 | Groupe | Onglets |
@@ -107,7 +108,7 @@ sous l'en-tête ; la seconde ligne montre les onglets du groupe :
 | **Harmonie** | Carte tonale, Cercle des quintes, Tonnetz, Espace des accords 3D |
 | **Gammes et tempéraments** | Modes et gammes, Tempéraments, Spectre harmonique, Dissonance |
 | **Analyser** | Statistiques, Ensembles (Forte), Matrice sérielle, Analyse audio, Vidéo |
-| **Pratiquer** | Piano / guitare, Oreille, Lecture |
+| **Pratiquer** | Piano / guitare, Oreille, Lecture, Entraînement |
 
 Chaque groupe retient son dernier onglet : y revenir rouvre cet onglet.
 Les onglets gardent leur état en changeant de groupe, et l'onglet courant
@@ -280,7 +281,7 @@ plusieurs choses à la fois : « écrire la mélodie générée »,
 « écrire le choral », « insérer une modulation » (Moduler…),
 « changer de tempérament » (onglet Tempéraments) s'annulent d'un seul Ctrl+Z
 (`AppState::NamedUndoStep`). Les exercices des onglets Contrepoint,
-Oreille et Lecture, et les réglages de la sortie MIDI, ne font pas partie du morceau ni
+Oreille, Lecture et Entraînement, et les réglages de la sortie MIDI, ne font pas partie du morceau ni
 de l'historique. L'accord sélectionné, les notes jouées
 et la notation (C D E / Do Ré Mi) ne font pas partie de l'historique, qui
 repart de zéro au chargement d'un projet (`AppState::undo`, `AppState::redo`).
@@ -1222,6 +1223,42 @@ autre tempérament, chaque touche sonne au pas le plus proche. La génération e
 la correction sont dans `core/` (`mbox::theory::reading`, testées dans
 `SightReadingTests.cpp`). `NoteOnLog` garde l'instant exact de chaque touche,
 mesuré par le thread audio, pour juger le rythme.
+
+### S'entraîner sur un morceau au piano (onglet « Entraînement »)
+
+Les notes du morceau descendent en blocs au-dessus d'un clavier ; il faut les
+jouer, sur le clavier MIDI ou à la souris, quand elles touchent les touches.
+Bleu : main droite, orange : main gauche. Une note jouée à temps devient verte, une
+note manquée rouge ; une fausse touche s'allume en rouge, et « tôt » ou « tard »
+s'affiche au-dessus d'une note en avance ou en retard.
+
+- **Morceau** : celui qui est ouvert (le morceau complet ou une section, avec
+  ses reprises), ou un morceau de la bibliothèque, joué ici sans être ajouté au
+  projet.
+- **Vitesse** : ×0,1, ×0,25, ×0,5, ×0,75, ×1, ou n'importe laquelle de 10 à 150 %
+  avec le curseur, même en cours de route.
+- **M'attendre** : le morceau s'arrête sur chaque note jusqu'à la bonne touche ;
+  un point montre laquelle.
+- **Main droite, main gauche ou les deux** : avec « Accompagnement »,
+  l'application joue l'autre main et les percussions. La mélodie est à droite,
+  la basse à gauche ; les accords sont répartis selon ce que la main atteint
+  (une neuvième), ce n'est donc pas toujours le choix d'un pianiste.
+- **Frise** : tout le morceau, coloré par ce qui a été joué. Un clic part d'une
+  mesure, un glissement choisit un passage ; « En boucle » le répète.
+- **Score de justesse**, quand le morceau est joué en mesure du début à la fin :
+  chaque note vaut de 1 (à temps) à 0,5 (à la limite), 0 si elle est
+  manquée, et une fausse touche compte comme une note manquée de plus. Une note
+  compte jusqu'à 150 ms de son temps, et jusqu'à 400 ms au ralenti. Le record est
+  retenu par morceau, main et vitesse, sur l'ordinateur pour la bibliothèque et
+  jusqu'à la fermeture de la fenêtre pour les morceaux du projet.
+- **Raccourcis** : Espace pour démarrer ou arrêter, Entrée pour revenir au début.
+
+La durée des notes tenues n'est pas jugée. Dans un autre tempérament que le
+12-TET, une note se joue sur la touche la plus proche et garde sa hauteur exacte.
+
+Le calcul est dans `core/` (`mbox::theory::practice`, testé dans
+`PianoPracticeTests.cpp`) ; `state/PracticePiece` prépare le morceau et
+`widgets/practice/` le dessine.
 
 ### Espace des accords de 3 notes (onglet « Espace des accords 3D »)
 
