@@ -71,6 +71,7 @@ private:
     void paintNotes (juce::Graphics&);
     void paintFlashes (juce::Graphics&);
     void paintKeyboard (juce::Graphics&);
+    void paintMovingName (juce::Graphics&, const juce::String& name, float height, float maxWidth, juce::Point<float> centre);
 
     struct Flash
     {
@@ -84,6 +85,7 @@ private:
     std::vector<NoteLook> looks;
     std::map<int, juce::Colour> keyColours, keysToStrike;
     std::vector<Flash> flashes;
+    std::map<juce::String, juce::Path> outlines; // of the names, 100 high, around the origin
     juce::String message, messageDetails;
     double time = 0.0;
     double secondsShown = 4.0;

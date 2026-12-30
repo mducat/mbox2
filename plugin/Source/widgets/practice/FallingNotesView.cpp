@@ -163,7 +163,6 @@ void FallingNotesView::paintLanes (juce::Graphics& g)
     for (const double beat : piece->beats)
         if (beat > time && beat < time + secondsShown)
             g.fillRect (0.0f, yOf (beat), width, 1.0f);
-    g.setFont (juce::FontOptions (11.0f));
     for (int bar = 0; bar < piece->numBars(); ++bar)
     {
         const double at = piece->bars[static_cast<std::size_t> (bar)];
@@ -173,7 +172,7 @@ void FallingNotesView::paintLanes (juce::Graphics& g)
         g.setColour (colours::text.withAlpha (0.22f));
         g.fillRect (0.0f, y, width, 1.0f);
         g.setColour (colours::textDim);
-        g.drawText (juce::String (bar + 1), juce::Rectangle<float> (4.0f, y - 14.0f, 40.0f, 13.0f), juce::Justification::centredLeft);
+        paintMovingName (g, juce::String (bar + 1), 11.0f, 40.0f, { 12.0f, y - 7.5f });
     }
 }
 
@@ -204,10 +203,27 @@ void FallingNotesView::paintNotes (juce::Graphics& g)
             if (showsNames && nameOf && look != NoteLook::muted && r.getHeight() >= 13.0f && r.getWidth() >= 9.0f)
             {
                 g.setColour (upper ? juce::Colours::white : colours::background);
-                g.setFont (juce::FontOptions (juce::jlimit (8.0f, 13.0f, r.getWidth() * 0.55f), juce::Font::bold));
-                g.drawFittedText (nameOf (it->key), r.withTop (r.getBottom() - 15.0f).toNearestInt(), juce::Justification::centred, 1, 0.5f);
+                paintMovingName (g, nameOf (it->key), juce::jlimit (8.0f, 13.0f, r.getWidth() * 0.55f), r.getWidth() - 2.0f, { r.getCentreX(), r.getBottom() - 7.5f });
             }
         }
+}
+
+void FallingNotesView::paintMovingName (juce::Graphics& g, const juce::String& name, float height, float maxWidth, juce::Point<float> centre)
+{
+    // Text is drawn on whole pixels, and would jump from one to the next under a block that glides: its outline doesn't.
+    auto [entry, isNew] = outlines.try_emplace (name);
+    auto& path = entry->second;
+    if (isNew)
+    {
+        const juce::Font font (juce::FontOptions (100.0f, juce::Font::bold));
+        juce::GlyphArrangement glyphs;
+        glyphs.addLineOfText (font, name, 0.0f, 0.0f);
+        glyphs.createPath (path);
+        // Centred on the height of a capital, the same for every name.
+        path.applyTransform (juce::AffineTransform::translation (-path.getBounds().getCentreX(), 0.36f * font.getAscent()));
+    }
+    const float scale = height / 100.0f, width = path.getBounds().getWidth() * scale;
+    g.fillPath (path, juce::AffineTransform::scale (width > maxWidth ? scale * maxWidth / width : scale, scale).translated (centre));
 }
 
 void FallingNotesView::paintFlashes (juce::Graphics& g)
@@ -227,8 +243,7 @@ void FallingNotesView::paintFlashes (juce::Graphics& g)
             continue;
         const auto age = static_cast<float> ((now - f.startMs) / kWordMs);
         g.setColour (f.colour.brighter (0.3f).withAlpha (1.0f - age * age));
-        g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-        g.drawText (f.word, juce::Rectangle<float> (70.0f, 16.0f).withCentre ({ k.getCentreX(), top - 24.0f - 22.0f * age }), juce::Justification::centred);
+        paintMovingName (g, f.word, 13.0f, 70.0f, { k.getCentreX(), top - 24.0f - 22.0f * age });
     }
 }
 

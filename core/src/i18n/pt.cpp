@@ -2636,6 +2636,13 @@ std::span<const Entry> portuguese() noexcept
         { "{0} fausse touche", "{0} tecla errada" },
         { "{0} fausses touches", "{0} teclas erradas" },
         { "Vitesse", "Velocidade" },
+        { "{0} % à ×{1}", "{0}% a ×{1}" },
+        // PiecePicker.cpp
+        { "Chercher un titre ou un compositeur", "Procurar um título ou um compositor" },
+        { "Toute la bibliothèque", "Toda a biblioteca" },
+        { "Genres", "Géneros" },
+        { "Compositeurs", "Compositores" },
+        { "Aucun morceau trouvé", "Nenhuma peça encontrada" },
         // PracticeWidget.h
         { "Début", "Início" },
         { "M'attendre", "Esperar por mim" },
