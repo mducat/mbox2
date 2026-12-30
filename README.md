@@ -917,6 +917,11 @@ est jouée à sa fréquence exacte dans le tempérament courant, N-TET compris.
 
   « Jeu », dans « Accord sélectionné », arpège ou met en trémolo un seul accord.
 
+  La portée écrit ce qui est joué : les notes d'un arpège, le rythme de
+  l'accompagnement ou du morceau, les signes d'arpège et de trémolo. « Rythme
+  joué » (section « Affichage et analyses »), décoché, réécrit chaque accord en
+  un bloc tenu.
+
   Le motif repart à chaque accord, reprend son voicing tel qu'il est écrit
   (donc dans n'importe quel N-TET) et s'arrête à la fin de l'accord. Le choix
   est sauvegardé avec le projet ; le changer pendant la lecture repart de

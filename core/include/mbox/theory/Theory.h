@@ -7,6 +7,7 @@
 #include "mbox/theory/JustIntonation.h"
 #include "mbox/theory/AdaptiveIntonation.h"
 #include "mbox/theory/Meter.h"
+#include "mbox/theory/StaffRhythm.h"
 #include "mbox/theory/Scale.h"
 #include "mbox/theory/Modes.h"
 #include "mbox/theory/Chord.h"

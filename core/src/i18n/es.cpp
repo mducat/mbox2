@@ -4319,6 +4319,9 @@ std::span<const Entry> spanish() noexcept
           "El grupeto en semicorcheas sube de tercera en tercera; en el estribillo en la mayor, el bajo arpegiado imita los tambores de los jenízaros." },
         { "La mélodie flotte au-dessus de la mesure, doublée à la tierce ; de grands accords arpégés mènent aux vagues de doubles croches du milieu.",
           "La melodía flota sobre el compás, doblada a la tercera; grandes acordes arpegiados llevan a las olas de semicorcheas de la parte central." },
+        { "Rythme joué", "Ritmo tocado" },
+        { "Écrit sur la portée les notes telles qu'elles sont jouées : arpèges, rythme de l'accompagnement ou du morceau. Sinon, chaque accord est écrit en un bloc tenu",
+          "Escribe en el pentagrama las notas tal como se tocan: arpegios, ritmo del acompañamiento o de la pieza. Si no, cada acorde se escribe como un bloque sostenido" },
         // StylePiece.cpp
         { "Pop", "Pop" },
         { "House", "House" },

@@ -116,6 +116,19 @@ namespace
     }
 } // namespace
 
+namespace
+{
+    /** An "accords" voice of the "Rythmes" tab replaces the accompaniment. */
+    bool rhythmPlaysChords (const AppState& state)
+    {
+        const auto& section = state.getRhythm();
+        for (int v = 0; section.withComposition && v < static_cast<int> (section.voices.size()); ++v)
+            if (section.isAudible (v) && section.voices[static_cast<std::size_t> (v)].sound.kind == rhythm::VoiceSound::Kind::chord)
+                return true;
+        return false;
+    }
+} // namespace
+
 CompositionPerformance performComposition (const AppState& state, int firstStep)
 {
     CompositionPerformance result;
@@ -150,10 +163,7 @@ CompositionPerformance performComposition (const AppState& state, int firstStep)
     // The voices of the "Rythmes" tab, when sent to the composition: an "accords" voice replaces the accompaniment.
     const auto& rhythmSection = state.getRhythm();
     const bool withRhythm = rhythmSection.withComposition;
-    bool rhythmComps = false;
-    for (int v = 0; withRhythm && v < static_cast<int> (rhythmSection.voices.size()); ++v)
-        rhythmComps = rhythmComps || (rhythmSection.isAudible (v)
-                                      && rhythmSection.voices[static_cast<std::size_t> (v)].sound.kind == rhythm::VoiceSound::Kind::chord);
+    const bool rhythmComps = rhythmPlaysChords (state);
     std::vector<rhythm::ChordSpan> spans;
 
     const auto tempos = state.chordTempos();
@@ -222,6 +232,49 @@ theory::ChordGesture shownGesture (const AppState& state, const ProgressionChord
         default: break;
     }
     return ChordGesture::together;
+}
+
+std::vector<theory::StruckChord> shownStrokes (const AppState& state, const ProgressionChord& chord)
+{
+    using theory::AccompanimentStyle;
+    using theory::ChordGesture;
+    const auto style = state.getAccompaniment();
+    auto notes = chord.notes;
+    std::sort (notes.begin(), notes.end());
+
+    std::vector<theory::StruckChord> result;
+    if (chord.gesture == ChordGesture::tremolo || style == AccompanimentStyle::block || style == AccompanimentStyle::rolled
+        || style == AccompanimentStyle::tremolo || (style == AccompanimentStyle::written && ! chord.strokes) || rhythmPlaysChords (state))
+    {
+        result.push_back ({ 0, chord.ticks, std::move (notes), shownGesture (state, chord) });
+        return result;
+    }
+
+    if (style == AccompanimentStyle::written)
+    {
+        for (const auto& s : *chord.strokes)
+        {
+            if (s.start >= chord.ticks)
+                continue;
+            theory::StruckChord p { s.start, s.length, {}, chord.gesture != ChordGesture::together ? chord.gesture : s.gesture };
+            for (std::size_t i = 0; i < notes.size(); ++i)
+                if (s.notes == 0 || (i < 32 && (s.notes >> i & 1u) != 0))
+                    p.notes.push_back (notes[i]);
+            result.push_back (std::move (p));
+        }
+        return result;
+    }
+
+    // Notes played a little short are written full.
+    constexpr int kSixteenth = theory::kTicksPerQuarter / 4;
+    for (auto& e : accompanimentOf (state, chord))
+        result.push_back ({ static_cast<int> (std::lround (e.start * theory::kTicksPerQuarter)),
+                            std::max (1, static_cast<int> (std::ceil (e.length * 4.0 - 0.01))) * kSixteenth, std::move (e.notes),
+                            e.rolled ? ChordGesture::rolled : ChordGesture::together });
+    if (style == AccompanimentStyle::arpeggioUp || style == AccompanimentStyle::arpeggioUpDown)
+        for (std::size_t i = 0; i + 1 < result.size(); ++i)
+            result[i].length = std::max (1, result[i + 1].start - result[i].start);
+    return result;
 }
 
 double rollSecondsBetween (int rollCount, double lengthSeconds) noexcept

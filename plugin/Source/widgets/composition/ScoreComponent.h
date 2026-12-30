@@ -7,6 +7,7 @@
 #include <mbox/instrument/ChordFretting.h>
 #include <mbox/theory/Theory.h>
 
+#include <array>
 #include <functional>
 #include <optional>
 
@@ -220,6 +221,28 @@ private:
         bool barLineAfter = false;    // a bar line closes this slot (at the end of a bar, and at the end)
     };
 
+    /** A symbol of the played rhythm, on the treble (0) or bass (1) staff. */
+    struct EngravedSymbol
+    {
+        theory::StaffSymbol symbol;
+        std::vector<theory::SpelledNote> notes;
+        std::vector<bool> accidentals; // which notes show theirs (once in a bar)
+        bool shifted = false;          // moved right of the other voice, whose heads it would hide
+    };
+    struct EngravedStaff
+    {
+        std::vector<EngravedSymbol> symbols;
+        std::vector<theory::StaffRest> rests;
+    };
+
+    /** How drawNotes departs from the default of a chord alone. */
+    struct NoteStyle
+    {
+        const std::vector<bool>* accidentals = nullptr; // which notes show theirs
+        std::optional<bool> stemUp;
+        std::optional<float> stemEnd; // under a beam: where the stem ends, without flags
+    };
+
     struct Metrics
     {
         float sp, sectionTop, phraseTop, systemTop, counterTop, trebleTop, bassTop, bassLineTop, systemBottom, romanBaseline, noteBaseline, bracketTop, bracketRowHeight, tabTop, tabLineGap, height;
@@ -236,10 +259,18 @@ private:
 
     void drawStaffLines (juce::Graphics&, const Metrics&, float top, int numLines, float gap) const;
     void drawKeySignature (juce::Graphics&, const Metrics&, float staffBottom, int stepOffset) const;
-    void drawGesture (juce::Graphics&, const Metrics&, const EngravedChord&, float trebleBottom, float bassBottom, juce::Colour ink) const;
+    void drawGesture (juce::Graphics&, const Metrics&, theory::ChordGesture, float x, const std::vector<theory::SpelledNote>& trebleNotes,
+                      const std::vector<theory::SpelledNote>& bassNotes, const theory::NoteValue&, float trebleBottom, float bassBottom, juce::Colour ink,
+                      std::optional<bool> stemUp = std::nullopt) const;
+    void drawPlayedStaff (juce::Graphics&, const Metrics&, const EngravedStaff&, float staffBottom, int bottomLineIndex, juce::Colour ink) const;
+    void drawPlayedGestures (juce::Graphics&, const Metrics&, float trebleBottom, float bassBottom, juce::Colour ink) const;
+    void writePlayedRhythm();
+    void spellPlayedRhythm();
+    int slotAt (int tick) const;                    // the chord sounding at a tick of the piece
+    float tickX (const Metrics&, int tick) const;   // where it is
     void drawNotes (juce::Graphics&, const Metrics&, float x, float staffBottom, int bottomLineIndex,
                     const std::vector<theory::SpelledNote>& notes, const theory::NoteValue& value, juce::Colour ink,
-                    bool accidentals = true) const;
+                    bool accidentals = true, const NoteStyle* style = nullptr) const;
     void drawChordStaff (juce::Graphics&, const Metrics&, const EngravedChord&, float staffBottom, int bottomLineIndex,
                          const std::vector<theory::SpelledNote>& notes, juce::Colour ink) const;
     void drawTie (juce::Graphics&, const Metrics&, float x0, float x1, float y, bool up, juce::Colour ink) const;
@@ -275,6 +306,7 @@ private:
     const instrument::TuningPreset* tuningPreset = nullptr;
     bool voiceLeading = false;
     std::vector<EngravedChord> engraved;
+    std::optional<std::array<EngravedStaff, 2>> played; // the rhythm of the grand staff, treble then bass; none: held chords
     std::vector<int> bracketRows; // row of each input.brackets entry (overlapping brackets stack)
     int numBracketRows = 0;
     std::vector<IssueMark> issueMarks;

@@ -4321,6 +4321,9 @@ std::span<const Entry> italian() noexcept
           "Il gruppetto in semicrome sale di terza in terza; nel ritornello in la maggiore il basso arpeggiato imita i tamburi dei giannizzeri." },
         { "La mélodie flotte au-dessus de la mesure, doublée à la tierce ; de grands accords arpégés mènent aux vagues de doubles croches du milieu.",
           "La melodia fluttua sopra la battuta, raddoppiata alla terza; grandi accordi arpeggiati conducono alle onde di semicrome della parte centrale." },
+        { "Rythme joué", "Ritmo suonato" },
+        { "Écrit sur la portée les notes telles qu'elles sont jouées : arpèges, rythme de l'accompagnement ou du morceau. Sinon, chaque accord est écrit en un bloc tenu",
+          "Scrive sul rigo le note così come sono suonate: arpeggi, ritmo dell'accompagnamento o del brano. Altrimenti ogni accordo è scritto come un blocco tenuto" },
         // StylePiece.cpp
         { "Pop", "Pop" },
         { "House", "House" },

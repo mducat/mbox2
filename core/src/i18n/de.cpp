@@ -4330,6 +4330,9 @@ std::span<const Entry> german() noexcept
           "Der Doppelschlag in Sechzehnteln steigt in Terzen; im Refrain in A-Dur ahmt der arpeggierte Bass die Trommeln der Janitscharen nach." },
         { "La mélodie flotte au-dessus de la mesure, doublée à la tierce ; de grands accords arpégés mènent aux vagues de doubles croches du milieu.",
           "Die Melodie schwebt über dem Takt, in Terzen verdoppelt; große arpeggierte Akkorde führen zu den Sechzehntelwellen des Mittelteils." },
+        { "Rythme joué", "Gespielter Rhythmus" },
+        { "Écrit sur la portée les notes telles qu'elles sont jouées : arpèges, rythme de l'accompagnement ou du morceau. Sinon, chaque accord est écrit en un bloc tenu",
+          "Schreibt die Noten so ins System, wie sie gespielt werden: Arpeggien, Rhythmus der Begleitung oder des Stücks. Sonst wird jeder Akkord als ein gehaltener Block notiert" },
         // StylePiece.cpp
         { "Pop", "Pop" },
         { "House", "House" },

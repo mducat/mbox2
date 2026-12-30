@@ -4302,6 +4302,9 @@ std::span<const Entry> english() noexcept
           "The turn in sixteenth notes climbs by thirds; in the A major refrain, the rolled bass imitates the drums of the Janissaries." },
         { "La mélodie flotte au-dessus de la mesure, doublée à la tierce ; de grands accords arpégés mènent aux vagues de doubles croches du milieu.",
           "The melody floats above the bar, doubled in thirds; great rolled chords lead to the waves of sixteenth notes of the middle section." },
+        { "Rythme joué", "Played rhythm" },
+        { "Écrit sur la portée les notes telles qu'elles sont jouées : arpèges, rythme de l'accompagnement ou du morceau. Sinon, chaque accord est écrit en un bloc tenu",
+          "Writes the notes on the staff as they are played: arpeggios, rhythm of the accompaniment or of the piece. Otherwise, each chord is written as one held block" },
         // StylePiece.cpp
         { "Pop", "Pop" },
         { "House", "House" },

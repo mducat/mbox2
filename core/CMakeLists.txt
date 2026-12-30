@@ -17,6 +17,7 @@ add_library(mbox_theory STATIC
     src/JustIntonation.cpp
     src/AdaptiveIntonation.cpp
     src/Meter.cpp
+    src/StaffRhythm.cpp
     src/Scala.cpp
     src/analysis/Harmonics.cpp
     src/analysis/Waveform.cpp

@@ -30,6 +30,9 @@ struct ScoreChord
 
     theory::ChordGesture gesture = theory::ChordGesture::together; // rolled: a wavy line before it; tremolo: strokes across its stem
 
+    // What is played during the chord (12-TET notes, timed from its start), drawn when ScoreInput::playedRhythm is set.
+    std::vector<theory::StruckChord> strokes;
+
     int ticks = 48;           // duration in ticks (kTicksPerBeat per quarter note); tied notes when one value cannot write it
 };
 
@@ -83,6 +86,7 @@ struct ScoreInput
     bool shapesFollowNotes = false; // automatic shapes: the closest to the notes on the staff, instead of the easiest
     int divisions = 12;        // steps per octave of the current tuning (frets of the tablature)
     bool approximated = false; // notation rounded to 12-TET
+    bool playedRhythm = false; // the grand staff shows ScoreChord::strokes instead of each chord held
     bool analysis = false;     // reserve the rows of the functional analysis (notes and brackets)
     std::vector<ScoreBracket> brackets;
 
