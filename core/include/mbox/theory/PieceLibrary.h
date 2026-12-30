@@ -50,7 +50,7 @@ struct LibraryPiece
     std::string tonic;       // English name, "Bb"
     Mode mode = Mode::Major;
     TimeSignature meter;
-    int tempo = 100;         // beats of the time signature per minute (dotted quarters in 6/8)
+    int tempo = 100;         // beats of the time signature per minute (dotted quarters in 6/8, dotted halves in 6/4)
     AccompanimentStyle accompaniment = AccompanimentStyle::block;
     std::string groove;      // name of a rhythm::Groove played along, empty for none
     std::string description; // French: what there is to hear in it
