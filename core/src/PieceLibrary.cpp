@@ -363,27 +363,21 @@ const std::vector<LibraryPiece>& pieceLibrary()
         { "tchaikovsky-sugar-plum-fairy", "Danse de la Fée Dragée (Casse-Noisette, début)", "Piotr Ilitch Tchaïkovski (1840–1893)",
           G::Romantic, "E", Minor, { 2, 4 }, 58, A::block, "",
           "Le célesta descend par demi-tons sur des accords diminués, au-dessus d'une basse en pizzicato qui ne quitte presque pas la tonique.",
-          "| Em F#m/E | A#dim7/E Adim/E | Em F#m/E | A#dim7/E Adim/E | Em F#m7b5/E | D#dim7/E A#dim7/E G#dim7/E / | A#dim7/E D#dim7/E | Em Am/E Em / |"
-          " C7/Bb Am7 | Em/G F#7 | G#m7b5/F# F#7 | B F#7/C B / | Em F#m7b5/E | D#dim7/E A#dim7/E G#dim7/E / | A#dim7/E D#dim7/E | Em Am/E Em / |",
-          "rh | r | r | r | re G6s E6 G6e F#6 | D#6 E6 D6s D6 D6e | C#6s C#6 C#6e C6s C6 C6e | B5s E6 C#6 E6 B5e r | r G5s E5 G5e F#5 |"
-          "C6 B5 G6s G6 G6e | F#6s F#6 F#6e E6s E6 E6e | D#6s F#6 E6 F#6 D#6e r | r G6s E6 G6e F#6 | D#6 E6 D6s D6 D6e |"
-          "C#6s C#6 C#6e C6s C6 C6e | B5s E6 C6 E6 B5e r",
-          "E2e r E2 r | E2 r E2 r | E2 r E2 r | E2 r E2 r | E2 r E2 r | E2 r E2 r | E2 r E2 r | E3 E3 E3 r | A#1 r A1 r | G1 r F#1 r |"
-          "F#2 r F#1 r | B1 C2 B1 r | E2 r E2 r | E2 r E2 r | E2 r E2 r | E3 E3 E3 r",
-          "E3e [G3 B3 E4] E3 [A3 C#4 F#4] | E3 [A#3 C#4 G4] E3 [A3 C4 D#4] | E3 [G3 B3 E4] E3 [A3 C#4 F#4] | E3 [A#3 C#4 G4] E3 [A3 C4 D#4] |"
-          "E3 [E5 B5]s [B4 G5] [E3 E5 B5]e [A3 C#4 F#4 C5 E5 A5] |"
-          "[E3 A4 C5 F#5] [A#3 C#4 G4 A#4 C#5 G5] [B4 F5 G#5]s [B4 F5 G#5] [A3 D4 G#4 B4 F5 G#5]e |"
-          "[A#4 E5 G5]s [A#4 E5 G5] [C#4 E4 A#4 E5 G5]e [A4 D#5 F#5]s [A4 D#5 F#5] [D#4 F#4 A4 C5 D#5 F#5]e |"
-          "E5s [B4 G5] [A4 E5] [C5 E5] r:10 B2:1 r | A#2q A2 | G2 F#2 | -e r F#2 r | rq. B2st A2:1 G2st r:1 | E3e [G3 B3 E4] rq | r E3e r |"
-          "E3 r E3 r | [B3 E4 G4 B4] [A3 E4 F#4 C5] [B3 E4 G4 B4 E5] r ;"
-          "rh | r | r | r | re [G3 B3 E4] rq | r E3e r | E3 r E3 r | [B3 E4 G4 B4] [A3 E4 F#4 C5] [B3 E4 G4 B4 E5] E3st D3:1 C3st r:1 |"
-          "re [E4 C5]s G4 [E4 C5]e [F#3 C#4 D#4 C5] | [A4 D#5 F#5] r [E5 A#5 C#6]s [E5 A#5 C#6] re |"
-          "[D5 F#5 G#5 B5 D6]s [D5 F#5 G#5 B5 D6] [G#3 B3 D4 F#4 D5 F#5 G#5 B5 D6]e [C#5 F#5 A#5]s [C#5 F#5 A#5] [F#3 A#3 C#4 E4 F#4 C#5 F#5 A#5]e |"
-          "[B4 F#5 B5]s D#5 [F#5 A#5] F#4 [B2 F#3 B3 D#4 F#4 B4 F#5 B5]e r | r [E5 B5]s [B4 G5] [E3 E5 B5]e [A3 C4 F#4 C5 E5 A5] |"
-          "[E3 A4 C5 F#5] [A#3 C#4 G4 A#4 C#5 G5] [B4 F5 G#5]s [B4 F5 G#5] [B3 D4 G#4 B4 F5 G#5]e |"
-          "[A#4 E5 G5]s [A#4 E5 G5] [C#4 E4 A#4 E5 G5]e [A4 D#5 F#5]s [A4 D#5 F#5] [D#4 F#4 A4 C5 D#5 F#5]e | E5s [B4 G5] [A4 E5] [C5 E5] rq ;"
-          "rh | r | r | r | r | r | r | r | re [E3 G3 C4] rq | re [E3 G3 B3 E4 G4 E5 G5] r [F#3 A#3 C#4 E4 E5 A#5 C#6] | F#3 rq. |"
-          "[B2 F#3 B3 D#4 F#4]e [C3 F#3 A#3 E4 F#4] r:10 F#2:1 r | rh | r | r | r" },
+          "| Em F#m7b5/E | A#dim7/E Adim/E | Em F#m7b5/E | A#dim7/E Adim/E | Em F#m7b5/E | D#dim7/E A#dim7/E G#dim7/E / | A#dim7/E D#dim7/E | Em F#m7b5/E Em / |"
+          " C7/Bb D#dim7/A | Em/G F#7 | G#m7b5/F# F#7 | B F#7/C B / | Em F#m7b5/E | D#dim7/E A#dim7/E G#dim7/E / | A#dim7/E D#dim7/E | Em F#m7b5/E Em / |",
+          "rh | r | r | r | re G6s E6 G6e F#6 | D#6 E6 D6s D6 D6e | C#6s C#6 C#6e C6s C6 C6e | B5s E6 C6 E6 B5e r |"
+          "re G5s E5 G5e F#5 | C6 B5 G6s G6 G6e | F#6s F#6 F#6e E6s E6 E6e | D#6s F#6 E6 F#6 D#6e r |"
+          "re G6s E6 G6e F#6 | D#6 E6 D6s D6 D6e | C#6s C#6 C#6e C6s C6 C6e | B5s E6 C6 E6 B5e r",
+          "E2e r E2 r | E2 r E2 r | E2e r E2 r | E2 r E2 r | E2e r E2 r | E2 r E2 r | E2 r E2 r | E3 E3 E3 r |"
+          "A#2 r A2 r | G2 r F#2 r | F#3 r F#2 r | B2 C3 B2 r | E2e r E2 r | E2 r E2 r | E2 r E2 r | E3 E3 E3 r",
+          "re [G3 B3 E4] r [A3 C4 F#4] | r [A#3 C#4 G4] r [A3 C4 D#4] | r [G3 B3 E4] r [A3 C4 F#4] | r [A#3 C#4 G4] r [A3 C4 D#4] | "
+          "r [G3 B3 E4] r [A3 C4 F#4] | r [A#3 C#4 G4] r [B3 D4 G#4] | r [C#4 E4 A#4] r [D#4 F#4 C5] | [B3 G4 B4] [A3 F#4 C5] [B3 G4 B4] E3st D3:1 C3st B2:1 |"
+          "re [E3 G3 C4] r [F#3 C4 D#4] | r [E3 G3 B3] r [A#3 C#4 E4] | r [G#3 B3 D4] r [A#3 C#4 E4] |"
+          "[F#3 B3 D#4] [F#3 A#3 E4] [F#3 B3 D#4] B2st A2:1 G2st F#2:1 |"
+          "re [G3 B3 E4] r [A3 C4 F#4] | r [A#3 C#4 G4] r [B3 D4 G#4] | r [C#4 E4 A#4] r [D#4 F#4 C5] | [B3 G4 B4] [A3 F#4 C5] [B3 G4 B4] r ;"
+          "rh | r | r | r | re B5s r B5e A5 | F#5 G5 G#5s G#5 G#5e | G5s G5 G5e F#5s F#5 F#5e | rs G5 r E5 rq |"
+          "re C5s r C5e C5 | [D#5 F#5] [E5 G5] C#6s C#6 C#6e | [B5 D6]s [B5 D6] [B5 D6]e A#5s A#5 A#5e | B5s r A#5 r B5e r |"
+          "re B5s r B5e A5 | F#5 G5 G#5s G#5 G#5e | G5s G5 G5e F#5s F#5 F#5e | rs G5 r E5 rq" },
 
         { "tchaikovsky-waltz-of-the-flowers", "Valse des fleurs (Casse-Noisette, thème)", "Piotr Ilitch Tchaïkovski (1840–1893)",
           G::Romantic, "D", Major, { 3, 4 }, 160, A::block, "",
