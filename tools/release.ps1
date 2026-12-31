@@ -254,8 +254,10 @@ Code source de cette version : https://github.com/mducat/mbox2/tree/$tag
 
     Write-Step "Envoi de la release $tag"
     $notes = Join-Path $distDir 'notes.md'
-    $notesText = "Windows 64 bits : application autonome et plugin VST3, dans le même zip (voir ``LISEZMOI.txt``).`n`n" +
-        "Le programme n'est pas signé : si Windows affiche un avertissement, cliquer sur « Informations complémentaires », puis « Exécuter quand même ».`n"
+    # In English, like the pull request titles that GitHub lists below: musicbox2.com shows both.
+    $notesText = "64-bit Windows: standalone application and VST3 plugin, in the same zip. " +
+        "Run ``Music Box 2.exe``, or copy the ``Music Box 2.vst3`` folder to ``C:\Program Files\Common Files\VST3``.`n`n" +
+        "The program is not signed: if Windows shows a warning, click 'More info', then 'Run anyway'.`n"
     [IO.File]::WriteAllText($notes, $notesText)
 
     $ghArgs = @('release', 'create', $tag, $zip, '--target', $commit, '--title', "Music Box 2 $version",

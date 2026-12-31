@@ -60,6 +60,7 @@
   async function play() {
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) return;
+    const opening = !audio;
     audio = audio || new Context({ latencyHint: 'playback' });
     const mine = (request += 1);
     const sound = render(audio.sampleRate);
@@ -74,7 +75,8 @@
     source.buffer = sound;
     output = audio.createGain();
     source.connect(output).connect(audio.destination);
-    source.start(now + 0.05);
+    // Some Bluetooth headphones crackle while they wake up: let them do it in silence, the first time.
+    source.start(now + (opening ? 0.35 : 0.05));
   }
 
   function change(patch) {
