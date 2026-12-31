@@ -203,6 +203,52 @@ TEST_CASE ("Piece library: reading a line", "[library]")
     CHECK (parseLibraryLine ("rq - -", waltz).errors.size() == 3);     // nothing to go on with, twice, so a short bar
 }
 
+TEST_CASE ("Piece library: sharps and flats are told apart in 31-TET", "[library]")
+{
+    const TimeSignature common { 4, 4 };
+    const auto notesIn = [&] (const char* text, int n)
+    {
+        std::vector<int> notes;
+        const auto line = parseLibraryLine (text, common);
+        CHECK (line.errors.empty());
+        for (const auto& note : line.notes)
+            notes.push_back (libraryNoteIn (note.written, n));
+        return notes;
+    };
+    const auto* scale = "C4q C#4 Db4 D4 | B#4 Cb5 F##4 Bbb4";
+    CHECK (notesIn (scale, 12) == std::vector<int> { 60, 61, 61, 62, 72, 71, 67, 69 });
+    CHECK (notesIn (scale, 24) == std::vector<int> { 120, 122, 122, 124, 144, 142, 134, 138 });
+    CHECK (notesIn (scale, 31) == std::vector<int> { 155, 157, 158, 160, 185, 184, 172, 179 });
+    CHECK (notesIn (scale, 22) == std::vector<int> { 110, 112, 112, 114, 132, 130, 123, 126 }); // the chain of fifths has other thirds: closest steps
+
+    // The triads are in tune: every root, third and fifth is spelled as its chord is.
+    for (const auto& p : pieceLibrary())
+    {
+        INFO (p.id);
+        auto notes = libraryTexture (p).notes;
+        for (const auto* text : { &p.melody, &p.bass })
+            for (const auto& n : parseLibraryLine (*text, p.meter).notes)
+                notes.push_back (n);
+        int start = 0;
+        for (const auto& chord : libraryChords (p).chords)
+        {
+            const auto& s = chord.symbol;
+            const int end = start + chord.ticks;
+            REQUIRE (s.writtenRoot.has_value());
+            if (s.intervals == std::vector<int> { 0, 4, 7 } || s.intervals == std::vector<int> { 0, 3, 7 })
+                for (const auto& n : notes)
+                    for (const int interval : s.intervals)
+                        if (n.start >= start && n.start < end && mod12 (n.note - s.root.value()) == interval)
+                        {
+                            INFO (s.text << ": " << n.written.pitch.name());
+                            const int root = libraryNoteIn ({ *s.writtenRoot, 4 }, 31);
+                            CHECK (modN (libraryNoteIn (n.written, 31) - root, 31) == edo::fromSemitones (interval, 31));
+                        }
+            start = end;
+        }
+    }
+}
+
 TEST_CASE ("Piece library: the chords follow the note naming", "[library]")
 {
     const auto& bach = *findLibraryPiece ("bach-prelude-c");

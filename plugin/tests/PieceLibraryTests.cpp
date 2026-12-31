@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <map>
+#include <set>
 
 using namespace mbox;
 using composition::openLibraryPiece;
@@ -107,6 +108,20 @@ TEST_CASE ("A piece is played as it is written, note for note", "[library]")
         CHECK (played == written);
         CHECK (std::count_if (written.begin(), written.end(), [] (const auto& n) { return n.second > 1; }) <= 1); // nothing doubled, but for a crossing of two violins or of a voice
     }
+}
+
+TEST_CASE ("The Menuet of Le Tombeau de Couperin ends on a pure B major in 31-TET", "[library]")
+{
+    const juce::ScopedJuceInitialiser_GUI gui;
+    AppState state;
+    state.setTuning (theory::Tuning::equal (31));
+    openLibraryPiece (state, *theory::findLibraryPiece ("ravel-menuet-tombeau"));
+    const auto& last = state.getProgression().back();
+    CHECK (last.chord.root().value() == 28); // B
+    std::set<int> heard;
+    for (const int note : last.notes)
+        heard.insert (theory::modN (note - 28, 31));
+    CHECK (heard == std::set<int> { 0, 10, 18 }); // D# and not Eb, F#
 }
 
 TEST_CASE ("An opened piece is saved with the project", "[library]")
