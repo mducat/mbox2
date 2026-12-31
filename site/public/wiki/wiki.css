@@ -1,0 +1,56 @@
+/* Pages of the wiki, on top of ../style.css. The pages are written by site/build_wiki.py. */
+html { scroll-padding-top: 24px; }
+.wiki-head { padding: clamp(36px, 5vw, 72px) clamp(20px, 5vw, 72px); }
+.wiki-head h1 { font-size: clamp(42px, 6vw, 84px); margin-bottom: 20px; text-wrap: balance; }
+.wiki-page { background: #fff; padding: clamp(36px, 5vw, 72px) clamp(20px, 5vw, 72px); }
+.wiki-page a { color: inherit; text-underline-offset: 3px; }
+.wiki-in { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); }
+
+.wiki-menu { display: block; margin-left: -10px; padding-left: 10px; position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+.wiki-menu h2 { font-size: 17px; max-width: none; letter-spacing: 0; margin: 20px 0 4px; }
+.wiki-menu h2:first-child { margin-top: 0; }
+.wiki-menu ul { padding: 0; list-style: none; }
+.wiki-menu a { display: block; min-height: 0; padding: 5px 10px; margin-left: -10px; border-radius: 6px; color: var(--ink); font-weight: 400; }
+.wiki-menu a:hover { background: var(--grey); color: var(--ink); }
+.wiki-menu a[aria-current] { background: var(--ink); color: #fff; }
+
+article { max-width: 760px; font-size: 17px; line-height: 1.6; }
+article h2 { font-size: clamp(28px, 3vw, 38px); max-width: none; margin: 56px 0 16px; }
+article h3 { font-size: 23px; margin: 36px 0 12px; }
+article p, article > ul, article > ol, article pre, article .table { margin: 0 0 18px; }
+article > ul, article > ol { padding-left: 24px; }
+article li { margin-bottom: 8px; }
+article li ul { margin: 8px 0 0; padding-left: 24px; }
+article img { margin: 8px 0 28px; }
+article strong { font-family: inherit; }
+article code { font: 15px/1.5 ui-monospace, Consolas, Menlo, monospace; background: #f0f0f1; border-radius: 4px; padding: 2px 5px; overflow-wrap: anywhere; }
+article pre { background: var(--ink); color: #fff; border-radius: 10px; padding: 18px 20px; overflow-x: auto; }
+article pre code { background: none; padding: 0; overflow-wrap: normal; }
+article .table { overflow-x: auto; }
+article table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.45; }
+article th, article td { text-align: left; vertical-align: top; padding: 10px 16px 10px 0; border-bottom: 1px solid #c9ccd3; }
+article th { font-family: Gabarito, sans-serif; border-bottom: 2px solid var(--ink); }
+
+.on-page { display: block; }
+.on-page ul { display: flex; flex-wrap: wrap; gap: 0 20px; padding: 0 0 12px; margin: 0 0 32px; list-style: none; border-bottom: 2px solid; }
+.on-page li { margin: 0; }
+.on-page a { min-height: 36px; text-decoration: underline; }
+.on-page a:hover, .around a:hover { color: var(--ink); text-decoration-thickness: 2px; }
+.around { justify-content: space-between; gap: 16px; margin-top: 64px; border-top: 2px solid; padding-top: 20px; }
+.around a { display: block; font: 700 20px/1.3 Gabarito, sans-serif; text-decoration: underline; }
+.around span { display: block; font: 400 15px/1.5 Figtree, sans-serif; }
+.around .next { margin-left: auto; text-align: right; }
+
+.wiki-home > h2 { font-size: clamp(30px, 3.4vw, 44px); max-width: none; margin: 64px 0 24px; }
+.wiki-home > h2:first-child { margin-top: 0; }
+.wiki-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 36px 48px; }
+.wiki-cards h3 { margin-bottom: 6px; }
+.wiki-cards ul { list-style: none; padding: 0; margin-top: 10px; }
+.wiki-cards li a { display: inline-block; padding: 3px 0; }
+
+/* On a phone the menu goes after the text: the wiki's home page lists everything. */
+@media (max-width: 860px) {
+  .wiki-in { grid-template-columns: minmax(0, 1fr); }
+  .wiki-menu { order: 2; position: static; max-height: none; border-top: 2px solid; padding-top: 24px; }
+  .wiki-menu a { padding: 10px; }
+}

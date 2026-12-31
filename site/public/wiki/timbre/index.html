@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectrum and timbre · Music Box 2 wiki</title>
+<meta name="description" content="See the partials of a chord, hear where they beat, and find the scale that suits a sound.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/wiki/timbre/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/wiki/">Wiki</a>
+      <a href="/#download">Download</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="grey wiki-head">
+  <div class="wrap">
+    <h1>Spectrum and timbre</h1>
+    <p class="lead">See the partials of a chord, hear where they beat, and find the scale that suits a sound.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Wiki pages">
+<h2>Start</h2>
+<ul>
+<li><a href="/wiki/getting-started/">Getting started</a></li>
+<li><a href="/wiki/daw/">In your DAW</a></li>
+<li><a href="/wiki/projects/">Projects and sections</a></li>
+</ul>
+<h2>Compose</h2>
+<ul>
+<li><a href="/wiki/composition/">The Composition tab</a></li>
+<li><a href="/wiki/chords/">Finding chords</a></li>
+<li><a href="/wiki/melody/">Melody and bass</a></li>
+<li><a href="/wiki/rhythms/">Rhythms</a></li>
+<li><a href="/wiki/library/">Piece library</a></li>
+</ul>
+<h2>Harmony and tunings</h2>
+<ul>
+<li><a href="/wiki/harmony-maps/">Maps of harmony</a></li>
+<li><a href="/wiki/scales/">Modes and scales</a></li>
+<li><a href="/wiki/tunings/">Tunings</a></li>
+<li><a href="/wiki/microtonal-midi/">Microtonal MIDI</a></li>
+<li><a href="/wiki/timbre/" aria-current="page">Spectrum and timbre</a></li>
+</ul>
+<h2>Analyse and practise</h2>
+<ul>
+<li><a href="/wiki/analysis/">Analysing a piece</a></li>
+<li><a href="/wiki/audio-analysis/">Audio analysis</a></li>
+<li><a href="/wiki/video/">Video</a></li>
+<li><a href="/wiki/practice/">Practice</a></li>
+</ul>
+<h2>Files and code</h2>
+<ul>
+<li><a href="/wiki/import-export/">Import and export</a></li>
+<li><a href="/wiki/development/">Development</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#harmonic-spectrum">Harmonic spectrum</a></li><li><a href="#dissonance-and-timbre">Dissonance and timbre</a></li></ul></nav>
+<h2 id="harmonic-spectrum">Harmonic spectrum</h2>
+<p>The <strong>Harmonic spectrum</strong> tab breaks the sound down into partials.</p>
+<ul>
+<li>On the left is a scrolling spectrogram, and on the right the current spectrum. Over it are the theoretical partials of the active notes (one colour per note), the partials they share (yellow circles) and the detected peaks (white dots).</li>
+<li><strong>Wave</strong> shows the waveform, held still over four periods of the lowest note.</li>
+<li><strong>Interference</strong> shows the sum of all the waves of the chord over time. Below, for each pair of close partials of two notes, green is where they add up and red where they cancel out. The speed of the alternation is the beating, in Hz. Compare 12-TET and 31-TET: the beats slow down as the intervals approach just intonation.</li>
+<li>At the bottom are the virtual fundamental of the chord, its roughness and the number of shared partials.</li>
+</ul>
+<p>The signal is chosen at the top left:</p>
+<ul>
+<li><strong>Internal synth</strong> plays the notes received over MIDI and those clicked in the tabs, in the current tuning. It is silent until you tick <strong>Audible</strong>. <strong>Partials</strong> sets its number of harmonics.</li>
+<li><strong>Sidechain input</strong> analyses a real instrument: see <a href="/wiki/daw/#analyse-a-sound-of-the-daw">In your DAW</a>.</li>
+</ul>
+<h2 id="dissonance-and-timbre">Dissonance and timbre</h2>
+<p>Which intervals, and so which scale, suit a given sound? The <strong>Dissonance</strong> tab draws Sethares's <strong>dissonance curve</strong>: the roughness between two notes, from the unison to a little over an octave. It dips wherever partials of the two notes meet. With harmonic sounds the dips are the just ratios (3/2, 5/4…); with a bell or a gong they fall elsewhere.</p>
+<ul>
+<li><strong>Timbres</strong> of the low and the high note: harmonic, the piano and guitar of Music Box, clarinet, church bell, metal bar, Thai renat and bonang. The two can differ: a voice and a bonang give something close to slendro. <strong>Stretch</strong> spreads or tightens the partials.</li>
+<li><strong>Measure a sound</strong> reads the partials of a note from an audio file, or from the sidechain input.</li>
+<li>On the <strong>curve</strong>, green dots are the consonant intervals and orange lines the steps of the current tuning. Click to hear an interval with these timbres.</li>
+<li>Drag a <strong>partial</strong> of the low note to change its frequency and level (it snaps to whole multiples, except with Shift). Double-click adds one, right-click removes it.</li>
+</ul>
+<p>On the right are the <strong>consonant intervals</strong>, with the nearest step of the current tuning, the <strong>scale of the timbre</strong>, made of the deepest dips, and the <strong>equal divisions</strong> that come closest. <strong>Use</strong> makes that scale the tuning of the whole application, and the <a href="/wiki/tunings/#scala-files">Scala button</a> can then export it.</p>
+<nav class="around" aria-label="Next pages"><a href="/wiki/microtonal-midi/"><span>Previous</span>Microtonal MIDI</a><a class="next" href="/wiki/analysis/"><span>Next</span>Analysing a piece</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/timbre.md">Edit this page</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
+  </div>
+</footer>
+</body>
+</html>

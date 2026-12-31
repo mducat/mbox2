@@ -1,7 +1,6 @@
 # Site de Music Box 2 (musicbox2.com)
 
-Une page statique : HTML, CSS et JavaScript, sans dépendance ni étape de
-compilation. Seul le dossier `public/` est servi.
+Des pages statiques : HTML, CSS et JavaScript, sans dépendance. Seul le dossier `public/` est servi.
 
 - `public/index.html` : la page en anglais, ouverte par défaut ; `public/fr/index.html` :
   la même en français. Un texte changé dans l'une est à changer dans l'autre ;
@@ -10,7 +9,27 @@ compilation. Seul le dossier `public/` est servi.
 - `public/cercle.js` : le cercle d'accords à écouter ;
 - `public/releases.js` : la version à télécharger et la liste des changements, lues
   sur GitHub ;
-- `public/videos.js` : les vidéos se lancent quand elles sont à l'écran.
+- `public/videos.js` : les vidéos se lancent quand elles sont à l'écran ;
+- `wiki/` : les pages du wiki en Markdown ; `public/wiki/` : les mêmes en HTML, écrites
+  par `build_wiki.py`.
+
+## Le wiki
+
+[musicbox2.com/wiki](https://musicbox2.com/wiki/) explique chaque onglet, en anglais, avec
+les noms que l'interface anglaise donne aux boutons (`core/src/i18n/en.cpp`). Une fonction
+ajoutée ou changée dans l'application se décrit là, pas dans le README du dépôt.
+
+1. Modifier la page dans `wiki/`. Pour une nouvelle page, ajouter aussi son nom dans
+   `GROUPS`, au début de `build_wiki.py`.
+2. Réécrire les pages HTML, et les commiter avec le reste :
+
+   ```
+   pip install markdown==3.11.5
+   python site/build_wiki.py
+   ```
+
+Le script s'arrête sur un lien ou une image introuvable. Le workflow GitHub « Site »
+vérifie que les pages HTML sont à jour.
 
 ## Les releases s'affichent toutes seules
 

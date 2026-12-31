@@ -1,0 +1,17 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/site.yml']
+  pull_request:
+    paths: ['site/**', '.github/workflows/site.yml']
+
+jobs:
+  wiki:
+    name: Wiki pages up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install markdown==3.11.5
+      - run: python site/build_wiki.py --check

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects and sections · Music Box 2 wiki</title>
+<meta name="description" content="Project files, sections written apart, and the plan of the whole piece.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/wiki/projects/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/wiki/">Wiki</a>
+      <a href="/#download">Download</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="blue wiki-head">
+  <div class="wrap">
+    <h1>Projects and sections</h1>
+    <p class="lead">Project files, sections written apart, and the plan of the whole piece.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Wiki pages">
+<h2>Start</h2>
+<ul>
+<li><a href="/wiki/getting-started/">Getting started</a></li>
+<li><a href="/wiki/daw/">In your DAW</a></li>
+<li><a href="/wiki/projects/" aria-current="page">Projects and sections</a></li>
+</ul>
+<h2>Compose</h2>
+<ul>
+<li><a href="/wiki/composition/">The Composition tab</a></li>
+<li><a href="/wiki/chords/">Finding chords</a></li>
+<li><a href="/wiki/melody/">Melody and bass</a></li>
+<li><a href="/wiki/rhythms/">Rhythms</a></li>
+<li><a href="/wiki/library/">Piece library</a></li>
+</ul>
+<h2>Harmony and tunings</h2>
+<ul>
+<li><a href="/wiki/harmony-maps/">Maps of harmony</a></li>
+<li><a href="/wiki/scales/">Modes and scales</a></li>
+<li><a href="/wiki/tunings/">Tunings</a></li>
+<li><a href="/wiki/microtonal-midi/">Microtonal MIDI</a></li>
+<li><a href="/wiki/timbre/">Spectrum and timbre</a></li>
+</ul>
+<h2>Analyse and practise</h2>
+<ul>
+<li><a href="/wiki/analysis/">Analysing a piece</a></li>
+<li><a href="/wiki/audio-analysis/">Audio analysis</a></li>
+<li><a href="/wiki/video/">Video</a></li>
+<li><a href="/wiki/practice/">Practice</a></li>
+</ul>
+<h2>Files and code</h2>
+<ul>
+<li><a href="/wiki/import-export/">Import and export</a></li>
+<li><a href="/wiki/development/">Development</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#project-files">Project files</a></li><li><a href="#workspaces">Workspaces</a></li><li><a href="#the-project-tab">The Project tab</a></li><li><a href="#tempo">Tempo</a></li></ul></nav>
+<h2 id="project-files">Project files</h2>
+<p>The <strong>name of the project</strong> is written under the <strong>File</strong> button, in the header. It is also the default file name of the exports.</p>
+<p>The <strong>File</strong> menu saves the project to a <code>.mbox2</code> file and opens it again: <em>New project</em>, <em>Open…</em>, <em>Recent projects</em>, <em>Save</em>, <em>Save as…</em>. In the application the shortcuts are Ctrl+N, Ctrl+O, Ctrl+S and Ctrl+Shift+S (Cmd on a Mac). The word “modified” shows next to the menu as long as the project differs from its file, and the application opens your work in progress when it starts.</p>
+<p>The file holds the music, the sections, the sounds and the video settings, but not the layout of the window.</p>
+<p>Older saves always open, whether they are <code>.mbox2</code> files or projects of a DAW, and are saved again in the current format. A file from a newer version whose format is unknown is refused with a message rather than half opened.</p>
+<h2 id="workspaces">Workspaces</h2>
+<p>A project has several workspaces: the <strong>whole piece</strong>, and as many <strong>sections</strong> as you want, each written apart (“Verse”, “Evening idea”). The list to the right of the tabs shows the open workspace and switches to another; every tab then works on it.</p>
+<p>Each workspace has its own key, time signature, chords, lines, form, accompaniment and rhythms. The tuning and the melodic blocks are shared by the project.</p>
+<h2 id="the-project-tab">The Project tab</h2>
+<p>The sections are on the left. On the right is the piece: a timeline to scale, and a plan. Place a section with <strong>Place</strong> or by dragging it into the plan, gather lines into groups (“First part”), which can be nested, and drag them to change the order. Right-click for the other actions.</p>
+<ul>
+<li>Placed sections are <strong>linked</strong>. Changing a section changes it wherever it is placed, and changing its chords inside the piece changes the section. <strong>Make independent</strong> turns one into a variant. If a single action gives two placements different contents, the second becomes a variant.</li>
+<li>A <strong>free passage</strong> holds chords that belong only to the piece, such as a transition. Chords added at the end of the piece go into one. <strong>Turn into sections</strong> cuts it up following its form (A, B, bridge…).</li>
+<li>Clearing chords, or removing a line from the plan, keeps the section in the project.</li>
+</ul>
+<p>The piece keeps its own time signature, accompaniment and rhythms, taken from the first section placed in an empty piece.</p>
+<h2 id="tempo">Tempo</h2>
+<p>The project has one tempo, that of the piece, and its sections follow it. Changing the tempo inside a section gives that section its own, kept wherever it is placed: playback and exports then change tempo from one section to the next. The <strong>Project</strong> button next to the tempo makes the section follow the project again. When the plugin follows the DAW, the tempo is always the DAW's.</p>
+<nav class="around" aria-label="Next pages"><a href="/wiki/daw/"><span>Previous</span>In your DAW</a><a class="next" href="/wiki/composition/"><span>Next</span>The Composition tab</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/projects.md">Edit this page</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
+  </div>
+</footer>
+</body>
+</html>

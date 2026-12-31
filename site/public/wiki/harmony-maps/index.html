@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maps of harmony · Music Box 2 wiki</title>
+<meta name="description" content="The tonal map, the circle of fifths, the Tonnetz and the 3D space of chords.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/wiki/harmony-maps/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/wiki/">Wiki</a>
+      <a href="/#download">Download</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="grey wiki-head">
+  <div class="wrap">
+    <h1>Maps of harmony</h1>
+    <p class="lead">The tonal map, the circle of fifths, the Tonnetz and the 3D space of chords.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Wiki pages">
+<h2>Start</h2>
+<ul>
+<li><a href="/wiki/getting-started/">Getting started</a></li>
+<li><a href="/wiki/daw/">In your DAW</a></li>
+<li><a href="/wiki/projects/">Projects and sections</a></li>
+</ul>
+<h2>Compose</h2>
+<ul>
+<li><a href="/wiki/composition/">The Composition tab</a></li>
+<li><a href="/wiki/chords/">Finding chords</a></li>
+<li><a href="/wiki/melody/">Melody and bass</a></li>
+<li><a href="/wiki/rhythms/">Rhythms</a></li>
+<li><a href="/wiki/library/">Piece library</a></li>
+</ul>
+<h2>Harmony and tunings</h2>
+<ul>
+<li><a href="/wiki/harmony-maps/" aria-current="page">Maps of harmony</a></li>
+<li><a href="/wiki/scales/">Modes and scales</a></li>
+<li><a href="/wiki/tunings/">Tunings</a></li>
+<li><a href="/wiki/microtonal-midi/">Microtonal MIDI</a></li>
+<li><a href="/wiki/timbre/">Spectrum and timbre</a></li>
+</ul>
+<h2>Analyse and practise</h2>
+<ul>
+<li><a href="/wiki/analysis/">Analysing a piece</a></li>
+<li><a href="/wiki/audio-analysis/">Audio analysis</a></li>
+<li><a href="/wiki/video/">Video</a></li>
+<li><a href="/wiki/practice/">Practice</a></li>
+</ul>
+<h2>Files and code</h2>
+<ul>
+<li><a href="/wiki/import-export/">Import and export</a></li>
+<li><a href="/wiki/development/">Development</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#tonal-map">Tonal map</a></li><li><a href="#circle-of-fifths">Circle of fifths</a></li><li><a href="#tonnetz">Tonnetz</a></li><li><a href="#3d-chord-space">3D chord space</a></li></ul></nav>
+<h2 id="tonal-map">Tonal map</h2>
+<p><img alt="The timeline of the tonal map: chords placed on the tonic, subdominant and dominant lines" src="/img/carte-tonale-en.webp"></p>
+<p>The map places every chord of the key by function: tonic, subdominant or dominant. <strong>Target</strong> puts the tonic at the centre, with the chords of the key in the inner ring, then the borrowed ones, then secondary dominants and chromatic chords. <strong>Columns</strong> shows the three functions side by side.</p>
+<ul>
+<li>Click a chord to hear it and add it to the progression. Right-click, or Ctrl+wheel, for its inversion.</li>
+<li><strong>Moves</strong> draws arrows to the chords that usually follow, by strength.</li>
+<li><strong>Progression…</strong> draws a common progression as a numbered path you can play or add.</li>
+<li><strong>Modulate to…</strong> circles the pivot chords to a related key and draws the way there. <em>Detailed plan, other key…</em> opens <a href="/wiki/chords/#plan-a-modulation">Plan a modulation</a>.</li>
+</ul>
+<h3 id="analysis">Analysis</h3>
+<p><strong>Analysis</strong> retraces a progression on the map: the one of the piece or section, or a famous one from the list. Nothing is changed in this mode.</p>
+<ul>
+<li><strong>Timeline</strong> reads from left to right, each chord on the line of its function and in its key. Keys are written above, famous progressions and ii – V below; click one to study only that passage.</li>
+<li><strong>Target</strong> and <strong>Columns</strong> show the same path on the map. Each chord carries its numbers in the progression, and the colour of each arrow tells the kind of move: strong, frequent, broken, from dominant back to subdominant, other.</li>
+<li><strong>Chord by chord:</strong> use ‹ and ›, click a chord, or <strong>Listen</strong> to move along with the sound. The map changes key by itself when the progression modulates.</li>
+<li>The list gives the degree in the local key, the move that leads to the chord, pivots, cadences, borrowed chords and secondary dominants. Drag over several chords to study only those.</li>
+<li><strong>Passages</strong> lists keys, famous progressions, ii – V – I and cadences. The bar T / SD / D shows the share of time spent in each function.</li>
+</ul>
+<h2 id="circle-of-fifths">Circle of fifths</h2>
+<p>Shows the notes being played on the circle of fifths of the current tuning, joined into a polygon, with the key and the name of the chord. Click a note to turn it on or off.</p>
+<h2 id="tonnetz">Tonnetz</h2>
+<p><img alt="The Tonnetz: a network of triangles and the path of a progression" src="/img/tonnetz.webp"></p>
+<p>The Tonnetz lays the notes on a triangular network, with fifths to the right and major thirds along the diagonal. Every triangle is a triad, major pointing up and minor pointing down. Neighbouring triangles share two notes, so only one voice moves between them:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Move</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P</strong> (parallel)</td>
+<td>C ↔ C minor</td>
+</tr>
+<tr>
+<td><strong>L</strong> (leading-tone exchange)</td>
+<td>C ↔ E minor</td>
+</tr>
+<tr>
+<td><strong>R</strong> (relative)</td>
+<td>C ↔ A minor</td>
+</tr>
+<tr>
+<td><strong>N</strong> = RLP</td>
+<td>C ↔ F minor</td>
+</tr>
+<tr>
+<td><strong>S</strong> = LPR</td>
+<td>C ↔ C# minor</td>
+</tr>
+<tr>
+<td><strong>H</strong> = LPL</td>
+<td>C ↔ Ab minor</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The current triad is lit and its neighbours carry their letter. Triads of the key are brighter.</li>
+<li>The buttons P, L, R, N, S and H transform the current triad. With <strong>Chain into the progression</strong> the result is inserted after the selected chord, so you compose by walking on the network.</li>
+<li>Click a triangle to play it, Shift+click to insert it.</li>
+<li>The progression is drawn on the network, each step labelled with its shortest P/L/R word.</li>
+</ul>
+<p>The network is built from the fifths and thirds of the tuning. In 24-TET, fifths reach only every other step, so there are two families of triads with no path between them. Tunings whose major and minor thirds do not add up to the fifth, such as 22-TET, have no Tonnetz.</p>
+<h2 id="3d-chord-space">3D chord space</h2>
+<p><img alt="The space of three-note chords in 3D" src="/img/espace-accords.webp"></p>
+<p>Every three-note chord is a point in a triangular prism, the orbifold described by Dmitri Tymoczko in <em>The Geometry of Musical Chords</em> (Science, 2006). There are 364 of them in 12-TET.</p>
+<ul>
+<li>The vertical axis is transposition. The top joins the bottom after a third of a turn.</li>
+<li>Augmented chords sit on the central axis, major and minor ones turn around it, chords with a doubled note lie on the faces and unisons on the edges.</li>
+<li>The distance between two points is the size of the voice leading between them. Thin lines join chords one step apart.</li>
+</ul>
+<p>The notes being played light up every three-note chord they contain, and the progression is drawn in orange. Click a point to play it. Drag to turn, Shift or right-drag to move, wheel to zoom, double-click to centre again.</p>
+<p><strong>P/L/R transformations</strong> links each major triad to its three neighbours (P pink, L cyan, R yellow), which form a chain around the axis.</p>
+<nav class="around" aria-label="Next pages"><a href="/wiki/library/"><span>Previous</span>Piece library</a><a class="next" href="/wiki/scales/"><span>Next</span>Modes and scales</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/harmony-maps.md">Edit this page</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
+  </div>
+</footer>
+</body>
+</html>

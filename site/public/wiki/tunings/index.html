@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tunings · Music Box 2 wiki</title>
+<meta name="description" content="Work in 19, 31 or any number of notes: compare tunings, explore just intonation, import Scala files.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/wiki/tunings/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/wiki/">Wiki</a>
+      <a href="/#download">Download</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="grey wiki-head">
+  <div class="wrap">
+    <h1>Tunings</h1>
+    <p class="lead">Work in 19, 31 or any number of notes: compare tunings, explore just intonation, import Scala files.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Wiki pages">
+<h2>Start</h2>
+<ul>
+<li><a href="/wiki/getting-started/">Getting started</a></li>
+<li><a href="/wiki/daw/">In your DAW</a></li>
+<li><a href="/wiki/projects/">Projects and sections</a></li>
+</ul>
+<h2>Compose</h2>
+<ul>
+<li><a href="/wiki/composition/">The Composition tab</a></li>
+<li><a href="/wiki/chords/">Finding chords</a></li>
+<li><a href="/wiki/melody/">Melody and bass</a></li>
+<li><a href="/wiki/rhythms/">Rhythms</a></li>
+<li><a href="/wiki/library/">Piece library</a></li>
+</ul>
+<h2>Harmony and tunings</h2>
+<ul>
+<li><a href="/wiki/harmony-maps/">Maps of harmony</a></li>
+<li><a href="/wiki/scales/">Modes and scales</a></li>
+<li><a href="/wiki/tunings/" aria-current="page">Tunings</a></li>
+<li><a href="/wiki/microtonal-midi/">Microtonal MIDI</a></li>
+<li><a href="/wiki/timbre/">Spectrum and timbre</a></li>
+</ul>
+<h2>Analyse and practise</h2>
+<ul>
+<li><a href="/wiki/analysis/">Analysing a piece</a></li>
+<li><a href="/wiki/audio-analysis/">Audio analysis</a></li>
+<li><a href="/wiki/video/">Video</a></li>
+<li><a href="/wiki/practice/">Practice</a></li>
+</ul>
+<h2>Files and code</h2>
+<ul>
+<li><a href="/wiki/import-export/">Import and export</a></li>
+<li><a href="/wiki/development/">Development</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#compare-tunings">Compare tunings</a></li><li><a href="#just-lattice">Just lattice</a></li><li><a href="#adaptive-intonation">Adaptive intonation</a></li><li><a href="#scala-files">Scala files</a></li></ul></nav>
+<p><img alt="The tuning comparison: deviation of each just interval, from 12 to 72 notes per octave" src="/img/temperaments-en.webp"></p>
+<p>The tuning is chosen in the header, and everything follows it: scales, chords, staff, keyboard, guitar neck, analyses and sound. <strong>N-TET</strong> means the octave divided into N equal steps; 12-TET is the usual tuning of the piano. A tuning can also be a table of cents, such as just intonation, a historical temperament or an imported Scala file.</p>
+<h2 id="compare-tunings">Compare tunings</h2>
+<p>The view <strong>Compare</strong> of the <strong>Tunings</strong> tab shows how far each tuning is from the just intervals, from green (in tune) to red (30 cents or more). The <strong>limit</strong> chooses the intervals: 3 (Pythagorean), 5 (just thirds 5/4), 7 (harmonic seventh 7/4), 11 (neutral intervals) or 13.</p>
+<ul>
+<li>Click a cell to hear the just interval, then the tempered one.</li>
+<li>Click a heading for the details of a tuning: its step, mean and largest deviation, best and worst interval, <strong>consistency</strong> and <strong>tempered commas</strong>. When 81/80 disappears, for example, four fifths make a major third.</li>
+<li><strong>Use</strong> switches the whole application to this tuning.</li>
+<li>The chart below gives the mean deviation of every N-TET from 5 to 72, in % of a step. The divisions that stand out are in blue: 12, 19, 22, 31, 41, 53, 72…</li>
+</ul>
+<h2 id="just-lattice">Just lattice</h2>
+<p><strong>Just lattice</strong> maps the just pitches around the tonic: fifths to the right, major thirds up, minor thirds down. Each node has its ratio. The chord analysed (selected chord, played notes, scale of the key or whole progression) is placed in its simplest just reading: C E G Bb = <strong>4:5:6:7</strong>, with the common fundamental and the deviation of each tempered note.</p>
+<p>With <strong>Progression</strong>, each chord keeps the notes it shares with the one before, and the <strong>drift</strong> appears: I – vi – ii – V – I comes back a syntonic comma (21.5 cents) lower. <strong>Hear just</strong> plays it with the drift, <strong>Just then tempered</strong> plays both.</p>
+<h2 id="adaptive-intonation">Adaptive intonation</h2>
+<p>The section <strong>Intonation</strong> of the Composition tab moves each chord towards just ratios while it plays, as a choir or a string quartet does.</p>
+<ul>
+<li><strong>Tempered / Just</strong> changes what you hear at once, even in the middle of a chord. It also applies to the WAV export.</li>
+<li><strong>Compare</strong> plays the selected chord tempered, then just.</li>
+<li><strong>Purity</strong>, from 0 to 100 %, goes only part of the way.</li>
+<li><strong>Pure thirds</strong> uses 5/4 and 6/5. <strong>Pure sevenths too</strong> turns a seventh chord into 4:5:6:7, whose seventh is 31 cents lower than in 12-TET.</li>
+<li><strong>Stable</strong> keeps the pitch of the piece, and a note shared by two chords may move a few cents. <strong>Common notes held</strong> never moves them, but the piece may drift.</li>
+</ul>
+<p>For the selected chord the panel gives the ratio of each note, its deviation, and the beats per second of the roughest interval before and after. Exported MIDI files stay tempered.</p>
+<h2 id="scala-files">Scala files</h2>
+<p>The <strong>Scala</strong> button, next to the tuning, imports and exports the format of <a href="https://www.huygens-fokker.org/scala/">Scala</a>, which has several thousand tunings.</p>
+<ul>
+<li><strong>Import</strong> reads a <code>.scl</code>, with degree 0 on middle C. A <code>.kbm</code> of the same name next to it is read too, for the note of degree 0 and the reference frequency. A keyboard mapping that is not linear is reported, then ignored. Imported scales join the list of tunings and are saved with the project.</li>
+<li><strong>Export</strong> writes the <code>.scl</code> and a linear <code>.kbm</code>, for a synth that reads Scala.</li>
+</ul>
+<p>To play these tunings on another synth, see <a href="/wiki/microtonal-midi/">Microtonal MIDI</a>.</p>
+<nav class="around" aria-label="Next pages"><a href="/wiki/scales/"><span>Previous</span>Modes and scales</a><a class="next" href="/wiki/microtonal-midi/"><span>Next</span>Microtonal MIDI</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/tunings.md">Edit this page</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
+  </div>
+</footer>
+</body>
+</html>

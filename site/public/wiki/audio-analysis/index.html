@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio analysis · Music Box 2 wiki</title>
+<meta name="description" content="Find the tempo, chords, melody, bass and key of a recording, and bring them into your piece.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/wiki/audio-analysis/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/wiki/">Wiki</a>
+      <a href="/#download">Download</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="orange wiki-head">
+  <div class="wrap">
+    <h1>Audio analysis</h1>
+    <p class="lead">Find the tempo, chords, melody, bass and key of a recording, and bring them into your piece.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Wiki pages">
+<h2>Start</h2>
+<ul>
+<li><a href="/wiki/getting-started/">Getting started</a></li>
+<li><a href="/wiki/daw/">In your DAW</a></li>
+<li><a href="/wiki/projects/">Projects and sections</a></li>
+</ul>
+<h2>Compose</h2>
+<ul>
+<li><a href="/wiki/composition/">The Composition tab</a></li>
+<li><a href="/wiki/chords/">Finding chords</a></li>
+<li><a href="/wiki/melody/">Melody and bass</a></li>
+<li><a href="/wiki/rhythms/">Rhythms</a></li>
+<li><a href="/wiki/library/">Piece library</a></li>
+</ul>
+<h2>Harmony and tunings</h2>
+<ul>
+<li><a href="/wiki/harmony-maps/">Maps of harmony</a></li>
+<li><a href="/wiki/scales/">Modes and scales</a></li>
+<li><a href="/wiki/tunings/">Tunings</a></li>
+<li><a href="/wiki/microtonal-midi/">Microtonal MIDI</a></li>
+<li><a href="/wiki/timbre/">Spectrum and timbre</a></li>
+</ul>
+<h2>Analyse and practise</h2>
+<ul>
+<li><a href="/wiki/analysis/">Analysing a piece</a></li>
+<li><a href="/wiki/audio-analysis/" aria-current="page">Audio analysis</a></li>
+<li><a href="/wiki/video/">Video</a></li>
+<li><a href="/wiki/practice/">Practice</a></li>
+</ul>
+<h2>Files and code</h2>
+<ul>
+<li><a href="/wiki/import-export/">Import and export</a></li>
+<li><a href="/wiki/development/">Development</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#read-the-result">Read the result</a></li><li><a href="#use-it">Use it</a></li><li><a href="#what-to-expect">What to expect</a></li></ul></nav>
+<p>The <strong>Audio analysis</strong> tab opens a recording with <strong>Open a file…</strong> or by drag and drop (WAV, AIFF, FLAC, OGG or MP3, 30 minutes at most) and finds, in the background:</p>
+<ul>
+<li>the <strong>tempo</strong>, the beats and the first beat of the bars;</li>
+<li>the <strong>reference pitch</strong> (A4 = 442 Hz…), then compensated for;</li>
+<li>the <strong>chord progression</strong>, with inversions. Tick <strong>Sevenths</strong> to recognise 7, maj7, m7, m7b5 and dim7 as well as triads and sus chords;</li>
+<li>the <strong>bass</strong> and the <strong>melody</strong>, as notes of the current tuning;</li>
+<li>the <strong>key</strong>.</li>
+</ul>
+<h2 id="read-the-result">Read the result</h2>
+<p>The timeline shows the bars, the chords with their Roman numerals, the energy of each note, and a piano roll with the melody in blue and the bass in orange. Use the wheel to zoom, drag to scroll, click to move the playhead, click a chord to hear it.</p>
+<p><strong>Play</strong> plays the recording. <strong>Chords</strong>, <strong>Melody</strong> and <strong>Bass</strong> play the transcription, to compare by ear.</p>
+<h2 id="use-it">Use it</h2>
+<ul>
+<li><strong>Import into the composition…</strong> replaces the progression or adds to it, each chord with its length and a voicing over the detected bass. It can apply the detected key at the same time, or send the melody to <a href="/wiki/melody/#harmonise-a-melody">Harmonisation</a>.</li>
+<li><strong>Export MIDI…</strong> writes three tracks (chords, melody, bass) aligned on the detected bars, with the notes rounded to 12-TET.</li>
+</ul>
+<h2 id="what-to-expect">What to expect</h2>
+<p>This is a best effort. Dense mixes, distorted guitars or a lot of drums bring mistakes, and the melody is simply the most prominent line. Everything is computed in the current tuning, and changing it runs the analysis again.</p>
+<p>In 12-TET, notes are found with a small neural network, a C++ port of <a href="https://github.com/spotify/basic-pitch">Basic Pitch</a> by Spotify, which copes much better with dense mixes. Chord recognition is measured on real recordings: see the <a href="https://github.com/mducat/mbox2/blob/main/benchmark/README.md">benchmark</a>.</p>
+<nav class="around" aria-label="Next pages"><a href="/wiki/analysis/"><span>Previous</span>Analysing a piece</a><a class="next" href="/wiki/video/"><span>Next</span>Video</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/audio-analysis.md">Edit this page</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
+  </div>
+</footer>
+</body>
+</html>
