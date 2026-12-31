@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microtonal MIDI · Music Box 2 wiki</title>
+<meta name="description" content="Send 19-TET, 31-TET or just intonation to an external synth with MPE, pitch bend, MTS or MTS-ESP.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/wiki/microtonal-midi/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/wiki/">Wiki</a>
+      <a href="/#download">Download</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="grey wiki-head">
+  <div class="wrap">
+    <h1>Microtonal MIDI</h1>
+    <p class="lead">Send 19-TET, 31-TET or just intonation to an external synth with MPE, pitch bend, MTS or MTS-ESP.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Wiki pages">
+<h2>Start</h2>
+<ul>
+<li><a href="/wiki/getting-started/">Getting started</a></li>
+<li><a href="/wiki/daw/">In your DAW</a></li>
+<li><a href="/wiki/projects/">Projects and sections</a></li>
+</ul>
+<h2>Compose</h2>
+<ul>
+<li><a href="/wiki/composition/">The Composition tab</a></li>
+<li><a href="/wiki/chords/">Finding chords</a></li>
+<li><a href="/wiki/melody/">Melody and bass</a></li>
+<li><a href="/wiki/rhythms/">Rhythms</a></li>
+<li><a href="/wiki/library/">Piece library</a></li>
+</ul>
+<h2>Harmony and tunings</h2>
+<ul>
+<li><a href="/wiki/harmony-maps/">Maps of harmony</a></li>
+<li><a href="/wiki/scales/">Modes and scales</a></li>
+<li><a href="/wiki/tunings/">Tunings</a></li>
+<li><a href="/wiki/microtonal-midi/" aria-current="page">Microtonal MIDI</a></li>
+<li><a href="/wiki/timbre/">Spectrum and timbre</a></li>
+</ul>
+<h2>Analyse and practise</h2>
+<ul>
+<li><a href="/wiki/analysis/">Analysing a piece</a></li>
+<li><a href="/wiki/audio-analysis/">Audio analysis</a></li>
+<li><a href="/wiki/video/">Video</a></li>
+<li><a href="/wiki/practice/">Practice</a></li>
+</ul>
+<h2>Files and code</h2>
+<ul>
+<li><a href="/wiki/import-export/">Import and export</a></li>
+<li><a href="/wiki/development/">Development</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#which-mode-to-choose">Which mode to choose</a></li><li><a href="#mts-esp">MTS-ESP</a></li><li><a href="#files">Files</a></li></ul></nav>
+<p>MIDI only knows 128 keys a semitone apart. The <strong>MIDI</strong> button of the header chooses how the notes of the tuning reach a synth. The setting applies to the notes clicked in the tabs <strong>and</strong> to the MIDI exports, and is saved with the project.</p>
+<h2 id="which-mode-to-choose">Which mode to choose</h2>
+<p>If your synth supports MTS-ESP (Surge XT, Vital…), <strong>Mapped keys</strong> is the simplest. Otherwise use <strong>MPE</strong>, or <strong>Multichannel pitch bend</strong>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>What is sent</th>
+<th>On the synth</th>
+<th>Precision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Rounded 12-TET</strong></td>
+<td>the nearest key</td>
+<td>anything</td>
+<td>up to ±50 cents</td>
+</tr>
+<tr>
+<td><strong>Multichannel pitch bend</strong></td>
+<td>nearest key and pitch bend, one channel per note (channel 10 is skipped)</td>
+<td>multitimbral, same sound on these channels, same bend range</td>
+<td>0.01 cent at ±2 semitones</td>
+</tr>
+<tr>
+<td><strong>MPE</strong></td>
+<td>lower zone: master 1, notes on 2 to 16, range ±48</td>
+<td>an MPE synth (Surge XT, Vital, Pigments, Equator, Kontakt…)</td>
+<td>0.3 cent</td>
+</tr>
+<tr>
+<td><strong>MTS SysEx</strong></td>
+<td>one channel; a real-time tuning message before each note</td>
+<td>a synth that reads the MIDI Tuning Standard (Surge XT, Pianoteq, hardware), in a host that passes SysEx on</td>
+<td>0.003 cent</td>
+</tr>
+<tr>
+<td><strong>Mapped keys</strong></td>
+<td>one key per note: middle C on 60, N keys per octave</td>
+<td>tuned by <strong>MTS-ESP</strong> or by the Scala export <code>.scl</code> + <code>.kbm</code></td>
+<td>exact</td>
+</tr>
+</tbody>
+</table></div>
+<p>The panel says what to set on the synth and the precision you get in the current tuning. <strong>Send the configuration again</strong> repeats the bend ranges and the MPE zone, which is useful after loading the synth.</p>
+<h2 id="mts-esp">MTS-ESP</h2>
+<p>In <strong>Mapped keys</strong> mode the plugin can be the MTS-ESP master of the session and tune every compatible synth. This needs ODDSound's <code>libMTS</code> library, free and installed with MTS-ESP Mini. If it is missing, or if another master is already active, the panel says so, and the <a href="/wiki/tunings/#scala-files">Scala export</a> does the job instead.</p>
+<h2 id="files">Files</h2>
+<p>In an exported file each track is encoded on its own. With pitch bend or MPE it uses the whole range of channels, so count one synth per track. The MIDI import reads these files back and recovers the notes of the tuning.</p>
+<nav class="around" aria-label="Next pages"><a href="/wiki/tunings/"><span>Previous</span>Tunings</a><a class="next" href="/wiki/timbre/"><span>Next</span>Spectrum and timbre</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/microtonal-midi.md">Edit this page</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
+  </div>
+</footer>
+</body>
+</html>

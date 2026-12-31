@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Composition tab · Music Box 2 wiki</title>
+<meta name="description" content="Write chords, change their notes, choose an accompaniment and lay out the form.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/wiki/composition/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/wiki/">Wiki</a>
+      <a href="/#download">Download</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="yellow wiki-head">
+  <div class="wrap">
+    <h1>The Composition tab</h1>
+    <p class="lead">Write chords, change their notes, choose an accompaniment and lay out the form.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Wiki pages">
+<h2>Start</h2>
+<ul>
+<li><a href="/wiki/getting-started/">Getting started</a></li>
+<li><a href="/wiki/daw/">In your DAW</a></li>
+<li><a href="/wiki/projects/">Projects and sections</a></li>
+</ul>
+<h2>Compose</h2>
+<ul>
+<li><a href="/wiki/composition/" aria-current="page">The Composition tab</a></li>
+<li><a href="/wiki/chords/">Finding chords</a></li>
+<li><a href="/wiki/melody/">Melody and bass</a></li>
+<li><a href="/wiki/rhythms/">Rhythms</a></li>
+<li><a href="/wiki/library/">Piece library</a></li>
+</ul>
+<h2>Harmony and tunings</h2>
+<ul>
+<li><a href="/wiki/harmony-maps/">Maps of harmony</a></li>
+<li><a href="/wiki/scales/">Modes and scales</a></li>
+<li><a href="/wiki/tunings/">Tunings</a></li>
+<li><a href="/wiki/microtonal-midi/">Microtonal MIDI</a></li>
+<li><a href="/wiki/timbre/">Spectrum and timbre</a></li>
+</ul>
+<h2>Analyse and practise</h2>
+<ul>
+<li><a href="/wiki/analysis/">Analysing a piece</a></li>
+<li><a href="/wiki/audio-analysis/">Audio analysis</a></li>
+<li><a href="/wiki/video/">Video</a></li>
+<li><a href="/wiki/practice/">Practice</a></li>
+</ul>
+<h2>Files and code</h2>
+<ul>
+<li><a href="/wiki/import-export/">Import and export</a></li>
+<li><a href="/wiki/development/">Development</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#enter-chords-as-text">Enter chords as text</a></li><li><a href="#enter-chords-as-tablature">Enter chords as tablature</a></li><li><a href="#change-the-notes-of-a-chord">Change the notes of a chord</a></li><li><a href="#fingerings-and-tablature">Fingerings and tablature</a></li><li><a href="#accompaniment">Accompaniment</a></li><li><a href="#form">Form</a></li></ul></nav>
+<p><img alt="The Composition tab: staff, tablature and suggestions for the next chord" src="/img/composition-en.webp"></p>
+<p>The <strong>top bar</strong> is about the whole piece: playback, tempo, DAW, time signature, loop, sound and accompaniment, then <strong>Enter…</strong>, <strong>Modulate…</strong> and <strong>MIDI…</strong>. The <strong>menu on the left</strong> is made of sections, one open at a time. Their titles follow the selection: “Scales over G7”.</p>
+<p>Only the displays you turn on in <strong>Display and analyses</strong> appear under the staff.</p>
+<h2 id="enter-chords-as-text">Enter chords as text</h2>
+<p><strong>Enter…</strong>, tab <em>Chords</em>, takes a progression typed as chord symbols: <code>Ebm7 Em7 GbM7 Bb7sus4</code>.</p>
+<ul>
+<li>Without bar lines, each chord lasts one bar. With bar lines, the chords of a bar share it: <code>| Dm7 G7 | Cmaj7 |</code>.</li>
+<li><code>%</code> repeats the previous bar. <code>/</code> or <code>.</code> after a chord holds it for one more share of the bar: <code>| C / G7 . |</code>.</li>
+<li>Chords go at the end, after the selected chord, or in place of the progression. What could not be read is listed.</li>
+</ul>
+<h2 id="enter-chords-as-tablature">Enter chords as tablature</h2>
+<p><strong>Enter…</strong>, tab <em>Tablature</em>, shows the same tablature three ways:</p>
+<ul>
+<li><strong>Boxes:</strong> one column per chord, one line per string. Type a fret (two digits in a row: <code>12</code>), <code>x</code> or Del to mute the string, arrows to move, Enter for the next chord. The name of the chord appears above as you type (click it to hear the chord), its length below (click it to change it).</li>
+<li><strong>Neck:</strong> a click puts down or lifts a finger of the chosen chord.</li>
+<li><strong>Text:</strong> a pasted tablature with one line per string, or fingerings from the lowest string, with or without names and bar lines: <code>x02210 320003</code>, <code>| Am x02210 G 320003 | C x32010 |</code>, <code>x-10-12-12-11-10</code>.</li>
+</ul>
+<p>In a pasted tablature, the digits of a column sound together, an arpeggio becomes one chord, a repeated chord is held, and the place in the bar gives the length. Single melody notes are left out. The letters at the start of the lines choose the tuning of the instrument (Drop D, DADGAD, bass, ukulele…).</p>
+<p><strong>Insert</strong> writes the chords with exactly those notes and fingerings. In another tuning, the numbers are the frets of a neck in that tuning; <strong>Convert from 12-TET</strong> transposes an ordinary guitar tablature to it.</p>
+<h2 id="change-the-notes-of-a-chord">Change the notes of a chord</h2>
+<p>The section <strong>Selected chord</strong> sets the length, voicing, octave and way of playing of the chord. <strong>Notes…</strong> opens a grid of every interval above the root, with those of the chord lit up. A click adds or removes one, and the chord changes its name: C, + b7 = C7, + 9 = C9, + 13 = C13.</p>
+<p>The role of each note is written underneath. Optional notes (the fifth, the root of a seventh chord, the 9th and 11th of a 13th chord) can go without changing the name. Changing the voicing keeps the intervals you added.</p>
+<h2 id="fingerings-and-tablature">Fingerings and tablature</h2>
+<p>Chords without a fingering of your choice get one automatically, in one of two ways:</p>
+<ul>
+<li><strong>Auto: the easiest</strong> uses simple positions with little movement of the hand.</li>
+<li><strong>Auto: close to the staff</strong> keeps the notes as written, in the same octaves, with the same bass and top note. When the hand cannot reach them all, the closest fingering is kept, the bass and the top note counting more than the inner voices.</li>
+</ul>
+<p>The panel says how many notes of the staff are played and lists other fingerings. <strong>Export…</strong> writes the diagrams and the tablature as PDF, PNG, SVG or text.</p>
+<h2 id="accompaniment">Accompaniment</h2>
+<p>The accompaniment menu, next to the sound, chooses how <strong>Play</strong> plays the chords:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Style</th>
+<th>What it plays</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Block chords</strong></td>
+<td>each chord held (default), or repeated on every beat</td>
+</tr>
+<tr>
+<td><strong>Arpeggios</strong></td>
+<td>rising, or rising and falling, in eighth notes, held as with the pedal</td>
+</tr>
+<tr>
+<td><strong>Alberti bass</strong></td>
+<td>low, high, middle, high</td>
+</tr>
+<tr>
+<td><strong>Bass and chords (stride)</strong></td>
+<td>bass on 1 and 3, upper voices on 2 and 4</td>
+</tr>
+<tr>
+<td><strong>Jazz comping</strong></td>
+<td>the Charleston rhythm: 1, then the “and” of 2</td>
+</tr>
+<tr>
+<td><strong>Guitar strumming</strong></td>
+<td>down, down-up, up-down-up; up-strokes leave out the bass</td>
+</tr>
+<tr>
+<td><strong>Rolled chords, tremolo</strong></td>
+<td>notes spread from low to high, or alternating fast</td>
+</tr>
+<tr>
+<td><strong>Rhythm of the piece</strong></td>
+<td>what the composer wrote, for pieces of the <a href="/wiki/library/">library</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Playing</strong>, in <em>Selected chord</em>, rolls a single chord or plays it as a tremolo. The staff writes what is really played; untick <strong>Played rhythm</strong> in <em>Display and analyses</em> to see each chord as one held block.</p>
+<h2 id="form">Form</h2>
+<p>With <strong>Form</strong>, the piece is divided into sections: A, B, A', bridge, intro, verse, chorus, coda… A section starts on a chord, runs to the next section, and follows its chords when others are inserted or deleted.</p>
+<ul>
+<li><strong>Section here</strong>, or a right-click on a chord → <strong>Start a section here</strong>, begins one. The next letter is suggested.</li>
+<li><strong>Played</strong> repeats a section up to four times, with repeat signs on the staff.</li>
+<li><strong>Duplicate</strong> copies the section to the end of the piece with the notes written over it, to build an AABA from one A.</li>
+<li><strong>Remove</strong> takes away the division; the chords stay.</li>
+</ul>
+<p>Phrases of 4 or 8 bars are marked above the chords with their cadence. The panel names the form (AABA, ternary, rondo, verse and chorus…), counts the bars with repeats, and describes each section: keys, cadences, periods, whether it ends closed or open, and how much it resembles the sections before it.</p>
+<p>These divisions stay inside one workspace. To write parts of a piece separately, see <a href="/wiki/projects/">Projects and sections</a>.</p>
+<nav class="around" aria-label="Next pages"><a href="/wiki/projects/"><span>Previous</span>Projects and sections</a><a class="next" href="/wiki/chords/"><span>Next</span>Finding chords</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/composition.md">Edit this page</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
+  </div>
+</footer>
+</body>
+</html>

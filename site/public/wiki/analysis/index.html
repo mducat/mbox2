@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analysing a piece · Music Box 2 wiki</title>
+<meta name="description" content="Tension, voice-leading mistakes, Schenkerian reading, statistics, pitch-class sets and tone rows.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/wiki/analysis/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/wiki/">Wiki</a>
+      <a href="/#download">Download</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="orange wiki-head">
+  <div class="wrap">
+    <h1>Analysing a piece</h1>
+    <p class="lead">Tension, voice-leading mistakes, Schenkerian reading, statistics, pitch-class sets and tone rows.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Wiki pages">
+<h2>Start</h2>
+<ul>
+<li><a href="/wiki/getting-started/">Getting started</a></li>
+<li><a href="/wiki/daw/">In your DAW</a></li>
+<li><a href="/wiki/projects/">Projects and sections</a></li>
+</ul>
+<h2>Compose</h2>
+<ul>
+<li><a href="/wiki/composition/">The Composition tab</a></li>
+<li><a href="/wiki/chords/">Finding chords</a></li>
+<li><a href="/wiki/melody/">Melody and bass</a></li>
+<li><a href="/wiki/rhythms/">Rhythms</a></li>
+<li><a href="/wiki/library/">Piece library</a></li>
+</ul>
+<h2>Harmony and tunings</h2>
+<ul>
+<li><a href="/wiki/harmony-maps/">Maps of harmony</a></li>
+<li><a href="/wiki/scales/">Modes and scales</a></li>
+<li><a href="/wiki/tunings/">Tunings</a></li>
+<li><a href="/wiki/microtonal-midi/">Microtonal MIDI</a></li>
+<li><a href="/wiki/timbre/">Spectrum and timbre</a></li>
+</ul>
+<h2>Analyse and practise</h2>
+<ul>
+<li><a href="/wiki/analysis/" aria-current="page">Analysing a piece</a></li>
+<li><a href="/wiki/audio-analysis/">Audio analysis</a></li>
+<li><a href="/wiki/video/">Video</a></li>
+<li><a href="/wiki/practice/">Practice</a></li>
+</ul>
+<h2>Files and code</h2>
+<ul>
+<li><a href="/wiki/import-export/">Import and export</a></li>
+<li><a href="/wiki/development/">Development</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#tension">Tension</a></li><li><a href="#voice-leading-mistakes">Voice-leading mistakes</a></li><li><a href="#schenker">Schenker</a></li><li><a href="#statistics">Statistics</a></li><li><a href="#pitch-class-sets">Pitch-class sets</a></li><li><a href="#tone-row-matrix">Tone-row matrix</a></li></ul></nav>
+<p>The first three analyses are in the section <strong>Display and analyses</strong> of the Composition tab, the others in the <strong>Analyse</strong> group. To follow a progression on a map, see the <a href="/wiki/harmony-maps/#analysis">tonal map</a>.</p>
+<h2 id="tension">Tension</h2>
+<p><strong>Tension</strong> shows a band under the staff with the tension of each chord, a mix of two measures:</p>
+<ul>
+<li><strong>Roughness</strong> (dark part): how much the partials of the notes rub against each other, according to Plomp and Levelt's curve as formulated by Sethares. It follows the real tuning, the voicing and the chosen sound.</li>
+<li><strong>Tonal tension</strong> (light part): tonic &lt; subdominant &lt; dominant, raised by sevenths, inversions, secondary dominants, borrowed and chromatic chords, and by the distance from the main key.</li>
+</ul>
+<p>The slider <strong>Function ↔ Roughness</strong> sets the mix. Hover over a column for the reasons.</p>
+<p>The <strong>yellow curve</strong> is the tension you want. Draw it by dragging over the band, or pick a shape. <strong>Next chord</strong> then ranks its suggestions by how close they come to the curve, and <strong>Complete</strong> writes chords to the end of the curve, returning to the tonic.</p>
+<h2 id="voice-leading-mistakes">Voice-leading mistakes</h2>
+<p><strong>Mistakes</strong> checks the voice leading of the progression as written, and of the hand-written lines. The notes involved are circled and joined, red for a mistake and orange for a warning. <strong>See all</strong> explains each case: what happens, why it is a problem and how to fix it.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Severity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Parallel fifths, octaves or unisons, between any two voices</td>
+<td>mistake</td>
+</tr>
+<tr>
+<td>Fifths or octaves by contrary motion</td>
+<td>warning</td>
+</tr>
+<tr>
+<td>Direct fifth or octave (outer voices, soprano by leap)</td>
+<td>warning</td>
+</tr>
+<tr>
+<td>Leading tone that does not rise to the tonic</td>
+<td>mistake in an outer voice, warning in an inner one (allowed when it falls to the fifth of I)</td>
+</tr>
+<tr>
+<td>Doubled leading tone in a dominant chord</td>
+<td>mistake</td>
+</tr>
+<tr>
+<td>Seventh that does not fall by step</td>
+<td>mistake</td>
+</tr>
+<tr>
+<td>Overlap: a voice passes the previous note of its neighbour</td>
+<td>warning</td>
+</tr>
+<tr>
+<td>More than an octave between two neighbouring upper voices</td>
+<td>warning</td>
+</tr>
+<tr>
+<td>Leap of more than an octave, melodic tritone</td>
+<td>warning</td>
+</tr>
+</tbody>
+</table></div>
+<p>Voices are the notes of each chord from the lowest to the highest. When two chords have different numbers of notes, only bass and soprano are compared.</p>
+<h2 id="schenker">Schenker</h2>
+<p>The <strong>Schenker</strong> menu reads the melody (or the top voice of the chords) as a simplified Schenkerian analysis, and draws it on the staff:</p>
+<ul>
+<li><strong>Fundamental line (Urlinie):</strong> the stepwise descent from ^3, ^5 or ^8 to the tonic, circled in purple. A piece that stops on the dominant gives an interruption.</li>
+<li><strong>Bass arpeggiation (Bassbrechung):</strong> I – V – I under the bass.</li>
+<li><strong>Middleground:</strong> one structural note per harmony, the initial ascent and the linear progressions, as slurs.</li>
+<li><strong>Foreground:</strong> every ornament is named under its note (passing note, neighbour note, appoggiatura, suspension, anticipation, échappée…) and tied to the note it prolongs.</li>
+</ul>
+<p><strong>Foreground</strong>, <strong>Middleground</strong> and <strong>Background</strong> fade the lower levels, to read the reduction layer by layer. It is a mechanical reading, not an analyst's: a plausible reduction, open to debate. It needs a seven-note scale.</p>
+<h2 id="statistics">Statistics</h2>
+<p>The <strong>Statistics</strong> tab sums up the writing habits of the piece:</p>
+<ul>
+<li>a few sentences on what stands out;</li>
+<li><strong>pitches:</strong> how long each one sounds, in chromatic order or by fifths, notes of the scale in blue;</li>
+<li><strong>melodic intervals</strong> of the melody or bass, with the share of steps, leaps and repeated notes, and the range;</li>
+<li><strong>root motions</strong> after Schoenberg (strong, superstrong, weak) and the matrix of functions T / SD / D;</li>
+<li><strong>frequent changes</strong> of two and three chords: a click selects the next occurrence. Below are chord qualities, origins, inversions, harmonic rhythm, cadences and modulations.</li>
+</ul>
+<h2 id="pitch-class-sets">Pitch-class sets</h2>
+<p>The <strong>Sets (Forte)</strong> tab analyses a set of notes: those played or clicked on the circle, the selected chord, or the scale of the key. You can also type a Forte number (<code>4-Z15</code>) or a list of steps (<code>0 4 7</code>). It gives:</p>
+<ul>
+<li>the <strong>normal form</strong> and the <strong>prime form</strong> (Rahn's, and Forte's where they differ);</li>
+<li>the <strong>Forte number</strong> in 12-TET with the usual name; in other tunings, a catalogue number built the same way;</li>
+<li>the <strong>interval vector</strong>, the <strong>invariance</strong> under Tn and TnI, with the axes of symmetry on the circle, the <strong>complement</strong> and the <strong>Z-relation</strong> partners;</li>
+<li>the three and four-note <strong>subsets</strong>;</li>
+<li>the size of the <strong>Fourier coefficients</strong>: in 12-TET, f5 measures how diatonic the set is, f3 hexatonic, f4 octatonic, f6 whole-tone.</li>
+</ul>
+<p>Buttons replace the notes with the prime form, the complement, the inversion or a Z partner. At the bottom, each chord of the progression carries its class and the operation that leads to the next (C → A minor: T4I).</p>
+<h2 id="tone-row-matrix">Tone-row matrix</h2>
+<p>Twelve-tone technique in any tuning: a row of 12, 19, 31… notes, or a shorter one, and all its forms.</p>
+<ul>
+<li><strong>Enter</strong> a row as step numbers (<code>0 11 7 8 3…</code>, <code>t</code> and <code>e</code> for 10 and 11) or note names. <strong>Random</strong> and <strong>All-interval</strong> make one, and <strong>Famous rows</strong> has rows by Berg, Schoenberg, Webern and Nono.</li>
+<li>The <strong>matrix</strong> has the row on its first line and its inversion in the first column. P is read from the left, R from the right, I from the top, RI from the bottom. <strong>P0 = the row</strong> switches between absolute and relative numbering.</li>
+<li><strong>Click a label</strong> to select and play a form, then <strong>Add to the melody</strong> (of the Harmonisation tab) or <strong>Show on the instruments</strong>. Click a cell to see every occurrence of the note.</li>
+<li>The analysis gives the missing notes, the successive intervals, the symmetries and the hexachordal combinatoriality.</li>
+</ul>
+<nav class="around" aria-label="Next pages"><a href="/wiki/timbre/"><span>Previous</span>Spectrum and timbre</a><a class="next" href="/wiki/audio-analysis/"><span>Next</span>Audio analysis</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/analysis.md">Edit this page</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
+  </div>
+</footer>
+</body>
+</html>

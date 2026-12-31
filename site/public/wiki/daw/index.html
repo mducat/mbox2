@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In your DAW · Music Box 2 wiki</title>
+<meta name="description" content="Load the plugin in FL Studio, follow its playback, and send notes both ways.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/wiki/daw/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/wiki/">Wiki</a>
+      <a href="/#download">Download</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="blue wiki-head">
+  <div class="wrap">
+    <h1>In your DAW</h1>
+    <p class="lead">Load the plugin in FL Studio, follow its playback, and send notes both ways.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Wiki pages">
+<h2>Start</h2>
+<ul>
+<li><a href="/wiki/getting-started/">Getting started</a></li>
+<li><a href="/wiki/daw/" aria-current="page">In your DAW</a></li>
+<li><a href="/wiki/projects/">Projects and sections</a></li>
+</ul>
+<h2>Compose</h2>
+<ul>
+<li><a href="/wiki/composition/">The Composition tab</a></li>
+<li><a href="/wiki/chords/">Finding chords</a></li>
+<li><a href="/wiki/melody/">Melody and bass</a></li>
+<li><a href="/wiki/rhythms/">Rhythms</a></li>
+<li><a href="/wiki/library/">Piece library</a></li>
+</ul>
+<h2>Harmony and tunings</h2>
+<ul>
+<li><a href="/wiki/harmony-maps/">Maps of harmony</a></li>
+<li><a href="/wiki/scales/">Modes and scales</a></li>
+<li><a href="/wiki/tunings/">Tunings</a></li>
+<li><a href="/wiki/microtonal-midi/">Microtonal MIDI</a></li>
+<li><a href="/wiki/timbre/">Spectrum and timbre</a></li>
+</ul>
+<h2>Analyse and practise</h2>
+<ul>
+<li><a href="/wiki/analysis/">Analysing a piece</a></li>
+<li><a href="/wiki/audio-analysis/">Audio analysis</a></li>
+<li><a href="/wiki/video/">Video</a></li>
+<li><a href="/wiki/practice/">Practice</a></li>
+</ul>
+<h2>Files and code</h2>
+<ul>
+<li><a href="/wiki/import-export/">Import and export</a></li>
+<li><a href="/wiki/development/">Development</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#load-the-plugin-in-fl-studio">Load the plugin in FL Studio</a></li><li><a href="#drag-midi-to-a-track">Drag MIDI to a track</a></li><li><a href="#follow-the-daws-playback">Follow the DAW's playback</a></li><li><a href="#send-its-notes-to-another-instrument">Send its notes to another instrument</a></li><li><a href="#analyse-a-sound-of-the-daw">Analyse a sound of the DAW</a></li></ul></nav>
+<h2 id="load-the-plugin-in-fl-studio">Load the plugin in FL Studio</h2>
+<ol>
+<li>Copy <code>Music Box 2.vst3</code> to <code>C:\Program Files\Common Files\VST3\</code>, or add its folder to <em>Options → Manage plugins → Plugin search paths</em>.</li>
+<li>In <em>Manage plugins</em>, click <strong>Find installed plugins</strong>.</li>
+<li>Add <strong>Music Box 2</strong> as an instrument (<em>Channel rack → Add</em>). It receives the notes of the piano roll or of the MIDI keyboard and shows them in every tab.</li>
+</ol>
+<h2 id="drag-midi-to-a-track">Drag MIDI to a track</h2>
+<p>Grab a button and drop it on a track of the DAW, like a <code>.mid</code> file coming from the explorer. In FL Studio, drop it on a channel of the <strong>Channel rack</strong>, on the <strong>piano roll</strong> or on the background of the window (Shift skips the import window, Alt forces it).</p>
+<ul>
+<li><strong>Composition</strong> tab, section <strong>Drag to the DAW</strong>: <strong>All</strong> (one track per line, with the voices of the Rhythms tab sent to the composition), <strong>Chords</strong>, <strong>Melody</strong> or <strong>Bass</strong>. The <strong>MIDI…</strong> button of the top bar can be dragged too, and drops everything.</li>
+<li><strong>Melodic blocks</strong> tab: <strong>To the DAW</strong> drags the line shown, or the chosen block.</li>
+</ul>
+<p>Each line keeps its place from the start of the piece, and the file carries the tempo and the time signature. The notes follow the <a href="/wiki/microtonal-midi/">microtonal MIDI settings</a>.</p>
+<h2 id="follow-the-daws-playback">Follow the DAW's playback</h2>
+<p>The <strong>DAW</strong> button, next to the tempo in <strong>Composition</strong> and next to the playback button in <strong>Rhythms</strong>, ties the plugin to the transport of the host.</p>
+<ul>
+<li>Play and Stop in the DAW play the composition, or the rhythm voices in a loop, at the DAW's <strong>tempo</strong> and from its <strong>position</strong>. Moving the cursor, looping a region and automating the tempo are all followed to the sample.</li>
+<li>The piece starts at bar 1 of the DAW. <strong>Right-click</strong> the button to make it start at the bar of the DAW's cursor.</li>
+<li><strong>Loop</strong> repeats the composition until the DAW stops.</li>
+<li>The chord being heard is selected, and changes are heard without stopping playback.</li>
+<li>When the DAW is stopped, the plugin's own Play still works, at the DAW's tempo.</li>
+<li>One tab follows the DAW at a time. To hear rhythms and composition together, tick <strong>Play with the composition</strong> in Rhythms.</li>
+</ul>
+<p>It works with the window closed and during the DAW's export, and the setting is saved with the project.</p>
+<p>In FL Studio, use <strong>Song</strong> mode: in <em>Pattern</em> mode the position goes back to zero at each turn of the pattern, so only the start of the piece plays. The standalone application has no such button, as it has no DAW to follow.</p>
+<h2 id="send-its-notes-to-another-instrument">Send its notes to another instrument</h2>
+<ol>
+<li>In the plugin's wrapper, open the <em>Settings</em> tab (gear icon) and give a number to the <strong>MIDI output port</strong>.</li>
+<li>Give the same number to the <strong>MIDI input port</strong> in the wrapper settings of the target instrument.</li>
+<li>In 19 or 31-TET, choose how the notes are tuned with the <strong>MIDI</strong> button of the header: see <a href="/wiki/microtonal-midi/">Microtonal MIDI</a>.</li>
+</ol>
+<h2 id="analyse-a-sound-of-the-daw">Analyse a sound of the DAW</h2>
+<p>The plugin has an optional stereo audio input, off by default. Route the mixer track of the source to it (<em>wrapper → Processing</em>, or a sidechain send to the plugin's track) to look at a real instrument in the <a href="/wiki/timbre/#harmonic-spectrum">Harmonic spectrum</a> tab, or to measure its timbre in <a href="/wiki/timbre/#dissonance-and-timbre">Dissonance</a>.</p>
+<nav class="around" aria-label="Next pages"><a href="/wiki/getting-started/"><span>Previous</span>Getting started</a><a class="next" href="/wiki/projects/"><span>Next</span>Projects and sections</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/daw.md">Edit this page</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
+  </div>
+</footer>
+</body>
+</html>

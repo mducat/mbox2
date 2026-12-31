@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Development · Music Box 2 wiki</title>
+<meta name="description" content="How the code is laid out, and how to add a tab, a text, a piece or a video pattern.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/wiki/development/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/wiki/">Wiki</a>
+      <a href="/#download">Download</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="blue wiki-head">
+  <div class="wrap">
+    <h1>Development</h1>
+    <p class="lead">How the code is laid out, and how to add a tab, a text, a piece or a video pattern.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Wiki pages">
+<h2>Start</h2>
+<ul>
+<li><a href="/wiki/getting-started/">Getting started</a></li>
+<li><a href="/wiki/daw/">In your DAW</a></li>
+<li><a href="/wiki/projects/">Projects and sections</a></li>
+</ul>
+<h2>Compose</h2>
+<ul>
+<li><a href="/wiki/composition/">The Composition tab</a></li>
+<li><a href="/wiki/chords/">Finding chords</a></li>
+<li><a href="/wiki/melody/">Melody and bass</a></li>
+<li><a href="/wiki/rhythms/">Rhythms</a></li>
+<li><a href="/wiki/library/">Piece library</a></li>
+</ul>
+<h2>Harmony and tunings</h2>
+<ul>
+<li><a href="/wiki/harmony-maps/">Maps of harmony</a></li>
+<li><a href="/wiki/scales/">Modes and scales</a></li>
+<li><a href="/wiki/tunings/">Tunings</a></li>
+<li><a href="/wiki/microtonal-midi/">Microtonal MIDI</a></li>
+<li><a href="/wiki/timbre/">Spectrum and timbre</a></li>
+</ul>
+<h2>Analyse and practise</h2>
+<ul>
+<li><a href="/wiki/analysis/">Analysing a piece</a></li>
+<li><a href="/wiki/audio-analysis/">Audio analysis</a></li>
+<li><a href="/wiki/video/">Video</a></li>
+<li><a href="/wiki/practice/">Practice</a></li>
+</ul>
+<h2>Files and code</h2>
+<ul>
+<li><a href="/wiki/import-export/">Import and export</a></li>
+<li><a href="/wiki/development/" aria-current="page">Development</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#layout">Layout</a></li><li><a href="#any-number-of-notes-per-octave">Any number of notes per octave</a></li><li><a href="#add-a-tab">Add a tab</a></li><li><a href="#add-or-translate-a-text">Add or translate a text</a></li><li><a href="#change-what-is-saved">Change what is saved</a></li><li><a href="#add-a-piece-to-the-library">Add a piece to the library</a></li><li><a href="#video-patterns-and-effects">Video patterns and effects</a></li><li><a href="#change-this-wiki">Change this wiki</a></li></ul></nav>
+<p>To install the tools, compile and run the tests, see the <a href="https://github.com/mducat/mbox2#build">README</a>. This page is about working in the code.</p>
+<h2 id="layout">Layout</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>core/</code></td>
+<td>the music: a pure C++20 library, with no JUCE and no interface, tested on its own</td>
+</tr>
+<tr>
+<td><code>video/</code></td>
+<td>the video renderer, without JUCE, and its command-line tool</td>
+</tr>
+<tr>
+<td><code>plugin/</code></td>
+<td>the JUCE shell: MIDI, saved state, sound output and interface</td>
+</tr>
+<tr>
+<td><code>benchmark/</code></td>
+<td>chord recognition measured on real recordings</td>
+</tr>
+<tr>
+<td><code>site/</code></td>
+<td>musicbox2.com, and this wiki</td>
+</tr>
+<tr>
+<td><code>tools/</code></td>
+<td>release and translation scripts</td>
+</tr>
+</tbody>
+</table></div>
+<p>All the musical logic lives in <code>core/</code>, so it can be tested without a DAW. Its headers, under <code>core/include/mbox/</code>, each open with a comment that explains them:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>theory/</code></td>
+<td>tunings, scales, chords, suggestions, voice leading, form, exercises</td>
+</tr>
+<tr>
+<td><code>analysis/</code></td>
+<td>partials, roughness, dissonance curves, transcription of recordings</td>
+</tr>
+<tr>
+<td><code>instrument/</code></td>
+<td>keyboard, fretboard, fingerings</td>
+</tr>
+<tr>
+<td><code>sound/</code></td>
+<td>piano, guitar and percussion synthesis, offline render, transport follower</td>
+</tr>
+<tr>
+<td><code>midi/</code></td>
+<td>microtonal MIDI output</td>
+</tr>
+<tr>
+<td><code>rhythm/</code></td>
+<td>meters, Euclidean rhythms, claves, syncopation</td>
+</tr>
+<tr>
+<td><code>notation/</code></td>
+<td>MusicXML, chord sheets, tablature reader</td>
+</tr>
+<tr>
+<td><code>geometry/</code></td>
+<td>the space of three-note chords</td>
+</tr>
+<tr>
+<td><code>i18n/</code></td>
+<td>current language and translations</td>
+</tr>
+</tbody>
+</table></div>
+<p>In <code>plugin/Source/</code>, <code>state/</code> holds the state shared by the tabs and the saved projects, <code>sound/</code> plays the notes and follows the DAW, and <code>widgets/</code> has the tabs.</p>
+<h2 id="any-number-of-notes-per-octave">Any number of notes per octave</h2>
+<p>Nothing assumes 12 notes. A <code>PitchClass</code> is a step <code>0..N-1</code> of an octave divided into N: <code>PitchClass (6, 19)</code> is E in 19-TET. N is 12 by default. Scales and chords are defined in semitones and realised on the nearest step of any N, as in <code>Scale (PitchClass (0, 31), scales::major)</code>, or defined directly in their own N, as in <code>ChordQuality { "Neutral", "n", kNeutral, 24 }</code>.</p>
+<p><code>Tuning</code> says how the steps sound: an equal division, <code>Tuning::equal (19)</code>, or a table of cents. Note numbers extend the MIDI convention, <code>octave * N + step</code>, with middle C at <code>5 * N</code>.</p>
+<h2 id="add-a-tab">Add a tab</h2>
+<ol>
+<li>Create <code>plugin/Source/widgets/MyWidget.{h,cpp}</code>, deriving from <code>mbox::Widget</code>. It gives access to <code>state</code>, the shared <code>AppState</code>, and repaints on every change. New <code>.cpp</code> files are compiled automatically.</li>
+<li>Add a line to the list in <code>WidgetRegistry.cpp</code>, with its group: <code>compose</code>, <code>harmony</code>, <code>scales</code>, <code>analyse</code> or <code>practice</code>.</li>
+</ol>
+<p><code>AppState</code> holds the tuning, the key, the progression with its selected chord, and the active notes. It tells its listeners what changed with a mask. To make several changes undo in one step, use <code>AppState::NamedUndoStep</code>.</p>
+<h2 id="add-or-translate-a-text">Add or translate a text</h2>
+<p>Translations are compiled into the program (<code>core/src/i18n/</code>). The French text written in the code is the key.</p>
+<ul>
+<li><strong>Write a text:</strong> <code>tr ("Gamme")</code> or <code>trf ("Mesure {0}", n)</code> in the core, <code>loc ("Mesure {0}", n)</code> in the plugin, then its translation in every catalogue (<code>en.cpp</code>, <code>de.cpp</code>…). When one word has two translations, a context tells them apart: <code>"Mode@@menu"</code>.</li>
+<li><strong>Plurals:</strong> the code chooses between “accord” and “accords”. When a language has more forms, the translation of the plural gives them all: <code>{0} {0|akord|akordy|akordów}</code>. So always pass the number, even if the French text does not show it: <code>loc (" accords", n)</code>.</li>
+<li><strong>Check:</strong> <code>python3 tools/check_translations.py</code> lists texts that are missing, unused, doubled, or whose <code>{0}</code> no longer match. It is part of the tests.</li>
+<li><strong>Never translate what is saved</strong>, such as identifiers and scale names. Translate it when it is displayed.</li>
+</ul>
+<h2 id="change-what-is-saved">Change what is saved</h2>
+<p>Every older save must still open. The steps to follow are in <code>plugin/Source/state/StateFormat.h</code>, and the tests open real saves of older versions (<code>plugin/tests/saves/</code>).</p>
+<h2 id="add-a-piece-to-the-library">Add a piece to the library</h2>
+<p>Only add works in the public domain (authors dead for more than 70 years, or traditional tunes without a known author), written out here and not copied from a modern edition.</p>
+<p>A piece is an entry of <code>core/src/PieceLibrary.cpp</code>: chords, melody, bass, then <code>texture</code>, the other notes as the composer placed them. <code>~</code> after a length rolls the chord, <code>%</code> plays it as a tremolo. Always compare voicings, grace notes and octaves with a score. The tests check the bars, and that the notes go with the chords.</p>
+<h2 id="video-patterns-and-effects">Video patterns and effects</h2>
+<p>A pattern is a drawing function and a line in the list of <code>video/src/Motifs.cpp</code>, with its settings (identifier, name, bounds, default). The tab, the saves and the tests follow. An effect is added the same way in <code>video/src/Effects.cpp</code>, at the end of its list.</p>
+<p><code>mbox_render_video</code> tries them without the plugin:</p>
+<pre><code>mbox_render_video sound.wav video.mp4 --motif spiral --size 1080x1920 --fps 60
+mbox_render_video sound.wav image.ppm --motif spiral --at 12.5
+mbox_render_video sound.wav video.mp4 --motif knot --set loops=2 --effect kaleidoscope=8 --effect grain=0.4
+</code></pre>
+<h2 id="change-this-wiki">Change this wiki</h2>
+<p>The pages are Markdown files in <code>site/wiki/</code>. After a change, run <code>python site/build_wiki.py</code> and commit the pages it writes in <code>site/public/wiki/</code>. The <a href="https://github.com/mducat/mbox2/blob/main/site/README.md">guide of the site</a> has the details.</p>
+<nav class="around" aria-label="Next pages"><a href="/wiki/import-export/"><span>Previous</span>Import and export</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/development.md">Edit this page</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
+  </div>
+</footer>
+</body>
+</html>

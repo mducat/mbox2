@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video · Music Box 2 wiki</title>
+<meta name="description" content="Turn a sound into animated shapes and write them to an MP4, up to 4K.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/wiki/video/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/wiki/">Wiki</a>
+      <a href="/#download">Download</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="orange wiki-head">
+  <div class="wrap">
+    <h1>Video</h1>
+    <p class="lead">Turn a sound into animated shapes and write them to an MP4, up to 4K.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Wiki pages">
+<h2>Start</h2>
+<ul>
+<li><a href="/wiki/getting-started/">Getting started</a></li>
+<li><a href="/wiki/daw/">In your DAW</a></li>
+<li><a href="/wiki/projects/">Projects and sections</a></li>
+</ul>
+<h2>Compose</h2>
+<ul>
+<li><a href="/wiki/composition/">The Composition tab</a></li>
+<li><a href="/wiki/chords/">Finding chords</a></li>
+<li><a href="/wiki/melody/">Melody and bass</a></li>
+<li><a href="/wiki/rhythms/">Rhythms</a></li>
+<li><a href="/wiki/library/">Piece library</a></li>
+</ul>
+<h2>Harmony and tunings</h2>
+<ul>
+<li><a href="/wiki/harmony-maps/">Maps of harmony</a></li>
+<li><a href="/wiki/scales/">Modes and scales</a></li>
+<li><a href="/wiki/tunings/">Tunings</a></li>
+<li><a href="/wiki/microtonal-midi/">Microtonal MIDI</a></li>
+<li><a href="/wiki/timbre/">Spectrum and timbre</a></li>
+</ul>
+<h2>Analyse and practise</h2>
+<ul>
+<li><a href="/wiki/analysis/">Analysing a piece</a></li>
+<li><a href="/wiki/audio-analysis/">Audio analysis</a></li>
+<li><a href="/wiki/video/" aria-current="page">Video</a></li>
+<li><a href="/wiki/practice/">Practice</a></li>
+</ul>
+<h2>Files and code</h2>
+<ul>
+<li><a href="/wiki/import-export/">Import and export</a></li>
+<li><a href="/wiki/development/">Development</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#make-a-video">Make a video</a></li><li><a href="#the-patterns">The patterns</a></li></ul></nav>
+<p>The <strong>Video</strong> tab draws shapes from the notes and the spectrum of a sound, and writes them to an <strong>MP4</strong> file with the sound.</p>
+<h2 id="make-a-video">Make a video</h2>
+<ol>
+<li><strong>Choose a sound…</strong> opens an audio file (WAV, AIFF, FLAC, OGG or MP3, 30 minutes at most), takes the recording of the Audio analysis tab, or the composition as Play plays it. After changing the composition, choose it again.</li>
+<li>Pick a <strong>pattern</strong> in the library at the bottom.</li>
+<li>Adjust it on the right. The page <em>Pattern</em> has the settings shared by all (colours, reaction to the sound, glow, motion), then those of the chosen pattern. Double-click a slider to reset it.</li>
+<li>The page <strong>Effects</strong> retouches the finished picture: lens (kaleidoscope, ripple, bass zoom, glitch…), colour, and texture (vignette, grain, scan lines). <strong>Mood</strong> has ready-made combinations.</li>
+<li><strong>Start a render…</strong> adds the video to a queue: landscape, portrait or square, up to 4K, at 30 or 60 frames per second. Renders go on in the background even with the window closed, unless the plugin is removed from the project.</li>
+</ol>
+<p>On Windows the encoders of the system are used, so there is nothing to install, except the <em>Media Feature Pack</em> on N editions. On Linux and macOS the <code>ffmpeg</code> command is needed.</p>
+<h2 id="the-patterns">The patterns</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Family</th>
+<th>Pattern</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spectrum</td>
+<td>Halo</td>
+<td>the spectrum around a circle, its past moving away in waves</td>
+</tr>
+<tr>
+<td>Spectrum</td>
+<td>Octave spiral</td>
+<td>one turn per octave, so a note and its octaves share a radius</td>
+</tr>
+<tr>
+<td>Spectrum</td>
+<td>Relief</td>
+<td>the last seconds of the spectrum as mountains</td>
+</tr>
+<tr>
+<td>Spectrum</td>
+<td>Tunnel</td>
+<td>the spectrum as a kaleidoscope, the past at the far end</td>
+</tr>
+<tr>
+<td>Spectrum</td>
+<td>Chladni plate</td>
+<td>the still lines of a vibrating plate, one mode per zone of the spectrum</td>
+</tr>
+<tr>
+<td>Spectrum</td>
+<td>Bloom</td>
+<td>a flower per attack, in the colours of the notes</td>
+</tr>
+<tr>
+<td>Spectrum</td>
+<td>Equaliser</td>
+<td>one bar per frequency band, with peaks and reflection</td>
+</tr>
+<tr>
+<td>Spectrum</td>
+<td>Sparks</td>
+<td>a fountain where each frequency throws its own, fireworks on attacks</td>
+</tr>
+<tr>
+<td>Spectrum</td>
+<td>Lava</td>
+<td>one drop per zone of the spectrum, swelling and merging</td>
+</tr>
+<tr>
+<td>Spectrum</td>
+<td>3D planet</td>
+<td>a ball whose every region rises with its frequency</td>
+</tr>
+<tr>
+<td>Spectrum</td>
+<td>3D city</td>
+<td>towers, with the bass in the centre and the treble outside</td>
+</tr>
+<tr>
+<td>Spectrum</td>
+<td>3D knot</td>
+<td>a knotted tube that swells where its frequency sounds</td>
+</tr>
+<tr>
+<td>Particles</td>
+<td>3D galaxy</td>
+<td>thousands of stars, the bass at the heart, a wave per attack</td>
+</tr>
+<tr>
+<td>Particles</td>
+<td>3D attractor</td>
+<td>particles carried by a chaotic flow, scattered by their frequency</td>
+</tr>
+<tr>
+<td>Particles</td>
+<td>3D tornado</td>
+<td>a funnel, bass on the ground and treble at the top</td>
+</tr>
+<tr>
+<td>Particles</td>
+<td>3D ocean</td>
+<td>the sound falls in the centre and leaves in waves</td>
+</tr>
+<tr>
+<td>Particles</td>
+<td>3D hyperspace</td>
+<td>stars rush at the screen and stretch when their frequency sounds</td>
+</tr>
+<tr>
+<td>Particles</td>
+<td>3D metamorphosis</td>
+<td>a cloud goes from sphere to torus, cube and double helix</td>
+</tr>
+<tr>
+<td>Particles</td>
+<td>3D supernova</td>
+<td>each attack blows up a star</td>
+</tr>
+<tr>
+<td>Chords</td>
+<td>Chord polygons</td>
+<td>each chord joins its notes on the circle, past ones sinking behind</td>
+</tr>
+<tr>
+<td>Chords</td>
+<td>Tonnetz</td>
+<td>the triangles of the chords light up on the network</td>
+</tr>
+<tr>
+<td>Chords</td>
+<td>Rosette</td>
+<td>a wheel per note, clear on a consonance, blurred on a tense chord</td>
+</tr>
+<tr>
+<td>Chords</td>
+<td>Chord fractal</td>
+<td>the chord, then the same transposed on each of its notes, and so on</td>
+</tr>
+<tr>
+<td>Voices</td>
+<td>Voice lines</td>
+<td>time scrolls by, one line per voice; what comes next is pale</td>
+</tr>
+<tr>
+<td>Voices</td>
+<td>Glides</td>
+<td>each note slides to its place in the next chord</td>
+</tr>
+<tr>
+<td>Voices</td>
+<td>Braid</td>
+<td>the voices as threads stretched from chord to chord</td>
+</tr>
+<tr>
+<td>Tuning</td>
+<td>Interval stars</td>
+<td>each interval repeated until it closes: <code>{12/4}</code> makes triangles, <code>{31/10}</code> a star with 31 points</td>
+</tr>
+<tr>
+<td>Tuning</td>
+<td>Mosaic</td>
+<td>a rosette of rhombuses, one tile per pair of notes</td>
+</tr>
+<tr>
+<td>Tuning</td>
+<td>Quasicrystal</td>
+<td>one wave per note of the tuning, an order that never repeats</td>
+</tr>
+<tr>
+<td>Tuning</td>
+<td>Torus</td>
+<td>notes on a ring where fifths and thirds are neighbours</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <em>Particles</em> patterns, and those from Equaliser to 3D knot, follow only the frequencies. The <em>Tuning</em> patterns and the chord fractal take their shape from the tuning itself, so the same music draws something else in 12, 19 or 31 notes.</p>
+<p>In the <em>Voices</em> family, chords are spotted in the sound and each note goes to the next chord with the smallest total motion. The real octave of each voice is not known.</p>
+<p>There is also a <a href="/wiki/development/#video-patterns-and-effects">command-line renderer</a>.</p>
+<nav class="around" aria-label="Next pages"><a href="/wiki/audio-analysis/"><span>Previous</span>Audio analysis</a><a class="next" href="/wiki/practice/"><span>Next</span>Practice</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/video.md">Edit this page</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
+  </div>
+</footer>
+</body>
+</html>

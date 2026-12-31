@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rhythms · Music Box 2 wiki</title>
+<meta name="description" content="A step sequencer with metric weights: polyrhythms, Euclidean rhythms, claves, grooves and swing.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/wiki/rhythms/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/wiki/">Wiki</a>
+      <a href="/#download">Download</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="yellow wiki-head">
+  <div class="wrap">
+    <h1>Rhythms</h1>
+    <p class="lead">A step sequencer with metric weights: polyrhythms, Euclidean rhythms, claves, grooves and swing.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Wiki pages">
+<h2>Start</h2>
+<ul>
+<li><a href="/wiki/getting-started/">Getting started</a></li>
+<li><a href="/wiki/daw/">In your DAW</a></li>
+<li><a href="/wiki/projects/">Projects and sections</a></li>
+</ul>
+<h2>Compose</h2>
+<ul>
+<li><a href="/wiki/composition/">The Composition tab</a></li>
+<li><a href="/wiki/chords/">Finding chords</a></li>
+<li><a href="/wiki/melody/">Melody and bass</a></li>
+<li><a href="/wiki/rhythms/" aria-current="page">Rhythms</a></li>
+<li><a href="/wiki/library/">Piece library</a></li>
+</ul>
+<h2>Harmony and tunings</h2>
+<ul>
+<li><a href="/wiki/harmony-maps/">Maps of harmony</a></li>
+<li><a href="/wiki/scales/">Modes and scales</a></li>
+<li><a href="/wiki/tunings/">Tunings</a></li>
+<li><a href="/wiki/microtonal-midi/">Microtonal MIDI</a></li>
+<li><a href="/wiki/timbre/">Spectrum and timbre</a></li>
+</ul>
+<h2>Analyse and practise</h2>
+<ul>
+<li><a href="/wiki/analysis/">Analysing a piece</a></li>
+<li><a href="/wiki/audio-analysis/">Audio analysis</a></li>
+<li><a href="/wiki/video/">Video</a></li>
+<li><a href="/wiki/practice/">Practice</a></li>
+</ul>
+<h2>Files and code</h2>
+<ul>
+<li><a href="/wiki/import-export/">Import and export</a></li>
+<li><a href="/wiki/development/">Development</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#voices">Voices</a></li><li><a href="#time-signature-and-swing">Time signature and swing</a></li><li><a href="#fill-a-voice">Fill a voice</a></li><li><a href="#what-the-voice-says">What the voice says</a></li><li><a href="#play-with-the-chords">Play with the chords</a></li></ul></nav>
+<p>The <strong>Rhythms</strong> tab stacks rhythmic lines over the same bar, one per instrument.</p>
+<h2 id="voices">Voices</h2>
+<p>There are up to 12 voices, each with its sound: synthesised percussion, a fixed piano or guitar note, a <strong>bass</strong> on the root of the chord, or the <strong>chords</strong>. Each has mute, solo and volume.</p>
+<p>Click a step to turn it on, drag to paint several, right-click or Shift+click for an <strong>accent</strong>. Each voice has its own number of steps, so 12 steps against 16 gives 3 against 4.</p>
+<h2 id="time-signature-and-swing">Time signature and swing</h2>
+<p>4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 and 7/8 come with their grouping (2+2+3, 3+2+2…). The small bar under each step shows its <strong>metric weight</strong>. The time signature is that of the composition: change it here and it changes everywhere.</p>
+<p><strong>Swing</strong> goes from 50 % (straight) to 75 % (dotted), on eighths or sixteenths. Strokes are drawn where they sound.</p>
+<h2 id="fill-a-voice">Fill a voice</h2>
+<ul>
+<li><strong>Euclidean</strong> spreads k strokes over n steps as evenly as possible, with a rotation.</li>
+<li><strong>Claves and bells…</strong> holds son and rumba claves, bossa nova, tresillo, habanera, cinquillo, shiko, gahu, soukous and the bembé bell.</li>
+<li><strong>Syncopate</strong> moves strokes on strong beats one step earlier; <strong>Offbeats</strong> puts one on the “and” of each beat.</li>
+<li>Shift, clear or fill the whole voice.</li>
+</ul>
+<p><strong>Grooves…</strong> fills all the voices at once: rock, house, funk, swing jazz, bossa nova, Cuban son, bembé in 12/8, or 3 against 4.</p>
+<h2 id="what-the-voice-says">What the voice says</h2>
+<p>For the selected voice, the tab reads the intervals between strokes (3-3-4-2-4), names the Euclidean rhythm or clave it recognises, and measures its <strong>syncopation</strong> (Longuet-Higgins and Lee).</p>
+<h2 id="play-with-the-chords">Play with the chords</h2>
+<p><strong>Follow the progression</strong> makes bass and chords play the chords of the composition, one bar after another. Otherwise they play the selected chord, or the tonic.</p>
+<p><strong>Play with the composition</strong> sends the voices to the piece. Play in the Composition tab then plays them over the whole progression, and a “chords” voice takes the place of the accompaniment. The MIDI export adds a percussion track on channel 10 (General MIDI) and one track per pitched voice.</p>
+<nav class="around" aria-label="Next pages"><a href="/wiki/melody/"><span>Previous</span>Melody and bass</a><a class="next" href="/wiki/library/"><span>Next</span>Piece library</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/rhythms.md">Edit this page</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
+  </div>
+</footer>
+</body>
+</html>

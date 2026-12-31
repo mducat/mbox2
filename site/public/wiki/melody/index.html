@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Melody and bass · Music Box 2 wiki</title>
+<meta name="description" content="Write lines by hand, generate them, vary a motif, build blocks, and harmonise a melody.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/wiki/melody/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/wiki/">Wiki</a>
+      <a href="/#download">Download</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="yellow wiki-head">
+  <div class="wrap">
+    <h1>Melody and bass</h1>
+    <p class="lead">Write lines by hand, generate them, vary a motif, build blocks, and harmonise a melody.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Wiki pages">
+<h2>Start</h2>
+<ul>
+<li><a href="/wiki/getting-started/">Getting started</a></li>
+<li><a href="/wiki/daw/">In your DAW</a></li>
+<li><a href="/wiki/projects/">Projects and sections</a></li>
+</ul>
+<h2>Compose</h2>
+<ul>
+<li><a href="/wiki/composition/">The Composition tab</a></li>
+<li><a href="/wiki/chords/">Finding chords</a></li>
+<li><a href="/wiki/melody/" aria-current="page">Melody and bass</a></li>
+<li><a href="/wiki/rhythms/">Rhythms</a></li>
+<li><a href="/wiki/library/">Piece library</a></li>
+</ul>
+<h2>Harmony and tunings</h2>
+<ul>
+<li><a href="/wiki/harmony-maps/">Maps of harmony</a></li>
+<li><a href="/wiki/scales/">Modes and scales</a></li>
+<li><a href="/wiki/tunings/">Tunings</a></li>
+<li><a href="/wiki/microtonal-midi/">Microtonal MIDI</a></li>
+<li><a href="/wiki/timbre/">Spectrum and timbre</a></li>
+</ul>
+<h2>Analyse and practise</h2>
+<ul>
+<li><a href="/wiki/analysis/">Analysing a piece</a></li>
+<li><a href="/wiki/audio-analysis/">Audio analysis</a></li>
+<li><a href="/wiki/video/">Video</a></li>
+<li><a href="/wiki/practice/">Practice</a></li>
+</ul>
+<h2>Files and code</h2>
+<ul>
+<li><a href="/wiki/import-export/">Import and export</a></li>
+<li><a href="/wiki/development/">Development</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#write-by-hand">Write by hand</a></li><li><a href="#generated-bass-and-countermelody">Generated bass and countermelody</a></li><li><a href="#generate-a-melody">Generate a melody</a></li><li><a href="#motif-variations">Motif variations</a></li><li><a href="#melodic-blocks">Melodic blocks</a></li><li><a href="#harmonise-a-melody">Harmonise a melody</a></li></ul></nav>
+<h2 id="write-by-hand">Write by hand</h2>
+<p>In the <strong>Melody and bass</strong> section of the Composition tab, the choice <strong>Written by hand</strong> gives a staff aligned with the chords: the melody in green above, the bass in orange below.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Gesture</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Click the staff</td>
+<td>writes a note of the chosen <strong>Value</strong>; a ghost note shows where</td>
+</tr>
+<tr>
+<td>Drag a note up or down, or ↑ ↓</td>
+<td>moves it by scale degree</td>
+</tr>
+<tr>
+<td>Shift + ↑ ↓</td>
+<td>by one step of the tuning</td>
+</tr>
+<tr>
+<td>Ctrl + ↑ ↓</td>
+<td>by an octave</td>
+</tr>
+<tr>
+<td>← →</td>
+<td>previous or next note</td>
+</tr>
+<tr>
+<td>1 to 4, 8, <code>.</code></td>
+<td>quarter to whole note, eighth note, dotted</td>
+</tr>
+<tr>
+<td>Del</td>
+<td>deletes the note</td>
+</tr>
+<tr>
+<td>Right-click</td>
+<td>length, delete, clear the line, start again from a generated line</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each note belongs to its chord and follows it when chords are inserted, moved or deleted. Changing a generated line turns it into a written one, so you can start from a generated bass and touch it up.</p>
+<h2 id="generated-bass-and-countermelody">Generated bass and countermelody</h2>
+<p>The <strong>Bass</strong> and <strong>Melody</strong> menus also write a line for you: one note per chord, half notes, or quarter notes (walking bass). Each has its own staff, plays with the chords, and is written again when the chords, the key or the tuning change. <strong>↻</strong> proposes another version.</p>
+<p>The lines follow the voice-leading rules of tonal counterpoint: chord tones on the downbeat, passing and neighbour notes by step, leaps made up for, no parallel fifths or octaves with the outer voices, sevenths that fall and leading tones that rise.</p>
+<h2 id="generate-a-melody">Generate a melody</h2>
+<p>This section writes melodies over the chart. Settings:</p>
+<ul>
+<li><strong>Contour:</strong> arch with its climax at two thirds, rising, falling, valley, one wave per phrase, or free.</li>
+<li><strong>Density:</strong> from half and whole notes to eighths and sixteenths.</li>
+<li><strong>Leaps:</strong> stepwise, or with arpeggios and large leaps, always made up for in the other direction.</li>
+<li><strong>Register:</strong> low, medium or high.</li>
+<li><strong>Tension:</strong> the melody climbs, gets busier and dares appoggiaturas where the <a href="/wiki/analysis/#tension">tension curve</a> is high.</li>
+<li><strong>Motif:</strong> the rhythm and shape of the first bars come back within the phrase and from phrase to phrase.</li>
+<li><strong>Over:</strong> the whole progression, from the selected chord on, or only the chords that have no melody yet.</li>
+</ul>
+<p>Four suggestions appear as small piano rolls. A click plays one with the chords; <strong>Write</strong> puts it on the melody staff, ready to be edited.</p>
+<h2 id="motif-variations">Motif variations</h2>
+<p><strong>Shift+click</strong> another note of the line (or Shift + ← →) to select several notes in a row. The arrows then move the whole motif, and the section <strong>Motif variations</strong> offers:</p>
+<ul>
+<li>tonal inversion (mirrored within the scale) and real inversion (exact intervals), retrograde, retrograde inversion;</li>
+<li>augmentation (doubled lengths) and diminution (halved);</li>
+<li>tonal and real sequences, rising or falling, 2 to 6 times;</li>
+<li>diatonic and real transpositions.</li>
+</ul>
+<p>Each card draws the variation over the motif in grey. A click plays it; a double-click or <strong>Replace the motif</strong> writes it in place, <strong>Write after the motif</strong> right after. What you wrote stays selected, so it can be varied again.</p>
+<h2 id="melodic-blocks">Melodic blocks</h2>
+<p>The <strong>Melodic blocks</strong> tab is a piano roll for the melody or the bass, with the other line in grey, and a library of blocks to reuse.</p>
+<ul>
+<li><strong>Write:</strong> click the grid for a note, drag a note to move it, drag its right edge for its length, click it to delete it. Drag over an empty area to select (Shift+click adds). ↑ ↓ move by a scale degree, with Shift by a step of the tuning, with Ctrl by an octave.</li>
+<li><strong>Create a block</strong> from the selected notes. It remembers the chord it was taken from. <strong>New</strong> makes an empty one-bar block to write in the library's small roll.</li>
+<li><strong>Paste:</strong> click a block, then click in the grid as many times as you like; Esc or a right-click stops. <strong>Paste at the end</strong> puts it after the last note. The block replaces what it covers.</li>
+</ul>
+<p>How the block adapts when pasted:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Follow the chord</strong></td>
+<td>the block keeps its role: a C arpeggio pasted on F becomes an F arpeggio</td>
+</tr>
+<tr>
+<td><strong>In the scale</strong></td>
+<td>tonal transposition</td>
+</tr>
+<tr>
+<td><strong>Exact intervals</strong></td>
+<td>real transposition</td>
+</tr>
+<tr>
+<td><strong>Exact pitches</strong></td>
+<td>the notes as they are</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Fit to the chords</strong> also moves the notes that fall on a beat outside the chord to the nearest chord tone.</p>
+<h2 id="harmonise-a-melody">Harmonise a melody</h2>
+<p>In the <strong>Harmonisation</strong> tab you write a melody, and it proposes chords in the current key.</p>
+<ol>
+<li><strong>Write the melody:</strong> click the grid, play the MIDI keyboard (<strong>MIDI entry</strong>) or click the piano on the left. Right-click a note for its length. A melody found by <a href="/wiki/audio-analysis/">Audio analysis</a>, or written in Composition (<strong>Harmonise…</strong>), can be sent here. <strong>Detect</strong> guesses the key.</li>
+<li><strong>Choose the harmonic rhythm:</strong> one chord per beat, two per bar, one per bar or one every two bars.</li>
+<li><strong>Compare the harmonisations:</strong> <em>Classical</em> (I, IV, V), <em>Functional</em> (sevenths, ii – V – I), <em>Secondary dominants</em>, <em>Modal borrowing</em> (iv, bVI, bVII…), <em>Jazz</em> (the melody can be a 9th, 11th or 13th), then variants. Melody notes are blue when they belong to the chord, red otherwise.</li>
+<li><strong>Adjust:</strong> click a chord for the next possible one, right-click for the ranked list.</li>
+<li><strong>Insert</strong> the result into the composition, in place of the progression or after it, voiced under the melody.</li>
+</ol>
+<nav class="around" aria-label="Next pages"><a href="/wiki/chords/"><span>Previous</span>Finding chords</a><a class="next" href="/wiki/rhythms/"><span>Next</span>Rhythms</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/melody.md">Edit this page</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
+  </div>
+</footer>
+</body>
+</html>
