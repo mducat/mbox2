@@ -103,7 +103,19 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
     <DockPanel Grid.Row="5" Margin="0,16,0,0" LastChildFill="False">
       <Button x:Name="Open" DockPanel.Dock="Left" Margin="0" Visibility="Collapsed"/>
-      <Button x:Name="Publish" DockPanel.Dock="Right" Content="Publier" FontWeight="SemiBold" Background="#4B3FA8" Foreground="White"/>
+      <Button x:Name="Publish" DockPanel.Dock="Right" Content="Publier" FontWeight="SemiBold">
+        <Button.Style>
+          <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="#4B3FA8"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Style.Triggers>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="#838383"/>
+              </Trigger>
+            </Style.Triggers>
+          </Style>
+        </Button.Style>
+      </Button>
       <Button x:Name="Draft" DockPanel.Dock="Right" Content="Envoyer un brouillon" ToolTip="La release est envoyée sur GitHub sans être visible : tu la relis, puis tu la publies là-bas."/>
       <Button x:Name="Build" DockPanel.Dock="Right" Content="Tester sans publier" ToolTip="Compile, lance les tests et crée le zip. Rien n'est envoyé."/>
       <Button x:Name="Stop" DockPanel.Dock="Right" Content="Arrêter" Visibility="Collapsed"/>
