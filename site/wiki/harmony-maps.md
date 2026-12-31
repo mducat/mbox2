@@ -16,7 +16,9 @@ The map places every chord of the key by function: tonic, subdominant or dominan
 
 ### Analysis
 
-**Analysis** retraces a progression on the map: the one of the piece or section, or a famous one from the list. Nothing is changed in this mode.
+**Analysis** retraces a progression on the map: the one open in the other tabs, or a famous one from the list. Nothing is changed in this mode.
+
+When the project has sections, the list also holds the whole piece and each section. Choose one to keep studying it while you write another in **Composition**, for instance with the map in [its own window](getting-started.md#a-tab-in-its-own-window). It is only redrawn when its own chords change.
 
 - **Timeline** reads from left to right, each chord on the line of its function and in its key. Keys are written above, famous progressions and ii – V below; click one to study only that passage.
 - **Target** and **Columns** show the same path on the map. Each chord carries its numbers in the progression, and the colour of each arrow tells the kind of move: strong, frequent, broken, from dominant back to subdominant, other.

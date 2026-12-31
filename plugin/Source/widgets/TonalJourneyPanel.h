@@ -7,6 +7,7 @@
 #include <mbox/theory/Journey.h>
 
 #include <functional>
+#include <optional>
 #include <vector>
 
 namespace mbox
@@ -16,7 +17,8 @@ namespace mbox
     Side panel of the tonal map's "Analyse" mode: the progression retraced
     (theory::Journey), next to the map that draws its path.
 
-    - The source: the progression of the piece, or one of the library
+    - The source: the progression of the space open in the other tabs, that of
+      the piece or of a section whatever is open, or one of the library
       (theory::famousProgressions), shown without being added to the piece.
     - Step by step: previous / play / next, or the whole path.
     - The share of the time spent in each function.
@@ -32,14 +34,25 @@ class TonalJourneyPanel final : public juce::Component
 public:
     TonalJourneyPanel();
 
-    /** nullptr: the progression of the piece. */
-    std::function<void (const theory::FamousProgression*)> onSourceChosen;
+    std::function<void()> onSourceChosen;
     std::function<void (int chord)> onChordClicked;
     std::function<void (int first, int last)> onRangeChosen;
     std::function<void()> onWholePath, onPlayStop;
     std::function<void (int delta)> onStep;
 
+    /** The famous progression chosen; nullptr: one of the project. */
     const theory::FamousProgression* getSource() const noexcept { return source; }
+    /** The space of the project chosen; nullopt: the one that is open (or a famous progression). */
+    std::optional<int> getSpace() const noexcept { return space; }
+
+    struct Space
+    {
+        int id; // Project::kPiece or a section
+        juce::String name;
+        bool operator== (const Space&) const = default;
+    };
+    /** The spaces to choose from. False if the one chosen is gone: the source is then the open one. */
+    bool setSpaces (std::vector<Space>);
 
     /** `symbols`: chord symbols, one per step. */
     void setJourney (theory::Journey, std::vector<juce::String> symbols);
@@ -77,19 +90,22 @@ private:
         int hoveredRow = -1, dragFrom = -1, dragTo = -1;
     };
 
+    void fillSourceBox();
     void rebuildRows();
     juce::String chordRemark (int chord) const;
     juce::String passageName (const theory::Passage&) const;
     bool isWholePath() const noexcept { return current < 0 && first == 0 && last == static_cast<int> (journey.steps.size()) - 1; }
 
     const theory::FamousProgression* source = nullptr;
+    std::optional<int> space;
+    std::vector<Space> spaces;
     theory::Journey journey;
     std::vector<juce::String> symbols;
     std::vector<theory::Passage> passages; // without the source itself
     int first = 0, last = -1, current = -1;
     std::vector<Row> rows;
 
-    juce::ComboBox sourceBox; // 1 = the piece, 2 + index in the library
+    juce::ComboBox sourceBox; // ids: see the .cpp
     ToolButton previousButton, playButton, nextButton, wholeButton, chordsButton, passagesButton;
     juce::Rectangle<int> descriptionArea, sharesArea;
     juce::Viewport viewport;

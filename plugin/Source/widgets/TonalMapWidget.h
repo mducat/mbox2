@@ -28,7 +28,7 @@ namespace mbox
     - The progression is analysed into keys (theory::analyseKeys): when it
       modulates, the strip shows the key regions, the pivot chords, and each
       chord's numeral in its own key; clicking a region recentres on its key.
-    - "Analyse": the progression, or a famous one, is retraced on the map
+    - "Analyse": the progression, that of a chosen section, or a famous one, is retraced on the map
       (theory::Journey), whole, passage by passage or chord by chord, with the
       TonalJourneyPanel beside it in place of the strip. It is first shown as a
       frieze (TonalJourneyTimeline), or on the target or the columns. The map shows the key
@@ -64,6 +64,12 @@ private:
     void setAnalysing (bool);
     /** Reads the progression (or the famous one chosen) again. */
     void refreshJourney (bool keepPosition);
+    /** Follows the sections of the project; false if the one analysed is gone. */
+    bool syncSpaces();
+    /** True if the chords analysed are those of the space open in the other tabs. */
+    bool isJourneyOpen() const;
+    /** True if the space analysed still holds what the journey was made of. */
+    bool isJourneyUpToDate (const SpaceContent&) const;
     /** Shows chords first..last, or one of them (current >= 0), on the map and in the panel. */
     void showJourney (int first, int last, int current);
     void goToChord (int chord);
@@ -74,6 +80,8 @@ private:
     bool analysing = false, playing = false;
     std::vector<ProgressionChord> journeyChords;
     theory::Journey journey;
+    std::optional<theory::Key> journeyKey; // of the space analysed, when it is a chosen one
+    theory::TimeSignature journeyMeter;
     int journeyFirst = 0, journeyLast = -1, journeyCurrent = -1;
     TonalJourneyPanel journeyPanel;
     TonalJourneyTimeline timeline; // over the map, in its "Frise" layout
