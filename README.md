@@ -1826,7 +1826,13 @@ Pour utiliser une copie locale de JUCE au lieu du téléchargement :
 
 ## Publier une release
 
-`tools/release.ps1` compile en Release dans `build-release\`, lance les tests et
+Le plus simple : double-cliquer sur `tools\Publier une release.cmd`. La fenêtre
+montre la dernière version publiée, propose le numéro suivant (dernier chiffre par
+défaut) et signale ce qui empêcherait la release. Trois boutons : tester sans
+publier, envoyer un brouillon, ou publier.
+
+La fenêtre (`tools/release-gui.ps1`) lance `tools/release.ps1`, utilisable aussi
+dans un terminal. Il compile en Release dans `build-release\`, lance les tests et
 crée `build-release\dist\MusicBox2-x.y.z-Windows-x64.zip` (application, VST3,
 licences). Rien n'est publié sans `-Publish` :
 

@@ -1,0 +1,13 @@
+name: tmp gui
+on: { push: { branches: ['claude/project-thread-xxq59t'] } }
+jobs:
+  gui:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tmp-ci\test.ps1
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots }
