@@ -9,7 +9,7 @@ class P{static int Main(string[] a){
  Console.Error.WriteLine(me+": message sur stderr");
  if(me=="gh"){ if(all.StartsWith("release list"))Console.WriteLine("[{\"tagName\":\"v0.2.0\",\"isDraft\":false}]");
   if(all.StartsWith("release create"))Console.WriteLine("https://github.com/mducat/mbox2/releases/tag/"+a[2]); return 0;}
- if(me=="cmake"&&a[0]=="--build"){ for(int i=0;i<50;i++){Console.WriteLine("  fichier"+i+".cpp");Thread.Sleep(200);} }
+ if(me=="cmake"&&a[0]=="--build"){ for(int i=0;i<30;i++){Console.WriteLine("  fichier"+i+".cpp");Thread.Sleep(200);} }
  return 0;}}
 '@
 Add-Type -TypeDefinition $code -OutputAssembly "$w\bin\cmake.exe" -OutputType ConsoleApplication
@@ -33,7 +33,7 @@ git clone -q "$w\origin.git" "$w\other"
 
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms,System.Drawing
 $A=[Windows.Automation.AutomationElement]
-function Shot($n){ $b=[Windows.Forms.SystemInformation]::VirtualScreen; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; $g=[Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location,[Drawing.Point]::Empty,$b.Size); $i.Save("$shots\$n.png") }
+function Shot($n){ $r=$win.Current.BoundingRectangle; $i=New-Object Drawing.Bitmap ([int]$r.Width),([int]$r.Height); $g=[Drawing.Graphics]::FromImage($i); $g.CopyFromScreen([int]$r.X,[int]$r.Y,0,0,$i.Size); $i.Save("$shots\$n.png") }
 function El($id,$prop=$A::AutomationIdProperty){ $win.FindFirst('Descendants',(New-Object Windows.Automation.PropertyCondition $prop,$id)) }
 function Status { (El 'Status').Current.Name }
 function Click($id){ $e=El $id; "click $id enabled=$($e.Current.IsEnabled) '$($e.Current.Name)'"; if($e.Current.IsEnabled){$e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()} }
@@ -44,13 +44,16 @@ for($k=0;$k -lt 60 -and -not $win;$k++){ Start-Sleep -m 500; $win=$A::RootElemen
 WaitFor 'prêt|impossible|échou'; Start-Sleep 1; Shot 1-pret
 (El 'Minor').GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
 "publish label: $((El 'Publish').Current.Name)"
-'--- cancel a draft'; Click Draft; WaitFor '^Compilation'; Start-Sleep 3; Shot 2-compilation; "version during: $(Select-String CMakeLists.txt -Pattern 'MusicBox2\s+VERSION')"; Click Stop; WaitFor 'Arrêté|Échec|brouillon'; Start-Sleep 5; Shot 3-arrete
-"tree after cancel: [$(git status --porcelain)] $(Select-String CMakeLists.txt -Pattern 'MusicBox2\s+VERSION')"; Get-Content "$w\calls.txt"
+'--- cancel a draft'; Click Draft; WaitFor '^Compilation'; Start-Sleep 3; Shot 2-compilation; "version during: $(git diff -U0 | Select-String '^[+]')"; Click Stop; WaitFor 'Arrêté|Échec|brouillon'; Start-Sleep 3; Shot 3-arrete
+"tree after cancel: [$(git status --porcelain)]"; Get-Content "$w\calls.txt"
 '--- behind'; git -C "$w\other" commit -q --allow-empty -m c; git -C "$w\other" push -q
 Click Refresh; WaitFor 'impossible'; Start-Sleep 1; Shot 4-retard; Click Update; Start-Sleep 1; WaitFor 'prêt'
 '--- publish'; Click Publish; Start-Sleep 2; Shot 5-confirmer
-$ok=El 'OK' $A::NameProperty; if(-not $ok){$ok=$A::RootElement.FindFirst('Descendants',(New-Object Windows.Automation.PropertyCondition $A::NameProperty,'OK'))}
-$ok.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-WaitFor 'publiée|Échec'; Start-Sleep 5; Shot 6-publiee
+[Windows.Forms.SendKeys]::SendWait('{ENTER}')
+WaitFor '^Compilation'
+WaitFor 'publiée|Échec'; Start-Sleep 3; Shot 6-publiee
 Get-Content "$w\calls.txt" | Select-String 'release create'; git log --oneline -4 origin/main; "tree: [$(git status --porcelain)]"
 "LOG:"; (El 'Log').GetCurrentPattern([Windows.Automation.TextPattern]::Pattern).DocumentRange.GetText(-1)
+
+"ENDLOG"
+foreach($f in dir "$shots\*.png"){ "IMG $($f.Name)"; [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName),'InsertLineBreaks') }; "ENDIMG"

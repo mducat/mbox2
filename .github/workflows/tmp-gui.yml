@@ -8,6 +8,3 @@ jobs:
       - uses: actions/checkout@v5
       - shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tmp-ci\test.ps1
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: shots, path: shots }
