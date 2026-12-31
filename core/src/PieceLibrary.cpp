@@ -885,15 +885,6 @@ namespace
     }
 } // namespace
 
-int libraryNoteIn (const SpelledNote& note, int divisions) noexcept
-{
-    const int octave = note.octave + 1;
-    for (int l = 0; l < kNumLetters; ++l)
-        if (noteIn ({ { letterAt (l), 0 }, note.octave }, divisions) != octave * divisions + edo::fromSemitones (naturalPitchClass (letterAt (l)), divisions))
-            return note.midi() / kDefaultDivisions * divisions + edo::fromSemitones (mod12 (note.midi()), divisions);
-    return noteIn (note, divisions);
-}
-
 LibraryLine parseLibraryLine (std::string_view text, const TimeSignature& meter)
 {
     LibraryLine line;

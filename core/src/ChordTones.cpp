@@ -290,7 +290,8 @@ namespace
 
         // What the symbol says of the tones that are not heard: "C7" has a fifth, "C7(b5)" and "C(no5)" do not.
         std::optional<std::set<int>> written;
-        if (const auto parsed = parseChordSymbol (c.symbol); parsed && parsed->root.convertedTo (n) == c.chord.root())
+        if (const auto parsed = parseChordSymbol (c.symbol); parsed
+            && (parsed->rootIn (n) == c.chord.root() || parsed->root.convertedTo (n) == c.chord.root())) // older projects: the closest step
         {
             written.emplace();
             for (const int s : parsed->stepsIn (n))

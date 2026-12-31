@@ -879,7 +879,7 @@ namespace
 {
     bool spelledTuning (int n) { return n != kDefaultDivisions && chromaticStepsIn (n) > 0; }
 
-    PitchClass spelledPitchIn (const SpelledPitchClass& p, int n)
+    PitchClass chainPitchIn (const SpelledPitchClass& p, int n)
     {
         return PitchClass (noteIn (SpelledNote { p, 4 }, n), n);
     }
@@ -905,7 +905,7 @@ std::vector<VoicedStep> voicePlan (const ModulationPlan& plan, int divisions)
         const auto g = voicer.next (tones, written.inversion);
 
         VoicedStep v;
-        v.root = spelledPitchIn (rootTone, divisions);
+        v.root = chainPitchIn (rootTone, divisions);
         v.notes.push_back (noteIn (g.bass, divisions));
         for (const auto& u : g.upper)
             v.notes.push_back (noteIn (u, divisions));
@@ -929,11 +929,11 @@ std::vector<VoicedStep> voicePlan (const ModulationPlan& plan, int divisions)
             if (complete && again != v.notes)
             {
                 v.respelled = again;
-                v.respelledRoot = spelledPitchIn (newTones.front(), divisions);
+                v.respelledRoot = chainPitchIn (newTones.front(), divisions);
                 for (const auto& a : tones)
                     for (const auto& b : newTones)
                         if (a.pitchClass() == b.pitchClass() && ! (a == b)
-                            && spelledPitchIn (a, divisions) != spelledPitchIn (b, divisions))
+                            && chainPitchIn (a, divisions) != chainPitchIn (b, divisions))
                             v.slide += (v.slide.empty() ? "" : ", ") + a.name() + " \xe2\x86\x92 " + b.name();
             }
         }

@@ -44,6 +44,7 @@ add_library(mbox_theory STATIC
     src/StyleProgression.cpp
     src/Substitutions.cpp
     src/NegativeHarmony.cpp
+    src/RetuneSpelling.cpp
     src/Spelling.cpp
     src/Voicing.cpp
     src/ChordTones.cpp

@@ -452,14 +452,21 @@ std::vector<int> ChordSymbol::stepsIn (int divisions) const
     return out;
 }
 
+PitchClass ChordSymbol::rootIn (int divisions) const
+{
+    return writtenRoot ? spelledPitchIn (*writtenRoot, divisions) : root.convertedTo (divisions);
+}
+
 Chord ChordSymbol::chordIn (int divisions) const
 {
-    return Chord (root.convertedTo (divisions), *quality);
+    return Chord (rootIn (divisions), *quality);
 }
 
 PitchClass ChordSymbol::bassIn (int divisions) const
 {
-    return bass.value_or (root).convertedTo (divisions);
+    if (! bass)
+        return rootIn (divisions);
+    return writtenBass ? spelledPitchIn (*writtenBass, divisions) : bass->convertedTo (divisions);
 }
 
 std::optional<ChordSymbol> parseChordSymbol (std::string_view text, std::string* error, NoteNaming naming)
@@ -703,7 +710,7 @@ ParsedProgression parseChordProgression (std::string_view text, const TimeSignat
 std::vector<std::vector<int>> chordSymbolVoicings (const ChordSymbol& symbol, int divisions, int bassNote, int upperLow)
 {
     const int n = std::max (1, divisions);
-    const int rootStep = symbol.root.convertedTo (n).value();
+    const int rootStep = symbol.rootIn (n).value();
     const int bassStep = symbol.bassIn (n).value();
 
     // Pitch classes of the upper voices. A big chord (5 notes or more) leaves out

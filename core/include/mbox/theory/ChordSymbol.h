@@ -34,6 +34,9 @@ struct ChordSymbol
     /** The chord tones' steps above the root in an N-division octave (closest steps). */
     std::vector<int> stepsIn (int divisions) const;
 
+    /** The root in an N-division octave: as written when the text tells (C# and Db are two notes of 31-TET), else the closest step. */
+    PitchClass rootIn (int divisions) const;
+
     /** The core chord (root + closest built-in quality) in an N-division octave. */
     Chord chordIn (int divisions) const;
 
