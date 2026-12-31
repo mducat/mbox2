@@ -1,7 +1,7 @@
 ---
 title: Premiers pas
 description: Installer Music Box 2, se repérer dans les onglets et écrire une première progression.
-source: 135d3c906619
+source: 7e34511de92e
 ---
 
 ## Installer
@@ -35,6 +35,15 @@ Les onglets sont rangés en cinq groupes. La première ligne sous l'en-tête cho
 | **Pratiquer** | [Piano / guitare](practice.md#piano-et-guitare), [Oreille](practice.md#entrainement-de-loreille), [Lecture](practice.md#lecture), [Entraînement](practice.md#entrainement-au-piano) |
 
 Chaque groupe retient son dernier onglet, et tous les onglets travaillent sur le même morceau : change la tonalité, le tempérament ou l'accord sélectionné dans l'un, les autres suivent. Dans une fenêtre étroite, certains boutons ne gardent que leur icône ; l'info-bulle donne toujours leur nom.
+
+## Un onglet dans sa propre fenêtre
+
+Fais un **clic droit** sur un onglet et choisis **Ouvrir dans sa propre fenêtre**, ou tire-le hors de la barre et lâche-le là où la fenêtre doit s'ouvrir. Elle peut aller sur un autre écran : par exemple, garde la **Carte tonale** en **Analyse** d'un côté, qui suit les accords que tu écris dans **Composition** de l'autre.
+
+- L'onglet garde son nom dans la barre, avec une petite flèche. Un clic ramène sa fenêtre devant ; un clic droit permet de le remettre en place, ou de remettre tous les onglets.
+- Fermer la fenêtre remet l'onglet en place, comme tu l'as laissé. Un onglet est à un seul endroit à la fois, et il en reste toujours au moins un dans la fenêtre principale.
+- Toutes les fenêtres travaillent sur le même morceau et la même tonalité. Ctrl+Z marche dans chacune.
+- Les fenêtres et leur position reviennent au redémarrage de l'application, ou avec le projet de ton DAW. Elles ne font pas partie d'un fichier `.mbox2`.
 
 ## Annuler et rétablir
 

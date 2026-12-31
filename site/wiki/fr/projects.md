@@ -1,7 +1,7 @@
 ---
 title: Projets et sections
 description: Les fichiers de projet, les sections écrites à part et le plan du morceau complet.
-source: e94c39ee664e
+source: aa8258ef73c1
 ---
 
 ## Les fichiers de projet
@@ -10,7 +10,7 @@ Le **nom du projet** s'écrit sous le bouton **Fichier**, dans l'en-tête. Il se
 
 Le menu **Fichier** enregistre le projet dans un fichier `.mbox2` et le rouvre : *Nouveau projet*, *Ouvrir…*, *Projets récents*, *Enregistrer*, *Enregistrer sous…*. Dans l'application, les raccourcis sont Ctrl+N, Ctrl+O, Ctrl+S et Ctrl+Maj+S (Cmd sur Mac). Le mot « modifié » s'affiche à côté du menu tant que le projet diffère de son fichier, et l'application rouvre au démarrage le travail en cours.
 
-Le fichier contient la musique, les sections, les sons et les réglages vidéo, mais pas la disposition de la fenêtre.
+Le fichier contient la musique, les sections, les sons et les réglages vidéo, mais pas la disposition des fenêtres.
 
 Les anciennes sauvegardes s'ouvrent toujours, fichiers `.mbox2` ou projets d'un DAW, et sont réenregistrées au format actuel. Un fichier venu d'une version plus récente, au format encore inconnu, est refusé avec un message plutôt qu'ouvert à moitié.
 

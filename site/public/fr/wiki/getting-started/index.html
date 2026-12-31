@@ -75,7 +75,7 @@
 </ul>
 </nav>
 <article>
-<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#installer">Installer</a></li><li><a href="#une-premiere-progression">Une première progression</a></li><li><a href="#les-onglets">Les onglets</a></li><li><a href="#annuler-et-retablir">Annuler et rétablir</a></li><li><a href="#le-son">Le son</a></li><li><a href="#langue-et-noms-de-notes">Langue et noms de notes</a></li></ul></nav>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#installer">Installer</a></li><li><a href="#une-premiere-progression">Une première progression</a></li><li><a href="#les-onglets">Les onglets</a></li><li><a href="#un-onglet-dans-sa-propre-fenetre">Un onglet dans sa propre fenêtre</a></li><li><a href="#annuler-et-retablir">Annuler et rétablir</a></li><li><a href="#le-son">Le son</a></li><li><a href="#langue-et-noms-de-notes">Langue et noms de notes</a></li></ul></nav>
 <h2 id="installer">Installer</h2>
 <ol>
 <li>Télécharge le dernier <code>MusicBox2-…-Windows-x64.zip</code> sur la <a href="https://github.com/mducat/mbox2/releases/latest">page des releases</a> et décompresse-le. Il contient l'application et le plugin VST3.</li>
@@ -125,6 +125,14 @@
 </tbody>
 </table></div>
 <p>Chaque groupe retient son dernier onglet, et tous les onglets travaillent sur le même morceau : change la tonalité, le tempérament ou l'accord sélectionné dans l'un, les autres suivent. Dans une fenêtre étroite, certains boutons ne gardent que leur icône ; l'info-bulle donne toujours leur nom.</p>
+<h2 id="un-onglet-dans-sa-propre-fenetre">Un onglet dans sa propre fenêtre</h2>
+<p>Fais un <strong>clic droit</strong> sur un onglet et choisis <strong>Ouvrir dans sa propre fenêtre</strong>, ou tire-le hors de la barre et lâche-le là où la fenêtre doit s'ouvrir. Elle peut aller sur un autre écran : par exemple, garde la <strong>Carte tonale</strong> en <strong>Analyse</strong> d'un côté, qui suit les accords que tu écris dans <strong>Composition</strong> de l'autre.</p>
+<ul>
+<li>L'onglet garde son nom dans la barre, avec une petite flèche. Un clic ramène sa fenêtre devant ; un clic droit permet de le remettre en place, ou de remettre tous les onglets.</li>
+<li>Fermer la fenêtre remet l'onglet en place, comme tu l'as laissé. Un onglet est à un seul endroit à la fois, et il en reste toujours au moins un dans la fenêtre principale.</li>
+<li>Toutes les fenêtres travaillent sur le même morceau et la même tonalité. Ctrl+Z marche dans chacune.</li>
+<li>Les fenêtres et leur position reviennent au redémarrage de l'application, ou avec le projet de ton DAW. Elles ne font pas partie d'un fichier <code>.mbox2</code>.</li>
+</ul>
 <h2 id="annuler-et-retablir">Annuler et rétablir</h2>
 <p>Les flèches ↶ ↷ de l'en-tête, <strong>Ctrl+Z</strong> et <strong>Ctrl+Y</strong> (ou <strong>Ctrl+Maj+Z</strong> ; Cmd sur macOS) annulent et rétablissent toute modification du morceau, quel que soit l'onglet qui l'a faite. Un <strong>clic droit</strong> sur une flèche liste les étapes, pour en remonter plusieurs d'un coup.</p>
 <p>Un glisser compte pour une seule étape, tout comme une action qui change plusieurs choses à la fois, par exemple écrire une mélodie générée ou changer de tempérament. L'historique repart de zéro à l'ouverture d'un projet. Les exercices des onglets de pratique, les réglages de la sortie MIDI, l'accord sélectionné et les noms de notes n'en font pas partie.</p>
