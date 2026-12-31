@@ -1757,6 +1757,15 @@ std::span<const Entry> italian() noexcept
         { "Écriture impossible : {0}", "Impossibile scrivere: {0}" },
         { "modifié", "modificato" },
         { "Ctrl", "Ctrl" },
+        { "Montrer sa fenêtre", "Mostra la sua finestra" },
+        { "Remettre dans la fenêtre principale", "Riporta nella finestra principale" },
+        { "Remettre tous les onglets", "Riporta tutte le schede" },
+        { "Ouvrir dans sa propre fenêtre", "Apri in una finestra separata" },
+        // TabNavigator.cpp
+        { "Onglet dans sa propre fenêtre\nClic : la montrer  ·  Clic droit : le remettre ici",
+          "Scheda in una finestra separata\nClic: mostrarla  ·  Clic destro: riportarla qui" },
+        { "Clic droit, ou glisser hors de la barre : ouvrir dans sa propre fenêtre",
+          "Clic destro, o trascinare fuori dalla barra: aprire in una finestra separata" },
         // PluginEditor.h
         { "Espace de travail", "Spazio di lavoro" },
         { "Fichier", "File" },

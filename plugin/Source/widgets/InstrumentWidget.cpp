@@ -82,9 +82,8 @@ InstrumentWidget::InstrumentWidget (AppState& s) : Widget (s)
 
 ManualNoteOutput* InstrumentWidget::findMidiOutput() const
 {
-    if (auto* editor = findParentComponentOfClass<juce::AudioProcessorEditor>())
-        if (auto* processor = dynamic_cast<MusicBox2Processor*> (editor->getAudioProcessor()))
-            return &processor->getManualNoteOutput();
+    if (auto* processor = findProcessor (*this))
+        return &processor->getManualNoteOutput();
     return nullptr;
 }
 

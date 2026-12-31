@@ -1750,6 +1750,15 @@ std::span<const Entry> english() noexcept
         { "Écriture impossible : {0}", "Cannot write: {0}" },
         { "modifié", "modified" },
         { "Ctrl", "Ctrl" },
+        { "Montrer sa fenêtre", "Show its window" },
+        { "Remettre dans la fenêtre principale", "Put back in the main window" },
+        { "Remettre tous les onglets", "Put back every tab" },
+        { "Ouvrir dans sa propre fenêtre", "Open in its own window" },
+        // TabNavigator.cpp
+        { "Onglet dans sa propre fenêtre\nClic : la montrer  ·  Clic droit : le remettre ici",
+          "Tab in its own window\nClick: show it  ·  Right-click: put it back here" },
+        { "Clic droit, ou glisser hors de la barre : ouvrir dans sa propre fenêtre",
+          "Right-click, or drag out of the bar: open in its own window" },
         // PluginEditor.h
         { "Espace de travail", "Workspace" },
         { "Fichier", "File" },

@@ -1,5 +1,8 @@
 #include "TabNavigator.h"
 
+#include <algorithm>
+#include <utility>
+
 namespace mbox
 {
 
@@ -58,11 +61,60 @@ private:
 class TabNavigator::TabButton final : public juce::Button
 {
 public:
-    explicit TabButton (const juce::String& title) : juce::Button (title) {}
+    TabButton (TabNavigator& n, int widgetIndex, const juce::String& title) : juce::Button (title), navigator (n), index (widgetIndex)
+    {
+        setDetached (false);
+    }
 
     int getIdealWidth() const
     {
-        return juce::GlyphArrangement::getStringWidthInt (tabFont(), getButtonText()) + 28;
+        return juce::GlyphArrangement::getStringWidthInt (tabFont(), getButtonText()) + 28 + (detached ? kMarkWidth : 0);
+    }
+
+    bool isDetached() const noexcept { return detached; }
+    void setDetached (bool shouldBeDetached)
+    {
+        detached = shouldBeDetached;
+        setTooltip (detached ? loc ("Onglet dans sa propre fenêtre\nClic : la montrer  ·  Clic droit : le remettre ici")
+                             : loc ("Clic droit, ou glisser hors de la barre : ouvrir dans sa propre fenêtre"));
+        repaint();
+    }
+
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        if (e.mods.isPopupMenu())
+        {
+            if (navigator.onTabMenu)
+                navigator.onTabMenu (index, *this);
+            return;
+        }
+        juce::Button::mouseDown (e);
+    }
+
+    void mouseDrag (const juce::MouseEvent& e) override
+    {
+        if (e.mods.isPopupMenu())
+            return;
+        juce::Button::mouseDrag (e);
+        const bool out = ! navigator.getLocalBounds().expanded (10).contains (e.getEventRelativeTo (&navigator).getPosition())
+                      && navigator.canDragOut && navigator.canDragOut (index);
+        if (out != draggedOut)
+        {
+            draggedOut = out;
+            setMouseCursor (out ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor);
+            repaint();
+        }
+    }
+
+    void mouseUp (const juce::MouseEvent& e) override
+    {
+        juce::Button::mouseUp (e);
+        if (! std::exchange (draggedOut, false))
+            return;
+        setMouseCursor (juce::MouseCursor::NormalCursor);
+        repaint();
+        if (navigator.onTabDraggedOut)
+            navigator.onTabDraggedOut (index, e.getScreenPosition());
     }
 
     void paintButton (juce::Graphics& g, bool highlighted, bool down) override
@@ -82,11 +134,42 @@ public:
             g.setColour (colours::text.withAlpha (down ? 0.10f : 0.05f));
             g.fillRect (r.withTrimmedTop (3));
         }
+        if (draggedOut)
+        {
+            g.setColour (colours::accent);
+            g.drawRect (getLocalBounds().withTrimmedTop (3), 1);
+        }
         g.setColour (on ? colours::text : (highlighted ? colours::text.withAlpha (0.85f) : colours::textDim));
         g.setFont (on ? tabFont().boldened() : tabFont());
-        g.drawFittedText (getButtonText(), getLocalBounds().reduced (6, 0).withTrimmedTop (2),
-                          juce::Justification::centred, 1, 0.75f);
+        auto content = getLocalBounds().reduced (6, 0).withTrimmedTop (2);
+        if (detached)
+        {
+            // A window leaving its corner.
+            const auto mark = content.removeFromRight (kMarkWidth).toFloat().withSizeKeepingCentre (10.0f, 10.0f);
+            juce::Path p;
+            p.startNewSubPath (mark.getX() + 4.0f, mark.getY() + 1.0f);
+            p.lineTo (mark.getX(), mark.getY() + 1.0f);
+            p.lineTo (mark.getX(), mark.getBottom());
+            p.lineTo (mark.getRight() - 1.0f, mark.getBottom());
+            p.lineTo (mark.getRight() - 1.0f, mark.getBottom() - 4.0f);
+            p.startNewSubPath (mark.getX() + 4.0f, mark.getBottom() - 4.0f);
+            p.lineTo (mark.getRight(), mark.getY());
+            p.startNewSubPath (mark.getRight() - 4.0f, mark.getY());
+            p.lineTo (mark.getRight(), mark.getY());
+            p.lineTo (mark.getRight(), mark.getY() + 4.0f);
+            g.setColour (colours::accent);
+            g.strokePath (p, juce::PathStrokeType (1.3f));
+            g.setColour (highlighted ? colours::text.withAlpha (0.85f) : colours::textDim);
+        }
+        g.drawFittedText (getButtonText(), content, juce::Justification::centred, 1, 0.75f);
     }
+
+private:
+    static constexpr int kMarkWidth = 16;
+
+    TabNavigator& navigator;
+    const int index;
+    bool detached = false, draggedOut = false;
 };
 
 // ---------------------------------------------------------------------------
@@ -106,7 +189,7 @@ TabNavigator::TabNavigator()
     }
     for (int w = 0; w < static_cast<int> (widgets.size()); ++w)
     {
-        auto b = std::make_unique<TabButton> (loc (widgets[static_cast<std::size_t> (w)].title.toStdString()));
+        auto b = std::make_unique<TabButton> (*this, w, loc (widgets[static_cast<std::size_t> (w)].title.toStdString()));
         b->onClick = [this, w] { chooseTab (w); };
         addChildComponent (*b);
         tabButtons.push_back (std::move (b));
@@ -138,7 +221,10 @@ void TabNavigator::setCurrentTab (int widgetIndex)
         return;
     current = widgetIndex;
     if (const int g = groupOf (widgetIndex); g >= 0)
+    {
         lastTabOfGroup[static_cast<std::size_t> (g)] = widgetIndex;
+        shownGroup = g;
+    }
     refresh();
 }
 
@@ -146,22 +232,45 @@ void TabNavigator::chooseGroup (int group)
 {
     if (! juce::isPositiveAndBelow (group, static_cast<int> (lastTabOfGroup.size())))
         return;
-    if (const int tab = lastTabOfGroup[static_cast<std::size_t> (group)]; tab >= 0)
+    int tab = lastTabOfGroup[static_cast<std::size_t> (group)];
+    for (int w = 0; w < static_cast<int> (tabButtons.size()) && (tab < 0 || isDetached (tab)); ++w)
+        if (groupOf (w) == group && ! isDetached (w))
+            tab = w;
+    if (tab >= 0 && ! isDetached (tab))
+    {
         chooseTab (tab);
-    else
-        refresh();
+        return;
+    }
+    shownGroup = group; // its tabs all have their own window: only show them
+    refresh();
 }
 
 void TabNavigator::chooseTab (int widgetIndex)
 {
-    setCurrentTab (widgetIndex);
+    if (! isDetached (widgetIndex))
+        setCurrentTab (widgetIndex);
+    else
+        refresh();
     if (onTabChosen)
         onTabChosen (widgetIndex);
 }
 
+bool TabNavigator::isDetached (int widgetIndex) const { return tabButtons[static_cast<std::size_t> (widgetIndex)]->isDetached(); }
+
+void TabNavigator::setDetachedTabs (const std::vector<int>& widgetIndices)
+{
+    for (int w = 0; w < static_cast<int> (tabButtons.size()); ++w)
+    {
+        const bool detached = std::find (widgetIndices.begin(), widgetIndices.end(), w) != widgetIndices.end();
+        if (auto& b = *tabButtons[static_cast<std::size_t> (w)]; b.isDetached() != detached)
+            b.setDetached (detached);
+    }
+    refresh();
+}
+
 void TabNavigator::refresh()
 {
-    const int group = groupOf (current);
+    const int group = shownGroup;
     for (int g = 0; g < static_cast<int> (groupButtons.size()); ++g)
         groupButtons[static_cast<std::size_t> (g)]->setToggleState (g == group, juce::dontSendNotification);
     for (int w = 0; w < static_cast<int> (tabButtons.size()); ++w)

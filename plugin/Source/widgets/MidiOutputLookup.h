@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../PluginProcessor.h"
+#include "SoundSupport.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -10,9 +11,8 @@ namespace mbox
 /** The plugin's MIDI output (and its microtonal settings) seen from a widget, or nullptr outside the editor. */
 inline ManualNoteOutput* findMidiOutput (const juce::Component& c)
 {
-    if (auto* editor = c.findParentComponentOfClass<juce::AudioProcessorEditor>())
-        if (auto* processor = dynamic_cast<MusicBox2Processor*> (editor->getAudioProcessor()))
-            return &processor->getManualNoteOutput();
+    if (auto* processor = findProcessor (c))
+        return &processor->getManualNoteOutput();
     return nullptr;
 }
 

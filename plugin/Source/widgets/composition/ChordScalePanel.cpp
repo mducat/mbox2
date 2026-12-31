@@ -1,4 +1,5 @@
 #include "ChordScalePanel.h"
+#include "../EditorServices.h"
 #include "../WidgetRegistry.h"
 
 #include "TensionPanel.h"
@@ -439,8 +440,7 @@ void ChordScalePanel::openInExplorer (int index)
     const auto caption = state.getProgression()[static_cast<std::size_t> (selected)].symbol + " (" + choice.contextLabel + ")";
     state.setExploredScale (s.scale, caption);
 
-    if (auto* tabs = findParentComponentOfClass<juce::TabbedComponent>())
-        tabs->setCurrentTabIndex (findWidget ("scale-explorer"));
+    showWidget (*this, "scale-explorer");
 }
 
 } // namespace mbox::composition

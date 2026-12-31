@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "state/Localisation.h"
+#include "widgets/DetachableTabs.h"
 #include "widgets/TabNavigator.h"
 #include "widgets/WidgetRegistry.h"
 
@@ -10,9 +11,11 @@
 /**
     What the main window shows: a header with the shared settings (tuning, key) and the
     recognised chord, then the widgets of mbox::allWidgets(), reached through a
-    two-level navigation (mbox::TabNavigator: groups, then their tabs).
+    two-level navigation (mbox::TabNavigator: groups, then their tabs). A tab can be
+    detached into a window of its own (mbox::DetachableTabs).
 */
 class MusicBox2View final : public juce::Component,
+                            public mbox::EditorServices,
                             private mbox::AppState::Listener,
                             private juce::Timer
 {
@@ -24,6 +27,9 @@ public:
     void resized() override;
     void parentHierarchyChanged() override;
     bool keyPressed (const juce::KeyPress&) override;
+
+    MusicBox2Processor& getMusicBoxProcessor() override { return processor; }
+    void showWidget (const juce::String& id) override;
 
 private:
     /** In the standalone app: F11 toggles full screen, Escape leaves it. */
@@ -77,18 +83,9 @@ private:
     juce::ComboBox tuningBox, tonicBox, scaleBox, namingBox;
     int scaleDivisions = 0; // tuning the scale list was built for
     juce::Label chordLabel;
-    /** Holds every widget, one tab each; its own tab bar is hidden (the navigator replaces it). */
-    struct Pages final : public juce::TabbedComponent
-    {
-        Pages() : juce::TabbedComponent (juce::TabbedButtonBar::TabsAtTop) {}
-        void currentTabChanged (int index, const juce::String&) override
-        {
-            if (onChange)
-                onChange (index);
-        }
-        std::function<void (int)> onChange;
-    };
-    Pages tabs;
+    mbox::DetachableTabs tabs; // every widget, chosen by the navigator
+    void refreshTabs();
+    void showTabMenu (int widgetIndex, juce::Component& button);
     mbox::TabNavigator navigator;
     std::vector<mbox::theory::Tuning> tuningPresets; // the N-TET presets, then the imported tunings
     std::size_t builtInTunings = 0;

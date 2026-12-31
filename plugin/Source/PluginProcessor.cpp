@@ -150,6 +150,8 @@ juce::ValueTree MusicBox2Processor::createState (bool forFile)
         editor.setProperty ("tab", juce::jmax (0, mbox::legacyWidgetOrder().indexOf (lastTabId)), nullptr);
         editor.setProperty ("width", lastEditorWidth, nullptr);
         editor.setProperty ("height", lastEditorHeight, nullptr);
+        for (const auto& tab : getDetachedTabs())
+            editor.appendChild (juce::ValueTree ("DetachedTab", { { "id", tab.id }, { "window", tab.window } }), nullptr);
     }
     editor.setProperty ("sound", static_cast<int> (soundChoice.getValue()), nullptr);
     state.appendChild (editor, nullptr);
@@ -166,6 +168,18 @@ juce::ValueTree MusicBox2Processor::createState (bool forFile)
     // AppState is a message-thread object; hosts call this from the message thread in practice.
     state.appendChild (appState.toValueTree(), nullptr);
     return state;
+}
+
+std::vector<mbox::DetachedTab> MusicBox2Processor::getDetachedTabs() const
+{
+    const juce::ScopedLock lock (detachedTabsLock);
+    return detachedTabs;
+}
+
+void MusicBox2Processor::setDetachedTabs (std::vector<mbox::DetachedTab> tabs)
+{
+    const juce::ScopedLock lock (detachedTabsLock);
+    detachedTabs = std::move (tabs);
 }
 
 juce::ValueTree MusicBox2Processor::projectContent() const
@@ -219,6 +233,11 @@ void MusicBox2Processor::restoreState (const juce::ValueTree& saved, bool fromFi
                 lastTabId = mbox::legacyWidgetOrder()[static_cast<int> (editor.getProperty ("tab", 0))];
             lastEditorWidth = editor.getProperty ("width", 900);
             lastEditorHeight = editor.getProperty ("height", 640);
+            std::vector<mbox::DetachedTab> detached;
+            for (const auto& tab : editor)
+                if (tab.hasType ("DetachedTab"))
+                    detached.push_back ({ tab.getProperty ("id").toString(), tab.getProperty ("window").toString() });
+            setDetachedTabs (std::move (detached));
         }
         const int sound = editor.getProperty ("sound", 1);
         if (juce::MessageManager::existsAndIsCurrentThread())

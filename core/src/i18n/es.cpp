@@ -1753,6 +1753,15 @@ std::span<const Entry> spanish() noexcept
         { "Écriture impossible : {0}", "No se puede escribir: {0}" },
         { "modifié", "modificado" },
         { "Ctrl", "Ctrl" },
+        { "Montrer sa fenêtre", "Mostrar su ventana" },
+        { "Remettre dans la fenêtre principale", "Devolver a la ventana principal" },
+        { "Remettre tous les onglets", "Devolver todas las pestañas" },
+        { "Ouvrir dans sa propre fenêtre", "Abrir en su propia ventana" },
+        // TabNavigator.cpp
+        { "Onglet dans sa propre fenêtre\nClic : la montrer  ·  Clic droit : le remettre ici",
+          "Pestaña en su propia ventana\nClic: mostrarla  ·  Clic derecho: devolverla aquí" },
+        { "Clic droit, ou glisser hors de la barre : ouvrir dans sa propre fenêtre",
+          "Clic derecho, o arrastrar fuera de la barra: abrir en su propia ventana" },
         // PluginEditor.h
         { "Espace de travail", "Espacio de trabajo" },
         { "Fichier", "Archivo" },

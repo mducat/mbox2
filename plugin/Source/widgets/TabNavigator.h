@@ -15,10 +15,10 @@ namespace mbox
     Composer, Harmonie...) with their icons, and under it the tabs of the
     chosen group (allWidgets()).
 
-    It only shows and chooses: the widgets stay in the editor's
-    juce::TabbedComponent (its own tab bar hidden), so a widget that switches
-    tab by name keeps working, and setCurrentTab() follows it. Each group
-    remembers its last tab: choosing a group again comes back to it.
+    It only shows and chooses: the widgets are in the editor's DetachableTabs,
+    and setCurrentTab() follows it. Each group remembers its last tab: choosing
+    a group again comes back to it. The tabs in a window of their own are marked;
+    a tab dragged out of the bar asks for one.
 */
 class TabNavigator final : public juce::Component
 {
@@ -40,6 +40,14 @@ public:
     /** A tab was chosen with the mouse (or by choosing its group). */
     std::function<void (int widgetIndex)> onTabChosen;
 
+    /** The tabs that are in a window of their own: choosing one does not change the current tab. */
+    void setDetachedTabs (const std::vector<int>& widgetIndices);
+    /** Right click on a tab. */
+    std::function<void (int widgetIndex, juce::Component& button)> onTabMenu;
+    /** A tab was dropped out of the bar, if canDragOut allows it. */
+    std::function<void (int widgetIndex, juce::Point<int> screenPosition)> onTabDraggedOut;
+    std::function<bool (int widgetIndex)> canDragOut;
+
     void resized() override;
     void paint (juce::Graphics&) override;
 
@@ -51,11 +59,13 @@ private:
     void chooseTab (int widgetIndex);
     void refresh();
     int groupOf (int widgetIndex) const;
+    bool isDetached (int widgetIndex) const;
 
     std::vector<std::unique_ptr<GroupButton>> groupButtons;
     std::vector<std::unique_ptr<TabButton>> tabButtons; // one per widget; only the current group's are visible
     std::vector<int> lastTabOfGroup;
     int current = 0;
+    int shownGroup = 0; // the current tab's, unless every tab of the group chosen is detached
     int tabRowInset = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TabNavigator)

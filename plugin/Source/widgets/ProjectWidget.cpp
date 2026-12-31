@@ -1,4 +1,5 @@
 #include "ProjectWidget.h"
+#include "EditorServices.h"
 
 #include "WidgetRegistry.h"
 #include "composition/FormPanel.h"
@@ -761,8 +762,7 @@ void ProjectWidget::openSpace (int space, int chord)
     state.openSpace (space);
     if (chord >= 0)
         state.setSelectedChordIndex (chord);
-    if (auto* tabs = findParentComponentOfClass<juce::TabbedComponent>())
-        tabs->setCurrentTabIndex (findWidget ("composition"));
+    showWidget (*this, "composition");
 }
 
 void ProjectWidget::createSection()
