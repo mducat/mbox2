@@ -83,7 +83,7 @@ struct LibraryNote
     int start = 0;
     int length = kTicksPerQuarter;
     ChordGesture gesture = ChordGesture::together; // the same for the notes struck together
-    SpelledNote written {};                        // `note` as the text spells it: C# and Db differ in 31-TET (see libraryNoteIn)
+    SpelledNote written {};                        // `note` as the text spells it: C# and Db differ in 31-TET (see spelledNoteIn)
 
     int end() const noexcept { return start + length; }
 
@@ -101,13 +101,6 @@ struct LibraryVoicing
     std::vector<SpelledNote> written; // the same notes, spelled
     std::vector<ChordStroke> strokes;
 };
-
-/**
-    A written note of a piece as a note number of an N-TET: MIDI in 12. Spelled
-    notes (C# and Db) are told apart where the tuning's chain of fifths has the
-    natural notes on their closest steps (19, 31...); elsewhere, the closest step.
-*/
-int libraryNoteIn (const SpelledNote& note, int divisions) noexcept;
 
 /** A line read from text; `errors` is empty when it is well written. */
 struct LibraryLine

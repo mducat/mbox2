@@ -2,6 +2,8 @@
 
 #include "RhythmSerialization.h"
 
+#include <mbox/theory/RetuneSpelling.h>
+
 #include <algorithm>
 
 namespace mbox
@@ -192,23 +194,47 @@ namespace
 
         // A scale native to another tuning (19-TET, 31-TET, quarter tones...) falls back to major where it does not fit.
         const auto& keyType = theory::scales::usableIn (c.key.type(), n) ? c.key.type() : theory::scales::major;
-        c.key = theory::Scale (c.key.tonic().convertedTo (n), keyType);
+
+        // From 12-TET, the notes go where their names are: D#, the third of B, is not Eb in 31-TET.
+        const bool named = from.divisions() == theory::kDefaultDivisions && from.isEqual() && to.isEqual()
+                           && juce::approximatelyEqual (to.periodCents(), 1200.0);
+        theory::RetuneSpelling names (theory::SpelledKey::fromScale (c.key));
+        const auto moved = [&] (int note, theory::SpelledPitchClass name)
+        {
+            return to.convertNote (note, from) + (named ? theory::RetuneSpelling::shiftIn (note, name, n) : 0);
+        };
+
+        for (auto* line : { &c.writtenMelody, &c.writtenBass })
+        {
+            std::optional<theory::SpelledPitchClass> tied;
+            for (std::size_t i = 0; i < line->size(); ++i)
+            {
+                auto& w = (*line)[i];
+                names.clearChord();
+                if (juce::isPositiveAndBelow (w.chordIndex, static_cast<int> (c.progression.size())))
+                    names.setChord (c.progression[static_cast<std::size_t> (w.chordIndex)].chord, c.progression[static_cast<std::size_t> (w.chordIndex)].symbol, c.naming);
+                const auto name = tied ? *tied : names.spell (w.note, i + 1 < line->size() ? std::optional ((*line)[i + 1].note) : std::nullopt);
+                tied = w.tie ? std::optional (name) : std::nullopt;
+                w.note = moved (w.note, name);
+            }
+        }
+        names.clearChord();
+        for (std::size_t i = 0; i < c.melody.size(); ++i)
+            c.melody[i].note = moved (c.melody[i].note, names.spell (c.melody[i].note, i + 1 < c.melody.size() ? std::optional (c.melody[i + 1].note) : std::nullopt));
+
+        c.key = theory::Scale (named ? theory::spelledPitchIn (theory::SpelledKey::fromScale (c.key).tonic, n) : c.key.tonic().convertedTo (n), keyType);
 
         for (auto& p : c.progression)
         {
-            p.chord = theory::Chord (p.chord.root().convertedTo (n), p.chord.quality());
+            names.setChord (p.chord, p.symbol, c.naming);
+            p.chord = theory::Chord (named ? theory::spelledPitchIn (names.root(), n) : p.chord.root().convertedTo (n), p.chord.quality());
             for (auto& note : p.notes)
-                note = to.convertNote (note, from);
+                note = moved (note, names.spell (note));
             sortUnique (p.notes);
             for (auto& step : p.omitted)
                 step = theory::edo::convert (step, from.divisions(), n);
         }
 
-        for (auto& m : c.melody)
-            m.note = to.convertNote (m.note, from);
-        for (auto* line : { &c.writtenMelody, &c.writtenBass })
-            for (auto& w : *line)
-                w.note = to.convertNote (w.note, from);
         for (auto& v : c.rhythmSection.voices)
             v.sound.note = to.convertNote (v.sound.note, from);
     }

@@ -1,6 +1,7 @@
 // The pieces of the library and the invented ones, opened in a project.
 #include "state/AppState.h"
 #include "state/CompositionPerformance.h"
+#include "widgets/composition/ChordTextDialog.h"
 #include "widgets/composition/LibraryPanel.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -122,6 +123,85 @@ TEST_CASE ("The Menuet of Le Tombeau de Couperin ends on a pure B major in 31-TE
     for (const int note : last.notes)
         heard.insert (theory::modN (note - 28, 31));
     CHECK (heard == std::set<int> { 0, 10, 18 }); // D# and not Eb, F#
+}
+
+TEST_CASE ("A piece opened in 12-TET keeps its sharps and flats in 31-TET", "[library]")
+{
+    const juce::ScopedJuceInitialiser_GUI gui;
+    int notes = 0, moved = 0;
+    for (const auto& piece : theory::pieceLibrary())
+    {
+        AppState there, switched;
+        there.setTuning (theory::Tuning::equal (31));
+        openLibraryPiece (there, piece);
+        openLibraryPiece (switched, piece);
+        switched.setTuning (theory::Tuning::equal (31));
+
+        INFO (piece.id);
+        CHECK (switched.getKey().tonic() == there.getKey().tonic());
+        const auto &a = there.getProgression(), &b = switched.getProgression();
+        const auto original = theory::libraryVoicings (piece);
+        REQUIRE (a.size() == b.size());
+        for (std::size_t i = 0; i < a.size(); ++i)
+        {
+            CHECK (a[i].chord == b[i].chord);
+            if (i >= original.size() || original[i].notes.size() < 3)
+                continue; // voiced by the app, in its own way in each tuning
+            REQUIRE (a[i].notes.size() == b[i].notes.size());
+            for (std::size_t k = 0; k < a[i].notes.size(); ++k, ++notes)
+                if (a[i].notes[k] != b[i].notes[k])
+                    ++moved;
+        }
+        for (const auto voice : { WrittenVoice::melody, WrittenVoice::bass })
+        {
+            const auto &la = there.getWrittenLine (voice), &lb = switched.getWrittenLine (voice);
+            REQUIRE (la.size() == lb.size());
+            for (std::size_t k = 0; k < la.size(); ++k, ++notes)
+                if (la[k].note != lb[k].note)
+                    ++moved;
+        }
+    }
+    CHECK (notes > 7000);
+    CHECK (moved * 200 < notes); // chromatic notes that only the composer's spelling tells
+}
+
+TEST_CASE ("Typed chords are on the root that is typed, in 31-TET or before", "[library]")
+{
+    const juce::ScopedJuceInitialiser_GUI gui;
+    const auto parsed = theory::parseChordProgression ("C#m B/D# Db G#7", {}, theory::NoteNaming::English);
+    const auto classes = [] (const ProgressionChord& c)
+    {
+        std::set<int> steps;
+        for (const int note : c.notes)
+            steps.insert (theory::modN (note, 31));
+        return steps;
+    };
+    const auto check = [&] (const AppState& state)
+    {
+        const auto& chords = state.getProgression();
+        REQUIRE (chords.size() == 4);
+        CHECK (chords[0].chord.root().value() == 2);
+        CHECK (classes (chords[0]) == std::set<int> { 2, 10, 20 }); // C# E G#
+        CHECK (classes (chords[1]) == std::set<int> { 7, 15, 28 }); // D# F# B
+        CHECK (chords[2].chord.root().value() == 3);
+        CHECK (classes (chords[2]) == std::set<int> { 3, 13, 21 }); // Db F Ab
+        CHECK (classes (chords[3]) == std::set<int> { 0 + 30, 7, 15, 20 }); // B# D# F# G#
+    };
+
+    AppState typed;
+    typed.setTuning (theory::Tuning::equal (31));
+    typed.appendChords (composition::voiceTypedChords (typed, parsed, {}));
+    check (typed);
+
+    AppState before;
+    before.setKey (theory::PitchClass (1), theory::scales::naturalMinor);
+    before.appendChords (composition::voiceTypedChords (before, parsed, {}));
+    const auto in12 = before.getProgression();
+    before.setTuning (theory::Tuning::equal (31));
+    CHECK (before.getKey().tonic().value() == 2); // C# minor
+    check (before);
+    before.setTuning (theory::Tuning());
+    CHECK (before.getProgression() == in12);
 }
 
 TEST_CASE ("An opened piece is saved with the project", "[library]")

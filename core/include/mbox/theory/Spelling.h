@@ -52,6 +52,9 @@ struct SpelledPitchClass
     /** "C", "F#", "Bb", "Cbb", "Fx". */
     std::string name() const;
 
+    /** The inverse of lineOfFifths. */
+    static SpelledPitchClass fromLineOfFifths (int position) noexcept;
+
     /** Spells `pc` with the given letter (alteration taken in -6..+5). */
     static SpelledPitchClass withLetter (Letter letter, PitchClass pc) noexcept;
 
@@ -82,6 +85,16 @@ struct SpelledNote
     12-TET note.
 */
 int noteIn (const SpelledNote& note, int divisions) noexcept;
+
+/**
+    The note number of a written note of the composition: MIDI in 12. Spelled
+    notes (C# and Db) are told apart where the tuning's chain of fifths has the
+    natural notes on their closest steps (19, 31...); elsewhere, the closest step.
+*/
+int spelledNoteIn (const SpelledNote& note, int divisions) noexcept;
+
+/** The same without the octave. */
+PitchClass spelledPitchIn (const SpelledPitchClass& pitch, int divisions) noexcept;
 
 /** Chromatic semitone (C -> C#) of the chain of fifths of an N-TET, in steps: 0 or less when there is no usable chain. */
 int chromaticStepsIn (int divisions) noexcept;

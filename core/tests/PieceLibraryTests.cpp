@@ -212,7 +212,7 @@ TEST_CASE ("Piece library: sharps and flats are told apart in 31-TET", "[library
         const auto line = parseLibraryLine (text, common);
         CHECK (line.errors.empty());
         for (const auto& note : line.notes)
-            notes.push_back (libraryNoteIn (note.written, n));
+            notes.push_back (spelledNoteIn (note.written, n));
         return notes;
     };
     const auto* scale = "C4q C#4 Db4 D4 | B#4 Cb5 F##4 Bbb4";
@@ -241,8 +241,8 @@ TEST_CASE ("Piece library: sharps and flats are told apart in 31-TET", "[library
                         if (n.start >= start && n.start < end && mod12 (n.note - s.root.value()) == interval)
                         {
                             INFO (s.text << ": " << n.written.pitch.name());
-                            const int root = libraryNoteIn ({ *s.writtenRoot, 4 }, 31);
-                            CHECK (modN (libraryNoteIn (n.written, 31) - root, 31) == edo::fromSemitones (interval, 31));
+                            const int root = spelledNoteIn ({ *s.writtenRoot, 4 }, 31);
+                            CHECK (modN (spelledNoteIn (n.written, 31) - root, 31) == edo::fromSemitones (interval, 31));
                         }
             start = end;
         }

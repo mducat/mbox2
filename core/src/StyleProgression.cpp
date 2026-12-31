@@ -1383,8 +1383,8 @@ std::vector<RealisedGridChord> realiseStyleProgression (const StyleProgression& 
         const auto root = progression.chords[i].root.in (tonic);
         const auto bass = progression.chords[i].bass.in (tonic);
 
-        // The voicings are built on the closest step to the 12-TET root: moved to the spelled one.
-        const int closest = entry.symbol.root.convertedTo (n).value();
+        // The voicings are built on the root of the symbol: moved to the spelled degree.
+        const int closest = entry.symbol.rootIn (n).value();
         const int shift = mod (root.value() - closest + n / 2, n) - n / 2;
         const int bassNote = 4 * n + bass.value(); // octave 3
         auto voicings = chordSymbolVoicings (entry.symbol, n, bassNote, upperLow);

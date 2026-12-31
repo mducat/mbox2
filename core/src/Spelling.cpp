@@ -51,6 +51,14 @@ std::string SpelledPitchClass::name() const
     return s;
 }
 
+SpelledPitchClass SpelledPitchClass::fromLineOfFifths (int position) noexcept
+{
+    const int alter = floorDiv (position + 1, kNumLetters); // F = -1 .. B = 5
+    const int natural = position - alter * kNumLetters;
+    const auto letter = std::find (kLetterFifths.begin(), kLetterFifths.end(), natural) - kLetterFifths.begin();
+    return { letterAt (static_cast<int> (letter)), alter };
+}
+
 SpelledPitchClass SpelledPitchClass::withLetter (Letter l, PitchClass pc) noexcept
 {
     int d = mod12 (pc.value() - naturalPitchClass (l));
@@ -74,6 +82,20 @@ int noteIn (const SpelledNote& note, int n) noexcept
         return floorDiv (note.midi(), kDefaultDivisions) * n + edo::fromSemitones (mod12 (note.midi()), n);
     const int natural = modN (kLetterFifths[static_cast<std::size_t> (note.pitch.letter)] * edo::fifth (n), n);
     return (note.octave + 1) * n + natural + note.pitch.alter * chroma;
+}
+
+int spelledNoteIn (const SpelledNote& note, int divisions) noexcept
+{
+    const int octave = note.octave + 1;
+    for (int l = 0; l < kNumLetters; ++l)
+        if (noteIn ({ { letterAt (l), 0 }, note.octave }, divisions) != octave * divisions + edo::fromSemitones (naturalPitchClass (letterAt (l)), divisions))
+            return floorDiv (note.midi(), kDefaultDivisions) * divisions + edo::fromSemitones (mod12 (note.midi()), divisions);
+    return noteIn (note, divisions);
+}
+
+PitchClass spelledPitchIn (const SpelledPitchClass& pitch, int divisions) noexcept
+{
+    return PitchClass (spelledNoteIn ({ pitch, 4 }, divisions), divisions);
 }
 
 // ---------------------------------------------------------------------------
