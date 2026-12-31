@@ -1,0 +1,17 @@
+# The site in a small nginx container, reached only through Nginx Proxy Manager.
+# NPM_NETWORK, in a .env file beside this one, names the Docker network of Nginx Proxy Manager.
+services:
+  site:
+    image: nginx:alpine
+    container_name: mbox2-site
+    restart: unless-stopped
+    volumes:
+      - ./public:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: ${NPM_NETWORK:?write NPM_NETWORK=... in site/.env, see README.md}

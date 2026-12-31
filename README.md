@@ -1937,6 +1937,11 @@ quand le tempérament se rapproche de l'intonation juste).
 - Génération de progressions d'accords (sortie MIDI)
 - Paramètres automatisables et sauvegarde d'état
 
+## Site
+
+Le site [musicbox2.com](https://musicbox2.com) est dans `site/` : une page statique, qui
+affiche toute seule les releases publiées sur GitHub (voir `site/README.md`).
+
 ## Licence
 
 Copyright (C) 2026 Mathias Ducatillon
