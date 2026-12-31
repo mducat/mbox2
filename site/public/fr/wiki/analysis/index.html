@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyser un morceau · Wiki de Music Box 2</title>
+<meta name="description" content="Tension, fautes de conduite des voix, lecture schenkérienne, statistiques, ensembles de notes et séries.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/fr/wiki/analysis/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/analysis/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/analysis/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/analysis/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/fr/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/fr/wiki/">Wiki</a>
+      <a href="/fr/#telecharger">Télécharger</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/wiki/analysis/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="orange wiki-head">
+  <div class="wrap">
+    <h1>Analyser un morceau</h1>
+    <p class="lead">Tension, fautes de conduite des voix, lecture schenkérienne, statistiques, ensembles de notes et séries.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Pages du wiki">
+<h2>Débuter</h2>
+<ul>
+<li><a href="/fr/wiki/getting-started/">Premiers pas</a></li>
+<li><a href="/fr/wiki/daw/">Dans ton DAW</a></li>
+<li><a href="/fr/wiki/projects/">Projets et sections</a></li>
+</ul>
+<h2>Composer</h2>
+<ul>
+<li><a href="/fr/wiki/composition/">L&#x27;onglet Composition</a></li>
+<li><a href="/fr/wiki/chords/">Trouver des accords</a></li>
+<li><a href="/fr/wiki/melody/">Mélodie et basse</a></li>
+<li><a href="/fr/wiki/rhythms/">Rythmes</a></li>
+<li><a href="/fr/wiki/library/">Bibliothèque de morceaux</a></li>
+</ul>
+<h2>Harmonie et tempéraments</h2>
+<ul>
+<li><a href="/fr/wiki/harmony-maps/">Cartes de l&#x27;harmonie</a></li>
+<li><a href="/fr/wiki/scales/">Modes et gammes</a></li>
+<li><a href="/fr/wiki/tunings/">Tempéraments</a></li>
+<li><a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a></li>
+<li><a href="/fr/wiki/timbre/">Spectre et timbre</a></li>
+</ul>
+<h2>Analyser et pratiquer</h2>
+<ul>
+<li><a href="/fr/wiki/analysis/" aria-current="page">Analyser un morceau</a></li>
+<li><a href="/fr/wiki/audio-analysis/">Analyse audio</a></li>
+<li><a href="/fr/wiki/video/">Vidéo</a></li>
+<li><a href="/fr/wiki/practice/">Pratiquer</a></li>
+</ul>
+<h2>Fichiers et code</h2>
+<ul>
+<li><a href="/fr/wiki/import-export/">Importer et exporter</a></li>
+<li><a href="/fr/wiki/development/">Développement</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#tension">Tension</a></li><li><a href="#fautes-de-conduite-des-voix">Fautes de conduite des voix</a></li><li><a href="#schenker">Schenker</a></li><li><a href="#statistiques">Statistiques</a></li><li><a href="#ensembles-de-notes">Ensembles de notes</a></li><li><a href="#matrice-serielle">Matrice sérielle</a></li></ul></nav>
+<p>Les trois premières analyses sont dans la section <strong>Affichage et analyses</strong> de l'onglet Composition, les autres dans le groupe <strong>Analyser</strong>. Pour suivre une progression sur une carte, voir la <a href="/fr/wiki/harmony-maps/#analyse">carte tonale</a>.</p>
+<h2 id="tension">Tension</h2>
+<p><strong>Tension</strong> montre sous la portée une bande avec la tension de chaque accord, mélange de deux mesures :</p>
+<ul>
+<li>La <strong>rugosité</strong> (partie sombre) : combien les partiels des notes frottent entre eux, selon la courbe de Plomp et Levelt formulée par Sethares. Elle suit le vrai tempérament, le voicing et le son choisi.</li>
+<li>La <strong>tension tonale</strong> (partie claire) : tonique &lt; sous-dominante &lt; dominante, augmentée par les septièmes, les renversements, les dominantes secondaires, les emprunts et accords chromatiques, et par l'éloignement de la tonalité principale.</li>
+</ul>
+<p>Le curseur <strong>Fonction ↔ Rugosité</strong> règle le mélange. Survole une colonne pour en voir les raisons.</p>
+<p>La <strong>courbe jaune</strong> est la tension que tu veux. Dessine-la en glissant sur la bande, ou choisis une forme. <strong>Prochain accord</strong> classe alors ses suggestions selon leur proximité avec la courbe, et <strong>Compléter</strong> écrit des accords jusqu'au bout de la courbe, en revenant à la tonique.</p>
+<h2 id="fautes-de-conduite-des-voix">Fautes de conduite des voix</h2>
+<p><strong>Fautes</strong> vérifie la conduite des voix de la progression telle qu'elle est écrite, et celle des lignes écrites à la main. Les notes en cause sont entourées et reliées, en rouge pour une faute, en orange pour un avertissement. <strong>Tout voir</strong> explique chaque cas : ce qui se passe, pourquoi c'est un problème et comment le corriger.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Règle</th>
+<th>Gravité</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Quintes, octaves ou unissons parallèles, entre deux voix quelconques</td>
+<td>faute</td>
+</tr>
+<tr>
+<td>Quintes ou octaves par mouvement contraire</td>
+<td>avertissement</td>
+</tr>
+<tr>
+<td>Quinte ou octave directe (voix extrêmes, soprano par saut)</td>
+<td>avertissement</td>
+</tr>
+<tr>
+<td>Sensible qui ne monte pas à la tonique</td>
+<td>faute à une voix extrême, avertissement à une voix intérieure (permis si elle descend sur la quinte de I)</td>
+</tr>
+<tr>
+<td>Sensible doublée dans un accord de dominante</td>
+<td>faute</td>
+</tr>
+<tr>
+<td>Septième qui ne descend pas par degré conjoint</td>
+<td>faute</td>
+</tr>
+<tr>
+<td>Chevauchement : une voix dépasse la note précédente de sa voisine</td>
+<td>avertissement</td>
+</tr>
+<tr>
+<td>Plus d'une octave entre deux voix supérieures voisines</td>
+<td>avertissement</td>
+</tr>
+<tr>
+<td>Saut de plus d'une octave, triton mélodique</td>
+<td>avertissement</td>
+</tr>
+</tbody>
+</table></div>
+<p>Les voix sont les notes de chaque accord, de la plus grave à la plus aiguë. Quand deux accords n'ont pas le même nombre de notes, seules la basse et le soprano sont comparées.</p>
+<h2 id="schenker">Schenker</h2>
+<p>Le menu <strong>Schenker</strong> lit la mélodie (ou la voix supérieure des accords) comme une analyse schenkérienne simplifiée, et la dessine sur la portée :</p>
+<ul>
+<li><strong>Ligne fondamentale (Urlinie) :</strong> la descente par degrés conjoints de ^3, ^5 ou ^8 à la tonique, cerclée de violet. Un morceau qui s'arrête sur la dominante donne une interruption.</li>
+<li><strong>Arpègement de la basse (Bassbrechung) :</strong> I – V – I sous la basse.</li>
+<li><strong>Plan moyen :</strong> une note structurelle par harmonie, la montée initiale et les progressions linéaires, en liaisons.</li>
+<li><strong>Premier plan :</strong> chaque ornement est nommé sous sa note (note de passage, broderie, appoggiature, retard, anticipation, échappée…) et rattaché à la note qu'il prolonge.</li>
+</ul>
+<p><strong>Premier plan</strong>, <strong>Plan moyen</strong> et <strong>Arrière-plan</strong> estompent les niveaux inférieurs, pour lire la réduction couche par couche. C'est une lecture mécanique, pas celle d'un analyste : une réduction plausible, à discuter. Elle demande une gamme à sept notes.</p>
+<h2 id="statistiques">Statistiques</h2>
+<p>L'onglet <strong>Statistiques</strong> résume les habitudes d'écriture du morceau :</p>
+<ul>
+<li>quelques phrases sur ce qui ressort ;</li>
+<li>les <strong>hauteurs</strong> : combien de temps chacune sonne, dans l'ordre chromatique ou des quintes, notes de la gamme en bleu ;</li>
+<li>les <strong>intervalles mélodiques</strong> de la mélodie ou de la basse, avec la part des mouvements conjoints, des sauts et des notes répétées, et l'ambitus ;</li>
+<li>les <strong>mouvements de fondamentale</strong> selon Schoenberg (forts, superforts, faibles) et la matrice des fonctions T / SD / D ;</li>
+<li>les <strong>enchaînements fréquents</strong> de deux et trois accords : un clic sélectionne l'occurrence suivante. Dessous, qualités d'accords, origines, renversements, rythme harmonique, cadences et modulations.</li>
+</ul>
+<h2 id="ensembles-de-notes">Ensembles de notes</h2>
+<p>L'onglet <strong>Ensembles (Forte)</strong> analyse un ensemble de notes : celles jouées ou cliquées sur le cercle, l'accord sélectionné, ou la gamme de la tonalité. Tu peux aussi taper un numéro de Forte (<code>4-Z15</code>) ou une liste de pas (<code>0 4 7</code>). Il donne :</p>
+<ul>
+<li>la <strong>forme normale</strong> et la <strong>forme première</strong> (celle de Rahn, et celle de Forte quand elle diffère) ;</li>
+<li>le <strong>numéro de Forte</strong> en 12-TET, avec le nom usuel ; dans les autres tempéraments, un numéro de catalogue bâti de la même façon ;</li>
+<li>le <strong>vecteur d'intervalles</strong>, l'<strong>invariance</strong> par Tn et TnI, avec les axes de symétrie sur le cercle, le <strong>complément</strong> et les partenaires de la <strong>relation Z</strong> ;</li>
+<li>les <strong>sous-ensembles</strong> de trois et quatre notes ;</li>
+<li>la taille des <strong>coefficients de Fourier</strong> : en 12-TET, f5 mesure le caractère diatonique, f3 l'hexatonique, f4 l'octatonique, f6 la gamme par tons.</li>
+</ul>
+<p>Des boutons remplacent les notes par la forme première, le complément, le renversement ou un partenaire Z. En bas, chaque accord de la progression porte sa classe et l'opération qui mène au suivant (do → la mineur : T4I).</p>
+<h2 id="matrice-serielle">Matrice sérielle</h2>
+<p>Le dodécaphonisme dans n'importe quel tempérament : une série de 12, 19, 31… notes, ou plus courte, et toutes ses formes.</p>
+<ul>
+<li><strong>Saisis</strong> une série en numéros de pas (<code>0 11 7 8 3…</code>, <code>t</code> et <code>e</code> pour 10 et 11) ou en noms de notes. <strong>Aléatoire</strong> et <strong>Tous-intervalles</strong> en fabriquent une, et <strong>Séries célèbres</strong> en propose de Berg, Schoenberg, Webern et Nono.</li>
+<li>La <strong>matrice</strong> a la série en première ligne et son renversement en première colonne. P se lit depuis la gauche, R depuis la droite, I depuis le haut, RI depuis le bas. <strong>P0 = la série</strong> passe de la numérotation absolue à la relative.</li>
+<li><strong>Un clic sur une étiquette</strong> sélectionne une forme et la joue ; ensuite, <strong>Ajouter à la mélodie</strong> (de l'onglet Harmonisation) ou <strong>Afficher sur les instruments</strong>. Un clic sur une case montre toutes les occurrences de la note.</li>
+<li>L'analyse donne les notes absentes, les intervalles successifs, les symétries et la combinatorialité hexacordale.</li>
+</ul>
+<nav class="around" aria-label="Pages suivantes"><a href="/fr/wiki/timbre/"><span>Précédent</span>Spectre et timbre</a><a class="next" href="/fr/wiki/audio-analysis/"><span>Suivant</span>Analyse audio</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, logiciel libre sous licence AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/fr/analysis.md">Modifier cette page</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+  </div>
+</footer>
+</body>
+</html>

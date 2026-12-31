@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéo · Wiki de Music Box 2</title>
+<meta name="description" content="Transformer un son en formes animées et les écrire en MP4, jusqu&#x27;en 4K.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/fr/wiki/video/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/video/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/video/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/video/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/fr/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/fr/wiki/">Wiki</a>
+      <a href="/fr/#telecharger">Télécharger</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/wiki/video/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="orange wiki-head">
+  <div class="wrap">
+    <h1>Vidéo</h1>
+    <p class="lead">Transformer un son en formes animées et les écrire en MP4, jusqu&#x27;en 4K.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Pages du wiki">
+<h2>Débuter</h2>
+<ul>
+<li><a href="/fr/wiki/getting-started/">Premiers pas</a></li>
+<li><a href="/fr/wiki/daw/">Dans ton DAW</a></li>
+<li><a href="/fr/wiki/projects/">Projets et sections</a></li>
+</ul>
+<h2>Composer</h2>
+<ul>
+<li><a href="/fr/wiki/composition/">L&#x27;onglet Composition</a></li>
+<li><a href="/fr/wiki/chords/">Trouver des accords</a></li>
+<li><a href="/fr/wiki/melody/">Mélodie et basse</a></li>
+<li><a href="/fr/wiki/rhythms/">Rythmes</a></li>
+<li><a href="/fr/wiki/library/">Bibliothèque de morceaux</a></li>
+</ul>
+<h2>Harmonie et tempéraments</h2>
+<ul>
+<li><a href="/fr/wiki/harmony-maps/">Cartes de l&#x27;harmonie</a></li>
+<li><a href="/fr/wiki/scales/">Modes et gammes</a></li>
+<li><a href="/fr/wiki/tunings/">Tempéraments</a></li>
+<li><a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a></li>
+<li><a href="/fr/wiki/timbre/">Spectre et timbre</a></li>
+</ul>
+<h2>Analyser et pratiquer</h2>
+<ul>
+<li><a href="/fr/wiki/analysis/">Analyser un morceau</a></li>
+<li><a href="/fr/wiki/audio-analysis/">Analyse audio</a></li>
+<li><a href="/fr/wiki/video/" aria-current="page">Vidéo</a></li>
+<li><a href="/fr/wiki/practice/">Pratiquer</a></li>
+</ul>
+<h2>Fichiers et code</h2>
+<ul>
+<li><a href="/fr/wiki/import-export/">Importer et exporter</a></li>
+<li><a href="/fr/wiki/development/">Développement</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#faire-une-video">Faire une vidéo</a></li><li><a href="#les-motifs">Les motifs</a></li></ul></nav>
+<p>L'onglet <strong>Vidéo</strong> dessine des formes à partir des notes et du spectre d'un son, et les écrit dans un fichier <strong>MP4</strong> avec le son.</p>
+<h2 id="faire-une-video">Faire une vidéo</h2>
+<ol>
+<li><strong>Choisir un son…</strong> ouvre un fichier audio (WAV, AIFF, FLAC, OGG ou MP3, 30 minutes au plus), prend l'enregistrement de l'onglet Analyse audio, ou la composition telle que Play la joue. Après avoir modifié la composition, choisis-la à nouveau.</li>
+<li>Prends un <strong>motif</strong> dans la bibliothèque, en bas.</li>
+<li>Règle-le à droite. La page <em>Motif</em> a les réglages communs à tous (couleurs, réaction au son, halo, mouvement), puis ceux du motif choisi. Un double-clic sur un curseur le remet à sa valeur de départ.</li>
+<li>La page <strong>Effets</strong> retouche l'image finie : objectif (kaléidoscope, ondulation, zoom des graves, glitch…), couleur, et texture (vignette, grain, lignes d'écran). <strong>Ambiance</strong> a des combinaisons toutes prêtes.</li>
+<li><strong>Lancer un rendu…</strong> ajoute la vidéo à une file : paysage, portrait ou carré, jusqu'en 4K, à 30 ou 60 images par seconde. Les rendus continuent en tâche de fond même fenêtre fermée, sauf si le plugin est retiré du projet.</li>
+</ol>
+<p>Sous Windows, les encodeurs du système sont utilisés : rien à installer, sauf le <em>Media Feature Pack</em> sur les éditions N. Sous Linux et macOS, il faut la commande <code>ffmpeg</code>.</p>
+<h2 id="les-motifs">Les motifs</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Famille</th>
+<th>Motif</th>
+<th>Ce qu'il montre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spectre</td>
+<td>Halo</td>
+<td>le spectre autour d'un cercle, son passé en ondes</td>
+</tr>
+<tr>
+<td>Spectre</td>
+<td>Spirale des octaves</td>
+<td>un tour par octave : une note et ses octaves sur le même rayon</td>
+</tr>
+<tr>
+<td>Spectre</td>
+<td>Relief</td>
+<td>les dernières secondes du spectre en montagnes</td>
+</tr>
+<tr>
+<td>Spectre</td>
+<td>Tunnel</td>
+<td>le spectre en kaléidoscope, le passé au fond</td>
+</tr>
+<tr>
+<td>Spectre</td>
+<td>Plaque de Chladni</td>
+<td>les lignes immobiles d'une plaque qui vibre, un mode par zone du spectre</td>
+</tr>
+<tr>
+<td>Spectre</td>
+<td>Éclosion</td>
+<td>une fleur par attaque, aux couleurs des notes</td>
+</tr>
+<tr>
+<td>Spectre</td>
+<td>Égaliseur</td>
+<td>une barre par bande de fréquences, avec crêtes et reflet</td>
+</tr>
+<tr>
+<td>Spectre</td>
+<td>Étincelles</td>
+<td>une fontaine où chaque fréquence lance les siennes, un feu d'artifice par attaque</td>
+</tr>
+<tr>
+<td>Spectre</td>
+<td>Lave</td>
+<td>une goutte par zone du spectre, qui gonfle et se fond dans ses voisines</td>
+</tr>
+<tr>
+<td>Spectre</td>
+<td>Planète 3D</td>
+<td>une boule dont chaque région se soulève avec sa fréquence</td>
+</tr>
+<tr>
+<td>Spectre</td>
+<td>Ville 3D</td>
+<td>des tours, les graves au centre et les aigus en périphérie</td>
+</tr>
+<tr>
+<td>Spectre</td>
+<td>Nœud 3D</td>
+<td>un tube noué qui gonfle là où sa fréquence sonne</td>
+</tr>
+<tr>
+<td>Particules</td>
+<td>Galaxie 3D</td>
+<td>des milliers d'étoiles, les graves au cœur, une onde par attaque</td>
+</tr>
+<tr>
+<td>Particules</td>
+<td>Attracteur 3D</td>
+<td>des particules emportées par un courant chaotique, écartées par leur fréquence</td>
+</tr>
+<tr>
+<td>Particules</td>
+<td>Tornade 3D</td>
+<td>un entonnoir, les graves au sol et les aigus au sommet</td>
+</tr>
+<tr>
+<td>Particules</td>
+<td>Océan 3D</td>
+<td>le son tombe au centre et s'éloigne en vagues</td>
+</tr>
+<tr>
+<td>Particules</td>
+<td>Hyperespace 3D</td>
+<td>des étoiles foncent vers l'écran et s'étirent quand leur fréquence sonne</td>
+</tr>
+<tr>
+<td>Particules</td>
+<td>Métamorphose 3D</td>
+<td>un nuage passe de la sphère au tore, au cube et à la double hélice</td>
+</tr>
+<tr>
+<td>Particules</td>
+<td>Supernova 3D</td>
+<td>chaque attaque fait exploser une étoile</td>
+</tr>
+<tr>
+<td>Accords</td>
+<td>Polygones d'accords</td>
+<td>chaque accord relie ses notes sur le cercle, les précédents s'enfoncent derrière</td>
+</tr>
+<tr>
+<td>Accords</td>
+<td>Tonnetz</td>
+<td>les triangles des accords s'allument sur le réseau</td>
+</tr>
+<tr>
+<td>Accords</td>
+<td>Rosace</td>
+<td>une roue par note, nette sur une consonance, brouillée sur un accord tendu</td>
+</tr>
+<tr>
+<td>Accords</td>
+<td>Fractale d'accord</td>
+<td>l'accord, puis le même transposé sur chacune de ses notes, et ainsi de suite</td>
+</tr>
+<tr>
+<td>Voix</td>
+<td>Lignes des voix</td>
+<td>le temps défile, une ligne par voix ; la suite apparaît en pâle</td>
+</tr>
+<tr>
+<td>Voix</td>
+<td>Glissements</td>
+<td>chaque note glisse vers sa place dans l'accord suivant</td>
+</tr>
+<tr>
+<td>Voix</td>
+<td>Tresse</td>
+<td>les voix en fils tendus d'accord en accord</td>
+</tr>
+<tr>
+<td>Tempérament</td>
+<td>Étoiles d'intervalles</td>
+<td>chaque intervalle répété jusqu'à se refermer : <code>{12/4}</code> fait des triangles, <code>{31/10}</code> une étoile à 31 branches</td>
+</tr>
+<tr>
+<td>Tempérament</td>
+<td>Mosaïque</td>
+<td>une rosace de losanges, une tuile par paire de notes</td>
+</tr>
+<tr>
+<td>Tempérament</td>
+<td>Quasi-cristal</td>
+<td>une onde par note du tempérament, un ordre qui ne se répète jamais</td>
+</tr>
+<tr>
+<td>Tempérament</td>
+<td>Tore</td>
+<td>les notes sur un anneau où quintes et tierces sont voisines</td>
+</tr>
+</tbody>
+</table></div>
+<p>Les motifs <em>Particules</em>, et ceux de l'Égaliseur au Nœud 3D, ne suivent que les fréquences. Les motifs <em>Tempérament</em> et la fractale d'accord tirent leur forme du tempérament lui-même : la même musique dessine autre chose en 12, 19 ou 31 notes.</p>
+<p>Dans la famille <em>Voix</em>, les accords sont repérés dans le son et chaque note va à l'accord suivant avec le plus petit mouvement total. L'octave réelle de chaque voix n'est pas connue.</p>
+<p>Il existe aussi un <a href="/fr/wiki/development/#motifs-et-effets-video">rendu en ligne de commande</a>.</p>
+<nav class="around" aria-label="Pages suivantes"><a href="/fr/wiki/audio-analysis/"><span>Précédent</span>Analyse audio</a><a class="next" href="/fr/wiki/practice/"><span>Suivant</span>Pratiquer</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, logiciel libre sous licence AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/fr/video.md">Modifier cette page</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+  </div>
+</footer>
+</body>
+</html>

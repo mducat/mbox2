@@ -7,6 +7,9 @@
 <meta name="description" content="How the code is laid out, and how to add a tab, a text, a piece or a video pattern.">
 <meta name="theme-color" content="#15171c">
 <link rel="canonical" href="https://musicbox2.com/wiki/development/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/development/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/development/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/development/">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -22,6 +25,7 @@
       <a href="/wiki/">Wiki</a>
       <a href="/#download">Download</a>
       <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/fr/wiki/development/" hreflang="fr" lang="fr">Français</a>
     </nav>
   </div>
 </header>
@@ -186,7 +190,7 @@ mbox_render_video sound.wav image.ppm --motif spiral --at 12.5
 mbox_render_video sound.wav video.mp4 --motif knot --set loops=2 --effect kaleidoscope=8 --effect grain=0.4
 </code></pre>
 <h2 id="change-this-wiki">Change this wiki</h2>
-<p>The pages are Markdown files in <code>site/wiki/</code>. After a change, run <code>python site/build_wiki.py</code> and commit the pages it writes in <code>site/public/wiki/</code>. The <a href="https://github.com/mducat/mbox2/blob/main/site/README.md">guide of the site</a> has the details.</p>
+<p>The pages are Markdown files: in English in <code>site/wiki/</code>, in French in <code>site/wiki/fr/</code>. Change a page in both languages, then <code>python site/build_wiki.py</code> writes the HTML to commit. The <a href="https://github.com/mducat/mbox2/blob/main/site/README.md">guide of the site</a> has the details.</p>
 <nav class="around" aria-label="Next pages"><a href="/wiki/import-export/"><span>Previous</span>Import and export</a></nav>
 </article>
 </div></div>

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trouver des accords · Wiki de Music Box 2</title>
+<meta name="description" content="Générer une grille, choisir le prochain accord, réharmoniser, moduler et savoir quelle gamme convient.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/fr/wiki/chords/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/chords/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/chords/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/chords/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/fr/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/fr/wiki/">Wiki</a>
+      <a href="/fr/#telecharger">Télécharger</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/wiki/chords/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="yellow wiki-head">
+  <div class="wrap">
+    <h1>Trouver des accords</h1>
+    <p class="lead">Générer une grille, choisir le prochain accord, réharmoniser, moduler et savoir quelle gamme convient.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Pages du wiki">
+<h2>Débuter</h2>
+<ul>
+<li><a href="/fr/wiki/getting-started/">Premiers pas</a></li>
+<li><a href="/fr/wiki/daw/">Dans ton DAW</a></li>
+<li><a href="/fr/wiki/projects/">Projets et sections</a></li>
+</ul>
+<h2>Composer</h2>
+<ul>
+<li><a href="/fr/wiki/composition/">L&#x27;onglet Composition</a></li>
+<li><a href="/fr/wiki/chords/" aria-current="page">Trouver des accords</a></li>
+<li><a href="/fr/wiki/melody/">Mélodie et basse</a></li>
+<li><a href="/fr/wiki/rhythms/">Rythmes</a></li>
+<li><a href="/fr/wiki/library/">Bibliothèque de morceaux</a></li>
+</ul>
+<h2>Harmonie et tempéraments</h2>
+<ul>
+<li><a href="/fr/wiki/harmony-maps/">Cartes de l&#x27;harmonie</a></li>
+<li><a href="/fr/wiki/scales/">Modes et gammes</a></li>
+<li><a href="/fr/wiki/tunings/">Tempéraments</a></li>
+<li><a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a></li>
+<li><a href="/fr/wiki/timbre/">Spectre et timbre</a></li>
+</ul>
+<h2>Analyser et pratiquer</h2>
+<ul>
+<li><a href="/fr/wiki/analysis/">Analyser un morceau</a></li>
+<li><a href="/fr/wiki/audio-analysis/">Analyse audio</a></li>
+<li><a href="/fr/wiki/video/">Vidéo</a></li>
+<li><a href="/fr/wiki/practice/">Pratiquer</a></li>
+</ul>
+<h2>Fichiers et code</h2>
+<ul>
+<li><a href="/fr/wiki/import-export/">Importer et exporter</a></li>
+<li><a href="/fr/wiki/development/">Développement</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#generer-une-grille">Générer une grille</a></li><li><a href="#prochain-accord">Prochain accord</a></li><li><a href="#progressions-celebres">Progressions célèbres</a></li><li><a href="#reharmoniser">Réharmoniser</a></li><li><a href="#harmonie-negative">Harmonie négative</a></li><li><a href="#planifier-une-modulation">Planifier une modulation</a></li><li><a href="#les-gammes-dun-accord">Les gammes d'un accord</a></li><li><a href="#polyaccords-et-structures-superieures">Polyaccords et structures supérieures</a></li><li><a href="#choral-a-4-voix">Choral à 4 voix</a></li></ul></nav>
+<p>Ces outils sont des sections du menu de l'<a href="/fr/wiki/composition/">onglet Composition</a>. Dans tous, un <strong>clic joue</strong> une proposition, et <strong>+</strong> ou un <strong>double-clic l'écrit</strong>. Les accords sont calculés en degrés : en 19 ou 31-TET, chaque fondamentale tombe sur le pas de son nom (mi♭ et ré♯ y diffèrent).</p>
+<h2 id="generer-une-grille">Générer une grille</h2>
+<p>Écrit une progression complète comme point de départ. Choisis :</p>
+<ul>
+<li>un <strong>style</strong> :<ul>
+<li><em>jazz</em> : cellules de quatre mesures (ii – V – I, anatole, dominantes secondaires, backdoor…), blues en 12 mesures, AA' en 16, AABA avec pont en 32 ;</li>
+<li><em>pop</em> : boucles de quatre accords, une par section ;</li>
+<li><em>modal</em> : la tonique et les accords qui portent la note caractéristique du mode, sans V7 – I ;</li>
+<li><em>baroque</em> : une ouverture, une marche (quintes descendantes, romanesca, folia, lamento…), une cadence dans un ton voisin et la cadence finale, à quatre voix sans quintes ni octaves parallèles ;</li>
+</ul>
+</li>
+<li>un <strong>mode</strong>, sur la tonique de la tonalité de l'en-tête ;</li>
+<li>une <strong>longueur</strong>, de 4 à 32 mesures ;</li>
+<li>une <strong>couleur</strong>, simple, courante ou riche : le squelette reste, avec plus ou moins d'extensions, de substitutions, d'accords de passage et d'emprunts ;</li>
+<li><strong>où</strong> l'écrire.</li>
+</ul>
+<p>Trois grilles s'affichent, mesure par mesure, avec ce qui les compose. <strong>↻</strong> en propose trois autres.</p>
+<h2 id="prochain-accord">Prochain accord</h2>
+<p>Classe ce qui pourrait suivre l'accord sélectionné. La progression est d'abord découpée en tonalités, donc chaque accord est entendu dans sa tonalité locale. Les suggestions comprennent :</p>
+<ul>
+<li>les cadences : parfaite, plagale, rompue, demi-cadence, quarte et sixte de cadence, évitée ;</li>
+<li>les enchaînements fonctionnels, les emprunts au mode homonyme, la sixte napolitaine et les sixtes augmentées ;</li>
+<li>les dominantes secondaires des bons accords suivants, et leur substitution tritonique ;</li>
+<li>les modulations vers les tons voisins, avec l'accord courant comme pivot quand il appartient aux deux.</li>
+</ul>
+<p>Entre deux accords, ce qui mène bien au suivant passe devant. Chaque carte montre l'accord, son degré et la raison. L'accord inséré reçoit un voicing proche du précédent et devient l'accord sélectionné, pour continuer.</p>
+<h2 id="progressions-celebres">Progressions célèbres</h2>
+<p>Une bibliothèque de progressions connues, par style : ii – V – I, anatole, Coltrane changes et rhythm changes ; plusieurs blues ; I – V – vi – IV, doo-wop et royal road ; canon de Pachelbel, cadence andalouse, Folia, romanesca et d'autres. Elles sont écrites dans la tonalité du morceau, dans son relatif quand les modes diffèrent, ou sur la tonique que tu choisis.</p>
+<p><strong>Dans ce morceau</strong> liste celles qui sont reconnues dans ta composition, avec leur tonalité et leurs mesures ; un clic y mène. La reconnaissance suit l'ordre des accords, quelles que soient leurs durées, et les plus longues tolèrent un accord changé ou ajouté (« variante »). Triades et septièmes sont confondues, pas majeur et mineur.</p>
+<h2 id="reharmoniser">Réharmoniser</h2>
+<p>Remplace l'accord sélectionné, parfois avec ses voisins, par d'autres qui durent exactement autant :</p>
+<ul>
+<li><strong>Dominantes :</strong> substitution tritonique (G7 → Db7), dominante backdoor (iv7 – bVII7 → I), cadence éolienne (bVI – bVII → I), bVII mixolydien.</li>
+<li><strong>Préparations</strong> de l'accord suivant : dominante secondaire, ii – V, cycle des dominantes, changements de Coltrane.</li>
+<li><strong>Passages :</strong> diminués de passage et de sensible, line clichés, pédales de tonique et de dominante.</li>
+<li><strong>Couleurs :</strong> substitution diatonique, emprunts, médiantes chromatiques, sixte napolitaine et sixtes augmentées.</li>
+</ul>
+<p>Quand une mélodie est écrite à la main, chaque proposition est vérifiée contre elle : ce qui frotte plus que l'original est écarté, et la carte montre la part de la mélodie tenue par les accords (♪ %). Un clic joue le passage <strong>avant, puis après</strong>.</p>
+<h2 id="harmonie-negative">Harmonie négative</h2>
+<p>Reflète la progression autour de l'axe entre la tonique et la quinte. En do : do ↔ sol, ré ↔ fa, mi ↔ mi♭, la ↔ si♭, si ↔ la♭, fa♯ ↔ ré♭. Majeur et mineur s'échangent, donc Dm7 – G7 – Cmaj7 devient Gm7 – Fm6 – Abmaj7.</p>
+<ul>
+<li><strong>Axe :</strong> la tonalité du morceau, ou la tonalité locale de chaque accord quand la progression module.</li>
+<li><strong>Portée :</strong> toute la progression, la section de l'accord sélectionné, ou cet accord seul.</li>
+<li>La liste montre chaque accord avant et après. Décoche un accord pour le garder tel quel et n'emprunter que quelques reflets.</li>
+<li><strong>Mélodie et basse aussi</strong> retourne les lignes écrites à la main, dans leur registre.</li>
+</ul>
+<p>Refléter deux fois redonne les notes de départ.</p>
+<h2 id="planifier-une-modulation">Planifier une modulation</h2>
+<p><strong>Moduler…</strong> trace un chemin d'une tonalité à une autre et l'écrit. <strong>De</strong> est la tonalité entendue à l'endroit de l'insertion ; <strong>vers</strong> est l'une des 24 tonalités. Les plans vont du plus doux au plus radical :</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>Comment elle marche</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Accord pivot</strong></td>
+<td>un accord des deux tonalités (la mineur = vi de do = ii de sol)</td>
+</tr>
+<tr>
+<td><strong>Pivot chromatique</strong></td>
+<td>un accord commun emprunté, appliqué ou napolitain d'un côté</td>
+</tr>
+<tr>
+<td><strong>Enharmonie</strong></td>
+<td>les mêmes notes réécrites : septième diminuée, ou sixte allemande = septième de dominante</td>
+</tr>
+<tr>
+<td><strong>Glissement chromatique</strong></td>
+<td>pas d'accord commun : une voix bouge d'un demi-ton chromatique</td>
+</tr>
+<tr>
+<td><strong>Médiante chromatique</strong></td>
+<td>des toniques à distance de tierce, reliées par leur note commune</td>
+</tr>
+<tr>
+<td><strong>Chaîne de dominantes</strong></td>
+<td>le long du cercle des quintes</td>
+</tr>
+<tr>
+<td><strong>Par une tonalité voisine</strong></td>
+<td>deux pivots, quand il n'y a pas d'accord commun simple</td>
+</tr>
+<tr>
+<td><strong>Modulation directe</strong></td>
+<td>de phrase à phrase, en dernier recours</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chaque plan est montré accord par accord sous les tonalités auxquelles il appartient, avec une explication. L'enharmonie n'existe qu'en 12-TET. En 31-TET, la sixte allemande (fa♯) et la septième de dominante (sol♭) diffèrent, donc le pivot est écrit deux fois et la voix glisse d'un pas.</p>
+<h2 id="les-gammes-dun-accord">Les gammes d'un accord</h2>
+<p>La section <strong>Gammes</strong> montre quelle gamme jouer sur chaque accord. Une gamme d'accord part de la fondamentale et contient toutes les notes de l'accord (ré dorien sur Dm7, sol mixolydien sur G7). Ses autres notes sont des <strong>tensions disponibles</strong>, en vert, ou des <strong>notes à éviter</strong>, en rouge barré : celles qui sont un demi-ton au-dessus d'une note de l'accord. Sur une dominante, b9 et b13 restent des tensions.</p>
+<p>Les gammes sont classées selon le contexte. Un accord diatonique préfère le mode de sa tonalité locale, une dominante la gamme de la tonalité qu'elle annonce, une substitution tritonique le lydien dominant. Les notes d'une mélodie écrite à la main doivent être dans la gamme.</p>
+<p>Un clic joue l'accord, puis la gamme par-dessus. <strong>↗</strong> ouvre la gamme dans <a href="/fr/wiki/scales/">Modes et gammes</a> sans changer la tonalité.</p>
+<h2 id="polyaccords-et-structures-superieures">Polyaccords et structures supérieures</h2>
+<p>Superpose une triade à l'accord sélectionné.</p>
+<ul>
+<li>Les <strong>structures supérieures</strong> prennent des notes de l'accord et de ses tensions, donc l'accord s'enrichit sans changer de fonction : mi majeur sur G7 donne 13, b9 et 3, soit G13(b9). La main gauche prend la basse, la tierce et la septième, la main droite la triade.</li>
+<li>Les <strong>polyaccords</strong> posent n'importe quelle triade majeure ou mineure sur l'accord complet, du plus doux au plus dur, avec le nom des plus connus (accord de Pétrouchka, accord d'Elektra). Le symbole est <code>F#|C</code>.</li>
+</ul>
+<p>Sur chaque carte, les notes bleues sont déjà dans l'accord, les vertes sont des tensions de la tonalité, les orange en sont hors. <strong>↻</strong> renverse la triade.</p>
+<h2 id="choral-a-4-voix">Choral à 4 voix</h2>
+<p>Écrit la progression pour soprano, alto, ténor et basse, selon l'harmonie classique : redoublements, tessitures, espacements, et conduite des voix sans quintes ni octaves parallèles. Chaque accord garde sa basse. Le soprano est libre, ou prend les notes de la portée de mélodie. Les cartes montrent les meilleures versions avec les fautes qui restent ; <strong>Écrire</strong> en place une dans la progression.</p>
+<nav class="around" aria-label="Pages suivantes"><a href="/fr/wiki/composition/"><span>Précédent</span>L&#x27;onglet Composition</a><a class="next" href="/fr/wiki/melody/"><span>Suivant</span>Mélodie et basse</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, logiciel libre sous licence AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/fr/chords.md">Modifier cette page</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+  </div>
+</footer>
+</body>
+</html>

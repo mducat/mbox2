@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mélodie et basse · Wiki de Music Box 2</title>
+<meta name="description" content="Écrire des lignes à la main, les générer, varier un motif, créer des blocs et harmoniser une mélodie.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/fr/wiki/melody/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/melody/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/melody/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/melody/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/fr/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/fr/wiki/">Wiki</a>
+      <a href="/fr/#telecharger">Télécharger</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/wiki/melody/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="yellow wiki-head">
+  <div class="wrap">
+    <h1>Mélodie et basse</h1>
+    <p class="lead">Écrire des lignes à la main, les générer, varier un motif, créer des blocs et harmoniser une mélodie.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Pages du wiki">
+<h2>Débuter</h2>
+<ul>
+<li><a href="/fr/wiki/getting-started/">Premiers pas</a></li>
+<li><a href="/fr/wiki/daw/">Dans ton DAW</a></li>
+<li><a href="/fr/wiki/projects/">Projets et sections</a></li>
+</ul>
+<h2>Composer</h2>
+<ul>
+<li><a href="/fr/wiki/composition/">L&#x27;onglet Composition</a></li>
+<li><a href="/fr/wiki/chords/">Trouver des accords</a></li>
+<li><a href="/fr/wiki/melody/" aria-current="page">Mélodie et basse</a></li>
+<li><a href="/fr/wiki/rhythms/">Rythmes</a></li>
+<li><a href="/fr/wiki/library/">Bibliothèque de morceaux</a></li>
+</ul>
+<h2>Harmonie et tempéraments</h2>
+<ul>
+<li><a href="/fr/wiki/harmony-maps/">Cartes de l&#x27;harmonie</a></li>
+<li><a href="/fr/wiki/scales/">Modes et gammes</a></li>
+<li><a href="/fr/wiki/tunings/">Tempéraments</a></li>
+<li><a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a></li>
+<li><a href="/fr/wiki/timbre/">Spectre et timbre</a></li>
+</ul>
+<h2>Analyser et pratiquer</h2>
+<ul>
+<li><a href="/fr/wiki/analysis/">Analyser un morceau</a></li>
+<li><a href="/fr/wiki/audio-analysis/">Analyse audio</a></li>
+<li><a href="/fr/wiki/video/">Vidéo</a></li>
+<li><a href="/fr/wiki/practice/">Pratiquer</a></li>
+</ul>
+<h2>Fichiers et code</h2>
+<ul>
+<li><a href="/fr/wiki/import-export/">Importer et exporter</a></li>
+<li><a href="/fr/wiki/development/">Développement</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#ecrire-a-la-main">Écrire à la main</a></li><li><a href="#basse-et-contrechant-generes">Basse et contrechant générés</a></li><li><a href="#generer-une-melodie">Générer une mélodie</a></li><li><a href="#variations-de-motif">Variations de motif</a></li><li><a href="#blocs-melodiques">Blocs mélodiques</a></li><li><a href="#harmoniser-une-melodie">Harmoniser une mélodie</a></li></ul></nav>
+<h2 id="ecrire-a-la-main">Écrire à la main</h2>
+<p>Dans la section <strong>Mélodie et basse</strong> de l'onglet Composition, le choix <strong>Écrite à la main</strong> donne une portée alignée sur les accords : la mélodie en vert au-dessus, la basse en orange en dessous.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Geste</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clic sur la portée</td>
+<td>écrit une note de la <strong>Valeur</strong> choisie ; une note fantôme montre où</td>
+</tr>
+<tr>
+<td>Glisser une note vers le haut ou le bas, ou ↑ ↓</td>
+<td>la déplace de degré en degré</td>
+</tr>
+<tr>
+<td>Maj + ↑ ↓</td>
+<td>d'un pas du tempérament</td>
+</tr>
+<tr>
+<td>Ctrl + ↑ ↓</td>
+<td>d'une octave</td>
+</tr>
+<tr>
+<td>← →</td>
+<td>note précédente ou suivante</td>
+</tr>
+<tr>
+<td>1 à 4, 8, <code>.</code></td>
+<td>noire à ronde, croche, pointée</td>
+</tr>
+<tr>
+<td>Suppr</td>
+<td>efface la note</td>
+</tr>
+<tr>
+<td>Clic droit</td>
+<td>durée, suppression, effacer la ligne, repartir d'une ligne générée</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chaque note appartient à son accord et le suit quand on insère, déplace ou supprime des accords. Modifier une ligne générée en fait une ligne écrite : tu peux partir d'une basse générée et la retoucher.</p>
+<h2 id="basse-et-contrechant-generes">Basse et contrechant générés</h2>
+<p>Les menus <strong>Basse</strong> et <strong>Mélodie</strong> écrivent aussi une ligne pour toi : une note par accord, en blanches, ou en noires (walking bass). Chacune a sa portée, se joue avec les accords, et se réécrit quand les accords, la tonalité ou le tempérament changent. <strong>↻</strong> propose une autre version.</p>
+<p>Les lignes suivent les règles de conduite des voix du contrepoint tonal : notes de l'accord sur le premier temps, notes de passage et broderies par degré conjoint, sauts compensés, pas de quintes ni d'octaves parallèles avec les voix extrêmes, septièmes qui descendent et sensibles qui montent.</p>
+<h2 id="generer-une-melodie">Générer une mélodie</h2>
+<p>Cette section écrit des mélodies sur la grille. Réglages :</p>
+<ul>
+<li><strong>Contour :</strong> arc avec climax aux deux tiers, montée, descente, vallée, une vague par phrase, ou libre.</li>
+<li><strong>Densité :</strong> des blanches et des rondes jusqu'aux croches et doubles croches.</li>
+<li><strong>Sauts :</strong> mélodie conjointe, ou arpèges et grands sauts, toujours compensés dans l'autre sens.</li>
+<li><strong>Registre :</strong> grave, médium ou aigu.</li>
+<li><strong>Tension :</strong> la mélodie monte, se resserre et ose des appoggiatures là où la <a href="/fr/wiki/analysis/#tension">courbe de tension</a> est haute.</li>
+<li><strong>Motif :</strong> le rythme et la forme des premières mesures reviennent dans la phrase et d'une phrase à l'autre.</li>
+<li><strong>Sur :</strong> toute la progression, à partir de l'accord sélectionné, ou seulement les accords qui n'ont pas encore de mélodie.</li>
+</ul>
+<p>Quatre propositions s'affichent en petits rouleaux de piano. Un clic en joue une avec les accords ; <strong>Écrire</strong> la pose sur la portée de mélodie, prête à être retouchée.</p>
+<h2 id="variations-de-motif">Variations de motif</h2>
+<p><strong>Maj+clic</strong> sur une autre note de la ligne (ou Maj + ← →) sélectionne plusieurs notes à la suite. Les flèches déplacent alors tout le motif, et la section <strong>Variations du motif</strong> propose :</p>
+<ul>
+<li>le renversement tonal (miroir dans la gamme) et réel (intervalles exacts), le rétrograde, le rétrograde du renversement ;</li>
+<li>l'augmentation (durées doublées) et la diminution (divisées par deux) ;</li>
+<li>des séquences tonales et réelles, montantes ou descendantes, 2 à 6 fois ;</li>
+<li>des transpositions diatoniques et réelles.</li>
+</ul>
+<p>Chaque carte dessine la variation sur le motif en gris. Un clic la joue ; un double-clic ou <strong>Remplacer le motif</strong> l'écrit à sa place, <strong>Écrire après le motif</strong> juste après. Ce qui vient d'être écrit reste sélectionné, pour le varier à son tour.</p>
+<h2 id="blocs-melodiques">Blocs mélodiques</h2>
+<p>L'onglet <strong>Blocs mélodiques</strong> est un rouleau de piano pour la mélodie ou la basse, avec l'autre ligne en gris, et une bibliothèque de blocs à réutiliser.</p>
+<ul>
+<li><strong>Écrire :</strong> clic dans la grille pour une note, glisser une note pour la déplacer, glisser son bord droit pour sa durée, clic dessus pour l'effacer. Glisser dans le vide sélectionne (Maj+clic ajoute). ↑ ↓ déplacent d'un degré, avec Maj d'un pas du tempérament, avec Ctrl d'une octave.</li>
+<li><strong>Créer un bloc</strong> à partir des notes sélectionnées. Il retient l'accord sur lequel il a été pris. <strong>Nouveau</strong> fait un bloc vide d'une mesure, à écrire dans le petit rouleau de la bibliothèque.</li>
+<li><strong>Coller :</strong> clique sur un bloc, puis dans la grille autant de fois que tu veux ; Échap ou un clic droit arrête. <strong>Coller à la fin</strong> le pose après la dernière note. Le bloc remplace ce qu'il recouvre.</li>
+</ul>
+<p>Comment le bloc s'adapte au collage :</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Choix</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Suit l'accord</strong></td>
+<td>le bloc garde son rôle : un arpège de do collé sur fa devient un arpège de fa</td>
+</tr>
+<tr>
+<td><strong>Dans la gamme</strong></td>
+<td>transposition tonale</td>
+</tr>
+<tr>
+<td><strong>Intervalles exacts</strong></td>
+<td>transposition réelle</td>
+</tr>
+<tr>
+<td><strong>Hauteurs exactes</strong></td>
+<td>les notes telles quelles</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Ajuster aux accords</strong> amène aussi sur la note d'accord la plus proche les notes qui tombent sur un temps hors de l'accord.</p>
+<h2 id="harmoniser-une-melodie">Harmoniser une mélodie</h2>
+<p>Dans l'onglet <strong>Harmonisation</strong>, tu écris une mélodie et il propose des accords dans la tonalité courante.</p>
+<ol>
+<li><strong>Écris la mélodie :</strong> clique dans la grille, joue sur le clavier MIDI (<strong>Saisie MIDI</strong>) ou clique sur le piano à gauche. Un clic droit sur une note change sa durée. Une mélodie trouvée par l'<a href="/fr/wiki/audio-analysis/">analyse audio</a>, ou écrite dans Composition (<strong>Harmoniser…</strong>), peut être envoyée ici. <strong>Détecter</strong> devine la tonalité.</li>
+<li><strong>Choisis le rythme harmonique :</strong> un accord par temps, deux par mesure, un par mesure ou un toutes les deux mesures.</li>
+<li><strong>Compare les harmonisations :</strong> <em>Classique</em> (I, IV, V), <em>Fonctionnelle</em> (septièmes, ii – V – I), <em>Dominantes secondaires</em>, <em>Emprunts modaux</em> (iv, bVI, bVII…), <em>Jazz</em> (la mélodie peut être une 9e, une 11e ou une 13e), puis des variantes. Les notes de la mélodie sont bleues quand elles appartiennent à l'accord, rouges sinon.</li>
+<li><strong>Ajuste :</strong> un clic sur un accord passe au suivant possible, un clic droit ouvre la liste classée.</li>
+<li><strong>Insère</strong> le résultat dans la composition, à la place de la progression ou à la suite, avec un voicing sous la mélodie.</li>
+</ol>
+<nav class="around" aria-label="Pages suivantes"><a href="/fr/wiki/chords/"><span>Précédent</span>Trouver des accords</a><a class="next" href="/fr/wiki/rhythms/"><span>Suivant</span>Rythmes</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, logiciel libre sous licence AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/fr/melody.md">Modifier cette page</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L&#x27;onglet Composition · Wiki de Music Box 2</title>
+<meta name="description" content="Écrire des accords, changer leurs notes, choisir un accompagnement et organiser la forme.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/fr/wiki/composition/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/composition/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/composition/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/composition/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/fr/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/fr/wiki/">Wiki</a>
+      <a href="/fr/#telecharger">Télécharger</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/wiki/composition/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="yellow wiki-head">
+  <div class="wrap">
+    <h1>L&#x27;onglet Composition</h1>
+    <p class="lead">Écrire des accords, changer leurs notes, choisir un accompagnement et organiser la forme.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Pages du wiki">
+<h2>Débuter</h2>
+<ul>
+<li><a href="/fr/wiki/getting-started/">Premiers pas</a></li>
+<li><a href="/fr/wiki/daw/">Dans ton DAW</a></li>
+<li><a href="/fr/wiki/projects/">Projets et sections</a></li>
+</ul>
+<h2>Composer</h2>
+<ul>
+<li><a href="/fr/wiki/composition/" aria-current="page">L&#x27;onglet Composition</a></li>
+<li><a href="/fr/wiki/chords/">Trouver des accords</a></li>
+<li><a href="/fr/wiki/melody/">Mélodie et basse</a></li>
+<li><a href="/fr/wiki/rhythms/">Rythmes</a></li>
+<li><a href="/fr/wiki/library/">Bibliothèque de morceaux</a></li>
+</ul>
+<h2>Harmonie et tempéraments</h2>
+<ul>
+<li><a href="/fr/wiki/harmony-maps/">Cartes de l&#x27;harmonie</a></li>
+<li><a href="/fr/wiki/scales/">Modes et gammes</a></li>
+<li><a href="/fr/wiki/tunings/">Tempéraments</a></li>
+<li><a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a></li>
+<li><a href="/fr/wiki/timbre/">Spectre et timbre</a></li>
+</ul>
+<h2>Analyser et pratiquer</h2>
+<ul>
+<li><a href="/fr/wiki/analysis/">Analyser un morceau</a></li>
+<li><a href="/fr/wiki/audio-analysis/">Analyse audio</a></li>
+<li><a href="/fr/wiki/video/">Vidéo</a></li>
+<li><a href="/fr/wiki/practice/">Pratiquer</a></li>
+</ul>
+<h2>Fichiers et code</h2>
+<ul>
+<li><a href="/fr/wiki/import-export/">Importer et exporter</a></li>
+<li><a href="/fr/wiki/development/">Développement</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#saisir-des-accords-en-texte">Saisir des accords en texte</a></li><li><a href="#saisir-des-accords-en-tablature">Saisir des accords en tablature</a></li><li><a href="#changer-les-notes-dun-accord">Changer les notes d'un accord</a></li><li><a href="#doigtes-et-tablature">Doigtés et tablature</a></li><li><a href="#accompagnement">Accompagnement</a></li><li><a href="#forme">Forme</a></li></ul></nav>
+<p><img alt="L'onglet Composition : portée, tablature et suggestions pour le prochain accord" src="/img/composition-fr.webp"></p>
+<p>La <strong>barre du haut</strong> concerne tout le morceau : lecture, tempo, DAW, mesure, boucle, son et accompagnement, puis <strong>Saisir…</strong>, <strong>Moduler…</strong> et <strong>MIDI…</strong>. Le <strong>menu de gauche</strong> est fait de sections, une seule ouverte à la fois. Leurs titres suivent la sélection : « Gammes sur G7 ».</p>
+<p>Sous la portée n'apparaissent que les affichages activés dans <strong>Affichage et analyses</strong>.</p>
+<h2 id="saisir-des-accords-en-texte">Saisir des accords en texte</h2>
+<p><strong>Saisir…</strong>, onglet <em>Accords</em>, prend une progression tapée en symboles d'accords : <code>Ebm7 Em7 GbM7 Bb7sus4</code>.</p>
+<ul>
+<li>Sans barres de mesure, chaque accord dure une mesure. Avec des barres, les accords d'une mesure se la partagent : <code>| Dm7 G7 | Cmaj7 |</code>.</li>
+<li><code>%</code> répète la mesure précédente. <code>/</code> ou <code>.</code> après un accord le prolonge d'une part de la mesure : <code>| C / G7 . |</code>.</li>
+<li>Les accords vont à la fin, après l'accord sélectionné, ou à la place de la progression. Ce qui n'a pas pu être lu est indiqué.</li>
+</ul>
+<h2 id="saisir-des-accords-en-tablature">Saisir des accords en tablature</h2>
+<p><strong>Saisir…</strong>, onglet <em>Tablature</em>, montre la même tablature de trois façons :</p>
+<ul>
+<li><strong>Les cases :</strong> une colonne par accord, une ligne par corde. Tape une case (deux chiffres de suite : <code>12</code>), <code>x</code> ou Suppr pour étouffer la corde, les flèches pour te déplacer, Entrée pour l'accord suivant. Le nom de l'accord s'affiche au-dessus au fur et à mesure (un clic le joue), sa durée au-dessous (un clic la change).</li>
+<li><strong>Le manche :</strong> un clic pose ou lève un doigt de l'accord choisi.</li>
+<li><strong>Le texte :</strong> une tablature collée, une ligne par corde, ou des doigtés depuis la corde grave, avec ou sans noms et barres de mesure : <code>x02210 320003</code>, <code>| Am x02210 G 320003 | C x32010 |</code>, <code>x-10-12-12-11-10</code>.</li>
+</ul>
+<p>Dans une tablature collée, les chiffres d'une même colonne sonnent ensemble, un arpège forme un seul accord, un accord répété est tenu, et la place dans la mesure donne la durée. Les notes seules de la mélodie sont laissées de côté. Les lettres au début des lignes choisissent l'accordage (Drop D, DADGAD, basse, ukulélé…).</p>
+<p><strong>Insérer</strong> écrit les accords avec exactement ces notes et ces doigtés. Dans un autre tempérament, les numéros sont les frettes d'un manche dans ce tempérament ; <strong>Convertir depuis 12-TET</strong> y transpose une tablature de guitare ordinaire.</p>
+<h2 id="changer-les-notes-dun-accord">Changer les notes d'un accord</h2>
+<p>La section <strong>Accord sélectionné</strong> règle la durée, le voicing, l'octave et le jeu de l'accord. <strong>Notes…</strong> ouvre une grille de tous les intervalles au-dessus de la fondamentale, ceux de l'accord allumés. Un clic en ajoute ou en retire un, et l'accord change de nom : C, + b7 = C7, + 9 = C9, + 13 = C13.</p>
+<p>Le rôle de chaque note est écrit dessous. Les notes optionnelles (la quinte, la fondamentale d'un accord de septième, la 9e et la 11e d'un accord de 13e) peuvent partir sans changer le nom. Changer de voicing garde les intervalles ajoutés.</p>
+<h2 id="doigtes-et-tablature">Doigtés et tablature</h2>
+<p>Les accords dont tu n'as pas choisi le doigté en reçoivent un automatiquement, de deux façons :</p>
+<ul>
+<li><strong>Auto : les plus faciles</strong> prend des positions simples, avec peu de déplacements de la main.</li>
+<li><strong>Auto : proches de la portée</strong> garde les notes écrites, aux mêmes octaves, avec la même basse et la même note du haut. Quand la main ne peut pas toutes les prendre, le doigté le plus proche est retenu, la basse et la note du haut comptant plus que les voix intérieures.</li>
+</ul>
+<p>Le panneau indique combien de notes de la portée sont jouées et liste d'autres doigtés. <strong>Exporter…</strong> écrit les diagrammes et la tablature en PDF, PNG, SVG ou texte.</p>
+<h2 id="accompagnement">Accompagnement</h2>
+<p>Le menu d'accompagnement, à côté du son, choisit comment <strong>Play</strong> joue les accords :</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Style</th>
+<th>Ce qu'il joue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Accords plaqués</strong></td>
+<td>chaque accord tenu (par défaut), ou répété à chaque temps</td>
+</tr>
+<tr>
+<td><strong>Arpèges</strong></td>
+<td>montant, ou montant-descendant, en croches, tenu comme avec la pédale</td>
+</tr>
+<tr>
+<td><strong>Basse d'Alberti</strong></td>
+<td>grave, aigu, milieu, aigu</td>
+</tr>
+<tr>
+<td><strong>Basse et accords (pompe)</strong></td>
+<td>basse sur 1 et 3, voix supérieures sur 2 et 4</td>
+</tr>
+<tr>
+<td><strong>Comping jazz</strong></td>
+<td>le rythme Charleston : 1, puis le « et » de 2</td>
+</tr>
+<tr>
+<td><strong>Strumming guitare</strong></td>
+<td>bas, bas-haut, haut-bas-haut ; les coups vers le haut laissent la basse</td>
+</tr>
+<tr>
+<td><strong>Accords arpégés, trémolo</strong></td>
+<td>notes égrenées du grave à l'aigu, ou en alternance rapide</td>
+</tr>
+<tr>
+<td><strong>Rythme du morceau</strong></td>
+<td>ce que le compositeur a écrit, pour les morceaux de la <a href="/fr/wiki/library/">bibliothèque</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Jeu</strong>, dans <em>Accord sélectionné</em>, arpège un seul accord ou le met en trémolo. La portée écrit ce qui est vraiment joué ; décoche <strong>Rythme joué</strong> dans <em>Affichage et analyses</em> pour voir chaque accord en un bloc tenu.</p>
+<h2 id="forme">Forme</h2>
+<p>Avec <strong>Forme</strong>, le morceau se découpe en sections : A, B, A', pont, intro, couplet, refrain, coda… Une section commence sur un accord, va jusqu'à la suivante, et suit ses accords quand on en insère ou en supprime.</p>
+<ul>
+<li><strong>Section ici</strong>, ou un clic droit sur un accord → <strong>Commencer une section ici</strong>, en commence une. La lettre suivante est proposée.</li>
+<li><strong>Jouée</strong> répète une section jusqu'à quatre fois, avec des barres de reprise sur la portée.</li>
+<li><strong>Dupliquer</strong> copie la section à la fin du morceau, avec les notes écrites dessus, pour construire un AABA à partir d'un A.</li>
+<li><strong>Retirer</strong> enlève la séparation ; les accords restent.</li>
+</ul>
+<p>Les phrases de 4 ou 8 mesures sont marquées au-dessus des accords avec leur cadence. Le panneau nomme la forme (AABA, ternaire, rondo, couplet et refrain…), compte les mesures avec les reprises, et décrit chaque section : tonalités, cadences, périodes, fin close ou suspendue, ressemblance avec les sections précédentes.</p>
+<p>Ces découpes restent dans un seul espace de travail. Pour écrire les parties d'un morceau séparément, voir <a href="/fr/wiki/projects/">Projets et sections</a>.</p>
+<nav class="around" aria-label="Pages suivantes"><a href="/fr/wiki/projects/"><span>Précédent</span>Projets et sections</a><a class="next" href="/fr/wiki/chords/"><span>Suivant</span>Trouver des accords</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, logiciel libre sous licence AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/fr/composition.md">Modifier cette page</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+  </div>
+</footer>
+</body>
+</html>
