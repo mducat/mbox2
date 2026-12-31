@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyse audio · Wiki de Music Box 2</title>
+<meta name="description" content="Trouver le tempo, les accords, la mélodie, la basse et la tonalité d&#x27;un enregistrement, et les reprendre dans ton morceau.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/fr/wiki/audio-analysis/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/audio-analysis/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/audio-analysis/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/audio-analysis/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/fr/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/fr/wiki/">Wiki</a>
+      <a href="/fr/#telecharger">Télécharger</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/wiki/audio-analysis/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="orange wiki-head">
+  <div class="wrap">
+    <h1>Analyse audio</h1>
+    <p class="lead">Trouver le tempo, les accords, la mélodie, la basse et la tonalité d&#x27;un enregistrement, et les reprendre dans ton morceau.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Pages du wiki">
+<h2>Débuter</h2>
+<ul>
+<li><a href="/fr/wiki/getting-started/">Premiers pas</a></li>
+<li><a href="/fr/wiki/daw/">Dans ton DAW</a></li>
+<li><a href="/fr/wiki/projects/">Projets et sections</a></li>
+</ul>
+<h2>Composer</h2>
+<ul>
+<li><a href="/fr/wiki/composition/">L&#x27;onglet Composition</a></li>
+<li><a href="/fr/wiki/chords/">Trouver des accords</a></li>
+<li><a href="/fr/wiki/melody/">Mélodie et basse</a></li>
+<li><a href="/fr/wiki/rhythms/">Rythmes</a></li>
+<li><a href="/fr/wiki/library/">Bibliothèque de morceaux</a></li>
+</ul>
+<h2>Harmonie et tempéraments</h2>
+<ul>
+<li><a href="/fr/wiki/harmony-maps/">Cartes de l&#x27;harmonie</a></li>
+<li><a href="/fr/wiki/scales/">Modes et gammes</a></li>
+<li><a href="/fr/wiki/tunings/">Tempéraments</a></li>
+<li><a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a></li>
+<li><a href="/fr/wiki/timbre/">Spectre et timbre</a></li>
+</ul>
+<h2>Analyser et pratiquer</h2>
+<ul>
+<li><a href="/fr/wiki/analysis/">Analyser un morceau</a></li>
+<li><a href="/fr/wiki/audio-analysis/" aria-current="page">Analyse audio</a></li>
+<li><a href="/fr/wiki/video/">Vidéo</a></li>
+<li><a href="/fr/wiki/practice/">Pratiquer</a></li>
+</ul>
+<h2>Fichiers et code</h2>
+<ul>
+<li><a href="/fr/wiki/import-export/">Importer et exporter</a></li>
+<li><a href="/fr/wiki/development/">Développement</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#lire-le-resultat">Lire le résultat</a></li><li><a href="#sen-servir">S'en servir</a></li><li><a href="#a-quoi-sattendre">À quoi s'attendre</a></li></ul></nav>
+<p>L'onglet <strong>Analyse audio</strong> ouvre un enregistrement avec <strong>Ouvrir un fichier…</strong> ou par glisser-déposer (WAV, AIFF, FLAC, OGG ou MP3, 30 minutes au plus) et trouve, en tâche de fond :</p>
+<ul>
+<li>le <strong>tempo</strong>, les temps et le premier temps des mesures ;</li>
+<li>le <strong>diapason</strong> (A4 = 442 Hz…), compensé ensuite ;</li>
+<li>la <strong>progression d'accords</strong>, avec les renversements. Coche <strong>Septièmes</strong> pour reconnaître 7, maj7, m7, m7b5 et dim7 en plus des triades et des accords sus ;</li>
+<li>la <strong>basse</strong> et la <strong>mélodie</strong>, en notes du tempérament courant ;</li>
+<li>la <strong>tonalité</strong>.</li>
+</ul>
+<h2 id="lire-le-resultat">Lire le résultat</h2>
+<p>La frise montre les mesures, les accords avec leur chiffrage romain, l'énergie de chaque note, et un piano roll avec la mélodie en bleu et la basse en orange. Molette pour zoomer, glisser pour défiler, clic pour déplacer la tête de lecture, clic sur un accord pour l'entendre.</p>
+<p><strong>Play</strong> joue l'enregistrement. <strong>Accords</strong>, <strong>Mélodie</strong> et <strong>Basse</strong> jouent la transcription, pour comparer à l'oreille.</p>
+<h2 id="sen-servir">S'en servir</h2>
+<ul>
+<li><strong>Importer dans la composition…</strong> remplace la progression ou s'y ajoute, chaque accord avec sa durée et un voicing sur la basse détectée. La tonalité détectée peut être appliquée en même temps, et la mélodie envoyée à l'<a href="/fr/wiki/melody/#harmoniser-une-melodie">Harmonisation</a>.</li>
+<li><strong>Exporter MIDI…</strong> écrit trois pistes (accords, mélodie, basse) calées sur les mesures détectées, avec les notes arrondies en 12-TET.</li>
+</ul>
+<h2 id="a-quoi-sattendre">À quoi s'attendre</h2>
+<p>L'analyse fait au mieux. Un mixage dense, des guitares saturées ou beaucoup de batterie amènent des erreurs, et la mélodie est simplement la ligne la plus présente. Tout est calculé dans le tempérament courant, et en changer relance l'analyse.</p>
+<p>En 12-TET, les notes sont trouvées par un petit réseau de neurones, un portage en C++ de <a href="https://github.com/spotify/basic-pitch">Basic Pitch</a> de Spotify, qui démêle bien mieux les mixages denses. La reconnaissance d'accords est mesurée sur de vrais enregistrements : voir le <a href="https://github.com/mducat/mbox2/blob/main/benchmark/README.md">benchmark</a>.</p>
+<nav class="around" aria-label="Pages suivantes"><a href="/fr/wiki/analysis/"><span>Précédent</span>Analyser un morceau</a><a class="next" href="/fr/wiki/video/"><span>Suivant</span>Vidéo</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, logiciel libre sous licence AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/fr/audio-analysis.md">Modifier cette page</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempéraments · Wiki de Music Box 2</title>
+<meta name="description" content="Travailler en 19, 31 ou n&#x27;importe quel nombre de notes : comparer, explorer l&#x27;intonation juste, importer des fichiers Scala.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/fr/wiki/tunings/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/tunings/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/tunings/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/tunings/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/fr/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/fr/wiki/">Wiki</a>
+      <a href="/fr/#telecharger">Télécharger</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/wiki/tunings/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="grey wiki-head">
+  <div class="wrap">
+    <h1>Tempéraments</h1>
+    <p class="lead">Travailler en 19, 31 ou n&#x27;importe quel nombre de notes : comparer, explorer l&#x27;intonation juste, importer des fichiers Scala.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Pages du wiki">
+<h2>Débuter</h2>
+<ul>
+<li><a href="/fr/wiki/getting-started/">Premiers pas</a></li>
+<li><a href="/fr/wiki/daw/">Dans ton DAW</a></li>
+<li><a href="/fr/wiki/projects/">Projets et sections</a></li>
+</ul>
+<h2>Composer</h2>
+<ul>
+<li><a href="/fr/wiki/composition/">L&#x27;onglet Composition</a></li>
+<li><a href="/fr/wiki/chords/">Trouver des accords</a></li>
+<li><a href="/fr/wiki/melody/">Mélodie et basse</a></li>
+<li><a href="/fr/wiki/rhythms/">Rythmes</a></li>
+<li><a href="/fr/wiki/library/">Bibliothèque de morceaux</a></li>
+</ul>
+<h2>Harmonie et tempéraments</h2>
+<ul>
+<li><a href="/fr/wiki/harmony-maps/">Cartes de l&#x27;harmonie</a></li>
+<li><a href="/fr/wiki/scales/">Modes et gammes</a></li>
+<li><a href="/fr/wiki/tunings/" aria-current="page">Tempéraments</a></li>
+<li><a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a></li>
+<li><a href="/fr/wiki/timbre/">Spectre et timbre</a></li>
+</ul>
+<h2>Analyser et pratiquer</h2>
+<ul>
+<li><a href="/fr/wiki/analysis/">Analyser un morceau</a></li>
+<li><a href="/fr/wiki/audio-analysis/">Analyse audio</a></li>
+<li><a href="/fr/wiki/video/">Vidéo</a></li>
+<li><a href="/fr/wiki/practice/">Pratiquer</a></li>
+</ul>
+<h2>Fichiers et code</h2>
+<ul>
+<li><a href="/fr/wiki/import-export/">Importer et exporter</a></li>
+<li><a href="/fr/wiki/development/">Développement</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#comparer-les-temperaments">Comparer les tempéraments</a></li><li><a href="#treillis-juste">Treillis juste</a></li><li><a href="#intonation-adaptative">Intonation adaptative</a></li><li><a href="#fichiers-scala">Fichiers Scala</a></li></ul></nav>
+<p><img alt="La comparaison des tempéraments : écart de chaque intervalle juste, de 12 à 72 notes par octave" src="/img/temperaments-fr.webp"></p>
+<p>Le tempérament se choisit dans l'en-tête, et tout le suit : gammes, accords, portée, clavier, manche, analyses et son. <strong>N-TET</strong> désigne l'octave divisée en N pas égaux ; le 12-TET est l'accord habituel du piano. Un tempérament peut aussi être une table de cents : intonation juste, tempérament historique ou fichier Scala importé.</p>
+<h2 id="comparer-les-temperaments">Comparer les tempéraments</h2>
+<p>La vue <strong>Comparer</strong> de l'onglet <strong>Tempéraments</strong> montre l'écart de chaque tempérament avec les intervalles justes, du vert (juste) au rouge (30 cents ou plus). La <strong>limite</strong> choisit les intervalles : 3 (pythagoricien), 5 (tierces justes 5/4), 7 (septième harmonique 7/4), 11 (intervalles neutres) ou 13.</p>
+<ul>
+<li>Un clic sur une case fait entendre l'intervalle juste, puis tempéré.</li>
+<li>Un clic sur un en-tête détaille un tempérament : son pas, ses écarts moyen et maximal, son meilleur et son pire intervalle, sa <strong>cohérence</strong> et ses <strong>commas tempérés</strong>. Quand 81/80 disparaît, par exemple, quatre quintes font une tierce majeure.</li>
+<li><strong>Utiliser</strong> passe toute l'application dans ce tempérament.</li>
+<li>En bas, l'écart moyen de chaque N-TET de 5 à 72, en % d'un pas. Les divisions qui ressortent sont en bleu : 12, 19, 22, 31, 41, 53, 72…</li>
+</ul>
+<h2 id="treillis-juste">Treillis juste</h2>
+<p><strong>Treillis juste</strong> est la carte des hauteurs justes autour de la tonique : quintes vers la droite, tierces majeures en haut, tierces mineures en bas. Chaque nœud a son rapport. L'accord analysé (accord sélectionné, notes jouées, gamme de la tonalité ou toute la progression) y est placé dans sa lecture juste la plus simple : do mi sol si♭ = <strong>4:5:6:7</strong>, avec la fondamentale commune et l'écart de chaque note tempérée.</p>
+<p>Avec <strong>Progression</strong>, chaque accord garde les notes qu'il partage avec le précédent, et la <strong>dérive</strong> apparaît : I – vi – ii – V – I revient un comma syntonique (21,5 cents) plus bas. <strong>Écouter juste</strong> le joue avec sa dérive, <strong>Juste puis tempéré</strong> enchaîne les deux.</p>
+<h2 id="intonation-adaptative">Intonation adaptative</h2>
+<p>La section <strong>Intonation</strong> de l'onglet Composition ajuste chaque accord vers des rapports justes pendant la lecture, comme le font un chœur ou un quatuor à cordes.</p>
+<ul>
+<li><strong>Tempéré / Juste</strong> change ce que tu entends tout de suite, même au milieu d'un accord. Cela vaut aussi pour l'export WAV.</li>
+<li><strong>Comparer</strong> joue l'accord sélectionné tempéré, puis juste.</li>
+<li><strong>Justesse</strong>, de 0 à 100 %, ne fait qu'une partie du chemin.</li>
+<li><strong>Tierces pures</strong> utilise 5/4 et 6/5. <strong>Septièmes pures aussi</strong> change un accord de septième en 4:5:6:7, dont la septième est 31 cents plus basse qu'en 12-TET.</li>
+<li><strong>Stable</strong> garde la hauteur du morceau, et une note commune à deux accords peut bouger de quelques cents. <strong>Notes communes tenues</strong> ne les bouge jamais, mais le morceau peut dériver.</li>
+</ul>
+<p>Pour l'accord sélectionné, le panneau donne le rapport de chaque note, son écart, et les battements par seconde de l'intervalle le plus rugueux, avant et après. Les fichiers MIDI exportés restent tempérés.</p>
+<h2 id="fichiers-scala">Fichiers Scala</h2>
+<p>Le bouton <strong>Scala</strong>, à côté du tempérament, importe et exporte le format de <a href="https://www.huygens-fokker.org/scala/">Scala</a>, qui compte plusieurs milliers d'accordages.</p>
+<ul>
+<li><strong>L'import</strong> lit un <code>.scl</code>, avec le degré 0 sur le do central. Un <code>.kbm</code> du même nom à côté est lu aussi, pour la note du degré 0 et la fréquence de référence. Un mapping de clavier non linéaire est signalé, puis ignoré. Les gammes importées rejoignent la liste des tempéraments et sont enregistrées avec le projet.</li>
+<li><strong>L'export</strong> écrit le <code>.scl</code> et un <code>.kbm</code> linéaire, pour un synthé qui lit Scala.</li>
+</ul>
+<p>Pour jouer ces tempéraments sur un autre synthé, voir <a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a>.</p>
+<nav class="around" aria-label="Pages suivantes"><a href="/fr/wiki/scales/"><span>Précédent</span>Modes et gammes</a><a class="next" href="/fr/wiki/microtonal-midi/"><span>Suivant</span>MIDI microtonal</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, logiciel libre sous licence AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/fr/tunings.md">Modifier cette page</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+  </div>
+</footer>
+</body>
+</html>

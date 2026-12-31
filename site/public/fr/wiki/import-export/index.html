@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Importer et exporter · Wiki de Music Box 2</title>
+<meta name="description" content="Fichiers MIDI, WAV et MusicXML, tablature, et ce que chacun contient.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/fr/wiki/import-export/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/import-export/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/import-export/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/import-export/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/fr/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/fr/wiki/">Wiki</a>
+      <a href="/fr/#telecharger">Télécharger</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/wiki/import-export/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="blue wiki-head">
+  <div class="wrap">
+    <h1>Importer et exporter</h1>
+    <p class="lead">Fichiers MIDI, WAV et MusicXML, tablature, et ce que chacun contient.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Pages du wiki">
+<h2>Débuter</h2>
+<ul>
+<li><a href="/fr/wiki/getting-started/">Premiers pas</a></li>
+<li><a href="/fr/wiki/daw/">Dans ton DAW</a></li>
+<li><a href="/fr/wiki/projects/">Projets et sections</a></li>
+</ul>
+<h2>Composer</h2>
+<ul>
+<li><a href="/fr/wiki/composition/">L&#x27;onglet Composition</a></li>
+<li><a href="/fr/wiki/chords/">Trouver des accords</a></li>
+<li><a href="/fr/wiki/melody/">Mélodie et basse</a></li>
+<li><a href="/fr/wiki/rhythms/">Rythmes</a></li>
+<li><a href="/fr/wiki/library/">Bibliothèque de morceaux</a></li>
+</ul>
+<h2>Harmonie et tempéraments</h2>
+<ul>
+<li><a href="/fr/wiki/harmony-maps/">Cartes de l&#x27;harmonie</a></li>
+<li><a href="/fr/wiki/scales/">Modes et gammes</a></li>
+<li><a href="/fr/wiki/tunings/">Tempéraments</a></li>
+<li><a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a></li>
+<li><a href="/fr/wiki/timbre/">Spectre et timbre</a></li>
+</ul>
+<h2>Analyser et pratiquer</h2>
+<ul>
+<li><a href="/fr/wiki/analysis/">Analyser un morceau</a></li>
+<li><a href="/fr/wiki/audio-analysis/">Analyse audio</a></li>
+<li><a href="/fr/wiki/video/">Vidéo</a></li>
+<li><a href="/fr/wiki/practice/">Pratiquer</a></li>
+</ul>
+<h2>Fichiers et code</h2>
+<ul>
+<li><a href="/fr/wiki/import-export/" aria-current="page">Importer et exporter</a></li>
+<li><a href="/fr/wiki/development/">Développement</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#midi">MIDI</a></li><li><a href="#wav">WAV</a></li><li><a href="#musicxml">MusicXML</a></li></ul></nav>
+<p>Tout est dans le bouton <strong>MIDI…</strong> de l'<a href="/fr/wiki/composition/">onglet Composition</a>, sauf indication contraire. Pour déposer du MIDI directement sur une piste, voir <a href="/fr/wiki/daw/#glisser-le-midi-vers-une-piste">Glisser le MIDI vers une piste</a>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Tu veux</th>
+<th>Utilise</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Étudier un morceau existant</td>
+<td><em>Importer un fichier MIDI…</em></td>
+</tr>
+<tr>
+<td>Les notes dans un DAW</td>
+<td><em>Exporter la composition en MIDI…</em>, ou glisse le bouton</td>
+</tr>
+<tr>
+<td>Le son</td>
+<td><em>Exporter l'audio en WAV…</em></td>
+</tr>
+<tr>
+<td>Une partition pour MuseScore, Dorico, Finale ou Sibelius</td>
+<td><em>Exporter la partition en MusicXML…</em></td>
+</tr>
+<tr>
+<td>Les diagrammes d'accords et la tablature</td>
+<td><em>Exporter les diagrammes et la tablature</em></td>
+</tr>
+<tr>
+<td>Les accords d'un enregistrement</td>
+<td>l'onglet <a href="/fr/wiki/audio-analysis/">Analyse audio</a></td>
+</tr>
+<tr>
+<td>Un tempérament</td>
+<td>le bouton <strong>Scala</strong> de l'en-tête : voir <a href="/fr/wiki/tunings/#fichiers-scala">Fichiers Scala</a></td>
+</tr>
+<tr>
+<td>Une vidéo</td>
+<td>l'onglet <a href="/fr/wiki/video/">Vidéo</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="midi">MIDI</h2>
+<p>L'import trouve les accords, la mélodie, la basse et la tonalité du fichier, au rythme harmonique que tu choisis, et nomme les progressions célèbres qu'il reconnaît. L'export écrit une piste par ligne, plus les voix de l'onglet Rythmes envoyées à la composition. Dans les autres tempéraments, les deux suivent les réglages du <a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a>.</p>
+<h2 id="wav">WAV</h2>
+<p>Le fichier est le morceau entier tel que Play le joue : accords avec leur accompagnement, basse, mélodie, voix rythmiques et reprises, avec le son choisi (le piano s'il est muet). Les notes sont synthétisées à leur fréquence exacte dans le tempérament courant.</p>
+<p>Il est en mono, 24 bits, à la fréquence d'échantillonnage de la session, et se termine quand la dernière note s'est éteinte. Si le mixage dépasse -1 dBFS, tout le morceau est baissé, et l'export dit de combien. Le rendu se fait en tâche de fond et s'annule depuis le même menu.</p>
+<h2 id="musicxml">MusicXML</h2>
+<ul>
+<li><strong>Parties :</strong> la mélodie s'il y en a une, les accords sur une grande portée de piano, et la basse s'il y en a une.</li>
+<li><strong>Accords :</strong> chacun a son symbole, tel que tu l'as tapé le cas échéant, et son chiffre romain sous la portée.</li>
+<li><strong>Forme :</strong> un repère au début de chaque section, une double barre avant elle, et des barres de reprise.</li>
+<li><strong>Orthographe :</strong> les notes des accords comme dans l'accord (Cb dans Db7), les autres par leur degré dans la tonalité.</li>
+<li><strong>Tempéraments :</strong> en 19 ou 31-TET, chaque note est écrite par la note 12-TET la plus proche, ou avec une altération de quart de ton, l'écart en cents sous la mélodie et la basse. MuseScore ne lit pas les altérations décimales ; la case <strong>MusicXML : hauteurs exactes</strong> les écrit quand même, pour Dorico ou Finale.</li>
+</ul>
+<p>Les voix de l'onglet Rythmes ne sont pas dans la partition ; l'export MIDI les contient. Un polyaccord garde toutes ses notes, mais seul son accord du bas a un symbole.</p>
+<nav class="around" aria-label="Pages suivantes"><a href="/fr/wiki/practice/"><span>Précédent</span>Pratiquer</a><a class="next" href="/fr/wiki/development/"><span>Suivant</span>Développement</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, logiciel libre sous licence AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/fr/import-export.md">Modifier cette page</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+  </div>
+</footer>
+</body>
+</html>

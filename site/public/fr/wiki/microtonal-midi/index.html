@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIDI microtonal · Wiki de Music Box 2</title>
+<meta name="description" content="Envoyer du 19-TET, du 31-TET ou de l&#x27;intonation juste à un synthé externe avec MPE, pitch bend, MTS ou MTS-ESP.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/fr/wiki/microtonal-midi/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/microtonal-midi/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/microtonal-midi/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/microtonal-midi/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/fr/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/fr/wiki/">Wiki</a>
+      <a href="/fr/#telecharger">Télécharger</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/wiki/microtonal-midi/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="grey wiki-head">
+  <div class="wrap">
+    <h1>MIDI microtonal</h1>
+    <p class="lead">Envoyer du 19-TET, du 31-TET ou de l&#x27;intonation juste à un synthé externe avec MPE, pitch bend, MTS ou MTS-ESP.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Pages du wiki">
+<h2>Débuter</h2>
+<ul>
+<li><a href="/fr/wiki/getting-started/">Premiers pas</a></li>
+<li><a href="/fr/wiki/daw/">Dans ton DAW</a></li>
+<li><a href="/fr/wiki/projects/">Projets et sections</a></li>
+</ul>
+<h2>Composer</h2>
+<ul>
+<li><a href="/fr/wiki/composition/">L&#x27;onglet Composition</a></li>
+<li><a href="/fr/wiki/chords/">Trouver des accords</a></li>
+<li><a href="/fr/wiki/melody/">Mélodie et basse</a></li>
+<li><a href="/fr/wiki/rhythms/">Rythmes</a></li>
+<li><a href="/fr/wiki/library/">Bibliothèque de morceaux</a></li>
+</ul>
+<h2>Harmonie et tempéraments</h2>
+<ul>
+<li><a href="/fr/wiki/harmony-maps/">Cartes de l&#x27;harmonie</a></li>
+<li><a href="/fr/wiki/scales/">Modes et gammes</a></li>
+<li><a href="/fr/wiki/tunings/">Tempéraments</a></li>
+<li><a href="/fr/wiki/microtonal-midi/" aria-current="page">MIDI microtonal</a></li>
+<li><a href="/fr/wiki/timbre/">Spectre et timbre</a></li>
+</ul>
+<h2>Analyser et pratiquer</h2>
+<ul>
+<li><a href="/fr/wiki/analysis/">Analyser un morceau</a></li>
+<li><a href="/fr/wiki/audio-analysis/">Analyse audio</a></li>
+<li><a href="/fr/wiki/video/">Vidéo</a></li>
+<li><a href="/fr/wiki/practice/">Pratiquer</a></li>
+</ul>
+<h2>Fichiers et code</h2>
+<ul>
+<li><a href="/fr/wiki/import-export/">Importer et exporter</a></li>
+<li><a href="/fr/wiki/development/">Développement</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#quel-mode-choisir">Quel mode choisir</a></li><li><a href="#mts-esp">MTS-ESP</a></li><li><a href="#les-fichiers">Les fichiers</a></li></ul></nav>
+<p>Le MIDI ne connaît que 128 touches, à un demi-ton l'une de l'autre. Le bouton <strong>MIDI</strong> de l'en-tête choisit comment les notes du tempérament arrivent à un synthé. Le réglage vaut pour les notes cliquées dans les onglets <strong>et</strong> pour les exports MIDI, et il est enregistré avec le projet.</p>
+<h2 id="quel-mode-choisir">Quel mode choisir</h2>
+<p>Si ton synthé est compatible MTS-ESP (Surge XT, Vital…), <strong>Touches mappées</strong> est le plus simple. Sinon, prends <strong>MPE</strong>, ou <strong>Pitch bend multicanal</strong>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Ce qui est envoyé</th>
+<th>Côté synthé</th>
+<th>Précision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>12-TET arrondi</strong></td>
+<td>la touche la plus proche</td>
+<td>n'importe lequel</td>
+<td>jusqu'à ±50 cents</td>
+</tr>
+<tr>
+<td><strong>Pitch bend multicanal</strong></td>
+<td>touche la plus proche et pitch bend, un canal par note (le canal 10 est sauté)</td>
+<td>multitimbral, même son sur ces canaux, même plage de bend</td>
+<td>0,01 cent à ±2 demi-tons</td>
+</tr>
+<tr>
+<td><strong>MPE</strong></td>
+<td>zone basse : maître 1, notes sur 2 à 16, plage ±48</td>
+<td>un synthé MPE (Surge XT, Vital, Pigments, Equator, Kontakt…)</td>
+<td>0,3 cent</td>
+</tr>
+<tr>
+<td><strong>MTS SysEx</strong></td>
+<td>un canal ; un message d'accord en temps réel avant chaque note</td>
+<td>un synthé qui lit le MIDI Tuning Standard (Surge XT, Pianoteq, matériel), dans un hôte qui transmet les SysEx</td>
+<td>0,003 cent</td>
+</tr>
+<tr>
+<td><strong>Touches mappées</strong></td>
+<td>une touche par note : do central sur 60, N touches par octave</td>
+<td>accordé par <strong>MTS-ESP</strong> ou par l'export Scala <code>.scl</code> + <code>.kbm</code></td>
+<td>exacte</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le panneau indique ce qu'il faut régler sur le synthé et la précision obtenue dans le tempérament courant. <strong>Renvoyer la configuration</strong> répète les plages de bend et la zone MPE, ce qui est utile après avoir chargé le synthé.</p>
+<h2 id="mts-esp">MTS-ESP</h2>
+<p>En mode <strong>Touches mappées</strong>, le plugin peut être le maître MTS-ESP de la session et accorder tous les synthés compatibles. Il faut pour cela la bibliothèque <code>libMTS</code> d'ODDSound, gratuite et installée avec MTS-ESP Mini. Si elle manque, ou si un autre maître est déjà actif, le panneau le dit, et l'<a href="/fr/wiki/tunings/#fichiers-scala">export Scala</a> prend le relais.</p>
+<h2 id="les-fichiers">Les fichiers</h2>
+<p>Dans un fichier exporté, chaque piste est encodée seule. En pitch bend ou en MPE, elle utilise toute la plage de canaux : compte un synthé par piste. L'import MIDI relit ces fichiers et retrouve les notes du tempérament.</p>
+<nav class="around" aria-label="Pages suivantes"><a href="/fr/wiki/tunings/"><span>Précédent</span>Tempéraments</a><a class="next" href="/fr/wiki/timbre/"><span>Suivant</span>Spectre et timbre</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, logiciel libre sous licence AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/fr/microtonal-midi.md">Modifier cette page</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+  </div>
+</footer>
+</body>
+</html>

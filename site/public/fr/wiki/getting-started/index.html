@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Premiers pas · Wiki de Music Box 2</title>
+<meta name="description" content="Installer Music Box 2, se repérer dans les onglets et écrire une première progression.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/fr/wiki/getting-started/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/getting-started/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/getting-started/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/getting-started/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/fr/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/fr/wiki/">Wiki</a>
+      <a href="/fr/#telecharger">Télécharger</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/wiki/getting-started/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="blue wiki-head">
+  <div class="wrap">
+    <h1>Premiers pas</h1>
+    <p class="lead">Installer Music Box 2, se repérer dans les onglets et écrire une première progression.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Pages du wiki">
+<h2>Débuter</h2>
+<ul>
+<li><a href="/fr/wiki/getting-started/" aria-current="page">Premiers pas</a></li>
+<li><a href="/fr/wiki/daw/">Dans ton DAW</a></li>
+<li><a href="/fr/wiki/projects/">Projets et sections</a></li>
+</ul>
+<h2>Composer</h2>
+<ul>
+<li><a href="/fr/wiki/composition/">L&#x27;onglet Composition</a></li>
+<li><a href="/fr/wiki/chords/">Trouver des accords</a></li>
+<li><a href="/fr/wiki/melody/">Mélodie et basse</a></li>
+<li><a href="/fr/wiki/rhythms/">Rythmes</a></li>
+<li><a href="/fr/wiki/library/">Bibliothèque de morceaux</a></li>
+</ul>
+<h2>Harmonie et tempéraments</h2>
+<ul>
+<li><a href="/fr/wiki/harmony-maps/">Cartes de l&#x27;harmonie</a></li>
+<li><a href="/fr/wiki/scales/">Modes et gammes</a></li>
+<li><a href="/fr/wiki/tunings/">Tempéraments</a></li>
+<li><a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a></li>
+<li><a href="/fr/wiki/timbre/">Spectre et timbre</a></li>
+</ul>
+<h2>Analyser et pratiquer</h2>
+<ul>
+<li><a href="/fr/wiki/analysis/">Analyser un morceau</a></li>
+<li><a href="/fr/wiki/audio-analysis/">Analyse audio</a></li>
+<li><a href="/fr/wiki/video/">Vidéo</a></li>
+<li><a href="/fr/wiki/practice/">Pratiquer</a></li>
+</ul>
+<h2>Fichiers et code</h2>
+<ul>
+<li><a href="/fr/wiki/import-export/">Importer et exporter</a></li>
+<li><a href="/fr/wiki/development/">Développement</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#installer">Installer</a></li><li><a href="#une-premiere-progression">Une première progression</a></li><li><a href="#les-onglets">Les onglets</a></li><li><a href="#annuler-et-retablir">Annuler et rétablir</a></li><li><a href="#le-son">Le son</a></li><li><a href="#langue-et-noms-de-notes">Langue et noms de notes</a></li></ul></nav>
+<h2 id="installer">Installer</h2>
+<ol>
+<li>Télécharge le dernier <code>MusicBox2-…-Windows-x64.zip</code> sur la <a href="https://github.com/mducat/mbox2/releases/latest">page des releases</a> et décompresse-le. Il contient l'application et le plugin VST3.</li>
+<li>Lance <code>Music Box 2.exe</code>. Le logiciel n'est pas encore signé, donc Windows affiche un avertissement la première fois : clique sur <em>Informations complémentaires</em>, puis <em>Exécuter quand même</em>.</li>
+<li>Pour l'utiliser dans un DAW, copie <code>Music Box 2.vst3</code> dans <code>C:\Program Files\Common Files\VST3\</code>. La page <a href="/fr/wiki/daw/">Dans ton DAW</a> explique la suite, avec FL Studio comme exemple.</li>
+</ol>
+<p>L'application et le plugin sont le même logiciel. L'application est pratique pour composer sans DAW, ou pour essayer avec un clavier MIDI (<em>Options → Audio/MIDI settings</em>).</p>
+<h2 id="une-premiere-progression">Une première progression</h2>
+<ol>
+<li>Dans l'en-tête, choisis une tonalité.</li>
+<li>Ouvre <strong>Composer → Composition</strong>, puis la section <strong>Générer une grille</strong>. Choisis un style et clique sur une grille pour l'entendre ; un double-clic l'écrit.</li>
+<li>Clique sur un accord de la portée pour le sélectionner, puis ouvre <strong>Prochain accord</strong> ou <strong>Réharmoniser</strong> pour voir ce qui pourrait aller là.</li>
+<li>Ouvre <strong>Harmonie → Carte tonale</strong> et clique sur <strong>Analyse</strong> pour voir le chemin de tes accords.</li>
+<li>Glisse le bouton <strong>MIDI…</strong> sur une piste de ton DAW, ou clique dessus pour exporter.</li>
+</ol>
+<p>Chaque étape s'annule avec Ctrl+Z.</p>
+<h2 id="les-onglets">Les onglets</h2>
+<p>Les onglets sont rangés en cinq groupes. La première ligne sous l'en-tête choisit le groupe, la seconde l'onglet.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Groupe</th>
+<th>Onglets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Composer</strong></td>
+<td><a href="/fr/wiki/projects/">Projet</a>, <a href="/fr/wiki/composition/">Composition</a>, <a href="/fr/wiki/melody/#blocs-melodiques">Blocs mélodiques</a>, <a href="/fr/wiki/melody/#harmoniser-une-melodie">Harmonisation</a>, <a href="/fr/wiki/practice/#contrepoint-par-especes">Contrepoint</a>, <a href="/fr/wiki/rhythms/">Rythmes</a></td>
+</tr>
+<tr>
+<td><strong>Harmonie</strong></td>
+<td><a href="/fr/wiki/harmony-maps/#carte-tonale">Carte tonale</a>, <a href="/fr/wiki/harmony-maps/#cercle-des-quintes">Cercle des quintes</a>, <a href="/fr/wiki/harmony-maps/#tonnetz">Tonnetz</a>, <a href="/fr/wiki/harmony-maps/#espace-des-accords-3d">Espace des accords 3D</a></td>
+</tr>
+<tr>
+<td><strong>Gammes et tempéraments</strong></td>
+<td><a href="/fr/wiki/scales/">Modes et gammes</a>, <a href="/fr/wiki/tunings/">Tempéraments</a>, <a href="/fr/wiki/timbre/#spectre-harmonique">Spectre harmonique</a>, <a href="/fr/wiki/timbre/#dissonance-et-timbre">Dissonance</a></td>
+</tr>
+<tr>
+<td><strong>Analyser</strong></td>
+<td><a href="/fr/wiki/analysis/#statistiques">Statistiques</a>, <a href="/fr/wiki/analysis/#ensembles-de-notes">Ensembles (Forte)</a>, <a href="/fr/wiki/analysis/#matrice-serielle">Matrice sérielle</a>, <a href="/fr/wiki/audio-analysis/">Analyse audio</a>, <a href="/fr/wiki/video/">Vidéo</a></td>
+</tr>
+<tr>
+<td><strong>Pratiquer</strong></td>
+<td><a href="/fr/wiki/practice/#piano-et-guitare">Piano / guitare</a>, <a href="/fr/wiki/practice/#entrainement-de-loreille">Oreille</a>, <a href="/fr/wiki/practice/#lecture">Lecture</a>, <a href="/fr/wiki/practice/#entrainement-au-piano">Entraînement</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Chaque groupe retient son dernier onglet, et tous les onglets travaillent sur le même morceau : change la tonalité, le tempérament ou l'accord sélectionné dans l'un, les autres suivent. Dans une fenêtre étroite, certains boutons ne gardent que leur icône ; l'info-bulle donne toujours leur nom.</p>
+<h2 id="annuler-et-retablir">Annuler et rétablir</h2>
+<p>Les flèches ↶ ↷ de l'en-tête, <strong>Ctrl+Z</strong> et <strong>Ctrl+Y</strong> (ou <strong>Ctrl+Maj+Z</strong> ; Cmd sur macOS) annulent et rétablissent toute modification du morceau, quel que soit l'onglet qui l'a faite. Un <strong>clic droit</strong> sur une flèche liste les étapes, pour en remonter plusieurs d'un coup.</p>
+<p>Un glisser compte pour une seule étape, tout comme une action qui change plusieurs choses à la fois, par exemple écrire une mélodie générée ou changer de tempérament. L'historique repart de zéro à l'ouverture d'un projet. Les exercices des onglets de pratique, les réglages de la sortie MIDI, l'accord sélectionné et les noms de notes n'en font pas partie.</p>
+<h2 id="le-son">Le son</h2>
+<p>Le sélecteur <strong>Son : piano / guitare / muet</strong> est commun à tous les onglets et enregistré avec le projet. Les deux instruments sont calculés, sans échantillons : chaque partiel a son niveau et sa durée, comme sur une vraie corde, et chaque note sonne à sa fréquence exacte dans le tempérament courant.</p>
+<h2 id="langue-et-noms-de-notes">Langue et noms de notes</h2>
+<p>L'interface existe en français, anglais, allemand, espagnol, italien, portugais et polonais. Elle suit la langue de ton système, ou l'anglais si celle-ci n'est pas traduite ; <strong>Fichier → Langue</strong> en choisit une autre. Ce choix est propre à l'ordinateur, pas au projet.</p>
+<p>Les noms de notes ont leur propre réglage dans l'en-tête : C D E ou Do Ré Mi. En allemand et en polonais aussi, si s'écrit B et si bémol Bb, et non H et B.</p>
+<nav class="around" aria-label="Pages suivantes"><a class="next" href="/fr/wiki/daw/"><span>Suivant</span>Dans ton DAW</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, logiciel libre sous licence AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/fr/getting-started.md">Modifier cette page</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+  </div>
+</footer>
+</body>
+</html>
