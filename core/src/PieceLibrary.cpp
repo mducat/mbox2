@@ -154,8 +154,8 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "| Dm | Dm | Gm6/D | Gm6/D | D7/C | D7/C | Gm/Bb F/A | Eb/G G#dim7 | A | A | A |",
           "rht F3et A3 D4 A3 F4 D4 A3 F3 | rht F3et A3 D4 A3 F4 D4 A3 F3 | rht G3et Bb3 E4 Bb3 G4 E4 Bb3 G3 | rht G3et Bb3 E4 Bb3 G4 E4 Bb3 G3 |"
           "rht A3et D4 F#4 D4 A4 F#4 D4 A3 | rht A3et D4 F#4 D4 A4 F#4 D4 A3 | rq D4et A4 G4ht C4et G4 F4 | -q Bb3et F4 Eb4ht B3et E4 D4 |"
-          "rht C#4et E4 A4 C#5 E5 A5 C#6 E6 | Eb6 E6 C6 C#6 Ab5 A5 Eb5 E5 C5 C#5 Ab4 A4 | rw",
-          "D2w | D2 | D2 | D2 | C2 | C2 | Bb2h A2 | G2 Ab2 | A2et r:44 | rw | A1h r",
+          "rht C#4et E4 A4 C#5 E5 A5 C#6 E6 | D#6 E6 B#5 C#6 G#5 A5 D#5 E5 B#4 C#5 G#4 A4 | rw",
+          "D2w | D2 | D2 | D2 | C2 | C2 | Bb2h A2 | G2 G#2 | A2et r:44 | rw | A1h r",
           "ret F2 A2 D3h. | ret F2 A2 D3h. | ret G2 Bb2 D3h. | ret G2 Bb2 D3h. | ret F#2 A2 C3h. | ret F#2 A2 C3h. | ret D3 G3ht ret C3 F3ht |"
           "ret Bb2 Eb3ht ret B2 F3ht | ret C#3 E3 A3q rh | rw | r" },
 
@@ -163,10 +163,10 @@ const std::vector<LibraryPiece>& pieceLibrary()
           G::Classical, "D", Minor, { 4, 4 }, 50, A::block, "",
           "Un chant d'opéra au piano : les silences comptent autant que les notes, et l'accord diminué prépare la dominante.",
           "| Dm | A7/E | A7/C# | Dm | Dm/F / C#dim7/E / | Dm Bdim/F Gdim7 Dm/F | A/E A7 D G#dim7 | A |",
-          "F5q. -s E5:1 F5st G5e F5 E5 D5 | C#5q re. D5s Eb5e E5 rq | G5q. -s F#5:1 G5st A5e G5 F5 E5 | D5q re. E5s G5e F5 rq | A5h Bb5e rq. |"
-          "A5e. D6s C#6et C6 B5 Bb5q re. A5s | A5e Ab5 r G5 r F#5 r F5 | r E5 A5 C#6 E6 rq.",
+          "F5q. -s E5:1 F5st G5e F5 E5 D5 | C#5q re. D5s D#5e E5 rq | G5q. -s F#5:1 G5st A5e G5 F5 E5 | D5q re. E5s G5e F5 rq | A5h Bb5e rq. |"
+          "A5e. D6s C#6et C6 B5 Bb5q re. A5s | A5e G#5 r G5 r F#5 r F5 | r E5 A5 C#6 E6 rq.",
           "D4e F4 F4 F4 D4 F4 F4 F4 | E4 G4 G4 G4 E4 G4 G4 G4 | C#4 E4 E4 E4 C#4 E4 E4 E4 | D4 F4 F4 F4 D4 F4 F4 F4 | rq F3 E3e rq. |"
-          "rq F4 G4 re. F4s | E4e r A4 r D4 r Ab4 r | A4q rh.",
+          "rq F4 G4 re. F4s | E4e r A4 r D4 r G#4 r | A4q rh.",
           "re A4 A4 A4 r A4 A4 A4 | r A4 A4 A4 r A4 A4 A4 | r A4 A4 A4 r A4 A4 A4 | r A4 A4 A4 r A4 A4 A4 | A4h r | rq D5 C#5 re. D5s |"
           "E5e r C#5 r D5 r B4 D5 | r C#5 E5 A5 C#6 rq. ;"
           "rw | r | r | r | rq [A3 D4] [G3 C#4 Bb4]e rq. | rw | r | r" },
@@ -262,11 +262,11 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "rh E4q | C#5e. D5s B4q B4 | B4h F#5q | D#5e. E5s A5q A5 | A5h C#5q | A#4e. B4s D5q D5 | D5h G#4q | G#4e. A4s C#5q C#5 | C#5h E4q |"
           "C#5e. D5s B4q B4 | B4h F#5q | D#5e. E5s C#6q C#6 | C#6h C#5q | C#5e. D5s F#5q F#5 | F#5h G#4q | B4e. A4st A4:1 A5q A5 | A5h rq",
           "rh. | E2q rh | E3 rq | A2 rh | rh. | E2q rh | E3 rq | A1 rh | E3 rq | E2 rh | E3 rq | A2 rh | F#3 rq | B1 rh | E3 rq | A1 rh | rh.",
-          "rh. | rq [E3 D4 E4 G#4] [E3 D4 E4 G#4] | [D4 E4 G#4]h D5q | C5e. C#5s [A3 E4 C#5]q [A3 E4 C#5] | [A3 E4 C#5]h E4q | C#4e. D4h -s |"
+          "rh. | rq [E3 D4 E4 G#4] [E3 D4 E4 G#4] | [D4 E4 G#4]h D5q | B#4e. C#5s [A3 E4 C#5]q [A3 E4 C#5] | [A3 E4 C#5]h E4q | C#4e. D4h -s |"
           "-h D4q | D4e. C#4s [E3 A3 C#4 E4]q [E3 A3 C#4 E4] | rh. | rq [E3 D4 E4 G#4] [E3 D4 E4 G#4] | [D4 E4 G#4]h rq |"
           "r [A3 E4 A4 A5] [A3 E4 A4 A5] | [C#4 E4 F#4 A#4 C#5 E5 A#5]h A#4q | A#4e. B4s [F#3 D4 B4]q [F#3 B3 D4 A4] | [B3 D4 G#4]h D4q |"
           "D4e. C#4s [E3 A3 E4 C#5]q [A3 E4 C#5] | [A3 E4 C#5]h rq ;"
-          "rh. | r | r | r | r | rq [E3 B3 F#4] [E3 B3 F#4] | [B3 F#4]h rq | rh. | [A3 C#4 E4]h rq | G#4 rh | r D5q | C5e. C#5h -s | rh. | r | r |"
+          "rh. | r | r | r | r | rq [E3 B3 F#4] [E3 B3 F#4] | [B3 F#4]h rq | rh. | [A3 C#4 E4]h rq | G#4 rh | r D5q | B#4e. C#5h -s | rh. | r | r |"
           "rq A4h | - rq" },
 
         { "chopin-prelude-op28-20", "Prélude en do mineur, op. 28 no 20", "Frédéric Chopin (1810–1849)",
@@ -274,15 +274,15 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "Un accord par temps, comme un choral : une cadence par mesure, puis une basse qui descend par demi-tons.",
           "| Cm Fm7 G7 Cm | Ab Db Eb7 Ab | G7 C7 Fm Cm | D7 G D7 G | Cm Ab/C Bdim7 Gm/Bb | Am7 D7b5/Ab G G7/F |"
           " Cm/Eb Fm G7/B Cm | Ab Db G7 Cm | Cm Ab/C Bdim7 Gm/Bb | Am7 D7b5/Ab G G7/F | Cm/Eb Fm G7/B Cm | Ab Db G7 Cm | Cm |",
-          "G4q Ab4 G4e. F4s Eb4q | Eb4 F4 Eb4e. C#4s C4q | D4 E4 G4e. F4s Eb4q | D4 G4 B4e. A4s G4q | Eb5 Eb5 D5 D5 | C5 D5 B4e. A4s G4q |"
+          "G4q Ab4 G4e. F4s Eb4q | Eb4 F4 Eb4e. Db4s C4q | D4 E4 G4e. F4s Eb4q | D4 G4 B4e. A4s G4q | Eb5 Eb5 D5 D5 | C5 D5 B4e. A4s G4q |"
           "C5 Ab4 G4e. F4s Eb4q | Eb4 F4 Eb4e. D4s C4q | Eb5 Eb5 D5 D5 | C5 D5 B4e. A4s G4q | C5 Ab4 G4e. F4s Eb4q | Eb4 F4 Eb4e. D4s C4q | C5w",
-          "C3q F2 G2 C3 | Ab2 C#2 Eb2 Ab2 | G2 C2 F2 C3 | D3 G2 D2 G2 | C3 C4 B3 Bb3 | A3 Ab3 G3 F3 | Eb3 F3 B2 C3 | Ab2 C#2 G2 C2 |"
-          "C3 C4 B3 Bb3 | A3 Ab3 G3 F3 | Eb3 F3 B2 C3 | Ab2 C#2 G2 C2 | G3w",
+          "C3q F2 G2 C3 | Ab2 Db2 Eb2 Ab2 | G2 C2 F2 C3 | D3 G2 D2 G2 | C3 C4 B3 Bb3 | A3 Ab3 G3 F3 | Eb3 F3 B2 C3 | Ab2 Db2 G2 C2 |"
+          "C3 C4 B3 Bb3 | A3 Ab3 G3 F3 | Eb3 F3 B2 C3 | Ab2 Db2 G2 C2 | G3w",
           "[C2 G3 C4 Eb4]q [F1 Ab3 C4 Eb4] Eb4e. D4s rq | rh C4e. Bb3s rq | rw | r | [C2 Eb4 G4]q [C3 Eb4 Ab4] Ab4e. F#4s rq |"
-          "rh [D4 G4]e. C4s [F2 B3 D4]q | [Eb2 C4 G4] [F2 Ab3 C4] [B1 G3 D4] [C2 G3 C4] | [Ab1 Eb3 Ab3 C4] [C#1 F3 Ab3 C#4] [G1 F3 G3 B3] r |"
+          "rh [D4 G4]e. C4s [F2 B3 D4]q | [Eb2 C4 G4] [F2 Ab3 C4] [B1 G3 D4] [C2 G3 C4] | [Ab1 Eb3 Ab3 C4] [Db1 F3 Ab3 Db4] [G1 F3 G3 B3] r |"
           "[C2 Eb4 G4] [C3 Eb4 Ab4] Ab4e. F#4s rq | rh [D4 G4]e. C4s [F2 B3 D4]q | [Eb2 C4 G4] [F2 Ab3 C4] [B1 G3 D4] [C2 G3 C4] |"
-          "[Ab1 Eb3 Ab3 C4] [C#1 F3 Ab3 C#4] [G1 F3 G3 B3] r | [C3 C4 Eb4 G4]w ;"
-          "rh [G1 G3 B3]q [C2 G2 Eb3 G3 C4] | [Ab1 Eb3 Ab3 C4] [C#1 F3 Ab3 C#4] [Eb1 C#3 Eb3 G3] [Ab1 C3 Eb3 Ab3] |"
+          "[Ab1 Eb3 Ab3 C4] [Db1 F3 Ab3 Db4] [G1 F3 G3 B3] r | [C3 C4 Eb4 G4]w ;"
+          "rh [G1 G3 B3]q [C2 G2 Eb3 G3 C4] | [Ab1 Eb3 Ab3 C4] [Db1 F3 Ab3 Db4] [Eb1 Db3 Eb3 G3] [Ab1 C3 Eb3 Ab3] |"
           "[G1 D3 F3 B3] [C1 E3 G3 Bb3 C4] [F1 Ab3 C4] [C2 G3 C4] | [D2 A2 F#3 C4] [G1 G3 B3 D4] [D1 C4 D4 F#4] [G1 B3 D4] |"
           "rh [B2 D4]q [Bb2 D4 G4] | [A2 C4 G4] [Ab2 C4 D4 F#4] G2 r | rw | rh. [C1 Eb3 G3]q | rh [B2 D4]q [Bb2 D4 G4] |"
           "[A2 C4 G4] [Ab2 C4 D4 F#4] G2 r | rw | rh. [C1 Eb3 G3]q | rw" },
@@ -292,7 +292,7 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "Un choral de quelques mesures ; la fin glisse vers sol dièse mineur au lieu de conclure.",
           "| E / / E/G# | E/G# B7sus4/F# / B9/A | B9/A / E/G# C#m7/E | F#9sus4 F#9 B7 / |"
           " E / / E/G# | E/G# B7sus4/F# / B9/A | B9/A / E/G# A#m7b5/E | A#m7b5/D# / D#7 / | G#m/D# / / G#m/B |",
-          "rq G#4h B4q | - A4h F#4q | - C#4 E4 G#4 | G#4h -e F#4 A4 A#4 | B4h B4 | B4 B4 | -q C#4 E4 G#4 | G#4h -e G4 A#4 C#5 | E5h D#5q r",
+          "rq G#4h B4q | - A4h F#4q | - C#4 E4 G#4 | G#4h -e F#4 A4 A#4 | B4h B4 | B4 B4 | -q C#4 E4 G#4 | G#4h -e F##4 A#4 C#5 | E5h D#5q r",
           "rq E2h G#2q | - F#2h A2q | - A2 G#2 E2 | F#2h B2q r | r E2 r G#2 | r F#2 r A2 | r A2 G#2 E2 | D#2h D#3q r | r D#4h B3q",
           "rq [B2 B3 E4]h [B2 B3 E4]q | - [B2 B3 E4]h [B2 B3 C#4]q | - [B2 B3] [B2 B3] [C#3 B3] | [C#3 E4]h A3q r |"
           "r [B2 B3 E4 G#4] r [B2 B3 E4] | r [B2 B3 E4 A4] r [B2 B3 C#4 F#4] | r [B2 B3] [B2 B3] [C#3 A#3] | [E3 A#3 C#4]h r | rw ;"
@@ -369,7 +369,7 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "re G5s E5 G5e F#5 | C6 B5 G6s G6 G6e | F#6s F#6 F#6e E6s E6 E6e | D#6s F#6 E6 F#6 D#6e r |"
           "re G6s E6 G6e F#6 | D#6 E6 D6s D6 D6e | C#6s C#6 C#6e C6s C6 C6e | B5s E6 C6 E6 B5e r",
           "E2e r E2 r | E2 r E2 r | E2e r E2 r | E2 r E2 r | E2e r E2 r | E2 r E2 r | E2 r E2 r | E3 E3 E3 r |"
-          "A#2 r A2 r | G2 r F#2 r | F#3 r F#2 r | B2 C3 B2 r | E2e r E2 r | E2 r E2 r | E2 r E2 r | E3 E3 E3 r",
+          "Bb2 r A2 r | G2 r F#2 r | F#3 r F#2 r | B2 C3 B2 r | E2e r E2 r | E2 r E2 r | E2 r E2 r | E3 E3 E3 r",
           "re [G3 B3 E4] r [A3 C4 F#4] | r [A#3 C#4 G4] r [A3 C4 D#4] | r [G3 B3 E4] r [A3 C4 F#4] | r [A#3 C#4 G4] r [A3 C4 D#4] | "
           "r [G3 B3 E4] r [A3 C4 F#4] | r [A#3 C#4 G4] r [B3 D4 G#4] | r [C#4 E4 A#4] r [D#4 F#4 C5] | [B3 G4 B4] [A3 F#4 C5] [B3 G4 B4] E3st D3:1 C3st B2:1 |"
           "re [E3 G3 C4] r [F#3 C4 D#4] | r [E3 G3 B3] r [A#3 C#4 E4] | r [G#3 B3 D4] r [A#3 C#4 E4] |"
@@ -383,21 +383,21 @@ const std::vector<LibraryPiece>& pieceLibrary()
           G::Romantic, "D", Major, { 3, 4 }, 160, A::block, "",
           "Le thème des cors, en accords, sur la basse de valse ; la clarinette lui répond en croches.",
           "| D | C#dim7/D | D | D | D | C#dim7/D | D | D | A/C# | C7 | Em/B |"
-          " Em/G | Em | Em/B | E7b5/A# | A7 | D | C#dim7/D | D | D | D | C#dim7/D | D |",
+          " Em/G | Em | Em/B | E7b5/Bb | A7 | D | C#dim7/D | D | D | D | C#dim7/D | D |",
           "A3q D4 F#4 | G4h -e. F#4s | F#4h. | - | A3q D4 F#4 | G4 F#4q. -s E4 | A4h D4q | r A3e B3 C#4 D4 | D#4 F#4 D#4 F#4 E4q |"
           "r C4e D4 D#4 E4 | F#4 A4 F#4 A4 G4q | r E4e F#4 G4 A4 | A#4 C#5 B4 A#4 B4 C#5 | E5 D5 C#5 D5 B4 G4 | F#4h E4q | - D4e C#4 B3 A#3 |"
           "A3q D4 F#4 | G4h -e. F#4s | F#4h. | - | A3q D4 F#4 | G4 F#4q. -s E4 | A4h D4q",
           "D2q rh | D2q rh | D2q rh | D2q rh | D2q rh | D2q rh | D2q rh | D3q rh | C#3q rh | C3q rh | B2q rh | G2q rh | E2q rh | B1q rh |"
-          "A#1q rh | A1q rh | D2q rh | D2q rh | D2q rh | D2q rh | D2q rh | D2q rh | D2q rh",
-          "[D3 F#3]q [D3 F#3 A3] [D3 F#3 A3 D4] | [A#3 C#4 E4]h -e. [A3 D4]s | [A3 D4]h. | - | r |"
-          "[D3 A#3 C#4 E4]q [G3 A#3 C#4]q. -s [G3 A#3 C#4] | [F#3 A3 D4]h rq | rh. | r | r | r | r | rq [G3 B3 E4] [G3 B3 E4] |"
-          "r [G3 E4 G4] [G3 E4 G4] | r [G#3 D4 G#4] [G#3 D4 G#4] | [A2 G3 C#4 A4] rh | r [D3 F#3 A3 D4]q | r [D3 E3 G3 A#3] [D3 E3 G3 A#3] |"
-          "r [D3 F#3 A3] [D3 F#3 A3] | r [D3 F#3 A3] [D3 F#3 A3] | [D3 F#3] [D3 F#3 A3] [D3 F#3 A3 D4] | rh [D3 E3 G3 A#3]q |"
+          "Bb1q rh | A1q rh | D2q rh | D2q rh | D2q rh | D2q rh | D2q rh | D2q rh | D2q rh",
+          "[D3 F#3]q [D3 F#3 A3] [D3 F#3 A3 D4] | [Bb3 C#4 E4]h -e. [A3 D4]s | [A3 D4]h. | - | r |"
+          "[D3 Bb3 C#4 E4]q [G3 Bb3 C#4]q. -s [G3 Bb3 C#4] | [F#3 A3 D4]h rq | rh. | r | r | r | r | rq [G3 B3 E4] [G3 B3 E4] |"
+          "r [G3 E4 G4] [G3 E4 G4] | r [G#3 D4 G#4] [G#3 D4 G#4] | [A2 G3 C#4 A4] rh | r [D3 F#3 A3 D4]q | r [D3 E3 G3 Bb3] [D3 E3 G3 Bb3] |"
+          "r [D3 F#3 A3] [D3 F#3 A3] | r [D3 F#3 A3] [D3 F#3 A3] | [D3 F#3] [D3 F#3 A3] [D3 F#3 A3 D4] | rh [D3 E3 G3 Bb3]q |"
           "r [D3 F#3 A3] [D3 F#3 A3] ;"
-          "rh. | D3q [D3 E3 G3 A#3] [D3 E3 G3 A#3] | D3 [D3 F#3 A3] [D3 F#3 A3] | D3 [D3 F#3 A3] [D3 F#3 A3] |"
-          "[D3 F#3] [D3 F#3 A3] [D3 F#3 A3 D4] | r [D3 E3] [D3 E3 G3 A#3] | D3 [D3 F#3 A3] [D3 F#3 A3] | r F#3 [F#3 A3] | r [E3 A3] [E3 A3] |"
-          "r [E3 G3 A#3] [E3 G3 A#3] | r [E3 G3 B3] [E3 G3 B3] | r [E3 G3 B3] [E3 G3 B3] | E3h. | B2 | A#2 | re D#4 rh | rh. |"
-          "[A#3 C#4 E4]h -e. [A3 D4]s | [A3 D4]h. | - | r | [D3 A#3 C#4 E4]q [G3 A#3 C#4]q. -s [G3 A#3 C#4] | [F#3 A3 D4]h rq ;"
+          "rh. | D3q [D3 E3 G3 Bb3] [D3 E3 G3 Bb3] | D3 [D3 F#3 A3] [D3 F#3 A3] | D3 [D3 F#3 A3] [D3 F#3 A3] |"
+          "[D3 F#3] [D3 F#3 A3] [D3 F#3 A3 D4] | r [D3 E3] [D3 E3 G3 Bb3] | D3 [D3 F#3 A3] [D3 F#3 A3] | r F#3 [F#3 A3] | r [E3 A3] [E3 A3] |"
+          "r [E3 G3 Bb3] [E3 G3 Bb3] | r [E3 G3 B3] [E3 G3 B3] | r [E3 G3 B3] [E3 G3 B3] | E3h. | B2 | Bb2 | re D#4 rh | rh. |"
+          "[Bb3 C#4 E4]h -e. [A3 D4]s | [A3 D4]h. | - | r | [D3 Bb3 C#4 E4]q [G3 Bb3 C#4]q. -s [G3 Bb3 C#4] | [F#3 A3 D4]h rq ;"
           "rh. | r | r | r | r | r | r | r | r | r | r | r | r | rq E3h | rq E3h | -e. rh rs | [D3 F#3]q [D3 F#3 A3] r | D3 rh | D3q rh | D3q rh |"
           "rh. | rq [D3 E3] r | D3 rh" },
 
@@ -493,22 +493,22 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "-e Eb5 F5 Eb5q. Db5 | -e Db5 Eb5 Bb5e. Ab5q. F4e. | F5e Eb5 F5 Eb5e. Db5q. re. | r F6q -s Eb6e Eb6 Eb6 Db6 Db6 |"
           "Db6 C6 C6 C6e. Db6 Bb5q. | re. F6q -s Gb6e F6 Eb6 F6 Eb6 | Db6 Eb6 Db6 C6:7 Eb6st Db6e. Bb5q. | -e. Gb5 Ab5 C6 Bb5 Gb5 |"
           "re Gb5 Gb5 Gb5 Gb5 Ab5 Gb5q. | re. Gb5 Ab5 Db6 Bb5 Gb4 | re Gb5 Gb5 Gb5 Gb5 Ab5 Gb5q. | re. Gb5 Ab5 Eb6 Db6 Bb4 |"
-          "re Bb5 Bb5 Bb5 Bb5 C6 Bb5 Db6 Eb6 | Ab6h. Ab6q. | Ab6h. Ab5q. | Ab4h. B4q Db5e | Ab4h. B4q Ab4e | Db5q Eb5e F5q. Db5q F5e",
+          "re Bb5 Bb5 Bb5 Bb5 C6 Bb5 Db6 Eb6 | Ab6h. Ab6q. | Ab6h. Ab5q. | Ab4h. Cb5q Db5e | Ab4h. Cb5q Ab4e | Db5q Eb5e F5q. Db5q F5e",
           "re F4w | Gb4 -e | F4w -e | Eb4w -e | Db4h. C4q. | Bb3h. A3q. | Ab3h. Gb3q. | F3h. Eb3e. Ab2 | Db2e rw | Gb2h. rq. | F2h. rq. |"
           "Gb2h. rq. | Ab2w -e | Bb2h. rq. | Eb1h. rq. | rw re | Eb1h. rq. | rw re | Ab1h. rq. | A1h. rq. | Bb1h. rq. | Ab1h. rq. | Db2h. rq. |"
           "Eb2h. rq. | rw re | rw re | Db2q. F2 Ab2 | Db2 F2 Ab2 | Db2s rw rs",
           "re Ab4w | A4 -e | Ab4w -e | Gb4w -e | [Eb4 Gb4]h. [Eb4 Gb4]q. | [Db4 Eb4]h. [C4 Eb4]q. | [Bb3 Db4]w -e | [Ab3 Bb3]h. [Gb3 Ab3]q. |"
-          "re F3q F5q. Db5 | -e [Gb3 Bb3 Db4 Gb4 Bb4]w | re [F3 Ab3 Ab4]q rh. | rw re | r [F3 B3 Ab4]q Bb4e. Ab4q. re. | re Eb4q. -s Db4h -s |"
+          "re F3q F5q. Db5 | -e [Gb3 Bb3 Db4 Gb4 Bb4]w | re [F3 Ab3 Ab4]q rh. | rw re | r [F3 Cb4 Ab4]q Bb4e. Ab4q. re. | re Eb4q. -s Db4h -s |"
           "Eb2h. rq. | rw re | [Eb2 Bb2]h. rq. | rw re | Ab2h. rq. | A2h. rq. | Bb2h. re. Gb3 | Ab2h. rq. | Db3h. re. Bb3 | Eb3h. rq. | rw re |"
-          "rw re | rs Ab2 Db3 F3 Ab3 Db4 r C3 F3 Ab3 C4 re E3s Ab3 B3 re | rs Ab2 Db3 F3 Ab3 Db4 r C3 F3 Ab3 C4 re E3s Ab3 B3 re |"
+          "rw re | rs Ab2 Db3 F3 Ab3 Db4 r C3 F3 Ab3 C4 re Fb3s Ab3 Cb4 re | rs Ab2 Db3 F3 Ab3 Db4 r C3 F3 Ab3 C4 re Fb3s Ab3 Cb4 re |"
           "rs Ab2 Db3 F3 Ab3 Db4 re. Db4s Ab3 F3 Ab3 F3 Db3 Ab2 Db3 Ab2 ;"
           "rq F5h Db5q. | -e C5 Db5 C5h. | -e Bb4 C5 Bb4h. | -e Ab4 Bb4 Ab4h. | rw re | rw re | rw re | rw re | rq [F4 Ab4]h. -e | Db3w -e |"
-          "Db3h. rq. | Db3w -e | rq. [B3 Db4 F4]h rq | re [F3 Bb3 F4 Bb4]w | r re | rw re | rw re |"
+          "Db3h. rq. | Db3w -e | rq. [Cb4 Db4 F4]h rq | re [F3 Bb3 F4 Bb4]w | r re | rw re | rw re |"
           "rq. [C4 Gb4 Bb4]e. [Db4 Gb4 Bb4 Db5 Bb5] [Bb4 Gb5]q. | -e. r [C4 Eb4]q. [Eb4 Gb4] |"
           "re [Gb3 C4 Eb4 Gb4 C5 Eb5] [Gb3 C4 Eb4 Gb4 C5 Eb5] [Gb3 C4 Eb4 Gb4 C5 Eb5] [Gb3 C4 Eb4 Gb4 C5 Eb5] [Ab3 C4 Eb4 Ab4 C5 Eb5] [Gb3 C4 Eb4 Gb4 C5 Eb5]q. |"
           "re. [Bb3 Db4 Db5]q. [Db4 Db5]e. [Db4 Gb4 Gb5]q. | rh re [Ab3 C4 F4 Ab4 C5 F5] rq. | re. [Bb3 Db4 Bb4 Db5]h -s [Db4 Db5]e. r |"
           "re [Bb3 Db4 Gb4 Bb4 Gb5] [Bb3 Db4 Gb4 Bb4 Gb5] [Bb3 Db4 Gb4 Bb4 Gb5] [Bb3 Db4 Gb4 Bb4 Gb5] [C4 Eb4 Ab4 C5 Ab5] [Bb3 Db4 Gb4 Bb4 Gb5] rq |"
-          "rw re | rh. [Ab3 Eb4 Gb4 Ab4 C5 Eb5]q.~ | F4h. Ab4q E4s Ab4 | F4h. Ab4q rs E4 | F4q Ab4e F4s Ab4 F4 re. F4q re ;"
+          "rw re | rh. [Ab3 Eb4 Gb4 Ab4 C5 Eb5]q.~ | F4h. Ab4q Fb4s Ab4 | F4h. Ab4q rs Fb4 | F4q Ab4e F4s Ab4 F4 re. F4q re ;"
           "rw re | rw re | rw re | rw re | rw re | rw re | rw re | rw re | rw re | rw re | r Db4 Eb4 [Db4 F4 Ab4 Db5]q. [Ab3 Db4 F4 Db5] |"
           "re [Gb3 Bb3 Db4 Gb4 Bb4]w | re Db4 Eb4 F5h. | rw re |"
           "re. [F4 Gb4 Bb4 F5 Bb5]q -s [Eb4 Gb4 Bb4 Eb5 Bb5]e [Eb4 Gb4 Bb4 Eb5 Bb5] [Eb4 Gb4 Bb4 Eb5 Bb5] [Db4 Gb4 Bb4 Db5 Bb5] [Db4 Gb4 Bb4 Db5 Bb5] |"
@@ -518,7 +518,7 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "re. [Gb3 Gb4] [Ab3 Ab4 Eb5] C5 [Bb3 Bb4 Gb5] [Gb3 Gb4] | rw re | re. [Gb3 Gb4] [Ab3 Ab4] r [Bb3 Bb4] r |"
           "re [Gb3 Bb3 Eb4 Gb4 Bb4 Eb5] [Gb3 Bb3 Eb4 Gb4 Bb4 Eb5] [Gb3 Bb3 Eb4 Gb4 Bb4 Eb5] [Gb3 Bb3 Eb4 Gb4 Bb4 Eb5] r [Gb3 Bb3 Eb4 Gb4 Bb4 Eb5]q. |"
           "re. [Gb3 Gb4] [Ab3 Ab4] [Eb4 Eb5] [Gb4 Bb4 Gb5 Bb5]q. | rh. re [Db4 Gb4 Bb4 Db5 Bb5] [Eb4 Gb4 Bb4 Eb5 Bb5] |"
-          "[F4 Ab4 Db5 F5 Ab5 Db6]h.~ [E4 Ab4 Bb4 Db5 E5 Ab5 Db6]q.~ | [Eb4 Gb4 Ab4 Db5 Eb5 Ab5 Db6]h.~ rq. | rw re | rw re | rq. Db5 rq Db5e" },
+          "[F4 Ab4 Db5 F5 Ab5 Db6]h.~ [Fb4 Ab4 Bb4 Db5 Fb5 Ab5 Db6]q.~ | [Eb4 Gb4 Ab4 Db5 Eb5 Ab5 Db6]h.~ rq. | rw re | rw re | rq. Db5 rq Db5e" },
 
         { "debussy-reverie", "Rêverie (début)", "Claude Debussy (1862–1918)",
           G::Romantic, "F", Major, { 4, 4 }, 76, A::block, "",
@@ -636,19 +636,19 @@ const std::vector<LibraryPiece>& pieceLibrary()
           G::Ragtime, "Ab", Major, { 2, 4 }, 84, A::block, "",
           "La main droite, syncopée, joue par groupes de trois doubles croches contre une basse régulière.",
           "| Ab | Eb7/Bb | Ab | Eb7/Bb | Fb Eb | Fb Eb | Abm | Abm | Ddim7 | Ab/Eb | Fb Ab/Eb | Ab/Eb Eb7 Ab / | Ddim7 | Ab/Eb | Fb Ab/Eb | Ab/Eb Eb7 Ab / |",
-          "rs Ab4 Eb5 Ab4 C5 Eb5e G4s | Eb5 G4 Bb4 Eb5q -s | r Ab4 Eb5 Ab4 C5 Eb5e G4s | Eb5 G4 Bb4 Eb5e. rs Eb5 | r Ab4 B4 E5 r Eb5 r Eb5 |"
-          "r Ab4 B4 E5 r Eb5 re | rh | rs Ab4 B4 Ab5 r Ab5 B5 Ab6 | Ab6e Ab6 Ab6 Ab6s Ab6 | - Eb6 F6 C6 Eb6 F6e Ab5s | - Bb5 B5 Ab5 Bb5 C6e Ab5s |"
-          "C6 Ab5 Bb5e Ab5 rs Ab5 | -e Ab5 Ab5 Ab5s Ab5 | - Eb5 F5 C5 Eb5 F5e Ab4s | - Bb4 B4 Ab4 Bb4 C5e Ab4s | C5 Ab4 Bb4e Ab4 r",
-          "Ab2e Eb3 Eb3 A2 | Bb2 Eb3 Eb3 Eb2 | Ab2 Eb3 Eb3 A2 | Bb2 Eb3 Eb3 Eb2 | E2q Eb2e Eb2 | E2q Eb2e r | Ab1s Ab2 B2 Ab3 Ab2 Ab3 B3 Ab4 |"
-          "Ab3e r Ab4 r | D4 D4 D4 D4 | Eb4 Eb4 Eb4 Eb4 | E4 E4 Eb4 Eb4 | Eb4 Eb4 Ab4 r | D3 D3 D3 D3 | Eb3 Eb3 Eb3 Eb3 | E3 E3 Eb3 Eb3 |"
+          "rs Ab4 Eb5 Ab4 C5 Eb5e G4s | Eb5 G4 Bb4 Eb5q -s | r Ab4 Eb5 Ab4 C5 Eb5e G4s | Eb5 G4 Bb4 Eb5e. rs Eb5 | r Ab4 Cb5 Fb5 r Eb5 r Eb5 |"
+          "r Ab4 Cb5 Fb5 r Eb5 re | rh | rs Ab4 Cb5 Ab5 r Ab5 Cb6 Ab6 | Ab6e Ab6 Ab6 Ab6s Ab6 | - Eb6 F6 C6 Eb6 F6e Ab5s | - Bb5 Cb6 Ab5 Bb5 C6e Ab5s |"
+          "C6 Ab5 Bb5e Ab5 rs Ab5 | -e Ab5 Ab5 Ab5s Ab5 | - Eb5 F5 C5 Eb5 F5e Ab4s | - Bb4 Cb5 Ab4 Bb4 C5e Ab4s | C5 Ab4 Bb4e Ab4 r",
+          "Ab2e Eb3 Eb3 A2 | Bb2 Eb3 Eb3 Eb2 | Ab2 Eb3 Eb3 A2 | Bb2 Eb3 Eb3 Eb2 | Fb2q Eb2e Eb2 | Fb2q Eb2e r | Ab1s Ab2 Cb3 Ab3 Ab2 Ab3 Cb4 Ab4 |"
+          "Ab3e r Ab4 r | D4 D4 D4 D4 | Eb4 Eb4 Eb4 Eb4 | Fb4 Fb4 Eb4 Eb4 | Eb4 Eb4 Ab4 r | D3 D3 D3 D3 | Eb3 Eb3 Eb3 Eb3 | Fb3 Fb3 Eb3 Eb3 |"
           "Eb3 Eb3 Ab3 Eb2",
-          "Ab3e Eb4s re Eb4 rs | Eb4 re Eb4q -s | re Eb4s re Eb4 rs | Eb4 re Eb4e. rs Eb4 | re. E4s r Eb4 r Eb4 | re. E4s r Eb4 re | rh | r |"
-          "[F4 Ab4 B4 Ab5]e [F4 Ab4 B4 Ab5] [F4 Ab4 B4 Ab5] Ab5s Ab5 | - rq Ab5e E5s | - r E5 re Eb5 rs | Eb5 re. [C5 Eb5]e r |"
-          "[F3 Ab3 B3] [F3 Ab3 B3 Ab4] [F3 Ab3 B3 Ab4] [F3 Ab3 B3] | [Ab3 C4] [Ab3 C4] [Ab3 C4] [Ab3 C4] | [Ab3 B3] [Ab3 B3] [Ab3 C4] [Ab3 C4] |"
+          "Ab3e Eb4s re Eb4 rs | Eb4 re Eb4q -s | re Eb4s re Eb4 rs | Eb4 re Eb4e. rs Eb4 | re. Fb4s r Eb4 r Eb4 | re. Fb4s r Eb4 re | rh | r |"
+          "[F4 Ab4 Cb5 Ab5]e [F4 Ab4 Cb5 Ab5] [F4 Ab4 Cb5 Ab5] Ab5s Ab5 | - rq Ab5e Fb5s | - r Fb5 re Eb5 rs | Eb5 re. [C5 Eb5]e r |"
+          "[F3 Ab3 Cb4] [F3 Ab3 Cb4 Ab4] [F3 Ab3 Cb4 Ab4] [F3 Ab3 Cb4] | [Ab3 C4] [Ab3 C4] [Ab3 C4] [Ab3 C4] | [Ab3 Cb4] [Ab3 Cb4] [Ab3 C4] [Ab3 C4] |"
           "[Ab3 C4] [G3 Db4 Eb4] r Eb3 ;"
-          "re [Ab3 C4] [Ab3 C4] A3 | Bb3 [G3 Db4] [G3 Db4] Eb3 | Ab3 [Ab3 C4] [Ab3 C4] A3 | Bb3 [G3 Db4] [G3 Db4] Eb3 | E3q Eb3e Eb3 |"
-          "E3q Eb3e r | rh | r | rq. [F4 Ab4 B4]e | [Ab4 C5] [Ab4 C5] [Ab4 C5] [Ab4 C5] | [Ab4 B4] [Ab4 B4] [Ab4 C5] [Ab4 C5] |"
-          "[Ab4 C5] [G4 Db5 Eb5] re. Ab4s | -e rq Ab4s Ab4 | - r Ab4 re Ab4 E4s | - r E4 re Eb4 rs | Eb4 re. [C4 Eb4]e r" },
+          "re [Ab3 C4] [Ab3 C4] A3 | Bb3 [G3 Db4] [G3 Db4] Eb3 | Ab3 [Ab3 C4] [Ab3 C4] A3 | Bb3 [G3 Db4] [G3 Db4] Eb3 | Fb3q Eb3e Eb3 |"
+          "Fb3q Eb3e r | rh | r | rq. [F4 Ab4 Cb5]e | [Ab4 C5] [Ab4 C5] [Ab4 C5] [Ab4 C5] | [Ab4 Cb5] [Ab4 Cb5] [Ab4 C5] [Ab4 C5] |"
+          "[Ab4 C5] [G4 Db5 Eb5] re. Ab4s | -e rq Ab4s Ab4 | - r Ab4 re Ab4 Fb4s | - r Fb4 re Eb4 rs | Eb4 re. [C4 Eb4]e r" },
 
         { "joplin-entertainer", "The Entertainer (premier thème)", "Scott Joplin (1868–1917)",
           G::Ragtime, "C", Major, { 2, 4 }, 72, A::block, "",
@@ -658,10 +658,10 @@ const std::vector<LibraryPiece>& pieceLibrary()
           "F#5 A5 C6 E6e D6s C6 A5 | D6q. D4s D#4 | E4 C5e E4s C5e E4s C5 | -q -s C6 D6 D#6 | E6 C6 D6 E6e B5s D6e | C6q. C6s D6 |"
           "E6 C6 D6 E6e C6s D6 C6 | E6 C6 D6 E6e C6s D6 C6 | E6 C6 D6 E6e B5s D6e | C6q. re",
           "rq. G3e | C3 E3 G2 G3 | F2 A3 E2 G3 | G2 E3 G2 F3 | C3 E3 E3 G3 | C3 E3 G2 G3 | F2 A3 E2 D#2 | D2 D3 D3 F#3 | G3 G2 A2 B2 |"
-          "C3 E3 G2 G3 | F2 A3 E2 G3 | G2 E3 G2 F3 | C3 E3 G3 r | C3 G3 A#2 G3 | A2 A3 G#2 G#3 | G2 G3 G2 G3 | C3 G2 A2 r",
-          "rq. B3e | r [G3 C4] G3 [A#3 C4] | F3 C4 E3 C4 | r [G3 C4] rq | re [G3 C4] [G3 C4] B3 | r [G3 C4] G3 [A#3 C4] | F3 C4 E3 D#3 |"
-          "D3 [F#3 A3 C4] r [A3 C4] | B3 G3 A3 B3 | r [G3 C4] G3 [A#3 C4] | F3 C4 E3 C4 | r [G3 C4] rq | re [G3 C4] [C4 E4] r |"
-          "C4 [C4 E4] A#3 [C4 E4] | A3 [C4 F4] G#3 [C4 F4] | G3 [C4 E4] rq | [G3 C4]e G3 A3 r ;"
+          "C3 E3 G2 G3 | F2 A3 E2 G3 | G2 E3 G2 F3 | C3 E3 G3 r | C3 G3 Bb2 G3 | A2 A3 Ab2 Ab3 | G2 G3 G2 G3 | C3 G2 A2 r",
+          "rq. B3e | r [G3 C4] G3 [Bb3 C4] | F3 C4 E3 C4 | r [G3 C4] rq | re [G3 C4] [G3 C4] B3 | r [G3 C4] G3 [Bb3 C4] | F3 C4 E3 D#3 |"
+          "D3 [F#3 A3 C4] r [A3 C4] | B3 G3 A3 B3 | r [G3 C4] G3 [Bb3 C4] | F3 C4 E3 C4 | r [G3 C4] rq | re [G3 C4] [C4 E4] r |"
+          "C4 [C4 E4] Bb3 [C4 E4] | A3 [C4 F4] Ab3 [C4 F4] | G3 [C4 E4] rq | [G3 C4]e G3 A3 r ;"
           "rh | r | rq rs [C5 E5] [D5 F5] [D#5 F#5] | [E5 G5] [C5 E5] [D5 F5] [E5 G5]e [B4 D5]s [G3 B3 D5 F5]e | [C5 E5]q. re | rh |"
           "rq. [A4 C5]s [G4 C5] | [F#4 C5] A4 C5 E5e D5s C5 A4 | [D5 F5]q. re | rh | rq rs [C5 E5] [D5 F5] [D#5 F#5] |"
           "[E5 G5] [C5 E5] [D5 F5] [E5 G5]e [B4 D5]s [G3 B3 D5 F5]e | [C5 E5]q. C5s D5 | E5 C5 D5 E5e C5s D5 C5 | E5 C5 D5 E5e C5s D5 C5 |"
@@ -845,23 +845,22 @@ namespace
     }
 
     /** Reads "Bb4" at the start of `token`; returns the number of characters read, 0 if there is no note. */
-    std::size_t readNote (std::string_view token, int& note)
+    std::size_t readNote (std::string_view token, SpelledNote& note)
     {
-        constexpr int naturals[] { 9, 11, 0, 2, 4, 5, 7 }; // A to G
         if (token.empty() || token.front() < 'A' || token.front() > 'G')
             return 0;
-        int semitones = naturals[token.front() - 'A'];
+        note.pitch = { letterAt (token.front() - 'C'), 0 };
         std::size_t i = 1;
-        if (i < token.size() && (token[i] == '#' || token[i] == 'b'))
-            semitones += token[i++] == '#' ? 1 : -1;
+        for (; i < token.size() && i < 3 && (token[i] == '#' || token[i] == 'b'); ++i)
+            note.pitch.alter += token[i] == '#' ? 1 : -1;
         if (i >= token.size() || std::isdigit (static_cast<unsigned char> (token[i])) == 0)
             return 0;
-        note = 12 * (token[i] - '0' + 1) + semitones; // Cb5 is the B under C5
+        note.octave = token[i] - '0'; // Cb5 is the B under C5
         return i + 1;
     }
 
     /** Reads "Bb4" or "[E4,G4,C5]" at the start of `token`, in the same way. */
-    std::size_t readNotes (std::string_view token, std::vector<int>& notes)
+    std::size_t readNotes (std::string_view token, std::vector<SpelledNote>& notes)
     {
         const bool group = token.front() == '[';
         std::size_t i = group ? 1 : 0;
@@ -869,7 +868,7 @@ namespace
         {
             while (group && i < token.size() && token[i] == ',')
                 ++i;
-            int note = 0;
+            SpelledNote note;
             const auto read = readNote (token.substr (std::min (i, token.size())), note);
             if (read == 0)
             {
@@ -885,6 +884,15 @@ namespace
         return notes.empty() ? 0 : i + (group ? 1 : 0);
     }
 } // namespace
+
+int libraryNoteIn (const SpelledNote& note, int divisions) noexcept
+{
+    const int octave = note.octave + 1;
+    for (int l = 0; l < kNumLetters; ++l)
+        if (noteIn ({ { letterAt (l), 0 }, note.octave }, divisions) != octave * divisions + edo::fromSemitones (naturalPitchClass (letterAt (l)), divisions))
+            return note.midi() / kDefaultDivisions * divisions + edo::fromSemitones (mod12 (note.midi()), divisions);
+    return noteIn (note, divisions);
+}
 
 LibraryLine parseLibraryLine (std::string_view text, const TimeSignature& meter)
 {
@@ -922,7 +930,7 @@ LibraryLine parseLibraryLine (std::string_view text, const TimeSignature& meter)
         }
 
         const bool rest = token.front() == 'r', tie = token.front() == '-';
-        std::vector<int> notes;
+        std::vector<SpelledNote> notes;
         const std::size_t read = rest || tie ? 1 : readNotes (token, notes);
         auto value = std::string_view (token).substr (read);
         auto gesture = ChordGesture::together;
@@ -944,8 +952,8 @@ LibraryLine parseLibraryLine (std::string_view text, const TimeSignature& meter)
                 n->length += ticks;
         else
             struck = notes.size();
-        for (const int note : notes)
-            line.notes.push_back ({ note, line.ticks, ticks, gesture });
+        for (const auto& note : notes)
+            line.notes.push_back ({ note.midi(), line.ticks, ticks, gesture, note });
         line.ticks += ticks;
     }
     if (line.ticks != barStart)
@@ -998,9 +1006,11 @@ std::vector<LibraryVoicing> libraryVoicings (const LibraryPiece& piece)
         LibraryVoicing v;
         for (const auto& n : texture)
             if (n.start < end && n.end() > start)
-                v.notes.push_back (n.note);
-        std::sort (v.notes.begin(), v.notes.end());
-        v.notes.erase (std::unique (v.notes.begin(), v.notes.end()), v.notes.end());
+                v.written.push_back (n.written);
+        std::stable_sort (v.written.begin(), v.written.end(), [] (const auto& a, const auto& b) { return a.midi() < b.midi(); });
+        v.written.erase (std::unique (v.written.begin(), v.written.end(), [] (const auto& a, const auto& b) { return a.midi() == b.midi(); }), v.written.end());
+        for (const auto& n : v.written)
+            v.notes.push_back (n.midi());
 
         for (const auto& n : texture)
         {

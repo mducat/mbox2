@@ -4,6 +4,7 @@
 #include "mbox/theory/ChordSymbol.h"
 #include "mbox/theory/Harmony.h"
 #include "mbox/theory/Meter.h"
+#include "mbox/theory/Spelling.h"
 
 #include <string>
 #include <string_view>
@@ -82,18 +83,31 @@ struct LibraryNote
     int start = 0;
     int length = kTicksPerQuarter;
     ChordGesture gesture = ChordGesture::together; // the same for the notes struck together
+    SpelledNote written {};                        // `note` as the text spells it: C# and Db differ in 31-TET (see libraryNoteIn)
 
     int end() const noexcept { return start + length; }
 
-    friend bool operator== (const LibraryNote&, const LibraryNote&) = default;
+    /** The same sound in 12-TET, whatever the spelling. */
+    friend bool operator== (const LibraryNote& a, const LibraryNote& b)
+    {
+        return a.note == b.note && a.start == b.start && a.length == b.length && a.gesture == b.gesture;
+    }
 };
 
 /** The original voicing of a chord, and when its notes are struck. */
 struct LibraryVoicing
 {
     std::vector<int> notes; // MIDI, 12-TET, ascending: every note of the texture heard during the chord
+    std::vector<SpelledNote> written; // the same notes, spelled
     std::vector<ChordStroke> strokes;
 };
+
+/**
+    A written note of a piece as a note number of an N-TET: MIDI in 12. Spelled
+    notes (C# and Db) are told apart where the tuning's chain of fifths has the
+    natural notes on their closest steps (19, 31...); elsewhere, the closest step.
+*/
+int libraryNoteIn (const SpelledNote& note, int divisions) noexcept;
 
 /** A line read from text; `errors` is empty when it is well written. */
 struct LibraryLine

@@ -550,6 +550,7 @@ ParsedProgression realiseFamous (const FamousProgression& progression, PitchClas
         std::size_t nameLength = 0;
         const int fifths = fifthsOfName (s.text, nameLength) + fifthsShift;
         s.root = s.root.transposed (shift);
+        s.writtenRoot = s.writtenBass = std::nullopt;
         s.text = s.root.name (fifths < 0) + s.text.substr (nameLength);
     }
     return parsed;

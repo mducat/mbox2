@@ -72,25 +72,50 @@ namespace
              + utf8 (" · ") + juce::String (piece.meter.text()) + utf8 (" · ") + loc ("{0} mesures", bars);
     }
 
-    /** A MIDI note in n-TET. */
-    int pitchIn (int midi, int n)
+    /**
+        The chords of a piece voiced by the app, on their written roots: typed
+        chords are built on the closest step to the 12-TET root, Db for C# in 31-TET.
+    */
+    std::vector<ProgressionChord> spelledChords (const AppState& target, const theory::ParsedProgression& parsed)
     {
-        const int octave = midi / theory::kDefaultDivisions;
-        return octave * n + theory::edo::fromSemitones (midi - octave * theory::kDefaultDivisions, n);
+        auto chords = voiceTypedChords (target, parsed, {});
+        const int n = target.getDivisions();
+        const auto stepOf = [n] (const theory::SpelledPitchClass& p) { return theory::PitchClass (theory::libraryNoteIn ({ p, 4 }, n), n); };
+        const auto moved = [n] (theory::PitchClass from, theory::PitchClass to)
+        {
+            const int up = from.intervalTo (to);
+            return up > n / 2 ? up - n : up;
+        };
+        for (std::size_t i = 0; i < chords.size() && i < parsed.chords.size(); ++i)
+        {
+            const auto& symbol = parsed.chords[i].symbol;
+            if (! symbol.writtenRoot || ! symbol.writtenBass)
+                continue;
+            auto& c = chords[i];
+            const auto root = stepOf (*symbol.writtenRoot), bass = stepOf (*symbol.writtenBass);
+            const int up = moved (symbol.root.convertedTo (n), root), bassUp = moved (symbol.bassIn (n), bass);
+            if (up == 0 && bassUp == 0)
+                continue;
+            for (std::size_t k = 0; k < c.notes.size(); ++k)
+                c.notes[k] += k == 0 ? bassUp : up;
+            c.chord = theory::Chord (root, c.chord.quality());
+            c.degree = degreeInKey (target, c.chord, symbol.bass ? std::optional (bass) : std::nullopt);
+        }
+        return chords;
     }
 
     /** The chords of a piece: the voicings and strokes of the original, or voicings of the app when there is none to follow. */
     std::vector<ProgressionChord> voicedChords (const AppState& target, const theory::LibraryPiece& piece)
     {
-        auto chords = voiceTypedChords (target, theory::libraryChords (piece), {});
+        auto chords = spelledChords (target, theory::libraryChords (piece));
         const auto voicings = theory::libraryVoicings (piece);
         const int n = target.getDivisions();
         for (std::size_t i = 0; i < chords.size() && i < voicings.size(); ++i)
         {
             const auto& original = voicings[i];
             std::vector<int> notes;
-            for (const int note : original.notes)
-                notes.push_back (pitchIn (note, n));
+            for (const auto& note : original.written)
+                notes.push_back (theory::libraryNoteIn (note, n));
 
             // One or two notes don't show a chord: the voicing of the app completes them, unplayed.
             const auto shown = notes.size() >= 3 ? notes : [&]
@@ -124,7 +149,7 @@ namespace
         std::vector<WrittenNote> written;
         for (const auto& note : line)
         {
-            const int pitch = pitchIn (note.note, n);
+            const int pitch = theory::libraryNoteIn (note.written, n);
             for (int start = note.start; start < note.end();)
             {
                 const auto next = std::upper_bound (chordStarts.begin(), chordStarts.end(), start);

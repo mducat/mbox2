@@ -518,6 +518,13 @@ std::optional<ChordSymbol> parseChordSymbol (std::string_view text, std::string*
         out.root = PitchClass (rootName->semitone);
         if (bassName && bassName->semitone != rootName->semitone)
             out.bass = PitchClass (bassName->semitone);
+        const auto written = [] (const NoteName& n)
+        {
+            return SpelledPitchClass { letterAt (n.letter), static_cast<int> (std::count (n.accidentals.begin(), n.accidentals.end(), '#'))
+                                                                - static_cast<int> (std::count (n.accidentals.begin(), n.accidentals.end(), 'b')) };
+        };
+        out.writtenRoot = written (*rootName);
+        out.writtenBass = written (bassName ? *bassName : *rootName);
         out.intervals = intervalsOf (q);
         out.quality = &coreQuality (out.intervals);
 

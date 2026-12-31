@@ -75,6 +75,17 @@ struct SpelledNote
     friend bool operator== (const SpelledNote&, const SpelledNote&) noexcept = default;
 };
 
+/**
+    The note number in an octave of N steps (note 0 = C-1, as in MIDI) of a
+    written note, on the chain of fifths of the tuning: C# and Db are two notes
+    in 19- or 31-TET. In tunings without a usable chain, the closest step to the
+    12-TET note.
+*/
+int noteIn (const SpelledNote& note, int divisions) noexcept;
+
+/** Chromatic semitone (C -> C#) of the chain of fifths of an N-TET, in steps: 0 or less when there is no usable chain. */
+int chromaticStepsIn (int divisions) noexcept;
+
 /** A key signature as a number of fifths: +n = n sharps, -n = n flats (range -7..7). */
 class KeySignature
 {

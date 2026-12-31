@@ -4,6 +4,8 @@
 #include "mbox/theory/Meter.h"
 #include "mbox/theory/NoteNaming.h"
 
+#include "mbox/theory/Spelling.h"
+
 #include <optional>
 #include <string>
 #include <string_view>
@@ -27,6 +29,7 @@ struct ChordSymbol
     std::vector<int> intervals;     // semitones above the root, ascending, from 0 (a 9th is 14, a 13th 21)
     const ChordQuality* quality = nullptr; // the built-in quality closest to the triad / seventh core (never null)
     std::string text;               // the symbol, cleaned up: unicode accidentals and signs in ASCII ("Eb°7" -> "Ebdim7")
+    std::optional<SpelledPitchClass> writtenRoot, writtenBass {}; // the names in the text; nullopt when it was not typed (transposed...)
 
     /** The chord tones' steps above the root in an N-division octave (closest steps). */
     std::vector<int> stepsIn (int divisions) const;

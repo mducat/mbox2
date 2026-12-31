@@ -65,6 +65,17 @@ SpelledNote SpelledNote::fromMidi (int midiNote, SpelledPitchClass spelling) noe
     return { spelling, floorDiv (c, 12) - 1 };
 }
 
+int chromaticStepsIn (int divisions) noexcept { return 7 * edo::fifth (divisions) - 4 * divisions; }
+
+int noteIn (const SpelledNote& note, int n) noexcept
+{
+    const int chroma = chromaticStepsIn (n);
+    if (n == kDefaultDivisions || chroma <= 0)
+        return floorDiv (note.midi(), kDefaultDivisions) * n + edo::fromSemitones (mod12 (note.midi()), n);
+    const int natural = modN (kLetterFifths[static_cast<std::size_t> (note.pitch.letter)] * edo::fifth (n), n);
+    return (note.octave + 1) * n + natural + note.pitch.alter * chroma;
+}
+
 // ---------------------------------------------------------------------------
 
 int KeySignature::alterationOf (Letter l) const noexcept

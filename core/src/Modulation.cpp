@@ -877,32 +877,11 @@ std::vector<ModulationPlan> modulationPlans (const Key& requestedFrom, const Key
 
 namespace
 {
-    /** Chromatic semitone (C -> C#) of the tuning's chain of fifths, in steps: 0 or less when there is no usable chain. */
-    int chromaIn (int n) { return 7 * edo::fifth (n) - 4 * n; }
-
-    bool spelledTuning (int n) { return n != kDefaultDivisions && chromaIn (n) > 0; }
-
-    /** Natural letter on the chain of fifths of the tuning (F C G D A E B = -1 .. 5), in steps above C. */
-    int naturalStep (Letter l, int n)
-    {
-        constexpr int lof[] { 0, 2, 4, -1, 1, 3, 5 };
-        return modN (lof[static_cast<int> (l)] * edo::fifth (n), n);
-    }
-
-    int spelledNoteIn (const SpelledNote& note, int n)
-    {
-        if (! spelledTuning (n))
-        {
-            const int midi = note.midi();
-            const int octave = midi >= 0 ? midi / 12 : (midi - 11) / 12;
-            return octave * n + edo::fromSemitones (mod12 (midi), n);
-        }
-        return (note.octave + 1) * n + naturalStep (note.pitch.letter, n) + note.pitch.alter * chromaIn (n);
-    }
+    bool spelledTuning (int n) { return n != kDefaultDivisions && chromaticStepsIn (n) > 0; }
 
     PitchClass spelledPitchIn (const SpelledPitchClass& p, int n)
     {
-        return PitchClass (spelledNoteIn (SpelledNote { p, 4 }, n), n);
+        return PitchClass (noteIn (SpelledNote { p, 4 }, n), n);
     }
 
     std::optional<SpelledPitchClass> toneWithPitch (const std::vector<SpelledPitchClass>& tones, int midi)
@@ -927,9 +906,9 @@ std::vector<VoicedStep> voicePlan (const ModulationPlan& plan, int divisions)
 
         VoicedStep v;
         v.root = spelledPitchIn (rootTone, divisions);
-        v.notes.push_back (spelledNoteIn (g.bass, divisions));
+        v.notes.push_back (noteIn (g.bass, divisions));
         for (const auto& u : g.upper)
-            v.notes.push_back (spelledNoteIn (u, divisions));
+            v.notes.push_back (noteIn (u, divisions));
 
         if (step.spelledBefore)
         {
@@ -939,12 +918,12 @@ std::vector<VoicedStep> voicePlan (const ModulationPlan& plan, int divisions)
             bool complete = true;
             for (const auto& note : std::vector<SpelledNote> { g.bass })
                 if (const auto t = toneWithPitch (newTones, note.midi()))
-                    again.push_back (spelledNoteIn (SpelledNote::fromMidi (note.midi(), *t), divisions));
+                    again.push_back (noteIn (SpelledNote::fromMidi (note.midi(), *t), divisions));
                 else
                     complete = false;
             for (const auto& note : g.upper)
                 if (const auto t = toneWithPitch (newTones, note.midi()))
-                    again.push_back (spelledNoteIn (SpelledNote::fromMidi (note.midi(), *t), divisions));
+                    again.push_back (noteIn (SpelledNote::fromMidi (note.midi(), *t), divisions));
                 else
                     complete = false;
             if (complete && again != v.notes)
@@ -981,7 +960,7 @@ std::vector<int> spelledVoicingIn (const RomanChord& rc, int divisions, int bass
     for (std::size_t i = 0; i < midi.size(); ++i)
     {
         const auto& spelling = tones[static_cast<std::size_t> ((inv + static_cast<int> (i)) % size)];
-        out.push_back (spelledNoteIn (SpelledNote::fromMidi (midi[i], spelling), n));
+        out.push_back (noteIn (SpelledNote::fromMidi (midi[i], spelling), n));
     }
     std::sort (out.begin(), out.end());
     return out;
