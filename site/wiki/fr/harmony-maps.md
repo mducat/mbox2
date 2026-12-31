@@ -1,7 +1,7 @@
 ---
 title: Cartes de l'harmonie
 description: "La carte tonale, le cercle des quintes, le Tonnetz et l'espace 3D des accords."
-source: 708a91e6974a
+source: aa3e6d94d2ed
 ---
 
 ## Carte tonale
@@ -17,7 +17,9 @@ La carte place chaque accord de la tonalité selon sa fonction : tonique, sous-d
 
 ### Analyse
 
-**Analyse** retrace une progression sur la carte : celle du morceau ou de la section, ou une progression célèbre de la liste. Rien n'est modifié dans ce mode.
+**Analyse** retrace une progression sur la carte : celle qui est ouverte dans les autres onglets, ou une progression célèbre de la liste. Rien n'est modifié dans ce mode.
+
+Quand le projet a des sections, la liste contient aussi le morceau complet et chaque section. Choisis-en une pour continuer à l'étudier pendant que tu en écris une autre dans **Composition**, par exemple avec la carte dans [sa propre fenêtre](getting-started.md#un-onglet-dans-sa-propre-fenetre). Elle n'est redessinée que si ses propres accords changent.
 
 - La **Frise** se lit de gauche à droite, chaque accord sur la ligne de sa fonction et dans sa tonalité. Les tonalités sont notées au-dessus, les progressions célèbres et les ii – V au-dessous ; clique sur l'une d'elles pour n'étudier que ce passage.
 - **Cible** et **Colonnes** montrent le même trajet sur la carte. Chaque accord porte ses numéros dans la progression, et la couleur de chaque flèche dit le genre de mouvement : fort, fréquent, rompu, retour de la dominante vers la sous-dominante, autre.

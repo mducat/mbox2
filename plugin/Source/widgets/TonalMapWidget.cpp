@@ -85,7 +85,7 @@ TonalMapWidget::TonalMapWidget (AppState& s) : Widget (s), strip (s)
             }
     };
 
-    journeyPanel.onSourceChosen = [this] (const theory::FamousProgression*) { stopPlaying(); refreshJourney (false); };
+    journeyPanel.onSourceChosen = [this] { stopPlaying(); refreshJourney (false); };
     journeyPanel.onChordClicked = [this] (int chord) { goToChord (chord); };
     journeyPanel.onRangeChosen  = [this] (int first, int last) { stopPlaying(); showJourney (first, last, -1); };
     journeyPanel.onWholePath    = [this] { stopPlaying(); showJourney (0, static_cast<int> (journey.steps.size()) - 1, -1); };
@@ -132,6 +132,7 @@ void TonalMapWidget::setAnalysing (bool on)
     if (on)
     {
         map.setModeNotes (std::nullopt, {});
+        syncSpaces();
         refreshJourney (false);
     }
     else
@@ -144,21 +145,52 @@ void TonalMapWidget::setAnalysing (bool on)
     resized();
 }
 
+bool TonalMapWidget::syncSpaces()
+{
+    std::vector<TonalJourneyPanel::Space> spaces;
+    const auto add = [&] (int id) { spaces.push_back ({ id, juce::String::fromUTF8 (state.getSpaceName (id).c_str()) }); };
+    add (Project::kPiece);
+    for (const auto& s : state.getProject().sections)
+        add (s.id);
+    return journeyPanel.setSpaces (std::move (spaces));
+}
+
+bool TonalMapWidget::isJourneyOpen() const
+{
+    return journeyPanel.getSource() == nullptr && journeyPanel.getSpace().value_or (state.getCurrentSpace()) == state.getCurrentSpace();
+}
+
+bool TonalMapWidget::isJourneyUpToDate (const SpaceContent& content) const
+{
+    return content.progression == journeyChords && journeyKey == keyFromScale (content.key) && content.timeSignature == journeyMeter;
+}
+
 void TonalMapWidget::refreshJourney (bool keepPosition)
 {
     const auto* famous = journeyPanel.getSource();
     const auto previousCount = journey.steps.size();
     auto home = analysisHome;
+    auto meter = state.getTimeSignature();
+    journeyKey.reset();
 
     if (famous != nullptr)
     {
         home = theory::keyForProgression (*famous, keyFromScale (state.getKey()));
         journeyChords = composition::voiceTypedChords (state, theory::realiseFamous (*famous, home.tonic, state.getTimeSignature()), {});
     }
+    else if (const auto space = journeyPanel.getSpace())
+    {
+        const auto content = state.getSpaceContent (*space);
+        journeyChords = content->progression;
+        home = keyFromScale (content->key);
+        meter = content->timeSignature;
+        journeyKey = home;
+    }
     else
     {
         journeyChords = state.getProgression();
     }
+    journeyMeter = meter;
 
     std::vector<theory::JourneyChord> chords;
     std::vector<juce::String> symbols;
@@ -170,7 +202,7 @@ void TonalMapWidget::refreshJourney (bool keepPosition)
         chords.push_back ({ c.chord, bass, c.ticks });
         symbols.push_back (juce::String::fromUTF8 ((c.symbol.empty() ? c.chord.symbol() : c.symbol).c_str()));
     }
-    journey = theory::traceJourney (chords, home, state.getTimeSignature());
+    journey = theory::traceJourney (chords, home, meter);
     timeline.setJourney (journey, symbols);
     journeyPanel.setJourney (journey, std::move (symbols));
 
@@ -192,7 +224,7 @@ void TonalMapWidget::showJourney (int first, int last, int current)
     const int keyChord = current >= 0 ? current : (whole ? first : last);
     TonalMapComponent::Trace trace;
     const auto stepAt = [this] (int i) -> const theory::JourneyStep& { return journey.steps[static_cast<std::size_t> (i)]; };
-    const auto key = journey.steps.empty() ? keyFromScale (state.getKey()) : stepAt (keyChord).reading.key;
+    const auto key = journey.steps.empty() ? journeyKey.value_or (keyFromScale (state.getKey())) : stepAt (keyChord).reading.key;
     map.setKey (key);
 
     for (int i = first; i <= last; ++i)
@@ -213,7 +245,7 @@ void TonalMapWidget::goToChord (int chord)
     const bool inside = chord >= journeyFirst && chord <= journeyLast;
     showJourney (inside ? journeyFirst : 0, inside ? journeyLast : static_cast<int> (journey.steps.size()) - 1, chord);
     playNotes (*this, state, journeyChords[static_cast<std::size_t> (chord)].notes, std::nullopt, 0.75f, 0.0, 1.6);
-    if (journeyPanel.getSource() == nullptr)
+    if (isJourneyOpen())
         state.setSelectedChordIndex (chord);
 }
 
@@ -300,6 +332,29 @@ void TonalMapWidget::appStateChanged (AppState&, int changes)
 {
     if (analysing)
     {
+        if ((changes & AppState::projectChanged) && ! syncSpaces())
+        {
+            stopPlaying();
+            refreshJourney (false);
+            return;
+        }
+
+        // A chosen space is studied while another one is written: only its own changes matter.
+        const auto space = journeyPanel.getSpace();
+        const int read = AppState::keyChanged | AppState::progressionChanged | AppState::meterChanged | AppState::projectChanged;
+        if (space && ! (changes & (AppState::tuningChanged | AppState::notationChanged)))
+        {
+            if ((changes & AppState::keyChanged) && state.getCurrentSpace() == *space)
+                analysisHome = keyFromScale (state.getKey());
+            if ((changes & read) && ! isJourneyUpToDate (*state.getSpaceContent (*space)))
+            {
+                stopPlaying();
+                refreshJourney (true);
+                return;
+            }
+            changes &= ~read;
+        }
+
         if (changes & (AppState::keyChanged | AppState::tuningChanged | AppState::progressionChanged | AppState::meterChanged
                        | AppState::notationChanged))
         {
@@ -308,7 +363,7 @@ void TonalMapWidget::appStateChanged (AppState&, int changes)
                 analysisHome = keyFromScale (state.getKey());
             refreshJourney (true);
         }
-        else if ((changes & AppState::selectionChanged) && ! playing && journeyPanel.getSource() == nullptr)
+        else if ((changes & AppState::selectionChanged) && ! playing && isJourneyOpen())
         {
             const int selected = state.getSelectedChordIndex();
             if (selected != journeyCurrent && selected >= journeyFirst && selected <= journeyLast)

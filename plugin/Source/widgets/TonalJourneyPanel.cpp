@@ -7,7 +7,10 @@ namespace mbox
 
 namespace
 {
-    constexpr int kPieceId = 1;
+    // Items of the list of sources.
+    constexpr int kOpenId = 1;            // the space open in the other tabs
+    constexpr int kFirstFamousId = 2;     // + index in the library
+    constexpr int kFirstSpaceId = 100000; // + id of the space
     constexpr int kChordHeight = 28, kRemarkHeight = 15, kKeyHeight = 24, kPassageHeight = 30;
     const juce::Colour kKeyColour { 0xffffb74d };
 
@@ -53,26 +56,17 @@ TonalJourneyPanel::TonalJourneyPanel()
       chordsButton (Icon::none, loc ("Accords"), true),
       passagesButton (Icon::none, loc ("Passages@@analyse"), true)
 {
-    const auto& library = theory::famousProgressions();
-    sourceBox.addItem (loc ("La progression du morceau"), kPieceId);
-    std::optional<theory::ProgressionFamily> family;
-    for (std::size_t i = 0; i < library.size(); ++i)
-    {
-        if (family != library[i].family)
-            sourceBox.addSectionHeading (juce::String::fromUTF8 (theory::familyName (library[i].family)));
-        family = library[i].family;
-        sourceBox.addItem (loc (library[i].name), kPieceId + 1 + static_cast<int> (i));
-    }
-    sourceBox.setSelectedId (kPieceId, juce::dontSendNotification);
-    sourceBox.setTooltip (loc ("Suite d'accords à analyser : celle du morceau, ou une progression célèbre (elle n'est pas ajoutée au morceau)"));
+    fillSourceBox();
+    sourceBox.setTooltip (loc ("Suite d'accords à analyser : celle qui est ouverte dans les autres onglets, celle du morceau ou d'une section quoi que tu ouvres, ou une progression célèbre (elle n'est pas ajoutée au morceau)"));
     sourceBox.onChange = [this]
     {
-        const int i = sourceBox.getSelectedId() - kPieceId - 1;
+        const int id = sourceBox.getSelectedId();
         const auto& all = theory::famousProgressions();
-        source = juce::isPositiveAndBelow (i, static_cast<int> (all.size())) ? &all[static_cast<std::size_t> (i)] : nullptr;
+        source = juce::isPositiveAndBelow (id - kFirstFamousId, static_cast<int> (all.size())) ? &all[static_cast<std::size_t> (id - kFirstFamousId)] : nullptr;
+        space = id >= kFirstSpaceId ? std::optional<int> (id - kFirstSpaceId) : std::nullopt;
         resized();
         if (onSourceChosen)
-            onSourceChosen (source);
+            onSourceChosen();
     };
     addAndMakeVisible (sourceBox);
 
@@ -111,6 +105,45 @@ TonalJourneyPanel::TonalJourneyPanel()
     viewport.setScrollBarsShown (true, false);
     viewport.setScrollBarThickness (8);
     addAndMakeVisible (viewport);
+}
+
+void TonalJourneyPanel::fillSourceBox()
+{
+    sourceBox.clear (juce::dontSendNotification);
+    sourceBox.addItem (loc ("La progression ouverte"), kOpenId);
+    if (spaces.size() > 1) // without sections, the piece is always what is open
+    {
+        sourceBox.addSectionHeading (loc ("Morceau et sections"));
+        for (const auto& s : spaces)
+            sourceBox.addItem (s.name.isNotEmpty() ? s.name : juce::String ("-"), kFirstSpaceId + s.id);
+    }
+
+    const auto& library = theory::famousProgressions();
+    std::optional<theory::ProgressionFamily> family;
+    for (std::size_t i = 0; i < library.size(); ++i)
+    {
+        if (family != library[i].family)
+            sourceBox.addSectionHeading (juce::String::fromUTF8 (theory::familyName (library[i].family)));
+        family = library[i].family;
+        sourceBox.addItem (loc (library[i].name), kFirstFamousId + static_cast<int> (i));
+    }
+
+    const int id = source != nullptr ? kFirstFamousId + static_cast<int> (source - library.data())
+                 : space             ? kFirstSpaceId + *space
+                                     : kOpenId;
+    sourceBox.setSelectedId (id, juce::dontSendNotification);
+}
+
+bool TonalJourneyPanel::setSpaces (std::vector<Space> newSpaces)
+{
+    if (newSpaces == spaces)
+        return true;
+    spaces = std::move (newSpaces);
+    const bool gone = space && (spaces.size() <= 1 || std::none_of (spaces.begin(), spaces.end(), [this] (const Space& s) { return s.id == *space; }));
+    if (gone)
+        space.reset();
+    fillSourceBox();
+    return ! gone;
 }
 
 void TonalJourneyPanel::setJourney (theory::Journey newJourney, std::vector<juce::String> newSymbols)
