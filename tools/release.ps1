@@ -1,6 +1,7 @@
 ﻿<#
 Compile Music Box 2 en Release sur ce PC, lance les tests, crée le zip et, sur
-demande, publie la release GitHub.
+demande, publie la release GitHub. La même chose dans une fenêtre, d'un double-clic :
+« tools\Publier une release.cmd ».
 
     powershell -ExecutionPolicy Bypass -File tools\release.ps1 [-Draft | -Publish] [-Minor | -Major]
 
@@ -19,7 +20,11 @@ param(
     [switch] $Publish,
     [switch] $Draft,
     [switch] $Minor,
-    [switch] $Major
+    [switch] $Major,
+    # For release-gui.ps1: print the state of the repository as JSON, and do nothing else.
+    [switch] $Info,
+    # For release-gui.ps1: if this file appears during the build, stop before publishing.
+    [string] $CancelFile
 )
 
 # Keep this file in UTF-8 with BOM: Windows PowerShell 5.1 needs it for the accents.
@@ -78,11 +83,11 @@ function Get-LatestRelease {
     } | Sort-Object Version, Peeled | Select-Object -Last 1
 }
 
-function Get-NextVersion([version] $current, $latest) {
+function Get-NextVersion([version] $current, $latest, [string] $part) {
     if (-not $latest) { return $current }
     $last = $latest.Version
-    if ($Major) { $next = [version] "$($last.Major + 1).0.0" }
-    elseif ($Minor) { $next = [version] "$($last.Major).$($last.Minor + 1).0" }
+    if ($part -eq 'Major') { $next = [version] "$($last.Major + 1).0.0" }
+    elseif ($part -eq 'Minor') { $next = [version] "$($last.Major).$($last.Minor + 1).0" }
     else { $next = [version] "$($last.Major).$($last.Minor).$($last.Build + 1)" }
     # Already raised: by hand, or by a run whose upload failed. No number is skipped.
     if ($current -gt $next) { return $current }
@@ -97,8 +102,65 @@ function Assert-CleanTree([string] $except) {
     }
 }
 
+# A draft has no tag yet: without this check, each run would add another one.
+function Assert-NoDraft([string] $gh) {
+    $releases = & $gh release list --limit 100 --json tagName,isDraft
+    Assert-ExitCode 'La liste des releases'
+    # Two steps: ConvertFrom-Json of PowerShell 5.1 returns the whole list as one object.
+    $releases = $releases | ConvertFrom-Json
+    $pending = @($releases | Where-Object { $_.isDraft } | ForEach-Object { $_.tagName })
+    if ($pending) {
+        throw "Un brouillon attend déjà sur GitHub ($($pending -join ', ')) : publie-le ou supprime-le d'abord."
+    }
+}
+
+# What the window shows before a release. The same checks run again in the release itself.
+function Get-ReleaseInfo([string] $current) {
+    $buildProblem = ''
+    try { Find-CMake | Out-Null } catch { $buildProblem = $_.Exception.Message }
+
+    $result = [ordered]@{ current = $current; latest = ''; behind = 0; buildProblem = $buildProblem }
+    $problems = @()
+    try {
+        $gh = Find-GitHubCli
+        & $gh auth status | Out-Null
+        Assert-ExitCode 'La connexion à GitHub (lance « gh auth login »)'
+        Assert-NoDraft $gh
+    }
+    catch { $problems += $_.Exception.Message }
+
+    try { Assert-CleanTree } catch { $problems += $_.Exception.Message }
+
+    $latest = $null
+    try {
+        git fetch --quiet origin main
+        Assert-ExitCode 'git fetch'
+        $latest = Get-LatestRelease
+        if ($latest) { $result.latest = $latest.Version.ToString() }
+
+        $branch = git branch --show-current
+        if ($branch -ne 'main') { $problems += "Une release se fait depuis la branche main (branche actuelle : $branch)." }
+        else {
+            $ahead, $behind = (git rev-list --left-right --count HEAD...origin/main) -split '\s+'
+            if ([int] $ahead -gt 0) { $problems += "$ahead commit(s) de ce PC ne sont pas encore sur GitHub : lance « git push »." }
+            if ([int] $behind -gt 0) { $result.behind = [int] $behind }
+            elseif ($latest -and $latest.Commit -eq (Get-Head)) {
+                $problems += "Rien de nouveau depuis la version $($latest.Version)."
+            }
+        }
+    }
+    catch { $problems += $_.Exception.Message }
+
+    foreach ($name in 'Patch', 'Minor', 'Major') {
+        $result[$name.ToLower()] = (Get-NextVersion $current $latest $name).ToString()
+    }
+    $result.problems = [string[]] $problems
+    return $result
+}
+
 if (($Minor -or $Major) -and -not $upload) { throw '-Minor et -Major vont avec -Draft ou -Publish.' }
 if ($Minor -and $Major) { throw 'Choisis -Minor ou -Major, pas les deux.' }
+$part = if ($Major) { 'Major' } elseif ($Minor) { 'Minor' } else { 'Patch' }
 
 $cmakePath = Join-Path $root 'CMakeLists.txt'
 $original = $null    # CMakeLists.txt before the script changed it, until that change is committed
@@ -111,6 +173,12 @@ try {
     }
     $declaration = $Matches[1]
     $version = $current = $Matches[2]
+
+    if ($Info) {
+        Write-Host ('INFO ' + (Get-ReleaseInfo $current | ConvertTo-Json -Compress))
+        return
+    }
+
     $cmake = Find-CMake
 
     # Everything that could prevent the upload is checked before the long build.
@@ -132,17 +200,9 @@ try {
 
         $latest = Get-LatestRelease
         if ($latest -and $latest.Commit -eq $commit) { throw "Rien de nouveau depuis la version $($latest.Version)." }
-        $version = (Get-NextVersion $current $latest).ToString()
+        $version = (Get-NextVersion $current $latest $part).ToString()
 
-        # A draft has no tag yet: without this, each run would add another one.
-        $releases = & $gh release list --limit 100 --json tagName,isDraft
-        Assert-ExitCode 'La liste des releases'
-        # Two steps: ConvertFrom-Json of PowerShell 5.1 returns the whole list as one object.
-        $releases = $releases | ConvertFrom-Json
-        $pending = @($releases | Where-Object { $_.isDraft } | ForEach-Object { $_.tagName })
-        if ($pending) {
-            throw "Un brouillon attend déjà sur GitHub ($($pending -join ', ')) : publie-le ou supprime-le d'abord."
-        }
+        Assert-NoDraft $gh
 
         if ($version -ne $current) {
             Write-Host "Version : $current -> $version"
@@ -228,6 +288,8 @@ Code source de cette version : https://github.com/mducat/mbox2/tree/$tag
         Write-Host "`nRien n'a été publié. Pour publier, ajoute -Publish à la commande." -ForegroundColor Green
         return
     }
+
+    if ($CancelFile -and (Test-Path -LiteralPath $CancelFile)) { throw 'Arrêté avant la publication.' }
 
     # The sources may have moved during the build: the tag must match the binaries.
     if ((Get-Head) -ne $commit) { throw 'Le commit a changé pendant la compilation : relance le script.' }
