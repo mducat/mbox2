@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Développement · Wiki de Music Box 2</title>
+<meta name="description" content="Comment le code est rangé, et comment ajouter un onglet, un texte, un morceau ou un motif vidéo.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/fr/wiki/development/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/development/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/development/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/development/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/fr/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/fr/wiki/">Wiki</a>
+      <a href="/fr/#telecharger">Télécharger</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/wiki/development/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="blue wiki-head">
+  <div class="wrap">
+    <h1>Développement</h1>
+    <p class="lead">Comment le code est rangé, et comment ajouter un onglet, un texte, un morceau ou un motif vidéo.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Pages du wiki">
+<h2>Débuter</h2>
+<ul>
+<li><a href="/fr/wiki/getting-started/">Premiers pas</a></li>
+<li><a href="/fr/wiki/daw/">Dans ton DAW</a></li>
+<li><a href="/fr/wiki/projects/">Projets et sections</a></li>
+</ul>
+<h2>Composer</h2>
+<ul>
+<li><a href="/fr/wiki/composition/">L&#x27;onglet Composition</a></li>
+<li><a href="/fr/wiki/chords/">Trouver des accords</a></li>
+<li><a href="/fr/wiki/melody/">Mélodie et basse</a></li>
+<li><a href="/fr/wiki/rhythms/">Rythmes</a></li>
+<li><a href="/fr/wiki/library/">Bibliothèque de morceaux</a></li>
+</ul>
+<h2>Harmonie et tempéraments</h2>
+<ul>
+<li><a href="/fr/wiki/harmony-maps/">Cartes de l&#x27;harmonie</a></li>
+<li><a href="/fr/wiki/scales/">Modes et gammes</a></li>
+<li><a href="/fr/wiki/tunings/">Tempéraments</a></li>
+<li><a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a></li>
+<li><a href="/fr/wiki/timbre/">Spectre et timbre</a></li>
+</ul>
+<h2>Analyser et pratiquer</h2>
+<ul>
+<li><a href="/fr/wiki/analysis/">Analyser un morceau</a></li>
+<li><a href="/fr/wiki/audio-analysis/">Analyse audio</a></li>
+<li><a href="/fr/wiki/video/">Vidéo</a></li>
+<li><a href="/fr/wiki/practice/">Pratiquer</a></li>
+</ul>
+<h2>Fichiers et code</h2>
+<ul>
+<li><a href="/fr/wiki/import-export/">Importer et exporter</a></li>
+<li><a href="/fr/wiki/development/" aria-current="page">Développement</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#organisation">Organisation</a></li><li><a href="#nimporte-quel-nombre-de-notes-par-octave">N'importe quel nombre de notes par octave</a></li><li><a href="#ajouter-un-onglet">Ajouter un onglet</a></li><li><a href="#ajouter-ou-traduire-un-texte">Ajouter ou traduire un texte</a></li><li><a href="#changer-ce-qui-est-enregistre">Changer ce qui est enregistré</a></li><li><a href="#ajouter-un-morceau-a-la-bibliotheque">Ajouter un morceau à la bibliothèque</a></li><li><a href="#motifs-et-effets-video">Motifs et effets vidéo</a></li><li><a href="#modifier-ce-wiki">Modifier ce wiki</a></li></ul></nav>
+<p>Pour installer les outils, compiler et lancer les tests, voir le <a href="https://github.com/mducat/mbox2#build">README</a>. Cette page parle du travail dans le code.</p>
+<h2 id="organisation">Organisation</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Dossier</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>core/</code></td>
+<td>la musique : une bibliothèque C++20 pure, sans JUCE ni interface, testée seule</td>
+</tr>
+<tr>
+<td><code>video/</code></td>
+<td>le rendu vidéo, sans JUCE, et son outil en ligne de commande</td>
+</tr>
+<tr>
+<td><code>plugin/</code></td>
+<td>l'enveloppe JUCE : MIDI, état enregistré, sortie audio et interface</td>
+</tr>
+<tr>
+<td><code>benchmark/</code></td>
+<td>la reconnaissance d'accords mesurée sur de vrais enregistrements</td>
+</tr>
+<tr>
+<td><code>site/</code></td>
+<td>musicbox2.com, et ce wiki</td>
+</tr>
+<tr>
+<td><code>tools/</code></td>
+<td>les scripts de release et de traduction</td>
+</tr>
+</tbody>
+</table></div>
+<p>Toute la logique musicale vit dans <code>core/</code>, donc elle se teste sans DAW. Ses en-têtes, sous <code>core/include/mbox/</code>, s'ouvrent chacun sur un commentaire qui les explique :</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Dossier</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>theory/</code></td>
+<td>tempéraments, gammes, accords, suggestions, conduite des voix, forme, exercices</td>
+</tr>
+<tr>
+<td><code>analysis/</code></td>
+<td>partiels, rugosité, courbes de dissonance, transcription d'enregistrements</td>
+</tr>
+<tr>
+<td><code>instrument/</code></td>
+<td>clavier, manche, doigtés</td>
+</tr>
+<tr>
+<td><code>sound/</code></td>
+<td>synthèse du piano, de la guitare et des percussions, rendu hors ligne, suivi du transport</td>
+</tr>
+<tr>
+<td><code>midi/</code></td>
+<td>sortie MIDI microtonale</td>
+</tr>
+<tr>
+<td><code>rhythm/</code></td>
+<td>mesures, rythmes euclidiens, claves, syncope</td>
+</tr>
+<tr>
+<td><code>notation/</code></td>
+<td>MusicXML, fiches d'accords, lecture de tablature</td>
+</tr>
+<tr>
+<td><code>geometry/</code></td>
+<td>l'espace des accords de trois notes</td>
+</tr>
+<tr>
+<td><code>i18n/</code></td>
+<td>langue courante et traductions</td>
+</tr>
+</tbody>
+</table></div>
+<p>Dans <code>plugin/Source/</code>, <code>state/</code> contient l'état partagé par les onglets et les projets enregistrés, <code>sound/</code> joue les notes et suit le DAW, et <code>widgets/</code> a les onglets.</p>
+<h2 id="nimporte-quel-nombre-de-notes-par-octave">N'importe quel nombre de notes par octave</h2>
+<p>Rien ne suppose 12 notes. Une <code>PitchClass</code> est un pas <code>0..N-1</code> d'une octave divisée en N : <code>PitchClass (6, 19)</code> est mi en 19-TET. N vaut 12 par défaut. Les gammes et les accords sont définis en demi-tons et réalisés au pas le plus proche dans n'importe quel N, comme <code>Scale (PitchClass (0, 31), scales::major)</code>, ou définis directement dans leur propre N, comme <code>ChordQuality { "Neutral", "n", kNeutral, 24 }</code>.</p>
+<p><code>Tuning</code> dit comment sonnent les pas : une division égale, <code>Tuning::equal (19)</code>, ou une table de cents. Les numéros de note prolongent la convention MIDI, <code>octave * N + pas</code>, avec le do central à <code>5 * N</code>.</p>
+<h2 id="ajouter-un-onglet">Ajouter un onglet</h2>
+<ol>
+<li>Crée <code>plugin/Source/widgets/MonWidget.{h,cpp}</code>, qui dérive de <code>mbox::Widget</code>. Il donne accès à <code>state</code>, l'<code>AppState</code> partagé, et se repeint à chaque changement. Les nouveaux <code>.cpp</code> sont compilés automatiquement.</li>
+<li>Ajoute une ligne à la liste de <code>WidgetRegistry.cpp</code>, avec son groupe : <code>compose</code>, <code>harmony</code>, <code>scales</code>, <code>analyse</code> ou <code>practice</code>.</li>
+</ol>
+<p><code>AppState</code> contient le tempérament, la tonalité, la progression avec son accord sélectionné, et les notes actives. Il dit à ses listeners ce qui a changé avec un masque. Pour que plusieurs changements s'annulent en une étape, utilise <code>AppState::NamedUndoStep</code>.</p>
+<h2 id="ajouter-ou-traduire-un-texte">Ajouter ou traduire un texte</h2>
+<p>Les traductions sont compilées dans le programme (<code>core/src/i18n/</code>). Le texte français écrit dans le code sert de clé.</p>
+<ul>
+<li><strong>Écrire un texte :</strong> <code>tr ("Gamme")</code> ou <code>trf ("Mesure {0}", n)</code> dans le cœur, <code>loc ("Mesure {0}", n)</code> dans le plugin, puis sa traduction dans chaque catalogue (<code>en.cpp</code>, <code>de.cpp</code>…). Quand un mot a deux traductions, un contexte les distingue : <code>"Mode@@menu"</code>.</li>
+<li><strong>Les pluriels :</strong> le code choisit entre « accord » et « accords ». Quand une langue a plus de formes, la traduction du pluriel les donne toutes : <code>{0} {0|akord|akordy|akordów}</code>. Passe donc toujours le nombre, même si le texte français ne l'affiche pas : <code>loc (" accords", n)</code>.</li>
+<li><strong>Vérifier :</strong> <code>python3 tools/check_translations.py</code> liste les textes manquants, inutiles, en double, ou dont les <code>{0}</code> ne correspondent plus. Il fait partie des tests.</li>
+<li><strong>Ne jamais traduire ce qui est enregistré</strong>, comme les identifiants et les noms de gammes. Traduis-le à l'affichage.</li>
+</ul>
+<h2 id="changer-ce-qui-est-enregistre">Changer ce qui est enregistré</h2>
+<p>Toute ancienne sauvegarde doit encore s'ouvrir. La marche à suivre est dans <code>plugin/Source/state/StateFormat.h</code>, et les tests ouvrent de vraies sauvegardes d'anciennes versions (<code>plugin/tests/saves/</code>).</p>
+<h2 id="ajouter-un-morceau-a-la-bibliotheque">Ajouter un morceau à la bibliothèque</h2>
+<p>N'ajoute que des œuvres du domaine public (auteurs morts depuis plus de 70 ans, ou airs traditionnels sans auteur connu), notées ici et non recopiées d'une édition moderne.</p>
+<p>Un morceau est une entrée de <code>core/src/PieceLibrary.cpp</code> : les accords, la mélodie, la basse, puis <code>texture</code>, les autres notes telles que le compositeur les a placées. <code>~</code> après une durée égrène l'accord, <code>%</code> le joue en trémolo. Compare toujours les voicings, les petites notes et les octaves à une partition. Les tests vérifient les mesures, et que les notes vont avec les accords.</p>
+<h2 id="motifs-et-effets-video">Motifs et effets vidéo</h2>
+<p>Un motif est une fonction de dessin et une ligne dans la liste de <code>video/src/Motifs.cpp</code>, avec ses réglages (identifiant, nom, bornes, valeur de départ). L'onglet, les sauvegardes et les tests suivent. Un effet s'ajoute de même dans <code>video/src/Effects.cpp</code>, à la fin de sa liste.</p>
+<p><code>mbox_render_video</code> permet de les essayer sans le plugin :</p>
+<pre><code>mbox_render_video son.wav video.mp4 --motif spiral --size 1080x1920 --fps 60
+mbox_render_video son.wav image.ppm --motif spiral --at 12.5
+mbox_render_video son.wav video.mp4 --motif knot --set loops=2 --effect kaleidoscope=8 --effect grain=0.4
+</code></pre>
+<h2 id="modifier-ce-wiki">Modifier ce wiki</h2>
+<p>Les pages sont des fichiers Markdown : en anglais dans <code>site/wiki/</code>, en français dans <code>site/wiki/fr/</code>. Une page se change dans les deux langues, puis <code>python site/build_wiki.py</code> écrit le HTML à commiter. Le <a href="https://github.com/mducat/mbox2/blob/main/site/README.md">guide du site</a> donne les détails.</p>
+<nav class="around" aria-label="Pages suivantes"><a href="/fr/wiki/import-export/"><span>Précédent</span>Importer et exporter</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, logiciel libre sous licence AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/fr/development.md">Modifier cette page</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+  </div>
+</footer>
+</body>
+</html>

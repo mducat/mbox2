@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pratiquer · Wiki de Music Box 2</title>
+<meta name="description" content="Apprendre un morceau au piano, former son oreille, lire des partitions, écrire du contrepoint.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/fr/wiki/practice/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/practice/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/practice/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/practice/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/fr/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/fr/wiki/">Wiki</a>
+      <a href="/fr/#telecharger">Télécharger</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/wiki/practice/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="orange wiki-head">
+  <div class="wrap">
+    <h1>Pratiquer</h1>
+    <p class="lead">Apprendre un morceau au piano, former son oreille, lire des partitions, écrire du contrepoint.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Pages du wiki">
+<h2>Débuter</h2>
+<ul>
+<li><a href="/fr/wiki/getting-started/">Premiers pas</a></li>
+<li><a href="/fr/wiki/daw/">Dans ton DAW</a></li>
+<li><a href="/fr/wiki/projects/">Projets et sections</a></li>
+</ul>
+<h2>Composer</h2>
+<ul>
+<li><a href="/fr/wiki/composition/">L&#x27;onglet Composition</a></li>
+<li><a href="/fr/wiki/chords/">Trouver des accords</a></li>
+<li><a href="/fr/wiki/melody/">Mélodie et basse</a></li>
+<li><a href="/fr/wiki/rhythms/">Rythmes</a></li>
+<li><a href="/fr/wiki/library/">Bibliothèque de morceaux</a></li>
+</ul>
+<h2>Harmonie et tempéraments</h2>
+<ul>
+<li><a href="/fr/wiki/harmony-maps/">Cartes de l&#x27;harmonie</a></li>
+<li><a href="/fr/wiki/scales/">Modes et gammes</a></li>
+<li><a href="/fr/wiki/tunings/">Tempéraments</a></li>
+<li><a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a></li>
+<li><a href="/fr/wiki/timbre/">Spectre et timbre</a></li>
+</ul>
+<h2>Analyser et pratiquer</h2>
+<ul>
+<li><a href="/fr/wiki/analysis/">Analyser un morceau</a></li>
+<li><a href="/fr/wiki/audio-analysis/">Analyse audio</a></li>
+<li><a href="/fr/wiki/video/">Vidéo</a></li>
+<li><a href="/fr/wiki/practice/" aria-current="page">Pratiquer</a></li>
+</ul>
+<h2>Fichiers et code</h2>
+<ul>
+<li><a href="/fr/wiki/import-export/">Importer et exporter</a></li>
+<li><a href="/fr/wiki/development/">Développement</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#entrainement-au-piano">Entraînement au piano</a></li><li><a href="#entrainement-de-loreille">Entraînement de l'oreille</a></li><li><a href="#lecture">Lecture</a></li><li><a href="#contrepoint-par-especes">Contrepoint par espèces</a></li><li><a href="#piano-et-guitare">Piano et guitare</a></li></ul></nav>
+<h2 id="entrainement-au-piano">Entraînement au piano</h2>
+<p><img alt="L'onglet Entraînement : des notes qui tombent vers un clavier" src="/img/entrainement-fr.webp"></p>
+<p>Dans l'onglet <strong>Entraînement</strong>, les notes du morceau tombent vers un clavier, et tu les joues sur un clavier MIDI ou à la souris quand elles touchent les touches. Bleu : main droite, orange : main gauche. Une note jouée à temps devient verte, une note manquée rouge.</p>
+<ul>
+<li><strong>Morceau :</strong> le morceau complet ou une section de ton projet, ou un morceau de la <a href="/fr/wiki/library/">bibliothèque</a>, trouvé par genre, compositeur ou recherche. Ton meilleur score s'affiche à côté de chacun.</li>
+<li><strong>Vitesse :</strong> de ×0,1 à ×1, ou n'importe laquelle de 10 à 150 % avec le curseur, même en cours de route.</li>
+<li><strong>M'attendre</strong> s'arrête sur chaque note jusqu'à la bonne touche.</li>
+<li><strong>Main droite, main gauche ou les deux.</strong> Avec <strong>Accompagnement</strong>, l'application joue l'autre main et les percussions. Les accords sont répartis selon ce qu'une main atteint (une neuvième), ce qui n'est pas toujours le choix d'un pianiste.</li>
+<li><strong>Frise :</strong> un clic part d'une mesure, un glisser choisit un passage, <strong>En boucle</strong> le répète.</li>
+</ul>
+<p><strong>Le score de justesse</strong> compte quand le morceau est joué en mesure du début à la fin. Chaque note vaut 1 à temps, jusqu'à 0,5 à la limite, et 0 si elle est manquée ; une fausse touche compte comme une note manquée de plus. La limite est de 150 ms, et jusqu'à 400 ms au ralenti. La durée des notes tenues n'est pas jugée. Les records sont gardés par morceau, main et vitesse : sur l'ordinateur pour la bibliothèque, jusqu'à la fermeture de la fenêtre pour tes propres morceaux.</p>
+<p>Espace démarre et arrête, Entrée revient au début.</p>
+<h2 id="entrainement-de-loreille">Entraînement de l'oreille</h2>
+<p>L'onglet <strong>Oreille</strong> demande de reconnaître des <strong>intervalles</strong>, des <strong>accords</strong>, des <strong>degrés</strong> de la tonalité ou des <strong>cadences</strong>, dans le tempérament courant. Les niveaux vont de <em>Débutant</em> à <em>Avancé</em>, et <em>Microtonal</em> ajoute ce que le 12-TET n'a pas : tierces neutres, quarts de ton, accords septimaux.</p>
+<p>Clique sur une réponse ou tape son numéro. Une fois la réponse donnée, un clic sur n'importe quelle réponse la joue, pour comparer. Le score ne compte que les premiers essais. L'onglet montre ton taux de réussite pour chaque réponse et tes confusions les plus fréquentes, et ce que tu rates revient plus souvent.</p>
+<p>Espace rejoue la question, T la cadence qui donne la tonalité, Entrée passe à la suite.</p>
+<h2 id="lecture">Lecture</h2>
+<p>De courtes partitions de quatre mesures à jouer sur le clavier MIDI, ou sur le clavier dessiné en bas.</p>
+<ul>
+<li><strong>Exercice :</strong> <em>Notes</em>, <em>Intervalles</em> et <em>Accords</em> se lisent à ton rythme. <em>Rythme</em> (n'importe quelle touche) et <em>Mélodie</em> se jouent au métronome, après une mesure pour rien.</li>
+<li><strong>Niveau :</strong> de <em>Débutant</em> (cinq notes à partir du do) à <em>Expert</em> (trois lignes supplémentaires, toutes les armures, doubles altérations, triolets).</li>
+<li><strong>Clé :</strong> sol, fa, les deux portées du piano, ut 3, ut 4, ou une au hasard à chaque fois.</li>
+<li><strong>Aide :</strong> noms des notes jamais, après une erreur, ou toujours.</li>
+<li><strong>Armure :</strong> selon le niveau, ou la tonalité de l'application.</li>
+<li><strong>Octave exacte :</strong> à décocher pour jouer sur un petit clavier.</li>
+</ul>
+<p>Une note lue du premier coup devient verte, orange après une erreur. En mesure, une note compte jusqu'à 140 ms de son temps, et au-delà de 60 ms elle est marquée « tôt » ou « tard ». Dans <em>Notes</em>, les positions que tu rates souvent reviennent plus souvent.</p>
+<p>Entrée donne une nouvelle partition ; Espace démarre, arrête ou recommence.</p>
+<h2 id="contrepoint-par-especes">Contrepoint par espèces</h2>
+<p>Un exercice guidé à deux voix, d'après le <em>Gradus ad Parnassum</em> de Fux, dans l'onglet <strong>Contrepoint</strong> du groupe Composer : tu écris une voix au-dessus ou au-dessous d'un cantus firmus, et l'onglet la corrige.</p>
+<ul>
+<li><strong>Cantus :</strong> les six de Fux, un par mode, ou le tien (<strong>Modifier le cantus</strong>).</li>
+<li><strong>Espèces :</strong> première (note contre note), deuxième (blanches), troisième (noires), quatrième (syncopes et retards), cinquième (fleuri).</li>
+<li><strong>Écrire :</strong> clic sur la portée pour la note suivante, glisser ou ↑ ↓ pour la hauteur, <code>#</code>, <code>b</code> et <code>n</code> pour les altérations, Retour arrière pour effacer la dernière. Les intervalles sont chiffrés entre les portées, les dissonances en orange.</li>
+<li><strong>Indice</strong> montre, en points verts, les hauteurs permises pour la note suivante. <strong>Correction en direct</strong> signale les fautes pendant l'écriture.</li>
+<li><strong>Vérifier</strong> liste les fautes et les maladresses avec une explication, et donne une note sur 20 (3 points par faute, 1 par remarque).</li>
+<li><strong>Solution</strong> écrit un contrepoint sans faute. Un autre clic en donne un autre.</li>
+</ul>
+<p>Les règles couvrent les consonances (la quarte est dissonante à deux voix), le début et la cadence, les dissonances selon l'espèce, les quintes et octaves parallèles et directes, les croisements et l'écart, les intervalles mélodiques et les sauts, le point culminant répété et l'ambitus. L'exercice est modal et marche dans tout tempérament.</p>
+<h2 id="piano-et-guitare">Piano et guitare</h2>
+<p>L'onglet <strong>Piano / guitare</strong> montre les notes actives sur un clavier et un manche, nomme l'accord, et montre où ses notes se trouvent ailleurs. Un clic sur une touche ou une case allume ou éteint une note, une case par corde. <strong>&lt;</strong> et <strong>&gt;</strong> parcourent les doigtés jouables de l'accord. Les deux instruments sont redessinés pour le tempérament, avec N touches et N frettes par octave.</p>
+<p>Coche <strong>MIDI out</strong> pour envoyer ces notes à <a href="/fr/wiki/daw/#envoyer-ses-notes-a-un-autre-instrument">un autre instrument</a>.</p>
+<nav class="around" aria-label="Pages suivantes"><a href="/fr/wiki/video/"><span>Précédent</span>Vidéo</a><a class="next" href="/fr/wiki/import-export/"><span>Suivant</span>Importer et exporter</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, logiciel libre sous licence AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/fr/practice.md">Modifier cette page</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+  </div>
+</footer>
+</body>
+</html>

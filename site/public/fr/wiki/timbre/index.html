@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectre et timbre · Wiki de Music Box 2</title>
+<meta name="description" content="Voir les partiels d&#x27;un accord, entendre où ils battent, et trouver la gamme qui convient à un son.">
+<meta name="theme-color" content="#15171c">
+<link rel="canonical" href="https://musicbox2.com/fr/wiki/timbre/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/wiki/timbre/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/wiki/timbre/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/wiki/timbre/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/wiki/wiki.css">
+</head>
+<body>
+
+<header class="ink bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/fr/"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <nav aria-label="Site">
+      <a href="/fr/wiki/">Wiki</a>
+      <a href="/fr/#telecharger">Télécharger</a>
+      <a href="https://github.com/mducat/mbox2">GitHub</a>
+      <a class="lang" href="/wiki/timbre/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="grey wiki-head">
+  <div class="wrap">
+    <h1>Spectre et timbre</h1>
+    <p class="lead">Voir les partiels d&#x27;un accord, entendre où ils battent, et trouver la gamme qui convient à un son.</p>
+  </div>
+</div>
+<div class="wiki-page"><div class="wrap wiki-in">
+<nav class="wiki-menu" aria-label="Pages du wiki">
+<h2>Débuter</h2>
+<ul>
+<li><a href="/fr/wiki/getting-started/">Premiers pas</a></li>
+<li><a href="/fr/wiki/daw/">Dans ton DAW</a></li>
+<li><a href="/fr/wiki/projects/">Projets et sections</a></li>
+</ul>
+<h2>Composer</h2>
+<ul>
+<li><a href="/fr/wiki/composition/">L&#x27;onglet Composition</a></li>
+<li><a href="/fr/wiki/chords/">Trouver des accords</a></li>
+<li><a href="/fr/wiki/melody/">Mélodie et basse</a></li>
+<li><a href="/fr/wiki/rhythms/">Rythmes</a></li>
+<li><a href="/fr/wiki/library/">Bibliothèque de morceaux</a></li>
+</ul>
+<h2>Harmonie et tempéraments</h2>
+<ul>
+<li><a href="/fr/wiki/harmony-maps/">Cartes de l&#x27;harmonie</a></li>
+<li><a href="/fr/wiki/scales/">Modes et gammes</a></li>
+<li><a href="/fr/wiki/tunings/">Tempéraments</a></li>
+<li><a href="/fr/wiki/microtonal-midi/">MIDI microtonal</a></li>
+<li><a href="/fr/wiki/timbre/" aria-current="page">Spectre et timbre</a></li>
+</ul>
+<h2>Analyser et pratiquer</h2>
+<ul>
+<li><a href="/fr/wiki/analysis/">Analyser un morceau</a></li>
+<li><a href="/fr/wiki/audio-analysis/">Analyse audio</a></li>
+<li><a href="/fr/wiki/video/">Vidéo</a></li>
+<li><a href="/fr/wiki/practice/">Pratiquer</a></li>
+</ul>
+<h2>Fichiers et code</h2>
+<ul>
+<li><a href="/fr/wiki/import-export/">Importer et exporter</a></li>
+<li><a href="/fr/wiki/development/">Développement</a></li>
+</ul>
+</nav>
+<article>
+<nav class="on-page" aria-label="Sur cette page"><ul><li><a href="#spectre-harmonique">Spectre harmonique</a></li><li><a href="#dissonance-et-timbre">Dissonance et timbre</a></li></ul></nav>
+<h2 id="spectre-harmonique">Spectre harmonique</h2>
+<p>L'onglet <strong>Spectre harmonique</strong> décompose le son en partiels.</p>
+<ul>
+<li>À gauche, un spectrogramme défile ; à droite, le spectre du moment. Par-dessus : les partiels théoriques des notes actives (une couleur par note), ceux qu'elles partagent (cercles jaunes) et les pics détectés (points blancs).</li>
+<li><strong>Onde</strong> montre la forme d'onde, immobile sur quatre périodes de la note la plus grave.</li>
+<li><strong>Interférences</strong> montre la somme de toutes les ondes de l'accord au fil du temps. Dessous, pour chaque paire de partiels proches de deux notes, le vert dit où ils s'additionnent et le rouge où ils s'annulent. La vitesse de l'alternance est le battement, en Hz. Compare 12-TET et 31-TET : les battements ralentissent quand les intervalles s'approchent de l'intonation juste.</li>
+<li>En bas, la fondamentale virtuelle de l'accord, sa rugosité et le nombre de partiels communs.</li>
+</ul>
+<p>Le signal se choisit en haut à gauche :</p>
+<ul>
+<li><strong>Synthé interne</strong> joue les notes reçues en MIDI et celles cliquées dans les onglets, dans le tempérament courant. Il est muet tant que <strong>Audible</strong> n'est pas coché. <strong>Partiels</strong> règle son nombre d'harmoniques.</li>
+<li><strong>Entrée sidechain</strong> analyse un vrai instrument : voir <a href="/fr/wiki/daw/#analyser-un-son-du-daw">Dans ton DAW</a>.</li>
+</ul>
+<h2 id="dissonance-et-timbre">Dissonance et timbre</h2>
+<p>Quels intervalles, et donc quelle gamme, conviennent à un son ? L'onglet <strong>Dissonance</strong> trace la <strong>courbe de dissonance</strong> de Sethares : la rugosité entre deux notes, de l'unisson à un peu plus d'une octave. Elle a un creux partout où des partiels des deux notes se rejoignent. Avec des sons harmoniques, les creux sont les rapports justes (3/2, 5/4…) ; avec une cloche ou un gong, ils tombent ailleurs.</p>
+<ul>
+<li><strong>Timbres</strong> de la note grave et de la note aiguë : harmonique, piano et guitare de Music Box, clarinette, cloche d'église, barre métallique, renat thaï et bonang. Les deux peuvent différer : une voix et un bonang donnent à peu près le slendro. <strong>Étirement</strong> écarte ou resserre les partiels.</li>
+<li><strong>Mesurer un son</strong> relève les partiels d'une note dans un fichier audio, ou sur l'entrée sidechain.</li>
+<li>Sur la <strong>courbe</strong>, les points verts sont les intervalles consonants et les traits orange les pas du tempérament courant. Un clic fait entendre l'intervalle avec ces timbres.</li>
+<li>Glisse un <strong>partiel</strong> de la note grave pour changer sa fréquence et son niveau (il s'accroche aux multiples entiers, sauf avec Maj). Un double-clic en ajoute un, un clic droit le retire.</li>
+</ul>
+<p>À droite, les <strong>intervalles consonants</strong> avec le pas le plus proche du tempérament courant, la <strong>gamme du timbre</strong>, faite des creux les plus profonds, et les <strong>divisions égales</strong> qui s'en approchent le mieux. <strong>Utiliser</strong> fait de cette gamme le tempérament de toute l'application, et le <a href="/fr/wiki/tunings/#fichiers-scala">bouton Scala</a> peut ensuite l'exporter.</p>
+<nav class="around" aria-label="Pages suivantes"><a href="/fr/wiki/microtonal-midi/"><span>Précédent</span>MIDI microtonal</a><a class="next" href="/fr/wiki/analysis/"><span>Suivant</span>Analyser un morceau</a></nav>
+</article>
+</div></div>
+</main>
+
+<footer class="ink foot">
+  <div class="wrap foot-in">
+    <span>Music Box 2, logiciel libre sous licence AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2/blob/main/site/wiki/fr/timbre.md">Modifier cette page</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+  </div>
+</footer>
+</body>
+</html>

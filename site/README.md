@@ -10,25 +10,31 @@ Des pages statiques : HTML, CSS et JavaScript, sans dépendance. Seul le dossier
 - `public/releases.js` : la version à télécharger et la liste des changements, lues
   sur GitHub ;
 - `public/videos.js` : les vidéos se lancent quand elles sont à l'écran ;
-- `wiki/` : les pages du wiki en Markdown ; `public/wiki/` : les mêmes en HTML, écrites
-  par `build_wiki.py`.
+- `wiki/` : les pages du wiki en Markdown, en anglais, et `wiki/fr/` en français ;
+  `public/wiki/` et `public/fr/wiki/` : les mêmes en HTML, écrites par `build_wiki.py`.
 
 ## Le wiki
 
-[musicbox2.com/wiki](https://musicbox2.com/wiki/) explique chaque onglet, en anglais, avec
-les noms que l'interface anglaise donne aux boutons (`core/src/i18n/en.cpp`). Une fonction
+[musicbox2.com/wiki](https://musicbox2.com/wiki/) explique chaque onglet, en anglais
+et en [français](https://musicbox2.com/fr/wiki/), avec les noms que l'interface donne aux
+boutons dans chaque langue (`core/src/i18n/en.cpp` pour l'anglais). Une fonction
 ajoutée ou changée dans l'application se décrit là, pas dans le README du dépôt.
 
-1. Modifier la page dans `wiki/`. Pour une nouvelle page, ajouter aussi son nom dans
-   `GROUPS`, au début de `build_wiki.py`.
+1. Modifier la page dans `wiki/` et sa traduction, du même nom, dans `wiki/fr/`. Pour une
+   nouvelle page, ajouter aussi son nom dans `GROUPS`, au début de `build_wiki.py`.
 2. Réécrire les pages HTML, et les commiter avec le reste :
 
    ```
    pip install markdown==3.11.5
-   python site/build_wiki.py
+   python site/build_wiki.py --translated chords
    ```
 
-Le script s'arrête sur un lien ou une image introuvable. Le workflow GitHub « Site »
+   `--translated` dit que la page française `chords.md` est à jour avec l'anglaise. Sans
+   page anglaise modifiée, `python site/build_wiki.py` suffit.
+
+Chaque page française garde l'empreinte de la page anglaise dont elle vient : si l'anglaise
+change seule, le script échoue et nomme la page en retard. Il échoue aussi sur un lien ou
+une image introuvable. Le workflow GitHub « Site »
 vérifie que les pages HTML sont à jour.
 
 ## Les releases s'affichent toutes seules

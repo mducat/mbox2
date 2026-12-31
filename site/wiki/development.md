@@ -78,4 +78,4 @@ mbox_render_video sound.wav video.mp4 --motif knot --set loops=2 --effect kaleid
 
 ## Change this wiki
 
-The pages are Markdown files in `site/wiki/`. After a change, run `python site/build_wiki.py` and commit the pages it writes in `site/public/wiki/`. The [guide of the site](https://github.com/mducat/mbox2/blob/main/site/README.md) has the details.
+The pages are Markdown files: in English in `site/wiki/`, in French in `site/wiki/fr/`. Change a page in both languages, then `python site/build_wiki.py` writes the HTML to commit. The [guide of the site](https://github.com/mducat/mbox2/blob/main/site/README.md) has the details.
