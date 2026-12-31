@@ -24,6 +24,7 @@ namespace
 
 MusicBox2View::MusicBox2View (MusicBox2Processor& p)
     : processor (p), state (p.getAppState()),
+      tabs (state, *this),
       tuningPresets (theory::tunings::presets()),
       builtInTunings (tuningPresets.size())
 {
@@ -118,17 +119,14 @@ MusicBox2View::MusicBox2View (MusicBox2Processor& p)
         addAndMakeVisible (c);
     addAndMakeVisible (chordLabel);
 
-    // Widgets
-    // Widgets: all in one TabbedComponent (widgets switch tab by name through it), shown by the navigator.
-    tabs.setTabBarDepth (0);
-    tabs.getTabbedButtonBar().setVisible (false);
-    tabs.setOutline (0);
-    for (const auto& info : mbox::allWidgets())
-        tabs.addTab (loc (info.title.toStdString()), mbox::colours::background, info.create (state).release(), true);
-    tabs.onChange = [this] (int index) { navigator.setCurrentTab (index); };
-    navigator.onTabChosen = [this] (int index) { tabs.setCurrentTabIndex (index); };
-    tabs.setCurrentTabIndex (juce::jmax (0, mbox::findWidget (processor.lastTabId)));
-    navigator.setCurrentTab (tabs.getCurrentTabIndex());
+    // Widgets, chosen by the navigator; some may be in windows of their own.
+    tabs.onChange = [this] { refreshTabs(); };
+    tabs.onUnusedKey = [this] (const juce::KeyPress& key) { return handleHistoryKey (key) || handleFileKey (key); };
+    navigator.onTabChosen = [this] (int index) { tabs.show (index); };
+    navigator.onTabMenu = [this] (int index, juce::Component& button) { showTabMenu (index, button); };
+    navigator.canDragOut = [this] (int index) { return tabs.canDetach (index); };
+    navigator.onTabDraggedOut = [this] (int index, juce::Point<int> screenPosition) { tabs.detach (index, screenPosition); };
+    tabs.show (juce::jmax (0, mbox::findWidget (processor.lastTabId)));
     addAndMakeVisible (navigator);
     addAndMakeVisible (tabs);
     addAndMakeVisible (spaceButton); // over the navigator
@@ -143,7 +141,7 @@ MusicBox2View::MusicBox2View (MusicBox2Processor& p)
 
 MusicBox2View::~MusicBox2View()
 {
-    if (const int tab = tabs.getCurrentTabIndex(); juce::isPositiveAndBelow (tab, static_cast<int> (mbox::allWidgets().size())))
+    if (const int tab = tabs.getCurrentTab(); juce::isPositiveAndBelow (tab, static_cast<int> (mbox::allWidgets().size())))
         processor.lastTabId = mbox::allWidgets()[static_cast<std::size_t> (tab)].id;
     // Remember the windowed size, not the size of the whole screen.
     const bool fillsScreen = isFullScreen() || (hostWindow != nullptr && hostWindow->isFullScreen());
@@ -344,6 +342,12 @@ void MusicBox2View::refreshHistoryButtons()
 void MusicBox2View::timerCallback()
 {
     processor.applyPendingState();
+    if (isShowing())
+    {
+        tabs.restoreWindows();
+        if (processor.wrapperType != juce::AudioProcessor::wrapperType_Standalone)
+            tabs.followHost();
+    }
     // Twice a second at most: comparing with the file writes the whole project.
     if (checkModified && --ticksToCheck <= 0 && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
         refreshModified();
@@ -356,19 +360,62 @@ void MusicBox2View::timerCallback()
     }
 }
 
+// ---------------------------------------------------------------------------
+// Tabs
+
+void MusicBox2View::showWidget (const juce::String& id)
+{
+    const int index = mbox::findWidget (id);
+    tabs.show (index);
+    if (hostWindow != nullptr && ! tabs.isDetached (index))
+        hostWindow->toFront (true); // asked from a detached tab
+}
+
+void MusicBox2View::refreshTabs()
+{
+    std::vector<int> detached;
+    for (int i = 0; i < static_cast<int> (mbox::allWidgets().size()); ++i)
+        if (tabs.isDetached (i))
+            detached.push_back (i);
+    navigator.setDetachedTabs (detached);
+    navigator.setCurrentTab (tabs.getCurrentTab());
+}
+
+void MusicBox2View::showTabMenu (int index, juce::Component& button)
+{
+    juce::PopupMenu menu;
+    if (tabs.isDetached (index))
+    {
+        menu.addItem (1, loc ("Montrer sa fenêtre"));
+        menu.addItem (2, loc ("Remettre dans la fenêtre principale"));
+        menu.addItem (3, loc ("Remettre tous les onglets"));
+    }
+    else
+    {
+        menu.addItem (4, loc ("Ouvrir dans sa propre fenêtre"), tabs.canDetach (index));
+    }
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&button),
+                        [safe = juce::Component::SafePointer<MusicBox2View> (this), index] (int chosen)
+                        {
+                            if (safe == nullptr || chosen <= 0)
+                                return;
+                            if (chosen == 2)
+                                safe->tabs.attach (index);
+                            else if (chosen == 3)
+                                safe->tabs.attachAll();
+                            if (chosen == 4)
+                                safe->tabs.detach (index);
+                            else
+                                safe->tabs.show (index);
+                        });
+}
+
 void MusicBox2View::appStateChanged (mbox::AppState&, int changes)
 {
     if ((changes & mbox::AppState::notationChanged) != 0)
     {
         populateTonics();
-        // Widgets that only rebuild labels on specific changes still get fresh names.
-        std::function<void (juce::Component&)> repaintTree = [&repaintTree] (juce::Component& c)
-        {
-            c.repaint();
-            for (auto* child : c.getChildren())
-                repaintTree (*child);
-        };
-        repaintTree (tabs);
+        tabs.repaintAll(); // widgets that only rebuild labels on specific changes still get fresh names
     }
     if ((changes & mbox::AppState::historyChanged) != 0)
         refreshHistoryButtons();
@@ -638,7 +685,7 @@ void MusicBox2View::showSpaceMenu()
                             else if (chosen == 2)
                                 s.openSpace (s.addSection (mbox::trf ("Section {0}", std::to_string (s.getProject().sections.size() + 1))));
                             else if (chosen == 3)
-                                safe->tabs.setCurrentTabIndex (mbox::findWidget ("project"));
+                                safe->showWidget ("project");
                             else
                                 s.openSpace (ids[static_cast<std::size_t> (chosen - kSections)]);
                         });

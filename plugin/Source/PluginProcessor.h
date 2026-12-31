@@ -5,6 +5,7 @@
 #include "spectrum/SpectrumStateSync.h"
 #include "state/AppState.h"
 #include "state/AudioAnalysisSession.h"
+#include "state/DetachedTab.h"
 #include "state/ManualNoteOutput.h"
 #include "state/NoteOnLog.h"
 #include "state/ProjectFiles.h"
@@ -15,6 +16,7 @@
 
 #include <array>
 #include <atomic>
+#include <vector>
 
 /**
     MIDI-oriented processor. For now it passes MIDI through unchanged and keeps
@@ -104,6 +106,9 @@ public:
     // Editor layout, remembered while the plugin instance lives (and saved).
     juce::String lastTabId { "composition" }; // mbox::WidgetInfo::id of the current tab
     int lastEditorWidth = 900, lastEditorHeight = 640;
+    /** The tabs in a window of their own. Any thread: some hosts save and restore off the message thread. */
+    std::vector<mbox::DetachedTab> getDetachedTabs() const;
+    void setDetachedTabs (std::vector<mbox::DetachedTab>);
 
 private:
     void setNote (int note, bool on) noexcept;
@@ -130,6 +135,8 @@ private:
     mbox::AudioAnalysisSession audioAnalysis;
     mbox::sound::AudioExporter audioExporter;
     mbox::video::VideoStudio videoStudio;
+    mutable juce::CriticalSection detachedTabsLock;
+    std::vector<mbox::DetachedTab> detachedTabs;
     juce::SpinLock pendingStateLock;
     juce::ValueTree pendingState, pendingMidiOutput, pendingVideo;
     bool videoPending = false; // pendingVideo is not valid for a project saved before it existed: the defaults

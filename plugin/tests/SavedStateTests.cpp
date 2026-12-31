@@ -340,3 +340,23 @@ TEST_CASE ("Rolled chords and tremolos", "[saves]")
     CHECK (std::any_of (section.progression.begin(), section.progression.end(), [] (const auto& c)
                         { return c.strokes && ! c.strokes->empty() && c.strokes->front().gesture == theory::ChordGesture::rolled; }));
 }
+
+TEST_CASE ("The tabs in their own windows", "[saves]")
+{
+    Session session;
+    const std::vector<DetachedTab> tabs { { "tonal-map", "20 40 900 600" }, { "tonnetz", "fs 5 6 800 500" } };
+    session.plugin->setDetachedTabs (tabs);
+    juce::MemoryBlock saved;
+    session.plugin->getStateInformation (saved);
+
+    session.restart();
+    CHECK (session.plugin->getDetachedTabs().empty());
+    juce::MemoryBlock before;
+    session.plugin->getStateInformation (before);
+    session.plugin->setStateInformation (saved.getData(), static_cast<int> (saved.getSize()));
+    CHECK (session.plugin->getDetachedTabs() == tabs);
+
+    // A project without any, such as those of the versions that did not have them.
+    session.plugin->setStateInformation (before.getData(), static_cast<int> (before.getSize()));
+    CHECK (session.plugin->getDetachedTabs().empty());
+}

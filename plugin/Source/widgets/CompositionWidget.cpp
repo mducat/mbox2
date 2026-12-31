@@ -1,4 +1,5 @@
 #include "../PluginProcessor.h"
+#include "EditorServices.h"
 #include "WidgetRegistry.h"
 
 #include "CompositionWidget.h"
@@ -1639,8 +1640,7 @@ void CompositionWidget::harmonizeMelody()
     stopPlayback();
     state.setMelody (std::move (melody));
 
-    if (auto* tabs = findParentComponentOfClass<juce::TabbedComponent>())
-        tabs->setCurrentTabIndex (findWidget ("harmonization"));
+    showWidget (*this, "harmonization");
 }
 
 void CompositionWidget::refreshOpenSection()

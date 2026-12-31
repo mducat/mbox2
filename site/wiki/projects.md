@@ -9,7 +9,7 @@ The **name of the project** is written under the **File** button, in the header.
 
 The **File** menu saves the project to a `.mbox2` file and opens it again: *New project*, *Open…*, *Recent projects*, *Save*, *Save as…*. In the application the shortcuts are Ctrl+N, Ctrl+O, Ctrl+S and Ctrl+Shift+S (Cmd on a Mac). The word “modified” shows next to the menu as long as the project differs from its file, and the application opens your work in progress when it starts.
 
-The file holds the music, the sections, the sounds and the video settings, but not the layout of the window.
+The file holds the music, the sections, the sounds and the video settings, but not the layout of the windows.
 
 Older saves always open, whether they are `.mbox2` files or projects of a DAW, and are saved again in the current format. A file from a newer version whose format is unknown is refused with a message rather than half opened.
 

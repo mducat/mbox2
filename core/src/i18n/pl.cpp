@@ -1740,6 +1740,15 @@ std::span<const Entry> polish() noexcept
         { "Écriture impossible : {0}", "Nie można zapisać: {0}" },
         { "modifié", "zmieniony" },
         { "Ctrl", "Ctrl" },
+        { "Montrer sa fenêtre", "Pokaż jej okno" },
+        { "Remettre dans la fenêtre principale", "Przywróć do głównego okna" },
+        { "Remettre tous les onglets", "Przywróć wszystkie karty" },
+        { "Ouvrir dans sa propre fenêtre", "Otwórz w osobnym oknie" },
+        // TabNavigator.cpp
+        { "Onglet dans sa propre fenêtre\nClic : la montrer  ·  Clic droit : le remettre ici",
+          "Karta w osobnym oknie\nKliknięcie: pokaż okno  ·  Prawy przycisk: przywróć tutaj" },
+        { "Clic droit, ou glisser hors de la barre : ouvrir dans sa propre fenêtre",
+          "Prawy przycisk lub przeciągnięcie poza pasek: otwórz w osobnym oknie" },
         // PluginEditor.h
         { "Espace de travail", "Obszar roboczy" },
         { "Fichier", "Plik" },

@@ -35,6 +35,15 @@ The tabs are in five groups. The first line under the header chooses the group, 
 
 Each group remembers its last tab, and all the tabs work on the same piece: change the key, the tuning or the selected chord in one and the others follow. In a narrow window some buttons keep only their icon; the tooltip still gives the name.
 
+## A tab in its own window
+
+**Right-click** a tab and choose **Open in its own window**, or drag it out of the bar and drop it where the window should open. The window can go to another screen: for instance, keep **Tonal map** in **Analysis** on one side, following the chords you write in **Composition** on the other.
+
+- The tab keeps its name in the bar, with a small arrow. Click it to bring its window to the front; right-click it to put it back, or to put back every tab.
+- Closing the window puts the tab back as you left it. A tab is in one place at a time, and at least one stays in the main window.
+- All the windows work on the same piece and the same key. Ctrl+Z works in each of them.
+- The windows and their positions come back when the application starts again, or with the project of your DAW. They are not part of a `.mbox2` file.
+
 ## Undo and redo
 
 The arrows ↶ ↷ in the header, **Ctrl+Z** and **Ctrl+Y** (or **Ctrl+Shift+Z**; Cmd on macOS) undo and redo any change to the piece, whichever tab made it. **Right-click** an arrow to list the steps and go back several at once.

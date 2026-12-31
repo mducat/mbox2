@@ -1,5 +1,6 @@
 #include "SoundSupport.h"
 
+#include "EditorServices.h"
 #include "../PluginProcessor.h"
 #include "../state/CompositionPerformance.h"
 
@@ -8,8 +9,8 @@ namespace mbox
 
 MusicBox2Processor* findProcessor (const juce::Component& c)
 {
-    if (auto* editor = c.findParentComponentOfClass<juce::AudioProcessorEditor>())
-        return dynamic_cast<MusicBox2Processor*> (editor->getAudioProcessor());
+    if (auto* services = c.findParentComponentOfClass<EditorServices>())
+        return &services->getMusicBoxProcessor();
     return nullptr;
 }
 

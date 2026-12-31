@@ -1,4 +1,5 @@
 #include "StatisticsWidget.h"
+#include "EditorServices.h"
 #include "WidgetRegistry.h"
 
 #include "TonalMapComponent.h"
@@ -786,8 +787,7 @@ void StatisticsWidget::mouseDown (const juce::MouseEvent& e)
         }
     state.setSelectedChordIndex (target);
 
-    if (auto* tabs = findParentComponentOfClass<juce::TabbedComponent>())
-        tabs->setCurrentTabIndex (findWidget ("composition"));
+    showWidget (*this, "composition");
 }
 
 } // namespace mbox

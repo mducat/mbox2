@@ -1,4 +1,5 @@
 #include "HarmonicSpectrumWidget.h"
+#include "SoundSupport.h"
 
 #include "../PluginProcessor.h"
 
@@ -112,10 +113,9 @@ void HarmonicSpectrumWidget::attachToEngine()
     if (engine != nullptr)
         return;
 
-    // The engine lives in the processor; reach it through the editor hosting this widget.
-    if (auto* editor = findParentComponentOfClass<juce::AudioProcessorEditor>())
-        if (auto* processor = dynamic_cast<MusicBox2Processor*> (editor->getAudioProcessor()))
-            engine = &processor->getSpectrumEngine();
+    // The engine lives in the processor; reach it through the window this widget is in.
+    if (auto* processor = findProcessor (*this))
+        engine = &processor->getSpectrumEngine();
 
     if (engine == nullptr)
         return;

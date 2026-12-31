@@ -71,7 +71,7 @@
 </ul>
 </nav>
 <article>
-<nav class="on-page" aria-label="On this page"><ul><li><a href="#install">Install</a></li><li><a href="#a-first-progression">A first progression</a></li><li><a href="#the-tabs">The tabs</a></li><li><a href="#undo-and-redo">Undo and redo</a></li><li><a href="#sound">Sound</a></li><li><a href="#language-and-note-names">Language and note names</a></li></ul></nav>
+<nav class="on-page" aria-label="On this page"><ul><li><a href="#install">Install</a></li><li><a href="#a-first-progression">A first progression</a></li><li><a href="#the-tabs">The tabs</a></li><li><a href="#a-tab-in-its-own-window">A tab in its own window</a></li><li><a href="#undo-and-redo">Undo and redo</a></li><li><a href="#sound">Sound</a></li><li><a href="#language-and-note-names">Language and note names</a></li></ul></nav>
 <h2 id="install">Install</h2>
 <ol>
 <li>Download the latest <code>MusicBox2-…-Windows-x64.zip</code> from the <a href="https://github.com/mducat/mbox2/releases/latest">releases page</a> and unzip it. It holds the application and the VST3 plugin.</li>
@@ -121,6 +121,14 @@
 </tbody>
 </table></div>
 <p>Each group remembers its last tab, and all the tabs work on the same piece: change the key, the tuning or the selected chord in one and the others follow. In a narrow window some buttons keep only their icon; the tooltip still gives the name.</p>
+<h2 id="a-tab-in-its-own-window">A tab in its own window</h2>
+<p><strong>Right-click</strong> a tab and choose <strong>Open in its own window</strong>, or drag it out of the bar and drop it where the window should open. The window can go to another screen: for instance, keep <strong>Tonal map</strong> in <strong>Analysis</strong> on one side, following the chords you write in <strong>Composition</strong> on the other.</p>
+<ul>
+<li>The tab keeps its name in the bar, with a small arrow. Click it to bring its window to the front; right-click it to put it back, or to put back every tab.</li>
+<li>Closing the window puts the tab back as you left it. A tab is in one place at a time, and at least one stays in the main window.</li>
+<li>All the windows work on the same piece and the same key. Ctrl+Z works in each of them.</li>
+<li>The windows and their positions come back when the application starts again, or with the project of your DAW. They are not part of a <code>.mbox2</code> file.</li>
+</ul>
 <h2 id="undo-and-redo">Undo and redo</h2>
 <p>The arrows ↶ ↷ in the header, <strong>Ctrl+Z</strong> and <strong>Ctrl+Y</strong> (or <strong>Ctrl+Shift+Z</strong>; Cmd on macOS) undo and redo any change to the piece, whichever tab made it. <strong>Right-click</strong> an arrow to list the steps and go back several at once.</p>
 <p>A drag counts as one step, and so does an action that changes several things together, such as writing a generated melody or changing the tuning. The history starts afresh when a project is opened. The exercises of the practice tabs, the MIDI output settings, the selected chord and the note names are not part of it.</p>

@@ -1748,6 +1748,15 @@ std::span<const Entry> portuguese() noexcept
         { "Écriture impossible : {0}", "Impossível escrever: {0}" },
         { "modifié", "modificado" },
         { "Ctrl", "Ctrl" },
+        { "Montrer sa fenêtre", "Mostrar a sua janela" },
+        { "Remettre dans la fenêtre principale", "Repor na janela principal" },
+        { "Remettre tous les onglets", "Repor todos os separadores" },
+        { "Ouvrir dans sa propre fenêtre", "Abrir numa janela própria" },
+        // TabNavigator.cpp
+        { "Onglet dans sa propre fenêtre\nClic : la montrer  ·  Clic droit : le remettre ici",
+          "Separador numa janela própria\nClique: mostrá-la  ·  Clique direito: repô-lo aqui" },
+        { "Clic droit, ou glisser hors de la barre : ouvrir dans sa propre fenêtre",
+          "Clique direito, ou arrastar para fora da barra: abrir numa janela própria" },
         // PluginEditor.h
         { "Espace de travail", "Espaço de trabalho" },
         { "Fichier", "Ficheiro" },
