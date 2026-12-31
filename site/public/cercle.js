@@ -17,6 +17,7 @@
   const state = { n: 31, chord: 'maj', root: 0 };
   let audio, output;
   let request = 0;
+  let awakeUntil = -1; // when the last chord ends, in the time of the audio context
 
   const mod = (a, n) => ((a % n) + n) % n;
   const steps = () => CHORDS[state.chord].fifths.map((f) => mod(f * FIFTH[state.n], state.n));
@@ -32,14 +33,17 @@
 
   // The chord is computed ahead as one sound, so that the browser only has to play it: twenty
   // oscillators starting together crackled. Each note opens smoothly, over 15 ms.
-  function render(rate) {
+  // lead: seconds of a hiss far too quiet to be heard, before the notes. Bluetooth headphones that
+  // went to sleep crackle while they wake up, and pure silence does not always wake them.
+  function render(rate, lead) {
     const attack = 0.015;
-    const length = 3.6;
+    const length = lead + 3.6;
     const buffer = audio.createBuffer(1, Math.ceil(length * rate), rate);
     const out = buffer.getChannelData(0);
+    for (let k = 0; k < lead * rate; k++) out[k] = (Math.random() - 0.5) * 2e-4;
     steps().forEach((step, i) => {
       const freq = 261.63 * 2 ** ((state.root + step) / state.n);
-      const first = Math.round(i * 0.13 * rate);
+      const first = Math.round((lead + i * 0.13) * rate);
       for (let h = 1; h <= 5; h++) {
         const turn = (2 * Math.PI * freq * h) / rate;
         const fade = Math.exp((-2.2 * Math.sqrt(h)) / rate);
@@ -62,7 +66,8 @@
     if (!Context) return;
     audio = audio || new Context({ latencyHint: 'playback' });
     const mine = (request += 1);
-    const sound = render(audio.sampleRate);
+    const lead = audio.currentTime > awakeUntil ? 0.5 : 0;
+    const sound = render(audio.sampleRate, lead);
     await audio.resume(); // the first time, the sound card takes a moment to open
     if (mine !== request) return; // another chord was asked for meanwhile
     const now = audio.currentTime;
@@ -75,6 +80,7 @@
     output = audio.createGain();
     source.connect(output).connect(audio.destination);
     source.start(now + 0.05);
+    awakeUntil = now + sound.duration;
   }
 
   function change(patch) {

@@ -1842,6 +1842,9 @@ Avec `-Draft`, la release est envoyée en brouillon, à relire et publier sur Gi
   ou 1.0.0 avec `-Major`. Une fois les tests passés, le script l'écrit dans
   `CMakeLists.txt`, la commite et la pousse sur `main`, puis crée le tag
   `vx.y.z`. Relancer après un échec garde le même numéro.
+- Les notes sont en **anglais** : un court texte écrit par le script, puis les titres des
+  PR fusionnées depuis la release précédente, listés par GitHub. Un titre de PR s'écrit
+  donc en anglais ; il peut encore être corrigé après la fusion, avant la release.
 - Les binaires ne sont pas signés : Windows affiche un avertissement au premier
   lancement.
 
