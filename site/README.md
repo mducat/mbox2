@@ -3,7 +3,10 @@
 Une page statique : HTML, CSS et JavaScript, sans dépendance ni étape de
 compilation. Seul le dossier `public/` est servi.
 
-- `public/index.html`, `public/style.css` : la page ;
+- `public/index.html` : la page en anglais, ouverte par défaut ; `public/fr/index.html` :
+  la même en français. Un texte changé dans l'une est à changer dans l'autre ;
+- `public/style.css` : la mise en forme, commune ;
+- `public/img/` : les captures finissent par `-en` ou `-fr` quand on y lit du texte ;
 - `public/cercle.js` : le cercle d'accords à écouter ;
 - `public/releases.js` : la version à télécharger et la liste des changements, lues
   sur GitHub ;
@@ -16,6 +19,8 @@ Publier avec `tools/release.ps1 -Publish` suffit : le bouton de téléchargement
 numéro de version, la date et « Ce qui a changé » suivent, au plus tard dix minutes
 après chez un visiteur déjà venu.
 
+- Les notes s'affichent telles qu'elles sont écrites sur GitHub, dans les deux langues
+  du site.
 - Les brouillons et les pré-versions ne sont pas montrés.
 - Le bouton pointe vers le premier fichier `…Windows….zip` de la release.
 - « Ce qui a changé » reprend les lignes à puces des notes, les six premières de

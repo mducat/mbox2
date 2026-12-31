@@ -8,6 +8,21 @@
   const SHOWN = 4;
   const CHANGES = 6;
 
+  const FRENCH = document.documentElement.lang === 'fr';
+  const TEXT = FRENCH ? {
+    version: (v) => 'Version ' + v,
+    line: (v, date) => 'Version ' + v + ' du ' + date,
+    facts: (date, size) => 'Publiée le ' + date + '. Windows 64 bits' + (size ? ', archive de ' + size + ' Mo' : '') + '.',
+    more: (n) => (n === 1 ? 'et un autre changement' : 'et ' + n + ' autres changements'),
+    notes: 'Lire les notes de cette version',
+  } : {
+    version: (v) => 'Version ' + v,
+    line: (v, date) => 'Version ' + v + ', ' + date,
+    facts: (date, size) => 'Released on ' + date + '. 64-bit Windows' + (size ? ', ' + size + ' MB archive' : '') + '.',
+    more: (n) => (n === 1 ? 'and one more change' : 'and ' + n + ' more changes'),
+    notes: 'Read the notes of this version',
+  };
+
   const el = (tag, text, cls) => {
     const node = document.createElement(tag);
     if (text) node.textContent = text;
@@ -67,13 +82,13 @@
     return items;
   }
 
-  const day = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const day = (iso) => new Date(iso).toLocaleDateString(FRENCH ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   const version = (r) => r.tag.replace(/^v/, '');
 
   function entry(r) {
     const li = el('li', '', 'release');
     const title = el('div');
-    title.append(el('h4', 'Version ' + version(r)));
+    title.append(el('h4', TEXT.version(version(r))));
     title.append(el('p', day(r.date)));
     const list = changes(r.body);
     const notes = el('div');
@@ -83,12 +98,12 @@
       const more = list.length - CHANGES;
       if (more > 0) {
         const last = el('li');
-        last.append(link(more === 1 ? 'et un autre changement' : 'et ' + more + ' autres changements', r.url));
+        last.append(link(TEXT.more(more), r.url));
         ul.append(last);
       }
       notes.append(ul);
     } else {
-      notes.append(link('Lire les notes de cette version', r.url));
+      notes.append(link(TEXT.notes, r.url));
     }
     li.append(title, notes);
     return li;
@@ -99,10 +114,10 @@
     const latest = releases[0];
     const all = (name) => document.querySelectorAll('[data-' + name + ']');
     if (latest.zip) all('download').forEach((a) => { a.href = latest.zip.url; });
-    const size = latest.zip ? ', archive de ' + Math.max(1, Math.round(latest.zip.size / 1e6)) + ' Mo' : '';
-    all('latest-title').forEach((h) => { h.textContent = 'Version ' + version(latest); });
-    all('latest-facts').forEach((p) => { p.textContent = 'Publiée le ' + day(latest.date) + '. Windows 64 bits' + size + '.'; });
-    all('version-line').forEach((p) => { p.textContent = 'Version ' + version(latest) + ' du ' + day(latest.date); p.hidden = false; });
+    const size = latest.zip && Math.max(1, Math.round(latest.zip.size / 1e6));
+    all('latest-title').forEach((h) => { h.textContent = TEXT.version(version(latest)); });
+    all('latest-facts').forEach((p) => { p.textContent = TEXT.facts(day(latest.date), size); });
+    all('version-line').forEach((p) => { p.textContent = TEXT.line(version(latest), day(latest.date)); p.hidden = false; });
     all('release-list').forEach((ol) => ol.replaceChildren(...releases.slice(0, SHOWN).map(entry)));
     all('releases').forEach((div) => { div.hidden = false; });
   }).catch((error) => console.warn('Releases:', error.message));

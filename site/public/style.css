@@ -54,6 +54,7 @@ section { padding: clamp(64px, 8vw, 120px) clamp(20px, 5vw, 72px); }
 nav { display: flex; flex-wrap: wrap; gap: 0 28px; }
 nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--grey); font-weight: 500; text-decoration: none; }
 nav a:hover { color: var(--yellow); }
+nav .lang { text-decoration: underline; text-underline-offset: 4px; }
 
 .hero { padding-top: clamp(24px, 4vw, 56px); padding-bottom: clamp(64px, 7vw, 104px); }
 .hero-in { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(40px, 5vw, 80px); }

@@ -1,51 +1,55 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Music Box 2, compose en voyant l’harmonie</title>
-<meta name="description" content="Logiciel libre d’aide à la composition : suggestions d’accords, carte tonale, tempéraments à 12, 19 ou 31 notes, entraînement au piano. Application Windows et plugin VST3.">
+<title>Music Box 2, compose by seeing harmony</title>
+<meta name="description" content="Free software that helps you compose: chord suggestions, tonal map, tunings with 12, 19 or 31 notes, piano practice. Windows application and VST3 plugin.">
 <meta name="theme-color" content="#15171c">
 <link rel="canonical" href="https://musicbox2.com/">
+<link rel="alternate" hreflang="en" href="https://musicbox2.com/">
+<link rel="alternate" hreflang="fr" href="https://musicbox2.com/fr/">
+<link rel="alternate" hreflang="x-default" href="https://musicbox2.com/">
 <meta property="og:type" content="website">
-<meta property="og:locale" content="fr_FR">
+<meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://musicbox2.com/">
-<meta property="og:title" content="Music Box 2, compose en voyant l’harmonie">
-<meta property="og:description" content="Logiciel libre d’aide à la composition, pour Windows et en plugin VST3.">
-<meta property="og:image" content="https://musicbox2.com/img/partage.jpg">
+<meta property="og:title" content="Music Box 2, compose by seeing harmony">
+<meta property="og:description" content="Free software that helps you compose, for Windows and as a VST3 plugin.">
+<meta property="og:image" content="https://musicbox2.com/img/partage-en.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-<script src="cercle.js" defer></script>
-<script src="releases.js" defer></script>
-<script src="videos.js" defer></script>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/cercle.js" defer></script>
+<script src="/releases.js" defer></script>
+<script src="/videos.js" defer></script>
 </head>
 <body>
 
 <header class="ink bar">
   <div class="wrap bar-in">
-    <a class="brand" href="#haut"><img src="icon.svg" alt="" width="44" height="44">Music Box 2</a>
+    <a class="brand" href="#top"><img src="/icon.svg" alt="" width="44" height="44">Music Box 2</a>
     <nav aria-label="Sections">
-      <a href="#composer">Composer</a>
-      <a href="#voir">Voir</a>
-      <a href="#accorder">Accorder</a>
-      <a href="#pratiquer">Pratiquer</a>
-      <a href="#telecharger">Télécharger</a>
+      <a href="#compose">Compose</a>
+      <a href="#see">See</a>
+      <a href="#tune">Tune</a>
+      <a href="#practise">Practise</a>
+      <a href="#download">Download</a>
+      <a class="lang" href="/fr/" hreflang="fr" lang="fr">Français</a>
     </nav>
   </div>
 </header>
 
 <main>
-<section id="haut" class="ink hero">
+<section id="top" class="ink hero">
   <div class="wrap hero-in">
     <div class="hero-text">
-      <h1>Compose en voyant l’harmonie</h1>
-      <p class="lead">Music Box 2 est un logiciel libre d’aide à la composition. Il propose des accords, montre pourquoi ils s’enchaînent et les joue en 12, 19, 31 notes par octave ou plus.</p>
+      <h1>Compose by seeing harmony</h1>
+      <p class="lead">Music Box 2 is free, open-source software that helps you compose. It suggests chords, shows why they follow each other and plays them in 12, 19, 31 notes per octave or more.</p>
       <div class="buttons">
-        <a class="btn yellow" data-download href="https://github.com/mducat/mbox2/releases/latest">Télécharger pour Windows</a>
-        <a class="btn ghost" href="https://github.com/mducat/mbox2">Voir le code</a>
+        <a class="btn yellow" data-download href="https://github.com/mducat/mbox2/releases/latest">Download for Windows</a>
+        <a class="btn ghost" href="https://github.com/mducat/mbox2">View the code</a>
       </div>
       <p class="hero-version" data-version-line hidden></p>
     </div>
@@ -53,80 +57,80 @@
       <div class="dial">
         <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40"/><polygon points=""/></svg>
         <div data-dots></div>
-        <button type="button" class="btn yellow listen" data-listen>Écouter</button>
+        <button type="button" class="btn yellow listen" data-listen>Listen</button>
       </div>
       <div class="choices">
-        <div role="group" aria-label="Notes par octave" data-tets></div>
-        <div role="group" aria-label="Accord" data-quals></div>
+        <div role="group" aria-label="Notes per octave" data-tets></div>
+        <div role="group" aria-label="Chord" data-quals></div>
       </div>
       <p class="info" aria-live="polite" data-info></p>
-      <noscript><p class="info">Active JavaScript pour jouer avec le cercle d’accords.</p></noscript>
+      <noscript><p class="info">Turn on JavaScript to play with the chord circle.</p></noscript>
     </div>
   </div>
 </section>
 
-<section id="composer" class="blue">
+<section id="compose" class="blue">
   <div class="wrap stack">
     <div class="head">
-      <h2>Un accord appelle le suivant</h2>
-      <p class="lead">Pars d’une page vide, d’une grille générée ou d’un fichier MIDI. À chaque accord, Music Box 2 classe les suites possibles et donne la raison de chacune.</p>
+      <h2>One chord calls for the next</h2>
+      <p class="lead">Start from an empty page, a generated chord chart or a MIDI file. At each chord, Music Box 2 ranks what could come next and gives the reason for each choice.</p>
     </div>
-    <img src="img/composition.webp" width="1590" height="960" alt="L’onglet Composition : portée, tablature et suggestions pour le prochain accord">
+    <img src="/img/composition-en.webp" width="1590" height="960" alt="The Composition tab: staff, tablature and suggestions for the next chord">
     <div class="items">
-      <div><h3>Prochain accord</h3><p>Cadences, emprunts, dominantes secondaires, substitutions tritoniques, modulations.</p></div>
-      <div><h3>Grilles par style</h3><p>Jazz, pop, modal ou baroque, de 4 à 32 mesures, écrites dans ta tonalité.</p></div>
-      <div><h3>Mélodie et basse</h3><p>Des lignes générées qui suivent les accords, ou les tiennes, harmonisées à quatre voix.</p></div>
-      <div><h3>Conduite des voix</h3><p>Les quintes parallèles et les sensibles mal résolues sont signalées sur la portée.</p></div>
+      <div><h3>Next chord</h3><p>Cadences, borrowed chords, secondary dominants, tritone substitutions, modulations.</p></div>
+      <div><h3>Charts by style</h3><p>Jazz, pop, modal or baroque, from 4 to 32 bars, written in your key.</p></div>
+      <div><h3>Melody and bass</h3><p>Generated lines that follow the chords, or your own, harmonised in four parts.</p></div>
+      <div><h3>Voice leading</h3><p>Parallel fifths and badly resolved leading tones are marked on the staff.</p></div>
     </div>
   </div>
 </section>
 
-<section id="voir" class="grey">
+<section id="see" class="grey">
   <div class="wrap stack">
     <div class="head">
-      <h2>Suis le trajet d’une progression</h2>
-      <p class="lead">Chaque accord a une fonction, une tonalité et une place dans l’espace. Tu vois où ton morceau se tend, où il module et où il se repose.</p>
+      <h2>Follow the path of a progression</h2>
+      <p class="lead">Every chord has a function, a key and a place in space. You see where your piece builds tension, where it modulates and where it comes to rest.</p>
     </div>
     <div class="views">
       <div class="view big">
-        <img src="img/carte-tonale.webp" width="1530" height="1010" loading="lazy" alt="La frise de la carte tonale : accords placés sur les lignes tonique, sous-dominante et dominante">
-        <h3>Carte tonale</h3><p>Le morceau se lit de gauche à droite, chaque accord sur la ligne de sa fonction, avec les cadences et les tonalités traversées.</p>
+        <img src="/img/carte-tonale-en.webp" width="1206" height="746" loading="lazy" alt="The timeline of the tonal map: chords placed on the tonic, subdominant and dominant lines">
+        <h3>Tonal map</h3><p>Read the piece from left to right, each chord on the line of its function, with the cadences and the keys it passes through.</p>
       </div>
       <div class="views-side">
         <div class="view">
-          <img src="img/tonnetz.webp" width="840" height="420" loading="lazy" alt="Le Tonnetz : un réseau d’hexagones et le chemin d’une progression">
-          <h3>Tonnetz</h3><p>Les accords voisins partagent deux notes. Le chemin montre ce qui bouge.</p>
+          <img src="/img/tonnetz.webp" width="840" height="420" loading="lazy" alt="The Tonnetz: a network of triangles and the path of a progression">
+          <h3>Tonnetz</h3><p>Neighbouring chords share two notes. The path shows what moves.</p>
         </div>
         <div class="view">
-          <img src="img/espace-accords.webp" width="1240" height="620" loading="lazy" alt="L’espace des accords de trois notes en 3D">
-          <h3>Espace des accords</h3><p>Tous les accords de trois notes en 3D, reliés par leurs plus petits mouvements.</p>
+          <img src="/img/espace-accords.webp" width="1240" height="620" loading="lazy" alt="The space of three-note chords in 3D">
+          <h3>Chord space</h3><p>All three-note chords in 3D, linked by their smallest moves.</p>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<section id="accorder" class="yellow">
+<section id="tune" class="yellow">
   <div class="wrap split">
     <div class="split-text">
-      <h2 class="narrow">Sors des douze notes</h2>
-      <p class="lead">Tout le logiciel fonctionne dans d’autres tempéraments : les gammes, les accords, la portée, le manche de guitare et le son.</p>
-      <p class="lead">Compare chaque division de l’octave aux intervalles purs, importe tes gammes Scala, puis envoie le résultat à ton synthé en MPE, en pitch bend ou par MTS-ESP.</p>
+      <h2 class="narrow">Go beyond twelve notes</h2>
+      <p class="lead">The whole application works in other tunings: scales, chords, staff, guitar neck and sound.</p>
+      <p class="lead">Compare each division of the octave with pure intervals, import your Scala tunings, then send the result to your synth with MPE, pitch bend or MTS-ESP.</p>
     </div>
-    <img class="split-img" src="img/temperaments.webp" width="1202" height="473" loading="lazy" alt="Le comparateur de tempéraments : écart de chaque intervalle juste, de 12 à 72 notes par octave">
+    <img class="split-img" src="/img/temperaments-en.webp" width="1202" height="473" loading="lazy" alt="The tuning comparison: deviation of each just interval, from 12 to 72 notes per octave">
   </div>
 </section>
 
-<section id="pratiquer" class="orange">
+<section id="practise" class="orange">
   <div class="wrap split">
-    <img class="split-img" src="img/entrainement.webp" width="1600" height="1120" loading="lazy" alt="L’onglet Entraînement : des notes tombent sur un clavier">
+    <img class="split-img" src="/img/entrainement-en.webp" width="1490" height="1043" loading="lazy" alt="The Learn a piece tab: notes falling onto a keyboard">
     <div class="split-text">
-      <h2 class="narrow">Entraîne tes doigts et ton oreille</h2>
-      <p class="lead">Branche un clavier MIDI et joue les morceaux de la bibliothèque à ta vitesse, une main ou les deux. Le score compte les notes justes et ton avance ou ton retard.</p>
+      <h2 class="narrow">Train your fingers and your ear</h2>
+      <p class="lead">Plug in a MIDI keyboard and play the pieces of the library at your own speed, one hand or both. The score counts the right notes and how early or late you are.</p>
       <ul class="lines">
-        <li><strong>Oreille :</strong> intervalles, accords, degrés et cadences.</li>
-        <li><strong>Lecture :</strong> des partitions à ton niveau, dans la clé de ton choix.</li>
-        <li><strong>Contrepoint :</strong> les cinq espèces, avec correction et indices.</li>
+        <li><strong>Ear:</strong> intervals, chords, scale degrees and cadences.</li>
+        <li><strong>Sight-reading:</strong> scores at your level, in the clef of your choice.</li>
+        <li><strong>Counterpoint:</strong> the five species, with corrections and hints.</li>
       </ul>
     </div>
   </div>
@@ -135,12 +139,12 @@
 <section id="video" class="ink">
   <div class="wrap stack">
     <div class="head">
-      <h2>Fais une vidéo de ta musique</h2>
-      <p class="lead">Choisis un son et un motif : l’image se dessine à partir des notes et du spectre. Le rendu sort en MP4, jusqu’en 4K, en paysage, portrait ou carré.</p>
+      <h2>Turn your music into a video</h2>
+      <p class="lead">Choose a sound and a pattern: the picture is drawn from the notes and the spectrum. The result is an MP4, up to 4K, in landscape, portrait or square.</p>
     </div>
     <div class="videos">
-      <video src="img/etoile.mp4" poster="img/etoile.webp" width="960" height="540" muted loop playsinline controls preload="none" aria-label="Étoile d’intervalles à 31 notes, vidéo rendue par Music Box 2"></video>
-      <video src="img/geometrie.mp4" poster="img/geometrie.webp" width="960" height="540" muted loop playsinline controls preload="none" aria-label="Cinq motifs dessinés pour les mêmes accords en 12, 19 et 31 notes"></video>
+      <video src="/img/etoile.mp4" poster="/img/etoile.webp" width="960" height="540" muted loop playsinline controls preload="none" aria-label="Star of intervals with 31 notes, video rendered by Music Box 2"></video>
+      <video src="/img/geometrie.mp4" poster="/img/geometrie.webp" width="960" height="540" muted loop playsinline controls preload="none" aria-label="Five patterns drawn for the same chords in 12, 19 and 31 notes"></video>
     </div>
   </div>
 </section>
@@ -148,38 +152,39 @@
 <section id="daw" class="grey">
   <div class="wrap stack">
     <div class="head">
-      <h2>Dans FL Studio, ou tout seul</h2>
-      <p class="lead">Le même logiciel existe en plugin VST3 et en application autonome.</p>
+      <h2>In FL Studio, or on its own</h2>
+      <p class="lead">The same software comes as a VST3 plugin and as a standalone application.</p>
     </div>
     <div class="items">
-      <div><h3>Suit la lecture</h3><p>Dans le plugin, la composition démarre et s’arrête avec ton projet, à son tempo.</p></div>
-      <div><h3>Glisse vers une piste</h3><p>Accords, mélodie et basse se déposent en MIDI dans le séquenceur.</p></div>
-      <div><h3>Ouvre et exporte</h3><p>Importe un MIDI, sors en audio, en MIDI ou en MusicXML pour MuseScore.</p></div>
-      <div><h3>Parle ta langue</h3><p>Français, anglais, allemand, espagnol, italien, portugais et polonais.</p></div>
+      <div><h3>Follows playback</h3><p>In the plugin, the composition starts and stops with your project, at its tempo.</p></div>
+      <div><h3>Drags to a track</h3><p>Drop chords, melody and bass into the sequencer as MIDI.</p></div>
+      <div><h3>Opens and exports</h3><p>Import a MIDI file, export audio, MIDI, or MusicXML for MuseScore.</p></div>
+      <div><h3>Speaks your language</h3><p>English, French, German, Spanish, Italian, Portuguese and Polish.</p></div>
     </div>
   </div>
 </section>
 
-<section id="telecharger" class="yellow">
+<section id="download" class="yellow">
   <div class="wrap stack">
     <div class="head top">
       <div class="download">
-        <h2>Télécharge Music Box 2</h2>
-        <p class="lead">Gratuit et libre, sous licence AGPLv3. L’archive contient l’application et le plugin VST3.</p>
+        <h2>Download Music Box 2</h2>
+        <p class="lead">Free and open source, under the AGPLv3 licence. The archive contains the application and the VST3 plugin.</p>
         <div class="buttons">
-          <a class="btn dark" data-download href="https://github.com/mducat/mbox2/releases/latest">Télécharger pour Windows</a>
-          <a class="btn outline" href="https://github.com/mducat/mbox2#readme">Compiler depuis le code</a>
+          <a class="btn dark" data-download href="https://github.com/mducat/mbox2/releases/latest">Download for Windows</a>
+          <a class="btn outline" href="https://github.com/mducat/mbox2#readme">Build from source</a>
         </div>
       </div>
       <div class="facts">
-        <div><h3 data-latest-title>Dernière version</h3><p data-latest-facts>Windows 64 bits, à prendre sur la page des versions de GitHub.</p></div>
-        <div><h3>Au premier lancement</h3><p>Le logiciel n’est pas encore signé, donc Windows affiche un avertissement. Clique sur «&nbsp;Informations complémentaires&nbsp;», puis «&nbsp;Exécuter quand même&nbsp;».</p></div>
+        <div><h3 data-latest-title>Latest version</h3><p data-latest-facts>64-bit Windows, available on the GitHub releases page.</p></div>
+        <div><h3>The first time you run it</h3><p>The software is not signed yet, so Windows shows a warning. Click “More info”, then “Run anyway”.</p></div>
       </div>
     </div>
     <div class="releases" data-releases hidden>
-      <h3 class="releases-title">Ce qui a changé</h3>
+      <h3 class="releases-title">What changed</h3>
+      <p>These notes come from GitHub, where most of them are written in French.</p>
       <ol data-release-list></ol>
-      <p><a href="https://github.com/mducat/mbox2/releases">Toutes les versions sur GitHub</a></p>
+      <p><a href="https://github.com/mducat/mbox2/releases">All versions on GitHub</a></p>
     </div>
   </div>
 </section>
@@ -187,8 +192,8 @@
 
 <footer class="ink foot">
   <div class="wrap foot-in">
-    <span>Music Box 2, logiciel libre sous AGPLv3</span>
-    <span class="foot-links"><a href="https://github.com/mducat/mbox2">GitHub</a><a href="https://github.com/mducat/mbox2/issues">Signaler un problème</a></span>
+    <span>Music Box 2, free software under the AGPLv3</span>
+    <span class="foot-links"><a href="https://github.com/mducat/mbox2">GitHub</a><a href="https://github.com/mducat/mbox2/issues">Report a problem</a></span>
   </div>
 </footer>
 </body>
